@@ -1,0 +1,64 @@
+# Drama 3 (exlr8, Built with Fish Audio) on one DGX Spark (GB10): gr8's published image, pinned by tag and digest,
+# with this recipe's .env. Serves the OpenAI-compatible /v1/audio/speech and /v1/audio/voices API on port 8100.
+#
+#   cp .env.example .env
+#   docker compose up -d                                # first boot fetches the release and verifies hashes
+#   docker compose logs -f                              # ready when /health answers 200 on port 8100
+#   docker compose exec gr8 /opt/gr8/gr8 tts smoke      # 6/6 health, WAV, streaming PCM, voice clone, delete, 400 checks
+#   docker compose exec gr8 /opt/gr8/gr8 tts down       # stops the engine cleanly
+#
+# RULE (gr8's): no option default lives here. The launcher in the image owns every default, and .env carries this
+# recipe's settings. The only values set below are the container's own paths.
+name: drama-3-exlr8-1x-spark
+services:
+  gr8:
+    # The engine pin: kindlingai/gr8 TBD_GR8_TAG (TBD_GR8_COMMIT); kindling.json "engine" names the same digest.
+    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:TBD_GR8_TAG@sha256:TBD_GR8_IMAGE_DIGEST}
+    container_name: drama-3-exlr8-1x-spark
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - GR8_WORK_DIR=/var/lib/gr8/home
+      - MODEL_CACHE=/var/lib/gr8/cache
+      - PY=/usr/bin/python3
+      - FRONT_BIN=/opt/gr8/bin/g6front-rs
+    # The supervisor control port (7340) and OpenAI /v1/audio/speech API (8100) are host ports.
+    network_mode: host
+    pid: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    ulimits:
+      memlock: -1
+      core: 0
+    cap_drop: [ALL]
+    cap_add: [IPC_LOCK]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    oom_score_adj: 1000
+    init: true
+    stop_grace_period: ${GR8_STOP_GRACE:-30s}
+    volumes:
+      # Model cache (TBD_DISK_GB GB on disk). Unset, a named volume. Set GR8_CACHE to a host directory owned by uid 1000.
+      - ${GR8_CACHE:-cache}:/var/lib/gr8/cache
+      # Logs, state, and uploaded voice embeddings (voices/<name>.json): out/, run/engine.sock, voices/.
+      - ${GR8_HOME:-home}:/var/lib/gr8/home
+    healthcheck:
+      # Healthy once g6tts is loaded and /health answers 200 on port 8100.
+      test: ["CMD-SHELL", "exec /opt/gr8/gr8 \"$${GR8_MODEL}\" health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15m
+    restart: on-failure
+
+volumes:
+  cache:
+  home:

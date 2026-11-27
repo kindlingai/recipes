@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "id": "drama-3-exlr8-1x-spark",
+  "status": "stable",
+  "title": "Drama 3",
+  "variant": "exlr8 TBD_DEFAULT_VARIANT, native CUDA TTS + codec",
+  "summary": "Drama 3 (fishaudio/drama-3, Built with Fish Audio) on one DGX Spark (GB10, 128 GB) at TP=1 served natively by gr8 (g6tts + g6front-rs): calibrated exlr8 trellis routed experts (bit200/bit300/bit400, default TBD_DEFAULT_VARIANT) + K4/FP8 dense/tower + native CUDA 44.1 kHz modded_dac codec (TBD_DISK_GB GB on disk, TBD_GPU_GIB GiB GPU peak, TBD_TTFA_1_MS ms TTFA p50, TBD_RTF_1 RTF@1, TBD_AUDIO_S_4 audio-s/s at 4 streams), streaming /v1/audio/speech and /v1/audio/voices.",
+  "model": "kindlingai/drama-3-exlr8",
+  "weights_commit": "TBD_WEIGHTS_COMMIT",
+  "stack": [
+    "gr8",
+    "g6tts",
+    "exlr8 TBD_DEFAULT_VARIANT",
+    "modded_dac 44.1 kHz",
+    "CUDA Graphs",
+    "/v1/audio/speech"
+  ],
+  "engine": {
+    "repo": "kindlingai/gr8",
+    "ref": "TBD_GR8_TAG",
+    "commit": "TBD_GR8_COMMIT",
+    "pin": "image",
+    "image": "ghcr.io/kindlingai/gr8:TBD_GR8_TAG",
+    "image_digest": "sha256:TBD_GR8_IMAGE_DIGEST"
+  },
+  "default_config": "tp1-TBD_DEFAULT_VARIANT",
+  "configs": [
+    {
+      "id": "tp1-TBD_DEFAULT_VARIANT",
+      "label": "TP=1 · TBD_DEFAULT_VARIANT",
+      "nodes": 1,
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 0,
+          "per_stream_tps": 0,
+          "ttft_p50_s": 0
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 0,
+          "per_stream_tps": 0,
+          "ttft_p50_s": 0
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 0,
+          "per_stream_tps": 0,
+          "ttft_p50_s": 0
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 0,
+          "per_stream_tps": 0,
+          "ttft_p50_s": 0
+        }
+      ],
+      "max_context": 4096,
+      "max_concurrent": 8,
+      "quality": [
+        {
+          "name": "Gate Q — seedtts-en (1,088)",
+          "value": "TBD_GATEQ_EN_WER (ΔWER vs ref: TBD_GATEQ_EN_DWER)"
+        },
+        {
+          "name": "Gate Q — seedtts-zh (500)",
+          "value": "TBD_GATEQ_ZH_CER (ΔCER vs ref: TBD_GATEQ_ZH_DCER)"
+        },
+        {
+          "name": "Gate Q — speaker sim & runaway",
+          "value": "TBD_GATEQ_SIM (ΔSIM: TBD_GATEQ_DSIM) · Δrunaway: TBD_GATEQ_DRUNAWAY"
+        },
+        {
+          "name": "Engine & codec parity (Gate E)",
+          "value": "TBD_GATEE_PARITY"
+        },
+        {
+          "name": "Footprint & boot (DGX Spark GB10)",
+          "value": "TBD_DISK_GB GB disk · TBD_GPU_GIB GiB GPU peak · TBD_BOOT_S s warm boot"
+        }
+      ],
+      "notes": "SCAFFOLD — replace zero placeholders and TBD_* markers after Wave 3.6 hill-climb, Wave 4.3 Gate Q, Wave 4.4 HF publish, and Wave 4.5 gr8 release. Measured TBD_DATE on one NVIDIA DGX Spark (GB10, 128 GB, ARM64 64 KiB page kernel, 2200 MHz SM clock cap) with gr8 TBD_GR8_TAG (TBD_GR8_COMMIT, g6tts + g6front-rs, VARIANT=TBD_DEFAULT_VARIANT, CAP=4096, SESS=8, GR8_TTS_GRAPH=1, GR8_TTS_VOC_STRIDES=1,1,2,4, full SHA-256 + XXH64 checksum verification). Concurrency rows report live HTTP /v1/audio/speech throughput (aggregate_tps / per_stream_tps in audio frames/s, 21.533 frames = 1 s of 44.1 kHz audio; ttft_p50_s = TTFA p50 in seconds) measured with bench/tts_bench.py (--concurrency 1,2,4,8 --runs 4). RTF@1 = TBD_RTF_1, audio-s/s@4 = TBD_AUDIO_S_4, audio-s/s@8 = TBD_AUDIO_S_8."
+    }
+  ]
+}

@@ -23,9 +23,9 @@ services:
       - WORK_DIR=/tmp/ink2-gr8
       - ENGINE_ROOT=/opt/gr8
       - PY=/usr/bin/python3
-      - CAP=${CAP:-262144}
+      - CAP=${CAP:-1048576}
       - SESSIONS=${SESSIONS:-24}
-      - POOL_ROWS=${POOL_ROWS-1048576}
+      - POOL_ROWS=${POOL_ROWS-2621440}
       - KV_STORE=${KV_STORE-mem:,size=16G}
       - VARIANT=${VARIANT:-bit225}
       - MTP=${MTP:-7}

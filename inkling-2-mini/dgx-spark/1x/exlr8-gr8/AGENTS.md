@@ -20,7 +20,7 @@ from inside the folder.
 
 ## 2. Download weights & write .env
 
-For the default standalone 2.25-bit FP8-KV pack (`C=24`, `262K` cap, `1,048,576`-token FP8 KV pool + `16 GB` RAM
+For the default standalone 2.25-bit FP8-KV pack (`C=24`, `1M` native cap, `2,621,440`-token FP8 KV pool + `16 GB` RAM
 prefix cache):
 
 ```bash
@@ -37,16 +37,17 @@ hf download kindlingai/inkling-2-mini-exlr8-k2-k3-k4 \
 ```
 
 Copy `.env.example` to `.env` (the `npx @kindlingai/recipe` CLI already did). By default it boots `VARIANT=bit225` at
-`TP=1` with `GR8_INK2_KV_FMT=fp8`, `CAP=262144`, `SESSIONS=24`, `POOL_ROWS=1048576`, `KV_STORE=mem:,size=16G`,
-`MTP=7` (DFlash auto-discovered). Ask the person before switching to `bit325` or `k4` (higher quality / GPQA).
+`TP=1` with `GR8_INK2_KV_FMT=fp8`, `CAP=1048576`, `SESSIONS=24`, `POOL_ROWS=2621440`, `KV_STORE=mem:,size=16G`,
+`MTP=7` (DFlash auto-discovered). Ask the person before switching to `GR8_INK2_KV_FMT=int4a` (`POOL_ROWS=4194304` max-KV
+mode) or `bit325`/`k4` (higher quality / GPQA).
 
 ## 3. Boot
 
-Run `docker compose up -d`. Boot from local NVMe takes ~8-9 s. Follow with `docker compose logs -f`.
+Run `docker compose up -d`. Boot from local NVMe takes ~10 s. Follow with `docker compose logs -f`.
 
 ## 4. Check
 
-- `curl -s http://127.0.0.1:8100/v1/models` returns `200` and lists `inkling-2-mini` with `max_model_len` `262144`.
+- `curl -s http://127.0.0.1:8100/v1/models` returns `200` and lists `inkling-2-mini` with `max_model_len` `1048576`.
 - Run one short chat completion against `http://127.0.0.1:8100/v1/chat/completions` and verify a coherent reply.
 
 ## 5. Stop

@@ -3,8 +3,8 @@
   "id": "inkling-2-mini-exlr8-1x-spark",
   "status": "stable",
   "title": "Inkling-2-Mini",
-  "variant": "exlr8 bit225, DFlash, FP8 KV (24x)",
-  "summary": "Inkling-2-Mini on one DGX Spark (GB10, 128 GB) at TP=1 with gr8 v1.7.1 and bundled DFlash speculative decoding: bit225 default (14.7 GB standalone pack, 0.036584 KL, 93.10% on 1,362 tasks, 110.6 code / 83.9 prose / 210.6 structured tok/s, 188.0 C=4 / 304.8 C=8 / 419.7 C=24 tok/s, 3,450 / 4,033 / 3,429 tok/s cold prefill, 0.21 / 0.26 / 0.41 s cached TTFT, 128K needle PASS in 38.4 s, 24 sessions x 262K FP8 KV with 1M pool + 16 GB RAM prefix store, 35.97 GiB MemAvailable floor), plus optional bit325 and k4 multi-width BF16 KV tiers.",
+  "variant": "exlr8 bit225, DFlash, FP8 KV (1M / 2.62M pool)",
+  "summary": "Inkling-2-Mini on one DGX Spark (GB10, 128 GB) at TP=1 with gr8 v1.7.1 and bundled DFlash speculative decoding: bit225 default (14.7 GB standalone pack, 0.036584 KL, 93.10% on 1,362 tasks, 109.3 code / 83.3 prose / 208.4 structured tok/s, 200.6 C=4 / 308.6 C=8 / 412.3 C=24 tok/s, 3,328 / 4,019 / 3,422 tok/s cold prefill, 0.21 / 0.26 / 0.40 s cached TTFT, 128K / 512K / 1M needle PASS verbatim, 24 sessions x 1M native context sharing a 2.62M FP8 KV pool + 16 GB RAM prefix store, 8.91 GiB MemAvailable floor at 1M), plus optional int4a 4.19M max-KV mode and bit325 / k4 BF16 KV tiers.",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
   "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
   "hardware": "DGX Spark (GB10)",
@@ -27,32 +27,32 @@
   "configs": [
     {
       "id": "tp1-bit225",
-      "label": "TP=1 · bit225 (FP8 KV, C=24)",
+      "label": "TP=1 · bit225 (FP8 KV, 1M / 2.62M pool)",
       "nodes": 1,
       "decode": {
-        "code": 110.6,
-        "prose": 83.9,
-        "structured": 210.6
+        "code": 109.3,
+        "prose": 83.3,
+        "structured": 208.4
       },
       "decode_extra": {
-        "counting": 199.3
+        "counting": 199.0
       },
       "decode_ci95": {
         "code": [
-          80.1,
-          145.4
+          79.3,
+          143.8
         ],
         "prose": [
-          79.2,
-          87.3
+          78.9,
+          86.6
         ],
         "structured": [
-          192.5,
-          226.6
+          192.7,
+          223.6
         ],
         "counting": [
-          180.7,
-          216.2
+          181.1,
+          215.0
         ]
       },
       "decode_prompt_tokens": [
@@ -62,75 +62,75 @@
       "prefill": [
         {
           "context": 8192,
-          "tps": 3450
+          "tps": 3328
         },
         {
           "context": 32768,
-          "tps": 4033
+          "tps": 4019
         },
         {
           "context": 131072,
-          "tps": 3429
+          "tps": 3422
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 102.9,
-          "per_stream_tps": 101.1,
-          "ttft_p50_s": 0.269
+          "aggregate_tps": 102.4,
+          "per_stream_tps": 100.6,
+          "ttft_p50_s": 0.267
         },
         {
           "streams": 2,
-          "aggregate_tps": 162.4,
-          "per_stream_tps": 96.5,
-          "ttft_p50_s": 0.438
+          "aggregate_tps": 159.8,
+          "per_stream_tps": 92.1,
+          "ttft_p50_s": 0.304
         },
         {
           "streams": 4,
-          "aggregate_tps": 188.0,
-          "per_stream_tps": 61.4,
+          "aggregate_tps": 200.6,
+          "per_stream_tps": 67.3,
           "ttft_p50_s": 0.661
         },
         {
           "streams": 8,
-          "aggregate_tps": 304.8,
-          "per_stream_tps": 48.3,
-          "ttft_p50_s": 0.837
+          "aggregate_tps": 308.6,
+          "per_stream_tps": 49.6,
+          "ttft_p50_s": 0.849
         },
         {
           "streams": 24,
-          "aggregate_tps": 419.7,
-          "per_stream_tps": 24.1,
-          "ttft_p50_s": 2.22
+          "aggregate_tps": 412.3,
+          "per_stream_tps": 23.9,
+          "ttft_p50_s": 2.298
         }
       ],
       "concurrency_prompt_tokens": [
         53,
         61
       ],
-      "max_context": 262144,
-      "kv_pool_tokens": 1048576,
+      "max_context": 1048576,
+      "kv_pool_tokens": 2621440,
       "max_concurrent": 24,
       "max_tokens_per_chat": [
         {
           "chats": 1,
-          "tokens": 262144,
+          "tokens": 1048576,
           "source": "measured"
         },
         {
           "chats": 4,
-          "tokens": 262144,
+          "tokens": 655360,
           "source": "computed"
         },
         {
           "chats": 24,
-          "tokens": 43690,
+          "tokens": 109226,
           "source": "computed"
         }
       ],
-      "max_tokens_per_chat_note": "24 sessions x 262K max cap sharing a 1,048,576-token FP8 KV pool + 16 GB RAM prefix store (35.97 GiB MemAvailable floor)",
-      "lowest_mem_available_gib": 35.97,
+      "max_tokens_per_chat_note": "24 sessions x 1,048,576 native cap sharing a 2,621,440-token FP8 KV pool + 16 GB RAM prefix store (26.07 GiB post-boot / 8.91 GiB floor at 1M); optional int4a expands pool to 4.19M (14.13 GiB floor)",
+      "lowest_mem_available_gib": 8.91,
       "quality": [
         {
           "name": "40x2K FP64 KL vs BF16 (bit225)",
@@ -141,15 +141,15 @@
           "value": "93.10% (1,268/1,362) · 92.68% HE+ · 97.20% MATH-500 · 97.00% GSM8K · 73.23% GPQA"
         },
         {
-          "name": "128K needle recall (FP8 KV)",
-          "value": "PASS verbatim at 131,127 tokens (38.39 s TTFT, 39.52 s total)"
+          "name": "Long-context needle recall (FP8 KV)",
+          "value": "PASS verbatim at 128K (131,127 tok), 512K (524,152 tok, 273.9 s), and 1M (999,681 tok, 789.5 s)"
         },
         {
           "name": "Effort probe (none / low / high)",
           "value": "PASS (none: 0 reasoning chars · 0 suspect replies)"
         }
       ],
-      "notes": "Standalone exlr8 2.25-bit pack (kindlingai/inkling-2-mini-exlr8-bit225 @ 13a7cf93, 13.37 GB device image: 2,304 K2 + 768 loop-core K3 experts) + bundled 279 MB DFlash drafter (MTP=7, auto-discovered). Measured 2026-11-29 on 1x DGX Spark (GB10, 128 GB, local NVMe, uncapped clocks) on gr8 v1.7.1 engine code (865817ee, identical engine code to v1.7.1 commit f73827fd / ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288) with GR8_INK2_KV_FMT=fp8, CAP=262144, SESSIONS=24, POOL_ROWS=1048576, PREFILL=8192, KV_STORE=mem:,size=16G, REUSE_PREFIX=1, GR8_INK2_PF_MX8_MOE=2, GR8_INK2_PF_MX8_MIN_M=256, GR8_INK2_MX8_DENSE=1, GR8_INK2_MX8_LM_HEAD=1, GR8_INK2_GLOB_SPAN=2048, GR8_INK2_GPU_HEAD_PACK=1, GR8_INK2_MAX_GRAPHS=64, GR8_INK2_MSG_TC=1, GR8_INK2_MSG_BF16=1, GR8_INK2_PF_ATTN_V2=1, GR8_INK2_PF_ATTN_FP8=1, GR8_INK2_DEC_GRP_TC=1, GR8_INK2_DF2_MX8=1, GR8_INK2_DF2_ATTN_TC=1, GR8_INK2_FAST_GREEDY_HEAD=1, GR8_S2_ADAPT=1, GR8_INK2_S2_COST=20.0,0.65,3.0,0.35,0.0,0.0, GR8_S2_ADMIT_HOLD=1, GR8_S2_TAIL_FIRST=1. Benchmarked with gr8 bench/bench.py (--effort low, --runs 3 decode, 2 batches C=1/2/4/8 + 1 batch C=24, cold+cached prefill at 8K/32K/128K): 8.22 s NVMe boot, 51.39 GiB post-boot / 35.97 GiB MemAvailable floor, 0 failed requests, 0 suspect replies, cached TTFT 0.21 s (8K) / 0.26 s (32K) / 0.41 s (128K), post-prefill decode 64.0 (8K) / 68.6 (32K) / 50.0 tok/s (128K), C=24 effort=none 462.9 tok/s, 128K needle PASS verbatim (38.39 s TTFT)."
+      "notes": "Standalone exlr8 2.25-bit pack (kindlingai/inkling-2-mini-exlr8-bit225 @ 13a7cf93, 13.37 GB device image: 2,304 K2 + 768 loop-core K3 experts) + bundled 279 MB DFlash drafter (MTP=7, auto-discovered). Measured 2026-11-29 on 1x DGX Spark (GB10, 128 GB, local NVMe, uncapped clocks) inside the exact pinned container ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288 (commit f73827fd) with GR8_INK2_KV_FMT=fp8, CAP=1048576, SESSIONS=24, POOL_ROWS=2621440, PREFILL=8192, KV_STORE=mem:,size=16G, REUSE_PREFIX=1, GR8_INK2_PF_MX8_MOE=2, GR8_INK2_PF_MX8_MIN_M=256, GR8_INK2_MX8_DENSE=1, GR8_INK2_MX8_LM_HEAD=1, GR8_INK2_GLOB_SPAN=2048, GR8_INK2_GPU_HEAD_PACK=1, GR8_INK2_MAX_GRAPHS=64, GR8_INK2_MSG_TC=1, GR8_INK2_MSG_BF16=1, GR8_INK2_PF_ATTN_V2=1, GR8_INK2_PF_ATTN_FP8=1, GR8_INK2_DEC_GRP_TC=1, GR8_INK2_DF2_MX8=1, GR8_INK2_DF2_ATTN_TC=1, GR8_INK2_FAST_GREEDY_HEAD=1, GR8_S2_ADAPT=1, GR8_INK2_S2_COST=20.0,0.65,3.0,0.35,0.0,0.0, GR8_S2_ADMIT_HOLD=1, GR8_S2_TAIL_FIRST=1. Benchmarked with gr8 bench/bench.py (--effort low, --runs 3 decode, 2 batches C=1/2/4/8 + 1 batch C=24, cold+cached prefill at 8K/32K/128K, canonical needles at 128K/512K/1M): 10.12 s NVMe boot, 26.07 GiB post-boot / 8.91 GiB MemAvailable floor at full 1M context, 0 gr8 errors, 0 failed requests, 0 suspect replies, cached TTFT 0.21 s (8K) / 0.26 s (32K) / 0.40 s (128K), post-prefill decode 69.2 (8K) / 64.6 (32K) / 48.7 tok/s (128K), C=24 effort=none 459.0 tok/s, verbatim needle PASS at 131,127 tok (0.42 s cached), 524,152 tok (273.93 s), and 999,681 tok (789.54 s). Optional GR8_INK2_KV_FMT=int4a with POOL_ROWS=4194304 was also verified on the same pinned image (4.19M KV pool, 14.13 GiB floor, 130.6 code / 428.7 C=24 / 2,561 128K prefill, 128K/512K/1M needle PASS)."
     },
     {
       "id": "tp1-bit325",

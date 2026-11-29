@@ -2,6 +2,9 @@
   "deepseek-v4.1-flash": {
     "params": "763B"
   },
+  "drama-3": {
+    "params": "35.9B-A3.0B"
+  },
   "glm-5.3": {
     "params": "744B"
   },

@@ -90,7 +90,7 @@ docker compose down
 | `READY_TMO` | `600` | Startup readiness timeout in seconds |
 | `NOHASH` | `0` | Set `1` to skip load-time XXH64 checksum verification (default `0`: full verification) |
 | `EXTRA_ENV` | unset | Space-separated `GR8_TTS_*` engine knobs (`GR8_TTS_GRAPH`, `GR8_TTS_VOC_STRIDES`, `GR8_TTS_CODEC_FP32`) |
-| `EXTRA_ARGS` | unset | Extra `g6tts` CLI flags (e.g. `--weight-mode ref`) |
+| `EXTRA_ARGS` | `--weight-mode native` | Extra `g6tts` CLI flags (required by `gr8 v1.7.0` for `13.31 GiB` native trellis; set `--weight-mode ref` only for FP16 parity debugging) |
 | `GR8_CACHE` / `GR8_HOME` | named volumes | Optional host directories (owned by uid 1000) for model cache and logs/state/voices |
 | `GR8_STOP_GRACE` / `GR8_IMAGE` | unset | Optional container stop grace or image override |
 

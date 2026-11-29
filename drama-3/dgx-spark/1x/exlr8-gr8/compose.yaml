@@ -23,6 +23,8 @@ services:
       - MODEL_CACHE=/var/lib/gr8/cache
       - PY=/usr/bin/python3
       - FRONT_BIN=/opt/gr8/bin/g6front-rs
+      # Workaround for gr8 v1.7.0 defaulting g6tts to --weight-mode ref (64.4 GiB FP16); overridable via .env.
+      - EXTRA_ARGS=${EXTRA_ARGS:---weight-mode native}
     # The supervisor control port (7340) and OpenAI /v1/audio/speech API (8100) are host ports.
     network_mode: host
     pid: host

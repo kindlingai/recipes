@@ -11,8 +11,8 @@
 name: inkling-2-mini-1x-spark
 services:
   gr8:
-    # The engine pin: gr8 v1.7.0 (commit 8a8757c6); kindling.json "engine" names the same pin.
-    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:v1.7.0@sha256:2703a502b7f4c44107ec81481432e5c7355f37b254fa4fe32af87a852956b32d}
+    # The engine pin: gr8 v1.7.1 (commit f73827fd); kindling.json "engine" names the same pin.
+    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288}
     container_name: inkling-2-mini-1x-spark
     entrypoint: ["/bin/bash", "/recipe/serve.sh"]
     env_file:

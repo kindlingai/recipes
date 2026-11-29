@@ -42,7 +42,7 @@ Copy `.env.example` to `.env` (the `npx @kindlingai/recipe` CLI already did). By
 
 ## 3. Boot
 
-Run `docker compose up -d`. Boot from local NVMe takes ~9-10 s. Follow with `docker compose logs -f`.
+Run `docker compose up -d`. Boot from local NVMe takes ~8-9 s. Follow with `docker compose logs -f`.
 
 ## 4. Check
 

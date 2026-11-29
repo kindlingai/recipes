@@ -9,22 +9,22 @@ from inside the folder.
 
 ## 1. Check the box
 
-- It is a DGX Spark or other GB10 box with enough free memory (`free -h` / `nvidia-smi`, target peak `TBD_GPU_GIB GiB`).
+- It is a DGX Spark or other GB10 box with enough free memory (`free -h` / `nvidia-smi`, target peak `14.4 GiB`).
 - Docker has the NVIDIA runtime: `docker info | grep -i nvidia`.
-- Disk: at least `TBD_DISK_FREE_GB GB` free where the model cache lives
+- Disk: at least `25 GB` free where the model cache lives
   (`df -h "$(docker info --format '{{.DockerRootDir}}')"`, or `GR8_CACHE` if you set one).
 - Hugging Face answers: `curl -sI https://huggingface.co`.
 
 ## 2. Write .env
 
 Copy `.env.example` to `.env` (the `npx @kindlingai/recipe` CLI already did). It is ready to boot
-`Drama 3` (`exlr8`, `VARIANT=TBD_DEFAULT_VARIANT`, `TP=1`, `CAP=4096`, `SESS=8`, port `8100`) once the final release
-pins are filled in. Ask the person before changing `VARIANT`, `PORT`, `CAP`, or `SESS`.
+`Drama 3` (`exlr8`, `VARIANT=bit300`, `TP=1`, `CAP=4096`, `SESS=8`, port `8100`) as-is. Ask the person before
+changing `VARIANT`, `PORT`, `CAP`, or `SESS`.
 
 ## 3. Boot
 
-Run `docker compose up -d`. The first boot downloads the model (`TBD_DISK_GB GB`) and verifies all SHA-256 + XXH64
-checksums; later boots take ~`TBD_BOOT_S s`. Follow it with `docker compose logs -f`.
+Run `docker compose up -d`. The first boot downloads the model (`~16.8 GB`) and verifies all SHA-256 + XXH64
+checksums; later boots take ~`4 s`. Follow it with `docker compose logs -f`.
 
 ## 4. Check
 

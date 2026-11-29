@@ -12,8 +12,8 @@
 name: drama-3-exlr8-1x-spark
 services:
   gr8:
-    # The engine pin: kindlingai/gr8 TBD_GR8_TAG (TBD_GR8_COMMIT); kindling.json "engine" names the same digest.
-    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:TBD_GR8_TAG@sha256:TBD_GR8_IMAGE_DIGEST}
+    # The engine pin: kindlingai/gr8 v1.7.0 (8a8757c6); kindling.json "engine" names the same digest.
+    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:v1.7.0@sha256:2703a502b7f4c44107ec81481432e5c7355f37b254fa4fe32af87a852956b32d}
     container_name: drama-3-exlr8-1x-spark
     env_file:
       - path: .env
@@ -47,7 +47,7 @@ services:
     init: true
     stop_grace_period: ${GR8_STOP_GRACE:-30s}
     volumes:
-      # Model cache (TBD_DISK_GB GB on disk). Unset, a named volume. Set GR8_CACHE to a host directory owned by uid 1000.
+      # Model cache (~16.8 GB for bit300). Unset, a named volume. Set GR8_CACHE to a host directory owned by uid 1000.
       - ${GR8_CACHE:-cache}:/var/lib/gr8/cache
       # Logs, state, and uploaded voice embeddings (voices/<name>.json): out/, run/engine.sock, voices/.
       - ${GR8_HOME:-home}:/var/lib/gr8/home

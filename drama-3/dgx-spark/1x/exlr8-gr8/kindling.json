@@ -6,7 +6,7 @@
   "variant": "exlr8 bit300, native CUDA TTS + codec",
   "summary": "Drama 3 (fishaudio/drama-3, Built with Fish Audio) on one DGX Spark (GB10, 128 GB) at TP=1 served natively by gr8 (g6tts + g6front-rs): calibrated exlr8 pmcgx trellis routed experts (bit200/bit300/bit400, default bit300) + K4/FP8 dense/tower + native CUDA 44.1 kHz modded_dac codec (16.8 GB variant download, 14.4 GiB GPU peak, 48.6 ms TTFA p50, 0.259 RTF@1, 8.14 audio-s/s at 4 streams, 10.95 audio-s/s at 8 streams), streaming /v1/audio/speech and /v1/audio/voices.",
   "model": "kindlingai/drama-3-exlr8",
-  "weights_commit": "c0a345682bb269ef4d616de727372c4494c178c5",
+  "weights_commit": "95b21251662a72d6d0b10864c536d9bd4d627982",
   "stack": [
     "gr8",
     "g6tts",

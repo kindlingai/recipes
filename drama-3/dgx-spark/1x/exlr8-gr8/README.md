@@ -133,7 +133,7 @@ This recipe has no engine code. It runs one published `gr8` image, named in [com
 | engine | [kindlingai/gr8](https://github.com/kindlingai/gr8) `v1.7.0` ([`8a8757c6`](https://github.com/kindlingai/gr8/commit/8a8757c6934c2aca23ae4cb846299ab701aa64b8)) |
 | image | `ghcr.io/kindlingai/gr8:v1.7.0` |
 | digest | `sha256:2703a502b7f4c44107ec81481432e5c7355f37b254fa4fe32af87a852956b32d` |
-| weights | [kindlingai/drama-3-exlr8](https://huggingface.co/kindlingai/drama-3-exlr8/commit/c0a345682bb269ef4d616de727372c4494c178c5) (`c0a345682bb269ef4d616de727372c4494c178c5`) |
+| weights | [kindlingai/drama-3-exlr8](https://huggingface.co/kindlingai/drama-3-exlr8/commit/95b21251662a72d6d0b10864c536d9bd4d627982) (`95b21251662a72d6d0b10864c536d9bd4d627982`) |
 
 `python3 tools/check_pin.py --strict drama-3/dgx-spark/1x/exlr8-gr8`, run from the monorepo root, verifies that `compose.yaml` and `kindling.json` agree on the immutable image digest.
 

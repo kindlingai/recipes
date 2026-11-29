@@ -3,31 +3,33 @@
 # Serves an OpenAI-compatible API on http://127.0.0.1:${PORT:-8100}/v1
 #
 #   cp .env.example .env
-#   hf download kindlingai/inkling-2-mini-exlr8-k2-k3-k4 \
-#     --local-dir ./models/inkling-2-mini-exlr8-k2-k3-k4
+#   hf download kindlingai/inkling-2-mini-exlr8-bit225 \
+#     --local-dir ./models/inkling-2-mini-exlr8-bit225
 #   docker compose up -d
 #   docker compose logs -f
 
 name: inkling-2-mini-1x-spark
 services:
   gr8:
-    # The engine pin: gr8 main commit 2c221e98 (PR #640); kindling.json "engine" names the same digest.
-    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:sha-2c221e9@sha256:b50f14c667fb7877e21c05669494807f612d57073adc3efde79024acef1dbfc1}
+    # The engine pin: gr8 v1.7.0 (commit 8a8757c6); kindling.json "engine" names the same pin.
+    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:v1.7.0@sha256:2703a502b7f4c44107ec81481432e5c7355f37b254fa4fe32af87a852956b32d}
     container_name: inkling-2-mini-1x-spark
     entrypoint: ["/bin/bash", "/recipe/serve.sh"]
     env_file:
       - path: .env
         required: false
     environment:
-      - MODEL_DIR=/models/inkling-2-mini-exlr8-k2-k3-k4
+      - MODEL_DIR=/models/inkling-2-mini
       - WORK_DIR=/tmp/ink2-gr8
       - ENGINE_ROOT=/opt/gr8
       - PY=/usr/bin/python3
-      - CAP=${CAP:-147456}
-      - SESSIONS=${SESSIONS:-8}
-      - VARIANT=${VARIANT:-bit325}
+      - CAP=${CAP:-262144}
+      - SESSIONS=${SESSIONS:-24}
+      - POOL_ROWS=${POOL_ROWS-1048576}
+      - KV_STORE=${KV_STORE-mem:,size=16G}
+      - VARIANT=${VARIANT:-bit225}
       - MTP=${MTP:-7}
-      - PREFILL=${PREFILL:-4096}
+      - PREFILL=${PREFILL:-8192}
       - PORT=${PORT:-8100}
     network_mode: host
     pid: host
@@ -53,7 +55,7 @@ services:
     stop_grace_period: 30s
     volumes:
       - ./serve.sh:/recipe/serve.sh:ro
-      - ${MODEL_DIR:-./models/inkling-2-mini-exlr8-k2-k3-k4}:/models/inkling-2-mini-exlr8-k2-k3-k4:ro
+      - ${MODEL_DIR:-./models/inkling-2-mini-exlr8-bit225}:/models/inkling-2-mini:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:${PORT:-8100}/v1/models >/dev/null"]
       interval: 30s

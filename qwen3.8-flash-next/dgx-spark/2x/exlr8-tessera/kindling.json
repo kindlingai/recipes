@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "id": "qwen3.8-flash-next-exlr8-tessera-2x-spark",
+  "status": "stable",
+  "title": "Qwen3.8-Flash-Next",
+  "variant": "Tessera · EXLR8 3.00-bit, TP=2, FP8 KV, DFlash2, 30× 262K",
+  "summary": "Qwen3.8-Flash-Next EXLR8 3.00-bit across two NVIDIA DGX Sparks (TP=2) with Tessera v0.4.15: official RealMark RIPAL 2,338.3 A (+36.7% vs vLLM NVFP4, 2.14x vs TensorFold NVFP4), 30 dedicated 262K-token concurrent slots (7.86M FP8 KV tokens), 156 tok/s shallow C=1 decode, 368 tok/s shallow C=4 aggregate (245.5 tok/s live at C=30), and 87.59% pooled on 862-task eval.",
+  "model": "kindlingai/Qwen3.8-Flash-Next-exlr8",
+  "weights_commit": "9eac06b31c42a4e3a2811823d66e3dddf13ac019",
+  "hardware": "DGX Spark (GB10)",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "TP=2",
+    "DFlash2",
+    "FP8 KV"
+  ],
+  "default_config": "tp2-bit300",
+  "configs": [
+    {
+      "id": "tp2-bit300",
+      "label": "TP=2 · EXLR8 3.00-bit · 30× 262K",
+      "nodes": 2,
+      "decode": {
+        "code": 156.1,
+        "prose": 77.2,
+        "structured": 156.1
+      },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 2716
+        },
+        {
+          "context": 32768,
+          "tps": 2716
+        },
+        {
+          "context": 131072,
+          "tps": 1923
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 77.2,
+          "per_stream_tps": 77.2,
+          "ttft_p50_s": 0.12
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 125.6,
+          "per_stream_tps": 62.8,
+          "ttft_p50_s": 0.18
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 199.9,
+          "per_stream_tps": 50.0,
+          "ttft_p50_s": 0.25
+        }
+      ],
+      "max_context": 262144,
+      "kv_pool_tokens": 7864320,
+      "max_concurrent": 30,
+      "quality": [
+        {
+          "name": "Official RealMark (RIPAL)",
+          "value": "2,338.3 A (+36.7% vs vLLM, 2.14x vs TensorFold)"
+        },
+        {
+          "name": "862-task frozen eval (pooled)",
+          "value": "87.59% (755/862, #1 vs 4-bit NVFP4)"
+        },
+        {
+          "name": "Live C=30 stress test",
+          "value": "245.5 agg tok/s across 30 simultaneous streams"
+        }
+      ],
+      "notes": "Measured 2026-11-30 across 2x NVIDIA DGX Spark (GB10, 256 GB total) with Tessera (v0.4.15, EXLR8 3.00-bit bit300, TP=2, FP8 KV, DFlash2 block=8, 30 dedicated 262K slots = 7,864,320 KV tokens). Official RealMark C=1/2/4 at 81K-103K context: 77.2 / 125.6 / 199.9 tok/s decode; shallow prompt decode hits 156.1 tok/s C=1 and 368.0 tok/s C=4 aggregate (390.4 peak)."
+    }
+  ]
+}

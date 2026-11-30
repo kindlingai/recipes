@@ -8,5 +8,10 @@
     "name": "RTX 5090",
     "unit": "GPU",
     "aliases": []
+  },
+  "mac-mini-m4-pro": {
+    "name": "Mac mini (M4 Pro)",
+    "unit": "Mac",
+    "aliases": ["Apple M4 Pro", "M4 Pro"]
   }
 }

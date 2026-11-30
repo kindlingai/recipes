@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "id": "inkling-2-mini-exlr8-tessera-1x-rtx5090",
+  "status": "stable",
+  "title": "Inkling-2-Mini",
+  "variant": "Tessera · EXLR8 bit225, FP8 KV, DFlash",
+  "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA RTX 5090 (32 GB) with Tessera CUDA + DFlash: 504.7 Math / 426.0 JSON / 343.8 Code / 249.1 Prose tok/s C=1 decode, 597.2 C=4 / 821.8 C=6 thinking sum decode (659.5 agg), 13,470 tok/s 16K / 13,029 tok/s 32K prefill, 27.98 GiB VRAM loaded across 6 concurrent slots, and 93.10% pooled on 1,362-task eval.",
+  "model": "kindlingai/inkling-2-mini-exlr8-bit225",
+  "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+  "hardware": "RTX 5090 (32 GB)",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "DFlash",
+    "MXFP8",
+    "FP8 KV"
+  ],
+  "default_config": "1gpu-bit225",
+  "configs": [
+    {
+      "id": "1gpu-bit225",
+      "label": "1 GPU · EXLR8 bit225 · FP8 KV",
+      "nodes": 1,
+      "decode": {
+        "code": 343.8,
+        "prose": 249.1,
+        "structured": 426.0
+      },
+      "decode_extra": {
+        "math": 504.7
+      },
+      "prefill": [
+        {
+          "context": 4096,
+          "tps": 5809
+        },
+        {
+          "context": 8192,
+          "tps": 8925
+        },
+        {
+          "context": 16384,
+          "tps": 13470
+        },
+        {
+          "context": 32768,
+          "tps": 13029
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 343.8,
+          "per_stream_tps": 343.8,
+          "ttft_p50_s": 0.056
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 597.2,
+          "per_stream_tps": 149.3,
+          "ttft_p50_s": 0.355
+        },
+        {
+          "streams": 6,
+          "aggregate_tps": 821.8,
+          "per_stream_tps": 137.0,
+          "ttft_p50_s": 0.416
+        }
+      ],
+      "max_context": 32768,
+      "kv_pool_tokens": 196608,
+      "max_concurrent": 6,
+      "quality": [
+        {
+          "name": "1,362-task eval (bit225)",
+          "value": "93.10% pooled · 0.036584 KL vs BF16"
+        }
+      ],
+      "notes": "Measured 2026-11-30 on 1x NVIDIA GeForce RTX 5090 (32 GB) with Tessera CUDA (EXLR8 bit225, MXFP8 weights, BF16 operand, FP8 KV, DFlash block=8, 6 concurrent slots, 27.98 GiB VRAM loaded, 25.55s cold boot). C=1 decode: 504.7 Math / 426.0 JSON / 343.8 Code / 249.1 Prose tok/s; C=4 597.2 sum (400.1 e2e agg); C=6 thinking 821.8 sum (659.5 e2e agg); prefill 13,470 tok/s @ 16K / 13,029 tok/s @ 32K."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "inkling-2-mini-exlr8-tessera-1x-mac-mini-m4-pro",
+  "status": "stable",
+  "title": "Inkling-2-Mini",
+  "variant": "Tessera Metal · EXLR8 bit225, DFlash",
+  "summary": "Inkling-2-Mini EXLR8 bit225 on an Apple Mac mini (M4 Pro) with native Tessera Metal + DFlash speculative decoding: 34.3 tok/s single-stream decode (0.49s TTFT), 61.6 tok/s 4-stream aggregate decode (0.82s TTFT), and 93.10% pooled on 1,362-task eval.",
+  "model": "kindlingai/inkling-2-mini-exlr8-bit225",
+  "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+  "hardware": "Mac mini (M4 Pro)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "exlr8",
+    "DFlash"
+  ],
+  "default_config": "metal-bit225",
+  "configs": [
+    {
+      "id": "metal-bit225",
+      "label": "Metal · EXLR8 bit225 · DFlash",
+      "nodes": 1,
+      "decode": {
+        "code": 34.3,
+        "prose": 34.3,
+        "structured": 34.3
+      },
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 34.3,
+          "per_stream_tps": 34.3,
+          "ttft_p50_s": 0.49
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 61.6,
+          "per_stream_tps": 15.4,
+          "ttft_p50_s": 0.82
+        }
+      ],
+      "max_context": 32768,
+      "max_concurrent": 4,
+      "quality": [
+        {
+          "name": "1,362-task eval (bit225)",
+          "value": "93.10% pooled · 0.036584 KL vs BF16"
+        }
+      ],
+      "notes": "Measured 2026-11-29 on Apple Mac mini (M4 Pro) with native Tessera Metal + DFlash speculative decoding (EXLR8 bit225). Live 1x real-time captures: C=1 34.3 tok/s decode (0.49s TTFT, 380 tokens in 11.54s), C=4 61.6 tok/s aggregate (0.82s TTFT, 1,360 tokens in 22.07s)."
+    }
+  ]
+}

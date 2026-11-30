@@ -6,7 +6,8 @@ Native single-binary inference for **Inkling-2-Mini (EXLR8 bit225)** on **one NV
 
 ## Results
 
-- **Official 3× H2H RealMark (RIPAL):** **`1,509.5` mean / `1,512.0` median** (`1,562.5` best) vs `gr8 v1.7.1` `1,217.4` mean / `1,214.3` median — **`+24.0%` mean / `+24.5%` median (3/3 wins)** with **`3.2×` smaller RAM footprint** (`83.7 GiB` MemAvailable floor vs `8.7 GiB`).
+- **Capacity (1M Native Default):** **5 concurrent 1M-token slots** (`5,242,880` FP8 KV tokens, `1,048,576` max context per chat, `~95.4 GiB` footprint / `~21 GiB` OS headroom on 128 GB Spark).
+- **Official 3× H2H RealMark (RIPAL):** **`1,509.5` mean / `1,512.0` median** (`1,562.5` best) vs `gr8 v1.7.1` `1,217.4` mean / `1,214.3` median — **`+24.0%` mean / `+24.5%` median (3/3 wins)** (measured at `6× 131K` with `83.7 GiB` MemAvailable floor vs `8.7 GiB`).
 - **Shallow Decode (C=1):** `90.8 tok/s` Code · `113.3 tok/s` JSON · `116.1 tok/s` Math (`58.0 tok/s` at 104K deep RealMark context).
 - **Concurrency:** `174.0 tok/s` at C=2 · `231.8 tok/s` at C=4 · `307.3 tok/s` at C=6 · **`370.7 tok/s`** sum decode at C=8.
 - **Prefill:** `2,830 tok/s` at 8K · `3,175 tok/s` at 16K · **`3,238 tok/s`** at 32K (`3,234 tok/s` RealMark C=1 prefill floor).
@@ -37,7 +38,7 @@ tesserax --model ./inkling-2-mini-exlr8-bit225 serve \
   --served-model-name inkling-2-mini \
   --manifest bit225 --weight-dtype mxfp8 --dtype :operand=bf16 --kv-dtype fp8 \
   --draft ./inkling-2-mini-exlr8-bit225 --spec-adaptive \
-  --max-model-len 131072 --slots 6 --max-batch-rows 2048 --reuse-prefix
+  --max-model-len 1048576 --slots 5 --max-batch-rows 2048 --reuse-prefix
 ```
 
 ## What you need
@@ -54,7 +55,7 @@ tesserax --model ./inkling-2-mini-exlr8-bit225 serve \
 | `--weight-dtype` | `mxfp8` | MXFP8 tensor-core weights |
 | `--kv-dtype` | `fp8` | FP8 KV cache |
 | `--draft` / `--spec-adaptive` | model dir | Bundled adaptive DFlash speculative decoding |
-| `--max-model-len` / `--slots` | `131072` / `6` | Measured H2H RealMark config (`83.7 GiB` RAM headroom); scales up to `12× 262K` or `6× 524K` (`3.15M` KV tokens) |
+| `--max-model-len` / `--slots` | `1048576` / `5` | 1M native context × 5 concurrent slots (`5.24M` FP8 KV tokens, `~95.4 GiB` footprint / `~21 GiB` OS headroom) |
 
 ## Other sizes
 

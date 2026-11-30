@@ -3,8 +3,8 @@
   "id": "inkling-2-mini-exlr8-tessera-1x-spark",
   "status": "stable",
   "title": "Inkling-2-Mini",
-  "variant": "Tessera · EXLR8 bit225, FP8 KV, DFlash",
-  "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA DGX Spark (GB10, 128 GB) with Tessera CUDA + DFlash: official 3x head-to-head RealMark RIPAL 1,509.5 mean / 1,512.0 median (+24.0% mean / +24.5% median vs gr8 v1.7.1, 3/3 wins, 3.2x smaller RAM footprint), 90.8 Code / 113.3 JSON / 116.1 Math tok/s shallow C=1 decode, 370.7 tok/s C=8 sum decode, 3,238 tok/s 32K prefill, and 93.10% pooled on 1,362-task eval.",
+  "variant": "Tessera · EXLR8 bit225, 1M ctx, FP8 KV, DFlash",
+  "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA DGX Spark (GB10, 128 GB) with Tessera CUDA + DFlash: 1M native context default (5x 1M slots = 5.24M FP8 KV tokens, ~95.4 GiB footprint), official 3x head-to-head RealMark RIPAL 1,509.5 mean / 1,512.0 median (+24.0% mean / +24.5% median vs gr8 v1.7.1, 3/3 wins), 90.8 Code / 113.3 JSON / 116.1 Math tok/s shallow C=1 decode, 370.7 tok/s C=8 sum decode, 3,238 tok/s 32K prefill, and 93.10% pooled on 1,362-task eval.",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
   "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
   "hardware": "DGX Spark (GB10)",
@@ -19,7 +19,7 @@
   "configs": [
     {
       "id": "tp1-bit225",
-      "label": "TP=1 · EXLR8 bit225 · FP8 KV",
+      "label": "TP=1 · EXLR8 bit225 · 5× 1M FP8 KV",
       "nodes": 1,
       "decode": {
         "code": 90.8,
@@ -79,10 +79,9 @@
           "ttft_p50_s": 0.55
         }
       ],
-      "max_context": 131072,
-      "kv_pool_tokens": 786432,
-      "max_concurrent": 6,
-      "lowest_mem_available_gib": 83.7,
+      "max_context": 1048576,
+      "kv_pool_tokens": 5242880,
+      "max_concurrent": 5,
       "quality": [
         {
           "name": "Official 3x H2H RealMark (RIPAL)",
@@ -93,7 +92,7 @@
           "value": "93.10% pooled · 0.036584 KL vs BF16"
         }
       ],
-      "notes": "Measured 2026-11-30 on 1x NVIDIA DGX Spark (GB10, 128 GB) with Tessera CUDA (EXLR8 bit225, MXFP8 weights, BF16 operand, FP8 KV, adaptive DFlash block=8, 6x 131K slots = 786,432 KV tokens, 83.7 GiB MemAvailable floor). Official 3x H2H RealMark: 1,512.0 / 1,562.5 / 1,454.1 (mean 1,509.5) vs gr8 v1.7.1 1,250.1 / 1,214.3 / 1,187.6 (mean 1,217.4). For higher context/concurrency on 128 GB RAM, Tessera sizing verifies up to 12x 262K or 6x 524K slots (3.15M KV tokens, ~52-54 GiB headroom)."
+      "notes": "Default production config on 1x NVIDIA DGX Spark (GB10, 128 GB): 5x 1M native context slots (1,048,576 ctx, 5,242,880 FP8 KV tokens; tesserax size verifies 102.45 GB / 95.4 GiB total need leaving ~21 GiB OS headroom on a dedicated Spark). Official 3x H2H RealMark (measured 2026-11-30 at 6x 131K, 83.7 GiB MemAvailable floor): 1,512.0 / 1,562.5 / 1,454.1 (mean 1,509.5) vs gr8 v1.7.1 1,250.1 / 1,214.3 / 1,187.6 (mean 1,217.4)."
     }
   ]
 }

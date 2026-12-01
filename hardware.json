@@ -2,7 +2,10 @@
   "dgx-spark": {
     "name": "DGX Spark (GB10)",
     "unit": "Spark",
-    "aliases": ["ASUS GX10", "GB10"]
+    "aliases": [
+      "ASUS GX10",
+      "GB10"
+    ]
   },
   "rtx-5090": {
     "name": "RTX 5090",
@@ -13,5 +16,14 @@
     "name": "Mac mini (M4 Pro)",
     "unit": "Mac",
     "aliases": ["Apple M4 Pro", "M4 Pro"]
+  },
+  "rtx-pro-6000": {
+    "name": "RTX PRO 6000 Blackwell (96 GB)",
+    "unit": "GPU",
+    "aliases": [
+      "PRO 6000",
+      "RTX PRO 6000",
+      "RTX PRO 6000 Blackwell Max-Q"
+    ]
   }
 }

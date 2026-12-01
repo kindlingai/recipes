@@ -1,0 +1,5 @@
+#!/bin/bash
+# gr8's ./gr8 with this recipe's knobs applied (knobs.sh): `gr8 glm53f smoke`, `gr8 glm53f status`, `gr8 glm53f health`.
+set -euo pipefail
+. /opt/glm53f-pro6000/knobs.sh
+exec /opt/gr8/gr8 "$@"

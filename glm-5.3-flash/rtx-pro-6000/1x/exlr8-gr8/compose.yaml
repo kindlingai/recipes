@@ -1,0 +1,76 @@
+# GLM-5.3-Flash on one NVIDIA RTX PRO 6000 Blackwell (96 GB GDDR7, sm_120a): our pinned public gr8 linux/amd64 image with
+# this recipe's .env and read-only Strata hot-expert profile and launcher mounts. No engine is compiled here and there
+# is no Dockerfile. Serves the OpenAI-compatible API on port 8100 (host network).
+#
+#   cp .env.example .env
+#   docker compose up -d                                            # pulls gr8, fetches weights, serves on :8100
+#   docker compose logs -f                                          # ready when it prints "serving: http://..."
+#   docker compose exec gr8 /opt/glm53f-pro6000/bin/gr8 glm53f smoke
+#   docker compose down
+#
+# RULE (gr8's): no option default lives here. The launcher in the image (plus knobs.sh for TUNE/MENTAT) owns every
+# default, and .env carries this recipe's settings. The only values set below are the container's own paths.
+name: glm53f-1x-pro6000
+services:
+  gr8:
+    # Engine pin: our own public gr8 image, built by gr8's own CI from bertholomus/gr8 tag
+    # beta-glm53f-pro6000-63eb8e7a. It needs no upstream merge (stock amd64 gr8 images ship no GLM Flash engine).
+    # kindling.json "engine" names the same pin.
+    image: ${GR8_IMAGE:-ghcr.io/bertholomus/gr8@sha256:e6e1727b686bbf5543bdc7718c3e79cf2a7a07e02e4ca1d73d1fbda79a530eef}
+    container_name: glm53f-1x-pro6000
+    entrypoint: ["/opt/glm53f-pro6000/entrypoint.sh"]
+    # Recipe settings (TUNE, VARIANT, CAP, SESS, DFLASH, MODEL, ...) come from .env (.env.example).
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - GR8_WORK_DIR=/var/lib/gr8/home
+      - MODEL_CACHE=/var/lib/gr8/cache
+      - PY=/usr/bin/python3
+      - FRONT_BIN=/opt/gr8/bin/g6front-rs
+    # OpenAI API (8100) and control ports (7340, 7341) on the host network.
+    network_mode: host
+    pid: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    ulimits:
+      # Pinned host RAM for Strata cold routed-expert slabs (~6.3 GiB speed / ~23.3 GiB balanced / ~43.6 GiB quality / ~83.5 GiB max-quality).
+      memlock: -1
+      # Never dump core: the engine maps >100 GiB of host and GPU memory.
+      core: 0
+    cap_drop: [ALL]
+    cap_add: [IPC_LOCK]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    oom_score_adj: 1000
+    init: true
+    stop_grace_period: ${GR8_STOP_GRACE:-30s}
+    volumes:
+      - ${GR8_CACHE:-cache}:/var/lib/gr8/cache
+      - ${GR8_HOME:-home}:/var/lib/gr8/home
+      - ${MODEL_DIR:-model}:/var/lib/gr8/model:ro
+      - ./entrypoint.sh:/opt/glm53f-pro6000/entrypoint.sh:ro
+      - ./knobs.sh:/opt/glm53f-pro6000/knobs.sh:ro
+      - ./bin/gr8:/opt/glm53f-pro6000/bin/gr8:ro
+      - ./hot_experts_glm53f.txt:/opt/glm53f-pro6000/hot_experts_glm53f.txt:ro
+      - ./manifests:/opt/glm53f-pro6000/manifests:ro
+      - ./kv-store.yaml:/etc/gr8/kv-store.yaml:ro
+    healthcheck:
+      test: ["CMD", "/opt/glm53f-pro6000/bin/gr8", "glm53f", "health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60m
+    restart: on-failure
+
+volumes:
+  cache:
+  home:
+  model:

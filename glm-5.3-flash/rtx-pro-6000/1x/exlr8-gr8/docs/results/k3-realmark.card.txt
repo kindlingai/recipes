@@ -1,0 +1,53 @@
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ RealMark Results  ·  glm-5.3-flash  ·  temperature server default  ·  tool choice auto               │
+│ RIPAL Score: 593.9  C+                                                                               │
+│                                                                                                      │
+│ C  Score  Decode (t/s)  Prefill (t/s)  Fixed (s)  Context (t)   Done  Time (s)  Think      Match (%) │
+│ 1  548.8   17.5 (17.5)  560.0 (560.0)      1.02⁹    95K (95K)  16/16    755.68     1%  77.5% (C+)¹²³ │
+│ 2  617.2   23.4 (11.7)  388.0 (194.0)      1.02⁹   165K (82K)  16/16    623.13     1%   71.9% (C-)⁴⁵ │
+│ 4  618.4    33.0 (8.3)   263.1 (65.8)      1.02⁹   306K (76K)  16/16    723.65     0%   86.7% (B)⁶⁷⁸ │
+│                                                                                                      │
+│ Score  ·  Y: points ±1 task-adjusted SD            Total decode~  ·  Y: t/s ±1σ                      │
+│ 800 │                                          ⢲     38 │                                        ⢀⣀⣹ │
+│     │                                          ⢸        │                        ⢀⣀⣀⣀⡠⠤⠤⠤⠔⠒⠒⠒⠊⠉⠉⠉⠁ ⠼ │
+│     │             ⠠⡤                           ⢸   26.5 │         ⣀⣀⣀⡠⠴⡶⠤⠔⠒⠒⠒⠊⠉⠉⠉⠁                   │
+│     │              ⡇                           ⢸        │⡶⠤⠒⠒⠒⠊⠉⠉⠉    ⠈⠉                             │
+│     │              ⡇                           ⢸     15 └⠉────────────────────────────────────────── │
+│     │              ⡇                           ⢸         C=1          C=2                        C=4 │
+│ 620 │⡤        ⣀⡠⠤⠒⠊⡏⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⢹                                                     │
+│     │⡇ ⢀⣀⠤⠔⠒⠉⠉     ⡇                           ⢸   Total prefill~  ·  Y: t/s ±1σ                     │
+│     │⡗⠉⠁           ⡇                           ⢸   610 │⣯⢄⣀⣀                                         │
+│     │⡇            ⢀⣇                           ⢸       │    ⠉⠉⠑⠒⠢⠤⠤⣀⣀⡀⢲⠂                             │
+│     │⠓                                         ⢸   385 │             ⠈⣹⡉⠉⠉⠑⠒⠒⠒⠒⠒⠒⠢⠤⠤⠤⠤⠤⠤⠤⣀⣀⣀⣀⣀⣀⣀   ⢲ │
+│     │                                          ⣸       │                                        ⠉⠉⠉⢹ │
+│ 440 └───────────────────────────────────────────   160 └───────────────────────────────────────────⠉ │
+│      C=1          C=2                        C=4        C=1          C=2                         C=4 │
+│                                                                                                      │
+│ Transformation by context (t)  ·  Y: mean %, x = match    Prefill by context (t)  ·  Y: t/s, C=1     │
+│ 100 │⠈⠉⠉⠒⠒⠒⠉⠉⠑⠒⠤⠊⠉⠢⠤⠤⠊⠉⠉⠑⠒⡤⠔⠉⠉⠒⠒⠊⠉⠑⠤⡀ ⡔⠉⠉⠒⠒⠉⠉⠉⠉⠁   760 │ ⣠  ⢀    ⢀  ⢀  ⡠⡀     ⣀⡀  ⢀⡄      ⡀⢠⠳⡀       │
+│     │                               ⠈⠊                 │⠠⠃⢣⠔⠁⢣ ⢀⠔⠁⠑⠤⠃⢇⠜ ⠘⢄⠤⠔⡄⡜ ⠘⠤⡠⠃⠘⡤⠔⠱⡠⠤⠊⠘⠎ ⠘⠤⡰⠑⠤⡠⠄ │
+│  50 │ x x  x xxxx   xx   xx x        x    x    x   465 │     ⠈⡆⡜            ⠈                        │
+│     │                                                  │      ⢣⠃                                     │
+│   0 └───────────────────────────────────────────   170 └──────⠈───────────────────────────────────── │
+│      71K                 83K                 95K        70K                  83K                 95K │
+│                                                                                                      │
+│ Prefill floor (C=1): 663 t/s + 1.02s ±0.72 a request, the low 10% line of 54 requests (p < 0.01).    │
+│ Requests wait a median 0.36s above it.                                                               │
+│ Fixed (s): what a request pays at any size, at most the C=1 fit's; the prefill rates leave it out.   │
+│ Probe (C=1 first output): 0.75s + fresh at 780 t/s, fitted to the fastest of 10 probe conditions.    │
+│ Waits beyond it: C=1 median 0.85s, p90 1.75s · C=2 median 6.06s, p90 10.24s · C=4 median 17.19s, p90 │
+│   45.42s.                                                                                            │
+│ Idle first output: 0.78s before the benchmark, 0.79s after.                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯
+  ¹ Lookup miss (submitted a distractor record; half credit) - L1/T9 (84K), L1/T14 (92K), L1/T16 (95K)
+  ² Mixed records (submitted the target's ID with a distractor's text; half credit) - L1/T4 (76K), L1/T8
+    (83K), L1/T12 (89K)
+  ³ C=1 major word corruption — L1/T6 (67% expected-word overlap).
+  ⁴ Lookup miss (submitted a distractor record; half credit) - L1/T1 (72K), L1/T4 (77K), L1/T6 (80K),
+    L1/T8 (83K), L2/T3 (74K), L2/T5 (77K), L2/T7 (80K)
+  ⁵ Mixed records (submitted the target's ID with a distractor's text; half credit) - L2/T2 (73K)
+  ⁶ Lookup miss (submitted a distractor record; half credit) - L4/T3 (75K)
+  ⁷ Mixed records (submitted the target's ID with a distractor's text; half credit) - L1/T4 (76K), L3/T4
+    (77K)
+  ⁸ C=4 major word corruption — L4/T4 (67% expected-word overlap).
+  ⁹ Cache hits align to 2,048-token units (inferred). Partial-block tails may be re-prefilled.

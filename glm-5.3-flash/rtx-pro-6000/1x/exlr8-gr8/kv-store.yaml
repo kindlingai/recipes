@@ -1,0 +1,11 @@
+# Aligned checkpoint prompt cache (gr8 --flash-cache aligned) on disk, with a spare-RAM copy.
+#
+# Prefill saves checkpoints at prefill grid points (KV rows before + KDA state after). Multi-turn agent prompts
+# sharing a system prompt and tool definitions resume from the latest checkpoint bit-exactly (~95% overall / 97%
+# probe cache hit rate on Kindling AI RealMark).
+caches:
+  spare: {kind: spare_ram, floor: 4G}
+tiers:
+  - cache: spare
+    store:
+      ssd: {path: /var/lib/gr8/cache/prompts, size_per_rank: 64G, persist: true}

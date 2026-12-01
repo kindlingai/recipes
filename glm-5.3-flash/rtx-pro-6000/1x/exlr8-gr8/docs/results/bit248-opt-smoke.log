@@ -1,0 +1,16 @@
+smoketest glm-5.3-flash against http://127.0.0.1:8100
+  ok   health  (0.00s)
+  ok   models_lists_served_name  (0.00s, max_model_len 1048576)
+  ok   fact  (0.82s, 69 tok)
+  ok   thinking_on_by_default  (0.53s, 44 tok)
+  ok   thinking_off_refused  (0.19s, thinking off)
+  ok   thinking_budget  (0.53s, 33 reasoning tok)
+  ok   stream  (0.00s)
+  ok   tool_call_parsed  (0.65s)
+  ok   tool_choice_required  (0.52s, "required")
+  ok   tool_choice_required  (0.50s, {"type":"function","function":{"name":"get_weather"}})
+  ok   completion  (0.20s)
+  ok   logprobs  (0.17s)
+  ok   max_tokens_exact  (0.15s)
+  ok   context_limit_refused  (0.00s, limit 1048576)
+14/14 passed

@@ -1,0 +1,11 @@
+.env
+.env.local
+compose.override.yaml
+work/
+cache/
+home/
+.DS_Store
+*.log
+__pycache__/
+*.pyc
+!docs/results/*.log

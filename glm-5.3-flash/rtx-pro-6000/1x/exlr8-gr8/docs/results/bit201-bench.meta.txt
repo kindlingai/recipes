@@ -1,0 +1,11 @@
+# bench meta  2026-11-29 00:18:20 PST
+image=GR8_IMAGE=ghcr.io/bertholomus/gr8@sha256:e6e1727b686bbf5543bdc7718c3e79cf2a7a07e02e4ca1d73d1fbda79a530eef
+tune=TUNE=speed
+index, utilization.gpu [%], memory.used [MiB]
+0, 0 %, 78340 MiB
+1, 0 %, 90604 MiB
+2, 99 %, 96828 MiB
+               total        used        free      shared  buff/cache   available
+Mem:             125          19          86           6          26         105
+Swap:              7           0           7
+ 08:18:20 up 1 day, 50 min,  1 user,  load average: 0.84, 1.57, 3.11

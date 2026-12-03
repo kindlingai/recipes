@@ -8,18 +8,17 @@ Multilingual speech recognition from **Qwen3-ASR-1.7B** in calibrated **exlr8 K4
 
 Measured 2026-12-03 on one RTX 2080 (8 GB) with Tessera `v0.5.1`, `language=en`, over HTTPS through a router from a LAN client, while the GPU was time-sliced with two other always-on services:
 
-- **Speed:** **RTF `0.048`** p50 on 73 LibriSpeech clips (`277 ms` p50, `532 ms` p95 per clip, 1.6–29.4 s each); a **185 s** recording (7 chunks) in **`5.7 s`**.
-- **Accuracy:** **`4.35%` WER** on 73 LibriSpeech dev-clean clips (1,150 words), case and punctuation normalized only. Most errors are proper nouns (`KALIKO`→`CALICO`) and spelling variants (`MISTER`→`MR`, `SCEPTRE`→`SCEPTER`).
-- **Memory:** **`1.78 GiB`** VRAM loaded, **`3.6 GiB`** peak once the audio encoder has seen a full 30 s chunk. `tesserax size` reports `1.58 GB` (`1.03 GB` weights, `0.47 GB` f32 KV, `0.08 GB` scratch); it does not count the audio encoder's working memory.
+- **Accuracy:** **`1.61%` WER** on LibriSpeech test-clean and **`3.40%`** on test-other, against `1.60%` / `3.29%` for the unquantized model (FP16, vLLM 0.29) on the same RTX 2080.
+- **Speed:** **`29.7×` real time** on the full test sets at 3 concurrent requests (5.4 h of audio in `655 s`), `0.66 s` p50 per clip; the FP16 vLLM baseline ran at `11.3×`. A **185 s** recording (7 chunks) takes **`5.7 s`**.
+- **Memory:** **`1.78 GiB`** VRAM loaded, **`3.6 GiB`** peak once the audio encoder has seen a full 30 s chunk. `tesserax size` reports `3.91 GB` with [kindlingai/tessera#1781](https://github.com/kindlingai/tessera/pull/1781) (`v0.5.1` reports `1.58 GB`: it leaves out the audio encoder).
 - **Boot:** `4.4 s` to ready with a warm kernel cache.
 
-| Streams | Audio s per s | p50 per clip | p95 per clip |
-|---:|---:|---:|---:|
-| 1 | 14.7 | 0.28 s | 0.53 s |
-| 2 | 37.7 | 0.31 s | 0.63 s |
-| 4 | 39.5 | 0.60 s | 1.03 s |
+| Set | Clips | Audio | K4 · Tessera WER | FP16 · vLLM WER | K4 wall time | FP16 wall time |
+|---|---:|---:|---:|---:|---:|---:|
+| test-clean | 2,620 | 5.40 h | **1.61%** | 1.60% | 655 s | 1,722 s |
+| test-other | 2,939 | 5.34 h | **3.40%** | 3.29% | 647 s | 1,760 s |
 
-Method: the 73 clips of [`hf-internal-testing/librispeech_asr_dummy`](https://huggingface.co/datasets/hf-internal-testing/librispeech_asr_dummy) (LibriSpeech dev-clean, 481 s of audio), one clip per request, 3 warmup requests, `response_format=verbose_json`. With one slot, concurrent requests queue: more streams overlap upload and decoding with the GPU work but do not raise GPU throughput much past two.
+Method: every clip of LibriSpeech test-clean and test-other, one clip per `/v1/audio/transcriptions` request (`language=en`), 3 concurrent requests, greedy decoding, WER after Whisper's `EnglishTextNormalizer` (`whisper-normalizer`) on references and hypotheses, scored with `jiwer` (test-clean: 653 substitutions, 131 deletions, 65 insertions over 52,829 normalized words; test-other: 1,436 / 212 / 140 over 52,664). The FP16 baseline is `Qwen/Qwen3-ASR-1.7B@7278e1e` on vLLM 0.29 (`--dtype half`, Triton attention, 1 sequence, 2,048 tokens), served on the same GPU through the same router. Both servers run one request at a time, so the third concurrent request only overlaps network and decoding.
 
 ## Quickstart
 

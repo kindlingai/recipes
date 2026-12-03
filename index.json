@@ -2199,21 +2199,18 @@
     {
       "id": "glm-5.3-flash-gx10",
       "path": "glm-5.3-flash/dgx-spark/4x/nvfp4-vllm",
-      "url": "https://github.com/kindlingai/glm-5.3-flash-gx10",
+      "url": "https://github.com/kindlingai/recipes/tree/main/glm-5.3-flash/dgx-spark/4x/nvfp4-vllm",
       "model": "glm-5.3-flash",
       "hardware": "dgx-spark",
       "hardware_name": "DGX Spark (GB10)",
       "count": 4,
       "variant": "nvfp4-vllm",
-      "status": "external",
+      "status": "retired",
       "updated_at": "2026-11-25T12:38:04-05:00",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-gx10",
-        "status": "external",
-        "source": {
-          "repo": "kindlingai/glm-5.3-flash-gx10"
-        },
+        "status": "retired",
         "title": "GLM-5.3-Flash",
         "variant": "NVFP4",
         "summary": "nvidia/GLM-5.3-Flash-NVFP4 on vLLM with mentat in place of Ray, over RoCE. DFlash2 speculative decoding, GB10 NVFP4 MoE kernels, RDMA collectives and processed-weight snapshots for ~3 minute restarts.",

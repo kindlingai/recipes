@@ -37,5 +37,14 @@
       "M4",
       "Mac mini M4"
     ]
+  },
+  "strix-halo": {
+    "name": "Strix Halo (Ryzen AI Max+ 395)",
+    "unit": "APU",
+    "aliases": [
+      "AMD Ryzen AI Max+ 395",
+      "Radeon 8060S",
+      "gfx1151"
+    ]
   }
 }

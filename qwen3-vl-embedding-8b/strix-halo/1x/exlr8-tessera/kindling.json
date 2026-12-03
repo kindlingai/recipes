@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "qwen3-vl-embedding-8b-exlr8-tessera-1x-strix-halo",
+  "status": "experimental",
+  "title": "Qwen3-VL-Embedding-8B",
+  "variant": "Tessera ROCm · exlr8 K4, multimodal embeddings",
+  "summary": "Qwen3-VL-Embedding-8B exlr8 K4 text and image embeddings on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, 128 GB unified memory) with native Tessera ROCm (gfx1151): 32K context and 4 slots on /v1/embeddings in 6.69 GB (tesserax size).",
+  "model": "kindlingai/Qwen3-VL-Embedding-8B-exlr8-k4",
+  "weights_commit": "3028d460328defb90f3a53f336258fed714b4f6e",
+  "tessera": {
+    "backend": "rocm",
+    "bytes": 6685517312,
+    "tesserax": ">=0.4.19"
+  },
+  "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+  "stack": [
+    "Tessera",
+    "ROCm",
+    "exlr8 K4",
+    "DeepStack ViT",
+    "/v1/embeddings"
+  ],
+  "default_config": "rocm-k4",
+  "configs": [
+    {
+      "id": "rocm-k4",
+      "label": "ROCm gfx1151 · 8B K4",
+      "nodes": 1,
+      "max_context": 32768,
+      "max_concurrent": 4,
+      "notes": "Measured 2026-12-03 on AMD Ryzen AI Max+ 395 (Radeon 8060S, gfx1151, 128 GB unified memory) with Tessera v0.4.19 (ghcr.io/kindlingai/tessera:v0.4.19): tesserax size needs 6,685,517,312 bytes (5.44 GB weights, 1.24 GB load copy, no KV). The same settings serve /v1/embeddings for Honcho in a Kubernetes cluster since 2026-12-01. No throughput benchmark yet."
+    }
+  ]
+}

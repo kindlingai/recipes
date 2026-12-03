@@ -1,0 +1,68 @@
+# Qwen3-VL-Embedding-8B on 1× Strix Halo (Tessera ROCm · exlr8 K4)
+
+![Recipe Card](docs/card.png)
+
+Text and image embeddings from **Qwen3-VL-Embedding-8B** (4096-dim, Matryoshka) in calibrated **exlr8 K4** on one **AMD Strix Halo** (Ryzen AI Max+ 395, Radeon 8060S, `gfx1151`, 128 GB unified memory) with native [Tessera](https://github.com/kindlingai/tessera) ROCm, on the OpenAI-compatible `/v1/embeddings` route.
+
+## Results
+
+Measured 2026-12-03 on AMD Ryzen AI Max+ 395 (Radeon 8060S, 128 GB) with Tessera `v0.4.19`:
+
+- **Memory (`tesserax size`):** **`6.69 GB`** (`5.44 GB` weights + `1.24 GB` load copy, no KV), well inside the shared 128 GB.
+- **Context:** `32,768` tokens per input, `4` slots.
+- **Service:** the same settings serve `/v1/embeddings` in a Kubernetes cluster since 2026-12-01.
+
+No throughput benchmark yet. For measured quality and throughput of this checkpoint on a DGX Spark, see [Other sizes](#other-sizes).
+
+## Quickstart
+
+1. Install **Tessera** `v0.4.19` or later:
+
+```bash
+curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
+```
+
+2. Start the server from this folder. `tesserax` downloads the pinned weights ([kindlingai/Qwen3-VL-Embedding-8B-exlr8-k4](https://huggingface.co/kindlingai/Qwen3-VL-Embedding-8B-exlr8-k4)) on the first run:
+
+```bash
+tesserax --recipe . serve --host 0.0.0.0 --port 8100
+```
+
+3. Embed:
+
+```bash
+curl -s localhost:8100/v1/embeddings -H 'content-type: application/json' \
+  -d '{"model":"qwen3-vl-embedding-8b","input":"tea and toast"}'
+```
+
+## What you need
+
+- **1× AMD Strix Halo** (Ryzen AI Max+ 395, Radeon 8060S, `gfx1151`) with **≥ 8 GB** free unified memory
+- Access to `/dev/kfd` and `/dev/dri` (the `video` and `render` groups)
+- **~5 GB** free disk for the weights
+- **Tessera** `v0.4.19+`
+
+## Settings
+
+| Flag | Value | Purpose |
+|---|---|---|
+| `--task` | `embed` | Serve `/v1/embeddings` |
+| `--served-model-name` | `qwen3-vl-embedding-8b` | Model id on the API |
+| `--max-model-len` | `32768` | Longest input, in tokens |
+
+## Other sizes
+
+- On a DGX Spark? See the [1× DGX Spark gr8 recipe](../../../dgx-spark/1x/exlr8-gr8/README.md) (same exlr8 K4 checkpoint, measured quality and throughput).
+
+## Help
+
+Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issues) or [kindlingai/recipes](https://github.com/kindlingai/recipes/issues).
+
+## Engine pin
+
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.4.19` (`300a9bf3bbab5f4c3de82434851e012bb9f2a068`, image `ghcr.io/kindlingai/tessera:v0.4.19@sha256:4e4ea9d0cb101dd44469e1e1dc92a2473fd26620a0736b18949b4e24fe7b78f8`)
+- Weights: [kindlingai/Qwen3-VL-Embedding-8B-exlr8-k4](https://huggingface.co/kindlingai/Qwen3-VL-Embedding-8B-exlr8-k4) (`3028d460328defb90f3a53f336258fed714b4f6e`)
+
+## License
+
+Recipe files are Apache-2.0. Model weights are Apache-2.0.

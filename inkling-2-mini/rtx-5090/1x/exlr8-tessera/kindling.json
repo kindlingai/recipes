@@ -7,6 +7,11 @@
   "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA RTX 5090 (32 GB) with Tessera CUDA + DFlash: 504.7 Math / 426.0 JSON / 343.8 Code / 249.1 Prose tok/s C=1 decode, 597.2 C=4 / 821.8 C=6 thinking sum decode (659.5 agg), 13,470 tok/s 16K / 13,029 tok/s 32K prefill, 27.98 GiB VRAM loaded across 6 concurrent slots, and 93.10% pooled on 1,362-task eval.",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
   "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 18174920960,
+    "tesserax": ">=0.4.15"
+  },
   "hardware": "RTX 5090 (32 GB)",
   "stack": [
     "Tessera",

@@ -56,6 +56,28 @@
       },
       "additionalProperties": false
     },
+    "tessera": {
+      "type": "object",
+      "description": "What tesserax needs to run the recipe.toml in this folder. `tesserax --recipe kindling:<model>` reads it to pick a recipe for a machine.",
+      "properties": {
+        "backend": {
+          "enum": ["metal", "cuda", "rocm", "intel", "host"],
+          "description": "The tessera backend the recipe runs on"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Memory each node needs, in bytes: `need` from `tesserax --recipe <folder> size`"
+        },
+        "tesserax": {
+          "type": "string",
+          "pattern": "^>=\\d+\\.\\d+\\.\\d+$",
+          "description": "The first tesserax release that runs the recipe"
+        }
+      },
+      "required": ["backend", "bytes", "tesserax"],
+      "additionalProperties": false
+    },
     "default_config": { "type": "string", "description": "id of the config shown first; its nodes must equal the folder's count" },
     "configs": {
       "type": "array",

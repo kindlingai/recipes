@@ -7,6 +7,11 @@
   "summary": "Inkling-2-Mini EXLR8 bit225 on an Apple Mac mini (M4 Pro) with native Tessera Metal + DFlash speculative decoding: 34.3 tok/s single-stream decode (0.49s TTFT), 61.6 tok/s 4-stream aggregate decode (0.82s TTFT), and 93.10% pooled on 1,362-task eval.",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
   "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 30632693248,
+    "tesserax": ">=0.4.15"
+  },
   "hardware": "Mac mini (M4 Pro)",
   "stack": [
     "Tessera",

@@ -1,10 +1,10 @@
 {
   "version": 1,
   "id": "qwen3-vl-embedding-8b-exlr8-tessera-1x-strix-halo",
-  "status": "experimental",
+  "status": "stable",
   "title": "Qwen3-VL-Embedding-8B",
   "variant": "Tessera ROCm · exlr8 K4, multimodal embeddings",
-  "summary": "Qwen3-VL-Embedding-8B exlr8 K4 text and image embeddings on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, 128 GB unified memory) with native Tessera ROCm (gfx1151): 32K context and 4 slots on /v1/embeddings in 6.69 GB (tesserax size).",
+  "summary": "Qwen3-VL-Embedding-8B exlr8 K4 text and image embeddings on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, 128 GB unified memory) with native Tessera ROCm (gfx1151): 93 ms query p50, 1,226 tok/s on 500-token documents at 1 stream and 2,096 tok/s at 16, 32K context on /v1/embeddings in 6.69 GB (tesserax size).",
   "model": "kindlingai/Qwen3-VL-Embedding-8B-exlr8-k4",
   "weights_commit": "3028d460328defb90f3a53f336258fed714b4f6e",
   "tessera": {
@@ -28,7 +28,39 @@
       "nodes": 1,
       "max_context": 32768,
       "max_concurrent": 4,
-      "notes": "Measured 2026-12-03 on AMD Ryzen AI Max+ 395 (Radeon 8060S, gfx1151, 128 GB unified memory) with Tessera v0.4.19 (ghcr.io/kindlingai/tessera:v0.4.19): tesserax size needs 6,685,517,312 bytes (5.44 GB weights, 1.24 GB load copy, no KV). The same settings serve /v1/embeddings for Honcho in a Kubernetes cluster since 2026-12-01. No throughput benchmark yet."
+      "notes": "Measured 2026-12-03 on AMD Ryzen AI Max+ 395 (Radeon 8060S, gfx1151, 128 GB unified memory) with Tessera v0.4.19 (ghcr.io/kindlingai/tessera:v0.4.19), through an HTTP router (35 ms round trip) while the service also served its usual clients. Concurrency rows: live /v1/embeddings throughput (prompt tokens/s) and median request latency at 1-16 concurrent clients, one 500-token prose document per request (40 documents written by inkling-2-mini, a unique tag per request, every batch shape warmed first). Short queries (15 tokens): 93 ms p50 / 135 ms p95 at 1 stream, 29 req/s at 8 streams (277 ms p50). tesserax size needs 6,685,517,312 bytes (5.44 GB weights, 1.24 GB load copy, no KV).",
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 1226.2,
+          "per_stream_tps": 1226.2,
+          "ttft_p50_s": 0.413
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 1495.0,
+          "per_stream_tps": 747.5,
+          "ttft_p50_s": 0.666
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 1807.3,
+          "per_stream_tps": 451.8,
+          "ttft_p50_s": 1.187
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 1998.3,
+          "per_stream_tps": 249.8,
+          "ttft_p50_s": 2.061
+        },
+        {
+          "streams": 16,
+          "aggregate_tps": 2095.9,
+          "per_stream_tps": 131.0,
+          "ttft_p50_s": 3.978
+        }
+      ]
     }
   ]
 }

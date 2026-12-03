@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "qwen3-asr-1.7b-exlr8-tessera-1x-rtx2080",
+  "status": "stable",
+  "title": "Qwen3-ASR-1.7B",
+  "variant": "Tessera CUDA · exlr8 K4, speech recognition",
+  "summary": "Qwen3-ASR-1.7B exlr8 K4 speech recognition on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera CUDA on /v1/audio/transcriptions: RTF 0.048 p50 (277 ms p50 per LibriSpeech clip), 4.35% WER on 73 LibriSpeech dev-clean clips, a 185 s recording in 5.7 s, 3.6 GiB of VRAM at peak.",
+  "model": "kindlingai/Qwen3-ASR-1.7B-exlr8-k4",
+  "weights_commit": "af734f331e3f1d645a9a99e6478a8f5dbd39080e",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 1576201152,
+    "tesserax": ">=0.5.1"
+  },
+  "hardware": "RTX 2080 (8 GB)",
+  "stack": [
+    "Tessera",
+    "CUDA sm_75",
+    "exlr8 K4",
+    "/v1/audio/transcriptions"
+  ],
+  "default_config": "cuda-k4",
+  "configs": [
+    {
+      "id": "cuda-k4",
+      "label": "CUDA sm_75 · K4 · 1 slot",
+      "nodes": 1,
+      "max_context": 2048,
+      "max_concurrent": 1,
+      "quality": [
+        {
+          "name": "LibriSpeech dev-clean, 73 clips (hf-internal-testing/librispeech_asr_dummy)",
+          "value": "4.35% WER over 1,150 words (case and punctuation normalized only)"
+        }
+      ],
+      "notes": "Measured 2026-12-03 on 1x NVIDIA GeForce RTX 2080 (8 GB, Turing sm_75) with Tessera v0.5.1 (ghcr.io/kindlingai/tessera:v0.5.1), language=en, over HTTPS through a LiteLLM router from a LAN client, while the GPU was time-sliced with two other always-on services (1.8 GiB of their VRAM). 73 LibriSpeech dev-clean clips (1.6-29.4 s, 481 s of audio), 3 warmup requests: 1 stream RTF 0.048 p50, 277 ms p50 / 532 ms p95 per clip; 2 streams 37.7 s of audio per second (310 ms p50); 4 streams 39.5 s/s (596 ms p50), queued behind the single slot. A 185 s recording (7 chunks of 30 s) took 5.7 s. VRAM: 1,782 MiB loaded, 3,648 MiB peak after the first long request (nvidia-smi, process); tesserax size needs 1,576,201,152 bytes (1.03 GB weights, 0.47 GB f32 KV, 0.08 GB scratch) and does not count the audio encoder's working memory. Warm-kernel-cache boot 4.4 s."
+    }
+  ]
+}

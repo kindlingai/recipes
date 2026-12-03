@@ -46,5 +46,14 @@
       "Radeon 8060S",
       "gfx1151"
     ]
+  },
+  "rtx-2080": {
+    "name": "RTX 2080",
+    "unit": "GPU",
+    "aliases": [
+      "GeForce RTX 2080",
+      "Turing",
+      "sm_75"
+    ]
   }
 }

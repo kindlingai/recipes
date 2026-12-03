@@ -23,6 +23,9 @@
   "nemotron-3.5-super-vl": {
     "params": "120B-A12B"
   },
+  "qwen3-asr-1.7b": {
+    "params": "1.7B"
+  },
   "qwen3-vl-embedding-2b": {
     "params": "2B"
   },

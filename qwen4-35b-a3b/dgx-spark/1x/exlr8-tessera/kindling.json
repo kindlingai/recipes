@@ -4,12 +4,12 @@
   "status": "experimental",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera · EXLR8 k4, MXFP8 dense, 2M FP8 KV, MTP-2",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4 bpw mul1 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified) with Tessera: 58.5 code / 56.5 prose tok/s non-MTP (162.0 tok/s at C=4, 236.5 tok/s at C=8, 2,298 tok/s 2K prefill on v0.5.6), up to 85.5 code / 72.5 prose tok/s and 201.2 tok/s at C=4 with native --mtp 2 on v0.5.7, and 2M (2x 1M) pooled FP8 KV in 43.34 GiB (leaving ~79 GiB for OS and full warm PLE page cache).",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4 bpw mul1 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified) with Tessera main 272e700c: 68.4 code / 68.4 prose tok/s non-MTP (224.0 tok/s at C=8, 3,078 / 3,408 / 3,447 tok/s prefill at 8K / 32K / 128K), up to 105.0 code / 84.8 prose tok/s with --mtp 2 (235.9 tok/s at C=8) and 239.0 tok/s at C=8 with --mtp 1, prefix reuse with and without MTP, 2M (2x 1M) pooled FP8 KV in 48.22 GB.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
   "tessera": {
     "backend": "cuda",
-    "bytes": 46540619264,
+    "bytes": 48217391616,
     "tesserax": ">=0.5.7"
   },
   "hardware": "DGX Spark (GB10)",
@@ -28,27 +28,48 @@
       "label": "EXLR8 k4 · MXFP8 dense · 2M FP8 KV · 8 slots",
       "nodes": 1,
       "decode": {
-        "code": 58.5,
-        "prose": 56.5
+        "code": 68.4,
+        "prose": 68.4,
+        "structured": 68.6
       },
       "prefill": [
         {
-          "context": 2048,
-          "tps": 2298
+          "context": 8192,
+          "tps": 3078
         },
         {
-          "context": 4096,
-          "tps": 2280
+          "context": 32768,
+          "tps": 3408
+        },
+        {
+          "context": 131072,
+          "tps": 3447
         }
       ],
       "concurrency": [
         {
+          "streams": 1,
+          "aggregate_tps": 68.4,
+          "per_stream_tps": 68.3,
+          "ttft_p50_s": 0.08
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 102.3,
+          "per_stream_tps": 54.0,
+          "ttft_p50_s": 0.21
+        },
+        {
           "streams": 4,
-          "aggregate_tps": 162.0
+          "aggregate_tps": 145.6,
+          "per_stream_tps": 39.1,
+          "ttft_p50_s": 0.38
         },
         {
           "streams": 8,
-          "aggregate_tps": 236.5
+          "aggregate_tps": 224.0,
+          "per_stream_tps": 29.4,
+          "ttft_p50_s": 0.36
         }
       ],
       "max_context": 1048576,
@@ -66,22 +87,82 @@
         {
           "name": "Serving parity (text, tools, vision, prefix reuse)",
           "value": "PASS (greedy 17*23=391, 3D M-RoPE ViT, reasoning_effort)"
+        },
+        {
+          "name": "Needle recall",
+          "value": "missed at 128K"
+        },
+        {
+          "name": "bench.py correctness checks",
+          "value": "RESULT: FAIL (needle 128K, decode counting); count-200 3/3 clean, prompt cache 472 of 473 cached, suspect characters 0 replies"
         }
       ],
-      "notes": "Measured 2026-12-04 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a, local NVMe) with kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 (--manifest k4, source Qwen/Qwen4-35B-A3B@c06f0c19d9411aba77f8d5948f69ae825c7161cb). Baseline decode/prefill/concurrency numbers above were measured on Tessera v0.5.6 (3d177e76, --kv-dtype fp8 --weight-dtype mxfp8, 65,536 ctx, 8 slots, greedy temperature=0): 58.5 code / 56.5 prose tok/s, 2,298 tok/s 2K / 2,280 tok/s 4K prefill, 162.0 tok/s C=4, 236.5 tok/s C=8. On v0.5.7 (21fe40bd, adding PR #1892 MTP + PR #1898 gdn_ab), k4 non-MTP reaches 60.1 code / 58.0 prose and 2,580 tok/s 2K prefill. Adding --head-dtype int4_g32 --dtype :operand=bf16 --dtype :store=bf16 reaches 61.2 code / 60.2 prose and 2,634 / 2,768 tok/s (2K/4K) on v0.5.6, and up to 67.8 code / 66.9 prose, 5,217 / 5,160 tok/s (2K/32K) prefill, and 180.6 / 262.1 tok/s (C=4/C=8) with PR #1900. Sizing (tesserax v0.5.7 size for this 1M/2M/8-slot recipe.toml): weights 20.51 GB, KV 24.71 GB, scratch 0.30 GB, load_copy 1.02 GB, need 46.54 GB (43.34 GiB), leaving ~79 GiB unified RAM for OS and the full 40.96 GB (38.15 GiB) mmap PLE page cache. Paired full-vocab BF16 KL (64 rows, 102,291 pos): k4 default mw-KL 0.0378 (95.51% top-1, WikiText-2 KL 0.0430, PPL 7.181 [+0.10%]); k4 + FP8 KV + MXFP8 dense (BF16 head) mw-KL 0.0603 (PPL 7.217 [+0.60%]); full Spark Blackwell stack (+ INT4 head) mw-KL 0.0643 (93.96% top-1, WikiText-2 KL 0.0764, PPL 7.318 [+2.01%]). Marked experimental pending full bench.py (structured, 128K needle)."
+      "notes": "Measured 2026-12-05 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a, local NVMe, clocks untouched: bench.py without --hosts/--cap) with kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 (--manifest k4) on Tessera main 272e700c (includes #1991 BatchMtp prefix reuse, #1992 landmark snapshot copy, #2013 fixed-order decode MoE sum), recipe.toml flags, tesserax built from that commit with the repository Dockerfile (runtime target), zero env vars. kindlingai/gr8 bench/bench.py @ccce11e --stages info,decode,concurrency,prefill,correct --effort off --prefill-sizes 8192,32768,131072: decode 68.4 code / 68.4 prose / 68.6 structured / 68.4 counting tok/s; C1/C2/C4/C8 68.4 / 102.3 / 145.6 / 224.0 tok/s; prefill 8K 3,078 tok/s (TTFT 2.66 s, cached 0.09 s, decode after 62.0 tok/s); 32K 3,408 tok/s (TTFT 9.64 s, cached 0.12 s, decode after 61.9 tok/s); 128K 3,447 tok/s (TTFT 38.04 s, cached 0.22 s, decode after 57.2 tok/s). Checks, RESULT: FAIL (needle 128K, decode counting): count-200 3/3 clean, needle 128K FAIL (131,265 tokens, seed 426775212: answered maple-nectar-xenon-7421 for maple-nectar-xenon-7307; on this quant the 128K needle misses for most seeds on older builds too, e.g. b00c7b9e seed 281347965 missed with BF16, MXFP8 and INT4 head), prompt cache 472 of 473 cached, suspect characters 0 replies, decode counting FAIL (run 5: wrong count); decode counting and suspect characters can fail at random at T=0 on every build: prefill MoE sums are not repeatable, kindlingai/tessera#2014. tesserax size (1M ctx, 2M FP8 KV, 8 slots, INT4 head): 48.22 GB (44.91 GiB): weights 20.51 GB, KV 26.12 GB, scratch 0.57 GB, load_copy 1.02 GB.",
+      "decode_ci95": {
+        "code": [
+          68.3,
+          68.5
+        ],
+        "prose": [
+          68.3,
+          68.4
+        ],
+        "structured": [
+          68.5,
+          68.6
+        ]
+      },
+      "decode_extra": {
+        "counting": 68.4
+      }
     },
     {
       "id": "k4-mxfp8-mtp2-2m-fp8",
       "label": "EXLR8 k4 · MXFP8 dense · MTP-2 · 2M FP8 KV",
       "nodes": 1,
       "decode": {
-        "code": 85.5,
-        "prose": 72.5
+        "code": 105.0,
+        "prose": 84.8,
+        "structured": 104.9
       },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 2980
+        },
+        {
+          "context": 32768,
+          "tps": 3351
+        },
+        {
+          "context": 131072,
+          "tps": 3280
+        }
+      ],
       "concurrency": [
         {
+          "streams": 1,
+          "aggregate_tps": 95.7,
+          "per_stream_tps": 96.3,
+          "ttft_p50_s": 0.08
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 149.2,
+          "per_stream_tps": 81.8,
+          "ttft_p50_s": 0.22
+        },
+        {
           "streams": 4,
-          "aggregate_tps": 201.2
+          "aggregate_tps": 184.6,
+          "per_stream_tps": 53.1,
+          "ttft_p50_s": 0.37
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 235.9,
+          "per_stream_tps": 34.0,
+          "ttft_p50_s": 0.67
         }
       ],
       "max_context": 1048576,
@@ -91,9 +172,113 @@
         {
           "name": "Native MTP-2 parity",
           "value": "PASS (greedy 17*23=391, reasoning_effort, tools, vision)"
+        },
+        {
+          "name": "Needle recall",
+          "value": "found at 128K"
+        },
+        {
+          "name": "bench.py correctness checks",
+          "value": "RESULT: FAIL (decode counting); count-200 3/3 clean, prompt cache 446 of 447 cached, suspect characters 0 replies"
         }
       ],
-      "notes": "Measured 2026-12-04 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with Tessera main 373ffd5a (included in v0.5.7, PR #1892): --manifest k4 --kv-dtype fp8 --weight-dtype mxfp8 --mtp 2 (65,536 ctx, 8 slots, greedy temperature=0): 81.2-85.5 code / 71.7-72.5 prose tok/s, 201.2 tok/s C=4 aggregate. With --head-dtype int4_g32 --dtype :operand=bf16 --dtype :store=bf16 and PR #1900, k4 + --mtp 2 reaches 88.7 med / 91.8 peak code, 90.4 med / 105.8 peak 32K decode, and 5,372 / 5,393 tok/s (2K/32K) prefill. Sizing (tesserax v0.5.7 size for 1M/2M/8-slot + --mtp 2): weights 23.19 GB, KV 27.13 GB, scratch 0.31 GB, load_copy 1.02 GB, need 51.65 GB (48.10 GiB). Note: --reuse-prefix is inactive when --mtp is enabled."
+      "notes": "Measured 2026-12-05 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a, local NVMe, clocks untouched: bench.py without --hosts/--cap) with kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 (--manifest k4) on Tessera main 272e700c (includes #1991 BatchMtp prefix reuse, #1992 landmark snapshot copy, #2013 fixed-order decode MoE sum), recipe.toml flags --mtp 2, tesserax built from that commit with the repository Dockerfile (runtime target), zero env vars. kindlingai/gr8 bench/bench.py @ccce11e --stages info,decode,concurrency,prefill,correct --effort off --prefill-sizes 8192,32768,131072: decode 105.0 code / 84.8 prose / 104.9 structured / 108.9 counting tok/s; C1/C2/C4/C8 95.7 / 149.2 / 184.6 / 235.9 tok/s; prefill 8K 2,980 tok/s (TTFT 2.76 s, cached 0.09 s, decode after 76.1 tok/s); 32K 3,351 tok/s (TTFT 9.79 s, cached 0.12 s, decode after 72.8 tok/s); 128K 3,280 tok/s (TTFT 39.93 s, cached 0.21 s, decode after 61.7 tok/s). Checks, RESULT: FAIL (decode counting): count-200 3/3 clean, needle 128K PASS (131,141 tokens), prompt cache 446 of 447 cached, suspect characters 0 replies, decode counting FAIL (run 5: wrong count); decode counting and suspect characters can fail at random at T=0 on every build: prefill MoE sums are not repeatable, kindlingai/tessera#2014. tesserax size (1M ctx, 2M FP8 KV, 8 slots, INT4 head, --mtp 2): 53.46 GB (49.79 GiB): weights 23.19 GB, KV 28.67 GB, scratch 0.58 GB, load_copy 1.02 GB. --reuse-prefix is active under --mtp since #1991 (cached TTFT above).",
+      "decode_ci95": {
+        "code": [
+          101.8,
+          108.8
+        ],
+        "prose": [
+          83.0,
+          86.4
+        ],
+        "structured": [
+          102.6,
+          107.3
+        ]
+      },
+      "decode_extra": {
+        "counting": 108.9
+      }
+    },
+    {
+      "id": "k4-mxfp8-mtp1-2m-fp8",
+      "label": "EXLR8 k4 · MXFP8 dense · MTP-1 · 2M FP8 KV",
+      "nodes": 1,
+      "decode": {
+        "code": 97.6,
+        "prose": 85.5,
+        "structured": 99.3
+      },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 3074
+        },
+        {
+          "context": 32768,
+          "tps": 3302
+        },
+        {
+          "context": 131072,
+          "tps": 3261
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 91.6,
+          "per_stream_tps": 91.7,
+          "ttft_p50_s": 0.08
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 132.5,
+          "per_stream_tps": 70.6,
+          "ttft_p50_s": 0.21
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 188.4,
+          "per_stream_tps": 54.0,
+          "ttft_p50_s": 0.35
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 239.0,
+          "per_stream_tps": 34.5,
+          "ttft_p50_s": 0.66
+        }
+      ],
+      "max_context": 1048576,
+      "quality": [
+        {
+          "name": "Needle recall",
+          "value": "found at 128K"
+        },
+        {
+          "name": "bench.py correctness checks",
+          "value": "RESULT: FAIL (decode counting); count-200 3/3 clean, prompt cache 446 of 447 cached, suspect characters 0 replies"
+        }
+      ],
+      "decode_ci95": {
+        "code": [
+          97.0,
+          98.3
+        ],
+        "prose": [
+          83.8,
+          87.1
+        ],
+        "structured": [
+          99.1,
+          99.5
+        ]
+      },
+      "decode_extra": {
+        "counting": 98.9
+      },
+      "notes": "Measured 2026-12-05 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a, local NVMe, clocks untouched: bench.py without --hosts/--cap) with kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 (--manifest k4) on Tessera main 272e700c (includes #1991 BatchMtp prefix reuse, #1992 landmark snapshot copy, #2013 fixed-order decode MoE sum), recipe.toml flags --mtp 1, tesserax built from that commit with the repository Dockerfile (runtime target), zero env vars. kindlingai/gr8 bench/bench.py @ccce11e --stages info,decode,concurrency,prefill,correct --effort off --prefill-sizes 8192,32768,131072: decode 97.6 code / 85.5 prose / 99.3 structured / 98.9 counting tok/s; C1/C2/C4/C8 91.6 / 132.5 / 188.4 / 239.0 tok/s; prefill 8K 3,074 tok/s (TTFT 2.67 s, cached 0.08 s, decode after 76.0 tok/s); 32K 3,302 tok/s (TTFT 9.90 s, cached 0.11 s, decode after 72.0 tok/s); 128K 3,261 tok/s (TTFT 40.09 s, cached 0.21 s, decode after 69.4 tok/s). Checks, RESULT: FAIL (decode counting): count-200 3/3 clean, needle 128K PASS (131,130 tokens), prompt cache 446 of 447 cached, suspect characters 0 replies, decode counting FAIL (run 5: wrong count); decode counting and suspect characters can fail at random at T=0 on every build: prefill MoE sums are not repeatable, kindlingai/tessera#2014. tesserax size (1M ctx, 2M FP8 KV, 8 slots, INT4 head, --mtp 1): 53.46 GB (49.79 GiB): weights 23.19 GB, KV 28.67 GB, scratch 0.58 GB, load_copy 1.02 GB. --reuse-prefix is active under --mtp since #1991 (cached TTFT above)."
     }
   ]
 }

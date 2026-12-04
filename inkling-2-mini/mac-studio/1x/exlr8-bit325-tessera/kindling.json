@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "id": "inkling-2-mini-exlr8-bit325-tessera-1x-mac-studio",
+  "status": "stable",
+  "title": "Inkling-2-Mini",
+  "variant": "Tessera Metal · EXLR8 bit325, DFlash2, 1× 128K (measured on M5 Max)",
+  "summary": "Inkling-2-Mini EXLR8 bit325 on Apple Silicon (measured on a MacBook Pro with M5 Max, 128 GB) with Tessera Metal and the bundled 279 MB DFlash2 drafter with adaptive draft length: 131.7 code / 93.3 prose / 167.8 structured tok/s single-stream decode, 967 tok/s cold 8K prefill, one slot of 131,072 tokens in a 30.2 GB size need and a 28.0 GiB peak footprint.",
+  "model": "kindlingai/inkling-2-mini-exlr8-k2-k3-k4",
+  "weights_commit": "a29a38d931bb06eacd10059f372932fb3a749019",
+  "hardware": "Mac Studio (Apple Silicon)",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 30155697664,
+    "tesserax": ">=0.5.6"
+  },
+  "stack": [
+    "Tessera",
+    "Metal",
+    "exlr8",
+    "DFlash2"
+  ],
+  "default_config": "metal-bit325-1x128k",
+  "configs": [
+    {
+      "id": "metal-bit325-1x128k",
+      "label": "Metal · EXLR8 bit325 · 1× 128K · DFlash2",
+      "nodes": 1,
+      "decode": {
+        "code": 131.7,
+        "prose": 93.3,
+        "structured": 167.8
+      },
+      "decode_extra": {
+        "counting": 190.2
+      },
+      "decode_ci95": {
+        "code": [
+          122.8,
+          143.4
+        ],
+        "prose": [
+          90.2,
+          96.2
+        ],
+        "structured": [
+          153.9,
+          183.0
+        ]
+      },
+      "decode_prompt_tokens": [
+        52,
+        60
+      ],
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 967
+        },
+        {
+          "context": 32768,
+          "tps": 856
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 101.8,
+          "per_stream_tps": 100.4,
+          "ttft_p50_s": 0.19
+        }
+      ],
+      "concurrency_prompt_tokens": [
+        56,
+        59
+      ],
+      "max_context": 131072,
+      "max_concurrent": 1,
+      "quality": [
+        {
+          "name": "Count to 200 (bench.py, greedy)",
+          "value": "3/3 clean"
+        }
+      ],
+      "notes": "Measured 2026-12-04 on a MacBook Pro (Apple M5 Max, 128 GB) with Tessera v0.5.6 built from source (3d177e76, Metal, default features; reports 0.1.0 unstamped), serving this recipe with local weights; the measured recipe.toml also set reuse_prefix = true, which the one-slot drafter path ignores, and this file drops that line (tesserax --recipe <folder> --model <weights> serve). gr8 bench/bench.py ccce11ed, default level without the gr8 smoke stage (--stages info,decode,concurrency,prefill,correct --streams 1: one slot), one fresh boot, 4.3 min. The 128K prefill and needle are skipped: max_context is 131,072. bench.py's prompt cache check reports 0 of 438 cached: with one slot the drafter path does not reuse prefixes in v0.5.6, so the recipe does not set reuse_prefix (cold TTFT 8.43 s at 8K and 38.21 s at 32K; the repeated prompt 8.21 s and 37.40 s). tesserax size need 30,155,697,664 bytes (weights 14.90 GB, KV 9.77 GB, scratch 4.56 GB, load copy 0.93 GB). Server physical footprint (vmmap) 27.6 GiB at ready, 28.0 GiB peak. Load average 3.0-4.9, no thermal pressure reported."
+    }
+  ]
+}

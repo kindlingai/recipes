@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "id": "qwen4-35b-a3b-exlr8-tessera-1x-rtx3090",
+  "status": "experimental",
+  "title": "Qwen4-35B-A3B",
+  "variant": "Tessera · EXLR8 k3, INT4 head, FP8 KV, MTP-2 (24 GB RTX)",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k3 (3 bpw mul1 routed experts, BF16 dense, INT4 head, FP8 KV; safe for Ampere/Ada without mxfp8 or :store=bf16) on 1x NVIDIA RTX 3090 (24 GB, sm_86) with Tessera: 122.0 code / 121.2 prose tok/s non-MTP (3,583 / 3,833 tok/s 2K/32K prefill, 164.2 tok/s at C=4 in 18.38-18.89 GiB VRAM), 177.1 code / 170.4 prose tok/s and 204.7 tok/s at C=4 with native --mtp 2 (21.91 GiB VRAM), and optional k2 + --mtp 2 in 17.56 GiB VRAM (203.7 peak tok/s).",
+  "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
+  "weights_commit": "4b74d8ce51c3168106a560391d55216cc87d6e2f",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 19530350080,
+    "tesserax": ">=0.5.7"
+  },
+  "hardware": "RTX 3090 (24 GB)",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "INT4 head",
+    "FP8 KV",
+    "MTP",
+    "Vision"
+  ],
+  "default_config": "k3-i4head-fp8",
+  "configs": [
+    {
+      "id": "k3-i4head-fp8",
+      "label": "EXLR8 k3 · INT4 head · 64K FP8 KV · 4 slots",
+      "nodes": 1,
+      "decode": {
+        "code": 122.0,
+        "prose": 121.2
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 3583
+        },
+        {
+          "context": 4096,
+          "tps": 3269
+        },
+        {
+          "context": 16384,
+          "tps": 3489
+        },
+        {
+          "context": 32768,
+          "tps": 3833
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 4,
+          "aggregate_tps": 164.2
+        }
+      ],
+      "max_context": 32768,
+      "kv_pool_tokens": 65536,
+      "max_concurrent": 4,
+      "lowest_mem_available_gib": 5.1,
+      "quality": [
+        {
+          "name": "Integrity (SHA256SUMS + xxh64)",
+          "value": "349/349 files OK, 40/40 layers xxh64 OK"
+        },
+        {
+          "name": "Ampere sm_86 greedy parity",
+          "value": "PASS (17*23=391 exact, coherent code and prose)"
+        }
+      ],
+      "notes": "Measured 2026-12-04 on 1x NVIDIA GeForce RTX 3090 (24 GiB VRAM, sm_86, PCIe 4.0 x16, local NVMe, 128+ GB host RAM for warm 40.96 GB PLE page cache) with Tessera main 11a3d18a (v0.5.7 + PR #1898): --manifest k3 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8. Single-stream decode and prefill measured at 32K/1 slot (18,826 MiB / 18.38 GiB live VRAM): 122.0 med (124.2 peak) code, 121.2 med (122.8 peak) prose, 3,583 / 3,269 / 3,489 / 3,833 tok/s prefill (2K/4K/16K/32K), 98.3 tok/s decode at 32K. Multi-slot concurrency measured at 16K/4 slots (19,348 MiB / 18.89 GiB live VRAM): 122.6 code, 117.7 prose, 164.2 tok/s C=4 aggregate. Sizing (tesserax v0.5.7 size, discrete CUDA load_copy=0 for 32K ctx / 64K KV pool / 4 slots): weights 18.21 GB, KV 1.02 GB, scratch 0.30 GB, need 19.53 GB (18.19 GiB). Omits --weight-dtype mxfp8 (Blackwell sm_120+ only) and --dtype :store=bf16 (crashes pre-Blackwell GPUs until Tessera PR #1927 lands in a release). Marked experimental pending full bench.py (structured, 128K needle) and paired BF16 KL evals."
+    },
+    {
+      "id": "k3-i4head-mtp2-16k-s4",
+      "label": "EXLR8 k3 · INT4 head · MTP-2 · 16K × 4 slots",
+      "nodes": 1,
+      "decode": {
+        "code": 177.1,
+        "prose": 170.4
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 3551
+        },
+        {
+          "context": 16384,
+          "tps": 3276
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 4,
+          "aggregate_tps": 204.7
+        }
+      ],
+      "max_context": 16384,
+      "kv_pool_tokens": 65536,
+      "max_concurrent": 4,
+      "lowest_mem_available_gib": 2.1,
+      "quality": [
+        {
+          "name": "Native MTP-2 parity (sm_86)",
+          "value": "PASS (17*23=391 exact, coherent code and prose)"
+        }
+      ],
+      "notes": "Measured 2026-12-04 on 1x NVIDIA GeForce RTX 3090 (24 GiB VRAM, sm_86) with Tessera main 11a3d18a (v0.5.7 + PR #1898): --manifest k3 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --mtp 2 --max-model-len 16384 --slots 4 (22,438 MiB / 21.91 GiB live VRAM): 177.1 med (189.2 peak) code, 170.4 med (178.4 peak) prose, 204.7 tok/s C=4 aggregate, 3,551 / 3,276 tok/s (2K/16K) prefill. At 32K/1 slot (21,850 MiB / 21.34 GiB VRAM): 169.7 med (182.1 peak) code, 148.0 med (161.4 peak) prose, 3,602 / 3,687 tok/s (2K/32K) prefill. Once Tessera PR #1927 ships in a release, adding --dtype :store=bf16 lifts k3 + --mtp 2 to 197.9 med / 199.8 peak code on RTX 3090."
+    },
+    {
+      "id": "k2-i4head-mtp2-32k",
+      "label": "EXLR8 k2 · INT4 head · MTP-2 · 32K (17.56 GiB)",
+      "nodes": 1,
+      "decode": {
+        "code": 162.5,
+        "prose": 166.3
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 3630
+        },
+        {
+          "context": 16384,
+          "tps": 3395
+        },
+        {
+          "context": 32768,
+          "tps": 3719
+        }
+      ],
+      "max_context": 32768,
+      "kv_pool_tokens": 32768,
+      "max_concurrent": 1,
+      "lowest_mem_available_gib": 6.4,
+      "quality": [
+        {
+          "name": "k2 + MTP-2 parity (sm_86)",
+          "value": "PASS (17*23=391 exact, coherent code and prose)"
+        }
+      ],
+      "notes": "Measured 2026-12-04 on 1x NVIDIA GeForce RTX 3090 (24 GiB VRAM, sm_86) with Tessera main 11a3d18a: --manifest k2 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --mtp 2 --max-model-len 32768 --slots 1 (17,984 MiB / 17.56 GiB live VRAM, leaving ~6.4 GiB free for larger KV pools or higher concurrency): 162.5 med (203.7 peak) code, 166.3 med (168.2 peak) prose, 3,630 / 3,395 / 3,719 tok/s (2K/16K/32K) prefill, 110.2 tok/s decode at 32K."
+    }
+  ]
+}

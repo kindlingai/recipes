@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "qwen4-35b-a3b-exlr8-tessera-1x-mac-mini-m4",
+  "status": "experimental",
+  "title": "Qwen4-35B-A3B",
+  "variant": "Tessera Metal · EXLR8 k2, Q4_0 head, 128K FP8 KV (24 GB Mac)",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB NVMe-streamed PLE n-gram table, ViT) in EXLR8 k2 (2 bpw mul1 routed experts, Q4_0 unembed head, 128K FP8 KV, 2 slots, prefix reuse) sized for 24 GB Apple Silicon Macs (Mac mini M4, MacBook Pro 24 GB) with native Tessera Metal: 17.13 GB (15.95 GiB) Metal working-set need via tesserax v0.5.7 size, leaving ~1.94 GB Metal headroom inside a 19.07 GB working set and ~7 GB unified RAM for macOS and NVMe-streamed PLE reads.",
+  "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
+  "weights_commit": "4b74d8ce51c3168106a560391d55216cc87d6e2f",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 17127611904,
+    "tesserax": ">=0.5.7"
+  },
+  "hardware": "Mac mini (M4)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "exlr8",
+    "FP8 KV",
+    "Prefix Reuse",
+    "Vision"
+  ],
+  "default_config": "metal-k2-128k-fp8",
+  "configs": [
+    {
+      "id": "metal-k2-128k-fp8",
+      "label": "Metal · EXLR8 k2 · 128K FP8 KV · 2 slots",
+      "nodes": 1,
+      "max_context": 131072,
+      "kv_pool_tokens": 131072,
+      "max_concurrent": 2,
+      "quality": [
+        {
+          "name": "Memory fit (tesserax v0.5.7 size, Metal)",
+          "value": "17.13 GB <= 19.07 GB Metal working set (+1.94 GB headroom)"
+        },
+        {
+          "name": "Integrity (SHA256SUMS + xxh64)",
+          "value": "349/349 files OK, 40/40 layers xxh64 OK"
+        }
+      ],
+      "notes": "Sized 2026-12-04 on Apple Silicon Metal with tesserax v0.5.7 (21fe40bd) for stock 24 GB Macs (19.07 GB recommended Metal working set) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@4b74d8ce (--manifest k2 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 131072 --kv-cache-tokens 131072 --slots 2 --max-batch-rows 512 --reuse-prefix): weights 14,181,129,728 B (13.21 GiB), KV 1,643,855,872 B (1.53 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 17,127,611,904 B (17.13 GB / 15.95 GiB). The 40.96 GB Layer-1 PLE table streams on demand from Apple internal NVMe via 4 KiB-aligned reads without occupying GPU working set. Omits --mtp on 24 GB Macs to stay inside the 19.07 GB Metal limit. Marked experimental pending live bench.py measurements on 24 GB Mac mini M4."
+    }
+  ]
+}

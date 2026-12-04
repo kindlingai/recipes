@@ -55,5 +55,41 @@
       "Turing",
       "sm_75"
     ]
+  },
+  "rtx-3090": {
+    "name": "RTX 3090 (24 GB)",
+    "unit": "GPU",
+    "aliases": [
+      "GeForce RTX 3090",
+      "RTX 3090",
+      "RTX 3090 Ti",
+      "RTX 4090",
+      "Ampere",
+      "sm_86"
+    ]
+  },
+  "rtx-4080": {
+    "name": "RTX 4080 (16 GB)",
+    "unit": "GPU",
+    "aliases": [
+      "GeForce RTX 4080",
+      "RTX 4080",
+      "RTX 4080 Super",
+      "RTX 5080",
+      "RTX 5070 Ti",
+      "RTX 4060 Ti 16GB",
+      "RTX 5060 Ti 16GB"
+    ]
+  },
+  "mac-studio": {
+    "name": "Mac Studio (Apple Silicon)",
+    "unit": "Mac",
+    "aliases": [
+      "Mac Studio",
+      "Apple M2 Ultra",
+      "Apple M3 Ultra",
+      "Apple M4 Max",
+      "MacBook Pro (64 GB+)"
+    ]
   }
 }

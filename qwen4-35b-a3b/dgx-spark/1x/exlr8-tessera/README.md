@@ -1,0 +1,124 @@
+# Qwen4-35B-A3B EXLR8 k4 on 1× DGX Spark (GB10)
+
+![Recipe Card](docs/card.png)
+
+Native single-Spark CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, 40.96 GB host-resident PLE n-gram table, BF16 vision tower, native MTP drafter, and native 1M context) in calibrated **EXLR8 `k4`** (`mul1` codebook) on **1× NVIDIA DGX Spark (GB10, 128 GB unified memory)** with [Tessera](https://github.com/kindlingai/tessera). The `k4` tier uses `43.34 GiB` for weights and a `2M` (`2× 1M`) pooled FP8 KV cache across 8 slots, leaving roughly `79 GiB` of unified RAM free for Linux and keeping the entire `38.15 GiB` PLE table hot in page cache.
+
+## Results
+
+Measured `2026-12-04` on 1× NVIDIA DGX Spark (GB10, 128 GB unified / 123 GiB usable, `sm_121a`, local NVMe) using `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k4`, `65,536` ctx, `8` slots, greedy `temperature=0` parity verified):
+
+- **Default (`k4`, non-MTP, `--kv-dtype fp8 --weight-dtype mxfp8` on Tessera `v0.5.6` `3d177e76`):** **`58.5 tok/s`** code, **`56.5 tok/s`** prose, **`2,298 tok/s`** 2K prefill, **`2,280 tok/s`** 4K prefill, **`162.0 tok/s`** at `C=4`, **`236.5 tok/s`** at `C=8`. On `v0.5.7` (`#1898`), non-MTP reaches `60.1` code / `58.0` prose and `2,580 tok/s` 2K prefill.
+- **Optional native `--mtp 2` (`v0.5.7` / `373ffd5a`, PR `#1892`):** **`81.2–85.5 tok/s`** code, **`71.7–72.5 tok/s`** prose, **`201.2 tok/s`** at `C=4`.
+- **Memory (`tesserax v0.5.7 size` for 1M ctx / 2M FP8 KV / 8 slots):** **`46.54 GB` (`43.34 GiB`)** without MTP (`20.51 GB` weights, `24.71 GB` KV, `0.30 GB` scratch, `1.02 GB` load copy) and **`51.65 GB` (`48.10 GiB`)** with `--mtp 2`. Both leave `71–79 GiB` free on 128 GB GB10 so the `40.96 GB` (`38.15 GiB`) PLE table stays resident in page cache.
+- **Verification:** `349/349` `SHA256SUMS` verified, `40/40` layers `xxh64` verified, greedy parity (`17*23=391`), `reasoning_effort` (`off`/`low`/`high`/`xhigh`), tool calling, multimodal vision (`3D M-RoPE` + ViT), and `--reuse-prefix` verified. Marked `experimental` until full `bench.py` (`structured`, 128K needle) and paired BF16 KL evaluations complete.
+
+| Config | Engine build | Code (tok/s) | Prose (tok/s) | Prefill 2K / 4K (tok/s) | C=4 / C=8 agg (tok/s) | `tesserax size` (2M KV) |
+|---|---|---:|---:|---:|---:|---:|
+| `k4-mxfp8-2m-fp8` (default) | `v0.5.6` (`3d177e76`) | **58.5** | 56.5 | 2,298 / 2,280 | 162.0 / 236.5 | 46.54 GB (43.34 GiB) |
+| `k4-mxfp8-mtp2-2m-fp8` (`--mtp 2`) | `v0.5.7` (`373ffd5a`) | **85.5** | 72.5 | – | 201.2 / – | 51.65 GB (48.10 GiB) |
+
+## Quickstart
+
+1. Install **Tessera** `v0.5.7` or later:
+
+```bash
+curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
+```
+
+2. Fetch this recipe and start the server (`tesserax` downloads only the `k4` expert shards, shared BF16 `dense/`, and `ple/`, ~65.5 GB total):
+
+```bash
+npx @kindlingai/recipe qwen4-35b-a3b-exlr8-tessera-1x-spark && cd qwen4-35b-a3b-exlr8-tessera-1x-spark
+tesserax --recipe . serve --host 0.0.0.0 --port 8100
+```
+
+You can also let Tessera pick the matching VRAM/RAM tier directly from `kindlingai/recipes`:
+
+```bash
+tesserax --recipe kindling:qwen4-35b-a3b serve --host 0.0.0.0 --port 8100
+```
+
+3. Send a test chat completion:
+
+```bash
+curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -d '{
+  "model": "qwen4-35b-a3b",
+  "messages": [{"role": "user", "content": "Write a haiku about local inference."}],
+  "max_tokens": 128
+}'
+```
+
+To download weights manually (`k4` only, skipping `k2` and `k3`) and run `tesserax serve` directly:
+
+```bash
+hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
+  --revision 4b74d8ce51c3168106a560391d55216cc87d6e2f \
+  --exclude "experts/*.k2.safetensors" \
+  --exclude "experts/*.k3.safetensors" \
+  --local-dir ./Qwen4-35B-A3B-exlr8-k2-k3-k4
+
+tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
+  --host 0.0.0.0 --port 8100 \
+  --served-model-name qwen4-35b-a3b \
+  --manifest k4 \
+  --weight-dtype mxfp8 \
+  --head-dtype int4_g32 \
+  --dtype :operand=bf16 \
+  --kv-dtype fp8 \
+  --max-model-len 1048576 \
+  --kv-cache-tokens 2097152 \
+  --slots 8 \
+  --max-batch-rows 1024 \
+  --reuse-prefix
+```
+
+## What you need
+
+- **1× NVIDIA DGX Spark (GB10, 128 GB unified memory, `sm_121a`)**
+- **~70 GB** free local NVMe for `k4` + `dense/` + `ple/` (`85.67 GB` if downloading all three `k2`/`k3`/`k4` widths)
+- **Tessera** `v0.5.7` or later (`21fe40bd+`)
+
+## Settings
+
+| Flag | Value | Purpose |
+|---|---|---|
+| `--manifest` | `k4` | Selects 4 bpw `mul1` routed experts (`16.11 GB`) with BF16 dense, shared expert, vision, and MTP |
+| `--weight-dtype` | `mxfp8` | Load-time MXFP8 repacking of 2D dense linears for Blackwell (`sm_120+` / `sm_121a`) |
+| `--head-dtype` | `int4_g32` | Group-32 INT4 `lm_head` (`0.29 GB` vs `1.02 GB` BF16) for faster decode logits |
+| `--dtype` | `:operand=bf16` | BF16 Tensor Core activations (`[lower] compute = "bf16"` in `recipe.toml`) |
+| `--kv-dtype` | `fp8` | FP8 KV cache across the 10 full-attention layers (`~10 KB/tok`, ~`12 GiB` per 1M tokens) |
+| `--max-model-len` | `1048576` | Full native 1M context window |
+| `--kv-cache-tokens` | `2097152` | `2× 1M` pooled FP8 KV capacity leaving ~`79 GiB` unified RAM for OS and warm PLE cache |
+| `--slots` | `8` | Up to 8 concurrent continuous-batched requests |
+| `--max-batch-rows` | `1024` | Prefill chunk size tuned for GB10 throughput |
+| `--reuse-prefix` | enabled | Restores shared prompt prefixes across slots on stateful DeltaNet layers |
+
+## Optional MTP-2 speculative decoding
+
+Pass `--mtp 2 --spec-adaptive` (and omit `--reuse-prefix`, which is inactive under `--mtp`) for higher single-stream code and prose throughput (`81.2–85.5 tok/s` code on `v0.5.7`, `51.65 GB` total with 2M FP8 KV):
+
+```bash
+tesserax --recipe . serve --host 0.0.0.0 --port 8100 --mtp 2 --spec-adaptive
+```
+
+## Other sizes
+
+- **16 GB RTX GPU (`k2`):** [1× RTX 4080 (16 GB) EXLR8 `k2`](../../../rtx-4080/1x/exlr8-tessera/README.md) (`14.78 GB` / `13.76 GiB` VRAM)
+- **24 GB RTX GPU (`k3` / `k2`):** [1× RTX 3090 (24 GB) EXLR8 `k3`](../../../rtx-3090/1x/exlr8-tessera/README.md) (`122.0 tok/s` non-MTP, `177.1 tok/s` with `--mtp 2`, `204.7 tok/s` at `C=4`)
+- **32 GB RTX GPU (`k4`):** [1× RTX 5090 (32 GB) EXLR8 `k4`](../../../rtx-5090/1x/exlr8-tessera/README.md) (`27.12 GB` / `25.26 GiB`, 512K FP8 KV)
+- **Unquantized BF16 on DGX Spark:** [1× DGX Spark BF16 Tessera recipe](../bf16-tessera/README.md)
+- **Apple Silicon Metal (`k2` / `k3` / `k4`):** [24 GB Mac mini M4 (`k2`)](../../../mac-mini-m4/1x/exlr8-tessera/README.md), [32–48 GB Mac mini M4 Pro (`k3`)](../../../mac-mini-m4-pro/1x/exlr8-tessera/README.md), [64–128 GB Mac Studio (`k4`)](../../../mac-studio/1x/exlr8-tessera/README.md)
+
+## Help
+
+Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issues) or [kindlingai/recipes](https://github.com/kindlingai/recipes/issues) with `qwen4-35b-a3b-exlr8-tessera-1x-spark` in the title.
+
+## Engine pin
+
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.5.7` (`21fe40bd09cf79329e29df5806e8db995bb02608`, includes PR [#1892](https://github.com/kindlingai/tessera/pull/1892) native Qwen4 EXLR8 MTP)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`4b74d8ce51c3168106a560391d55216cc87d6e2f`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+
+## License
+
+Recipe files are Apache-2.0. Model weights are governed by the Apache-2.0 license in [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B).

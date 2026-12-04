@@ -6,7 +6,7 @@
   "variant": "Tessera Metal · EXLR8 k4, Q4_0 head, 1.5M FP8 KV (64-128 GB Mac)",
   "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context, native MTP) in EXLR8 k4 (4 bpw mul1 routed experts, Q4_0 unembed head, 1M ctx / 1.5M pooled FP8 KV, 4 slots, prefix reuse) sized for 64-128 GB Apple Silicon Macs (Mac Studio, MacBook Pro 64/96/128 GB) with native Tessera Metal: 41.94 GB (39.06 GiB) Metal working-set need via tesserax v0.5.7 size (or 39.79 GB with native --mtp 2 at 1M FP8 KV), leaving ample RAM for macOS and full warm PLE caching on 96-128 GB Macs.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "4b74d8ce51c3168106a560391d55216cc87d6e2f",
+  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
   "tessera": {
     "backend": "metal",
     "bytes": 41939983872,
@@ -36,11 +36,15 @@
           "value": "41.94 GB <= 51.54 GB 64 GB Metal working set (+9.60 GB)"
         },
         {
+          "name": "Paired BF16 KL (k4 default)",
+          "value": "mw-KL 0.0378 (95.51% top-1, WikiText-2 PPL 7.181, +0.10%)"
+        },
+        {
           "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "349/349 files OK, 40/40 layers xxh64 OK"
+          "value": "350/350 files OK, 40/40 layers xxh64 OK"
         }
       ],
-      "notes": "Sized 2026-12-04 on Apple Silicon Metal with tesserax v0.5.7 (21fe40bd) for 64-128 GB Macs (51.54 GB working set on 64 GB, 77.3 GB on 96 GB, 103.1 GB on 128 GB) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@4b74d8ce (--manifest k4 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 1048576 --kv-cache-tokens 1572864 --slots 4 --max-batch-rows 512 --reuse-prefix): weights 22,234,193,408 B (20.71 GiB), KV 18,403,164,160 B (17.14 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 41,939,983,872 B (41.94 GB / 39.06 GiB). Intentionally sits above the 38.65 GB working set of 48 GB Macs so 48 GB Macs stay on k3 with generous PLE RAM while 64-128 GB Macs automatically select k4 (and 96-128 GB Macs hold the entire 40.96 GB PLE table hot in OS page cache). Marked experimental pending live bench.py measurements on 64-128 GB Apple Silicon hardware."
+      "notes": "Sized 2026-12-04 on Apple Silicon Metal with tesserax v0.5.7 (21fe40bd) for 64-128 GB Macs (51.54 GB working set on 64 GB, 77.3 GB on 96 GB, 103.1 GB on 128 GB) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afc (--manifest k4 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 1048576 --kv-cache-tokens 1572864 --slots 4 --max-batch-rows 512 --reuse-prefix): weights 22,234,193,408 B (20.71 GiB), KV 18,403,164,160 B (17.14 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 41,939,983,872 B (41.94 GB / 39.06 GiB). Intentionally sits above the 38.65 GB working set of 48 GB Macs so 48 GB Macs stay on k3 with generous PLE RAM while 64-128 GB Macs automatically select k4 (and 96-128 GB Macs hold the entire 40.96 GB PLE table hot in OS page cache). Marked experimental pending live bench.py measurements on 64-128 GB Apple Silicon hardware."
     },
     {
       "id": "metal-k4-mtp2-1m-fp8",

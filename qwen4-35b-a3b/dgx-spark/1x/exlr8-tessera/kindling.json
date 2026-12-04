@@ -6,7 +6,7 @@
   "variant": "Tessera · EXLR8 k4, MXFP8 dense, 2M FP8 KV, MTP-2",
   "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4 bpw mul1 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified) with Tessera: 58.5 code / 56.5 prose tok/s non-MTP (162.0 tok/s at C=4, 236.5 tok/s at C=8, 2,298 tok/s 2K prefill on v0.5.6), up to 85.5 code / 72.5 prose tok/s and 201.2 tok/s at C=4 with native --mtp 2 on v0.5.7, and 2M (2x 1M) pooled FP8 KV in 43.34 GiB (leaving ~79 GiB for OS and full warm PLE page cache).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "4b74d8ce51c3168106a560391d55216cc87d6e2f",
+  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
   "tessera": {
     "backend": "cuda",
     "bytes": 46540619264,
@@ -56,15 +56,19 @@
       "max_concurrent": 8,
       "quality": [
         {
+          "name": "Paired BF16 KL (k4 default / Spark Blackwell flags)",
+          "value": "mw-KL 0.0378 (95.51%, PPL +0.10%) / 0.0643 (93.96%, PPL +2.01%)"
+        },
+        {
           "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "349/349 files OK, 40/40 layers xxh64 OK"
+          "value": "350/350 files OK, 40/40 layers xxh64 OK"
         },
         {
           "name": "Serving parity (text, tools, vision, prefix reuse)",
           "value": "PASS (greedy 17*23=391, 3D M-RoPE ViT, reasoning_effort)"
         }
       ],
-      "notes": "Measured 2026-12-04 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a, local NVMe) with kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 (--manifest k4, source Qwen/Qwen4-35B-A3B@c06f0c19d9411aba77f8d5948f69ae825c7161cb). Baseline decode/prefill/concurrency numbers above were measured on Tessera v0.5.6 (3d177e76, --kv-dtype fp8 --weight-dtype mxfp8, 65,536 ctx, 8 slots, greedy temperature=0): 58.5 code / 56.5 prose tok/s, 2,298 tok/s 2K / 2,280 tok/s 4K prefill, 162.0 tok/s C=4, 236.5 tok/s C=8. On v0.5.7 (21fe40bd, adding PR #1892 MTP + PR #1898 gdn_ab), k4 non-MTP reaches 60.1 code / 58.0 prose and 2,580 tok/s 2K prefill. Adding --head-dtype int4_g32 --dtype :operand=bf16 --dtype :store=bf16 reaches 61.2 code / 60.2 prose and 2,634 / 2,768 tok/s (2K/4K) on v0.5.6, and up to 67.8 code / 66.9 prose, 5,217 / 5,160 tok/s (2K/32K) prefill, and 180.6 / 262.1 tok/s (C=4/C=8) with PR #1900. Sizing (tesserax v0.5.7 size for this 1M/2M/8-slot recipe.toml): weights 20.51 GB, KV 24.71 GB, scratch 0.30 GB, load_copy 1.02 GB, need 46.54 GB (43.34 GiB), leaving ~79 GiB unified RAM for OS and the full 40.96 GB (38.15 GiB) mmap PLE page cache. Marked experimental pending full bench.py (structured, 128K needle) and paired BF16 KL evals."
+      "notes": "Measured 2026-12-04 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a, local NVMe) with kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 (--manifest k4, source Qwen/Qwen4-35B-A3B@c06f0c19d9411aba77f8d5948f69ae825c7161cb). Baseline decode/prefill/concurrency numbers above were measured on Tessera v0.5.6 (3d177e76, --kv-dtype fp8 --weight-dtype mxfp8, 65,536 ctx, 8 slots, greedy temperature=0): 58.5 code / 56.5 prose tok/s, 2,298 tok/s 2K / 2,280 tok/s 4K prefill, 162.0 tok/s C=4, 236.5 tok/s C=8. On v0.5.7 (21fe40bd, adding PR #1892 MTP + PR #1898 gdn_ab), k4 non-MTP reaches 60.1 code / 58.0 prose and 2,580 tok/s 2K prefill. Adding --head-dtype int4_g32 --dtype :operand=bf16 --dtype :store=bf16 reaches 61.2 code / 60.2 prose and 2,634 / 2,768 tok/s (2K/4K) on v0.5.6, and up to 67.8 code / 66.9 prose, 5,217 / 5,160 tok/s (2K/32K) prefill, and 180.6 / 262.1 tok/s (C=4/C=8) with PR #1900. Sizing (tesserax v0.5.7 size for this 1M/2M/8-slot recipe.toml): weights 20.51 GB, KV 24.71 GB, scratch 0.30 GB, load_copy 1.02 GB, need 46.54 GB (43.34 GiB), leaving ~79 GiB unified RAM for OS and the full 40.96 GB (38.15 GiB) mmap PLE page cache. Paired full-vocab BF16 KL (64 rows, 102,291 pos): k4 default mw-KL 0.0378 (95.51% top-1, WikiText-2 KL 0.0430, PPL 7.181 [+0.10%]); k4 + FP8 KV + MXFP8 dense (BF16 head) mw-KL 0.0603 (PPL 7.217 [+0.60%]); full Spark Blackwell stack (+ INT4 head) mw-KL 0.0643 (93.96% top-1, WikiText-2 KL 0.0764, PPL 7.318 [+2.01%]). Marked experimental pending full bench.py (structured, 128K needle)."
     },
     {
       "id": "k4-mxfp8-mtp2-2m-fp8",

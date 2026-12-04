@@ -6,7 +6,7 @@
   "variant": "Tessera · EXLR8 k4, MXFP8 dense, 512K FP8 KV (32 GB RTX)",
   "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k4 (4 bpw mul1 routed experts, Blackwell MXFP8 dense, INT4 head, BF16 compute) sized for 1x NVIDIA RTX 5090 (32 GB, sm_120) with Tessera: 27.12 GB (25.26 GiB) discrete VRAM for 256K ctx / 512K pooled FP8 KV (4 slots) with prefix reuse, or 27.09 GB (25.23 GiB) with native --mtp 2 at 256K FP8 KV (4 slots), leaving ~5.5-6 GiB VRAM headroom.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "4b74d8ce51c3168106a560391d55216cc87d6e2f",
+  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
   "tessera": {
     "backend": "cuda",
     "bytes": 27120139776,
@@ -37,11 +37,15 @@
           "value": "27.12 GB (25.26 GiB) discrete VRAM <= 32 GiB"
         },
         {
+          "name": "Paired BF16 KL (k4 default / Blackwell flags)",
+          "value": "mw-KL 0.0378 (95.51%, PPL +0.10%) / 0.0643 (93.96%, PPL +2.01%)"
+        },
+        {
           "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "349/349 files OK, 40/40 layers xxh64 OK"
+          "value": "350/350 files OK, 40/40 layers xxh64 OK"
         }
       ],
-      "notes": "Sized 2026-12-04 with tesserax v0.5.7 (21fe40bd) for 1x NVIDIA GeForce RTX 5090 (32 GiB VRAM, Blackwell sm_120) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@4b74d8ce (--manifest k4 --weight-dtype mxfp8 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 524288 --slots 4 --max-batch-rows 1024 --reuse-prefix): weights 20,507,065,856 B (19.10 GiB), KV 6,310,789,120 B (5.88 GiB), scratch 302,284,800 B (0.28 GiB), discrete CUDA need 27,120,139,776 B (27.12 GB / 25.26 GiB), leaving ~5.5-6 GiB VRAM headroom on a 32 GiB RTX 5090. Physical RTX 5090 bench.py measurements pending; k4 + MXFP8 serving and parity verified on Blackwell GB10."
+      "notes": "Sized 2026-12-04 with tesserax v0.5.7 (21fe40bd) for 1x NVIDIA GeForce RTX 5090 (32 GiB VRAM, Blackwell sm_120) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afc (--manifest k4 --weight-dtype mxfp8 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 524288 --slots 4 --max-batch-rows 1024 --reuse-prefix): weights 20,507,065,856 B (19.10 GiB), KV 6,310,789,120 B (5.88 GiB), scratch 302,284,800 B (0.28 GiB), discrete CUDA need 27,120,139,776 B (27.12 GB / 25.26 GiB), leaving ~5.5-6 GiB VRAM headroom on a 32 GiB RTX 5090. Physical RTX 5090 bench.py measurements pending; k4 + MXFP8 serving and parity verified on Blackwell GB10."
     },
     {
       "id": "k4-mxfp8-mtp2-262k-fp8",

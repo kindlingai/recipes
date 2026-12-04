@@ -6,10 +6,10 @@ Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated
 
 ## Results
 
-Sized `2026-12-04` on Apple Silicon Metal with `tesserax v0.5.7` (`21fe40bd`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k2`, `4b74d8ce`):
+Sized `2026-12-04` on Apple Silicon Metal with `tesserax v0.5.7` (`21fe40bd`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k2`, `d2044afc`):
 
 - **Memory fit (`tesserax v0.5.7 size`, Metal):** **`17.13 GB` (`15.95 GiB`)** total (`14.18 GB` weights, `1.64 GB` FP8 KV for `128K` tokens across `2` slots, `0.29 GB` scratch, `1.02 GB` integrated load copy) <= `19.07 GB` stock 24 GB Mac Metal working set (**`+1.94 GB`** Metal headroom, plus ~`7 GB` remaining unified RAM for macOS and PLE read buffers).
-- **Verification:** `349/349` `SHA256SUMS` verified and `40/40` layers `xxh64` verified.
+- **Quality & verification:** Paired full-vocab BF16 KL (`k2` default): `mw-KL 0.2394` (`87.89%` top-1, WikiText-2 KL `0.2359`, PPL `7.412`, `+3.33%`). `350/350` `SHA256SUMS` and `40/40` layers `xxh64` verified.
 - **Benchmarks:** Marked `experimental` pending live `bench.py` measurements on a 24 GB Apple M4 Mac mini (no unmeasured speed numbers are reported here).
 
 ## Quickstart
@@ -47,7 +47,7 @@ To download only `k2` manually and launch directly:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision 4b74d8ce51c3168106a560391d55216cc87d6e2f \
+  --revision d2044afcbeef86845bff3f71db37b92fb93feeb2 \
   --exclude "experts/*.k3.safetensors" \
   --exclude "experts/*.k4.safetensors" \
   --local-dir ./Qwen4-35B-A3B-exlr8-k2-k3-k4
@@ -110,7 +110,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.5.7` (`21fe40bd09cf79329e29df5806e8db995bb02608`, `tesserax-darwin-arm64`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`4b74d8ce51c3168106a560391d55216cc87d6e2f`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

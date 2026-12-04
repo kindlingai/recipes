@@ -1,9 +1,9 @@
-# Qwen4-35B-A3B EXLR8 k3 (BF16 dense, BF16 compute, INT4 head, 64K FP8 KV, prefix reuse, Vision) for 1x 24 GB RTX GPU (RTX 3090 / 4090).
+# Qwen4-35B-A3B EXLR8 k3 (BF16 dense, BF16 compute, INT4 head, 256K FP8 KV, prefix reuse, Vision) for 1x 24 GB RTX GPU (RTX 3090 / 4090).
 name = "qwen4-35b-a3b-exlr8-rtx3090"
-about = "Qwen4-35B-A3B EXLR8 k3 (BF16 dense, INT4 head, FP8 KV) for 1x 24 GB RTX GPU (RTX 3090 / 4090) with 64K pooled FP8 KV (4 slots) and prefix reuse"
+about = "Qwen4-35B-A3B EXLR8 k3 (BF16 dense, INT4 head, FP8 KV) for 1x 24 GB RTX GPU (RTX 3090 / 4090) with 256K pooled FP8 KV (4 slots) and prefix reuse"
 
 [weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@4b74d8ce51c3168106a560391d55216cc87d6e2f"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2"
 
 [lower]
 compute = "bf16"
@@ -14,8 +14,8 @@ served_model_name = "qwen4-35b-a3b"
 manifest = "k3"
 head_dtype = "int4_g32"
 kv_dtype = "fp8"
-max_model_len = 32768
-kv_cache_tokens = 65536
+max_model_len = 262144
+kv_cache_tokens = 262144
 slots = 4
 max_batch_rows = 1024
 reuse_prefix = true

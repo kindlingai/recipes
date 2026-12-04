@@ -6,7 +6,7 @@
   "variant": "Tessera Metal · EXLR8 k3, Q4_0 head, 256K FP8 KV (32-48 GB Mac)",
   "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k3 (3 bpw mul1 routed experts, Q4_0 unembed head, 256K FP8 KV, 4 slots, prefix reuse) sized for 32-48 GB Apple Silicon Macs (M2/M3/M4 Pro and Max) with native Tessera Metal: 22.80 GB (21.23 GiB) Metal working-set need verified on Apple M2 Max 32 GB (fits: true, +4.00 GB headroom inside 26.80 GB working set), or 24.13 GB with optional native --mtp 2 at 128K FP8 KV.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "4b74d8ce51c3168106a560391d55216cc87d6e2f",
+  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
   "tessera": {
     "backend": "metal",
     "bytes": 22798032384,
@@ -36,11 +36,15 @@
           "value": "22.80 GB <= 26.80 GB Metal working set (fits: true, +4.00 GB)"
         },
         {
+          "name": "Paired BF16 KL (k3 default)",
+          "value": "mw-KL 0.0893 (92.93% top-1, WikiText-2 PPL 7.226, +0.74%)"
+        },
+        {
           "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "349/349 files OK, 40/40 layers xxh64 OK"
+          "value": "350/350 files OK, 40/40 layers xxh64 OK"
         }
       ],
-      "notes": "Sized 2026-12-04 on Apple M2 Max 32 GB (26.80 GB Metal working set) with tesserax v0.5.7 (21fe40bd) for 32-48 GB Apple Silicon Macs (32 GB / 36 GB / 48 GB unified RAM) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@4b74d8ce (--manifest k3 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --reuse-prefix): weights 18,207,661,568 B (16.96 GiB), KV 3,287,744,512 B (3.06 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 22,798,032,384 B (22.80 GB / 21.23 GiB, fits: true, headroom +4.00 GB on 32 GB, +6.19 GB on 36 GB, +15.85 GB on 48 GB). On 48 GB Macs this leaves ~25 GB unified RAM for macOS and hot PLE pages. Marked experimental pending live bench.py measurements on 32-48 GB Apple Silicon hardware."
+      "notes": "Sized 2026-12-04 on Apple M2 Max 32 GB (26.80 GB Metal working set) with tesserax v0.5.7 (21fe40bd) for 32-48 GB Apple Silicon Macs (32 GB / 36 GB / 48 GB unified RAM) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afc (--manifest k3 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --reuse-prefix): weights 18,207,661,568 B (16.96 GiB), KV 3,287,744,512 B (3.06 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 22,798,032,384 B (22.80 GB / 21.23 GiB, fits: true, headroom +4.00 GB on 32 GB, +6.19 GB on 36 GB, +15.85 GB on 48 GB). On 48 GB Macs this leaves ~25 GB unified RAM for macOS and hot PLE pages. Marked experimental pending live bench.py measurements on 32-48 GB Apple Silicon hardware."
     },
     {
       "id": "metal-k3-mtp2-128k-fp8",

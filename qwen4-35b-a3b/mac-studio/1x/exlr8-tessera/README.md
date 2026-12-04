@@ -6,11 +6,11 @@ Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated
 
 ## Results
 
-Sized `2026-12-04` on Apple Silicon Metal with `tesserax v0.5.7` (`21fe40bd`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k4`, `4b74d8ce`):
+Sized `2026-12-04` on Apple Silicon Metal with `tesserax v0.5.7` (`21fe40bd`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k4`, `d2044afc`):
 
 - **Default (`metal-k4-15m-fp8`, non-MTP + `--reuse-prefix`):** **`41.94 GB` (`39.06 GiB`)** total (`22.23 GB` weights, `18.40 GB` FP8 KV for `1.5M` tokens / `1M` max context / `4` slots, `0.29 GB` scratch, `1.02 GB` integrated load copy) <= `51.54 GB` 64 GB Metal working set (**`+9.60 GB`** Metal headroom; `+35.4 GB` on 96 GB; `+61.2 GB` on 128 GB).
 - **Optional native `--mtp 2` (`metal-k4-mtp2-1m-fp8`, `1M` FP8 KV / `4` slots):** **`39.79 GB` (`37.06 GiB`)** total (`24.92 GB` weights including MTP, `13.57 GB` KV, `0.29 GB` scratch, `1.02 GB` load copy) <= `51.54 GB` 64 GB Metal working set (**`+11.75 GB`** headroom).
-- **Verification:** `349/349` `SHA256SUMS` verified and `40/40` layers `xxh64` verified.
+- **Quality & verification:** Paired full-vocab BF16 KL (`k4` default): `mw-KL 0.0378` (`95.51%` top-1, WikiText-2 KL `0.0430`, PPL `7.181`, `+0.10%`). `350/350` `SHA256SUMS` and `40/40` layers `xxh64` verified.
 - **Benchmarks:** Marked `experimental` pending live `bench.py` measurements on 64–128 GB Apple Silicon hardware (no unmeasured speed numbers are reported here).
 
 ## Quickstart
@@ -48,7 +48,7 @@ To download only `k4` manually and launch directly:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision 4b74d8ce51c3168106a560391d55216cc87d6e2f \
+  --revision d2044afcbeef86845bff3f71db37b92fb93feeb2 \
   --exclude "experts/*.k2.safetensors" \
   --exclude "experts/*.k3.safetensors" \
   --local-dir ./Qwen4-35B-A3B-exlr8-k2-k3-k4
@@ -110,7 +110,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.5.7` (`21fe40bd09cf79329e29df5806e8db995bb02608`, `tesserax-darwin-arm64`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`4b74d8ce51c3168106a560391d55216cc87d6e2f`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

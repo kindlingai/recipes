@@ -1,12 +1,42 @@
 # Qwen4-35B-A3B EXLR8 k4 (MXFP8 dense, BF16 compute, INT4 head, 2M FP8 KV, prefix reuse, Vision) for 1x DGX Spark / GB10 (128 GB).
 name = "qwen4-35b-a3b-exlr8-gb10x1"
-about = "Qwen4-35B-A3B EXLR8 k4 (MXFP8 dense, BF16 compute, INT4 head) for 1x DGX Spark (128 GB) with 2M pooled FP8 KV (8 slots) and prefix reuse"
+about = "Qwen4-35B-A3B EXLR8 k4 (MXFP8 dense, BF16 compute, INT4 head) for 1x DGX Spark (128 GB) with 2M pooled FP8 KV (8 slots), scoped GB10 launch knobs, and prefix reuse"
 
 [weights]
 hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2"
 
 [lower]
 compute = "bf16"
+# 21 scoped GB10 (sm_121) launch knobs from Arm D on kindlingai/tessera@a6ac4b76f (rows=1..1 decode, rows=17..1024 prefill).
+# Requires Tessera main a6ac4b76f+ (>=0.5.10 once released): v0.5.7/v0.5.8 lack nar4_min_blocks, nar8_min_blocks,
+# fc1_k3_min_blocks, and delta:cdl_c64_groups; v0.5.9 lacks delta:cdl_c64_groups.
+# Kept default f32 activations and head_dtype="int4_g32": in arm-to-arm SparkDash runs on a6ac4b76f,
+# Arm B (activations="bf16", head_dtype="mxfp8", 42 shape entries; 41 dec / 80 pf lowering fallbacks vs 1/2 baseline)
+# and Arm C (f32 activations, head_dtype="mxfp8", 21 shape entries; 41 dec / 2 pf fallbacks) both had lower C=1 decode
+# than Arm A baseline and Arm D (41 dec / 2 pf fallbacks).
+shape = [
+  ["cuda_mxfp8_decode:nar4_min_blocks,rows=1..1", 6],
+  ["cuda_mxfp8_decode:nar8_min_blocks,rows=1..1", 1],
+  ["cuda_mxfp8_decode:narrow_min_k,rows=1..1", 512],
+  ["delta:cdl_c64_groups,rows=1..1", 5],
+  ["delta:threads,rows=1..1", 256],
+  ["fast_gemv_bf16:min_blocks,rows=1..1", 16],
+  ["fast_gemv_bf16:warps,rows=1..1", 28],
+  ["fast_gemv_mxfp8:narrow_warps,rows=1..1", 16],
+  ["fast_gemv_mxfp8:prefetch,rows=1..1", 1],
+  ["fast_gemv_mxfp8:unroll,rows=1..1", 4],
+  ["lanes:split,rows=1..1", 1],
+  ["lanes:split_rows,rows=1..1", 22],
+  ["mxfp8_multi:min_blocks,rows=1..1", 1],
+  ["mxfp8_multi:unroll,rows=1..1", 2],
+  ["mxfp8_multi:warps,rows=1..1", 1],
+  ["mxfp8_narrow:load_hint,rows=1..1", 1],
+  ["mxfp8_narrow:unroll,rows=1..1", 4],
+  ["mxfp8_narrow:warps,rows=1..1", 4],
+  ["picked_trellis_decode:fc1_k3_min_blocks,rows=1..1", 14],
+  ["fast_qsa_dense_attend:min_rows,rows=17..1024", 125],
+  ["trellis_pre_sk:splits,rows=17..1024", 7],
+]
 
 [serve]
 task = "generate"
@@ -20,3 +50,15 @@ kv_cache_tokens = 2097152
 slots = 8
 max_batch_rows = 1024
 reuse_prefix = true
+# sampling_defaults = "model"  # enable once kindlingai/tessera#1968 merges
+
+# Tested request sampling profile (RTX 5090 EXLR8 k4 sweep, preset=qwen4, 2048-tok thinking budget; not separately
+# re-run on DGX Spark): 24/24 pass (12 prompts x 2 seeds, 6/6 JSON, 0/24 loop/trunc); T=0.7/min_p=0.0 also passed
+# 24/24, while upstream generation_config.json looped 1/24 and greedy looped 1/12.
+# Note: at a6ac4b76f, serve defaults omitted temperature and min_p to 0.0 (kindlingai/tessera#1968 is still open).
+# This table parses cleanly but does not opt requests in automatically — clients must pass all four values explicitly.
+[config."generation_config.json"]
+temperature = 0.7
+top_p = 0.95
+top_k = 20
+min_p = 0.15

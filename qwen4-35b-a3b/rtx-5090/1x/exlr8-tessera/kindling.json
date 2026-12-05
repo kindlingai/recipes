@@ -3,13 +3,13 @@
   "id": "qwen4-35b-a3b-exlr8-tessera-1x-rtx5090",
   "status": "experimental",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera · EXLR8 k4, MXFP8 dense, 512K FP8 KV (32 GB RTX)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k4 (4 bpw mul1 routed experts, Blackwell MXFP8 dense, INT4 head, BF16 compute) sized for 1x NVIDIA RTX 5090 (32 GB, sm_120) with Tessera: 27.12 GB (25.26 GiB) discrete VRAM for 256K ctx / 512K pooled FP8 KV (4 slots) with prefix reuse, or 27.09 GB (25.23 GiB) with native --mtp 2 at 256K FP8 KV (4 slots), leaving ~5.5-6 GiB VRAM headroom.",
+  "variant": "Tessera \u00b7 EXLR8 k4, MXFP8 dense, 512K FP8 KV (32 GB RTX)",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k4 (4 bpw mul1 routed experts, Blackwell MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA RTX 5090 (32 GB, sm_120) with Tessera main (a6ac4b76f): measured at 128K KV on a shared host at 202.3 code / 201.0 prose / 202.3 structured tok/s (374.9 tok/s at C=2, 610.9 tok/s at C=4, 19,826 tok/s 2K / 15,431 tok/s 8K / 14,785 tok/s 32K prefill). For the shipped 256K ctx / 512K pooled FP8 KV (4 slots) recipe, tesserax a6ac4b76f size computes 27.72 GB (25.82 GiB) discrete VRAM need (+5.54 GiB below 31.36 GiB total VRAM on an empty card; returned fits=false / -2.17 GiB against 23.65 GiB free on the shared test host; 512K launch not live-measured).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
   "tessera": {
     "backend": "cuda",
-    "bytes": 27120139776,
+    "bytes": 27724120576,
     "tesserax": ">=0.5.7"
   },
   "hardware": "RTX 5090 (32 GB)",
@@ -26,41 +26,82 @@
   "configs": [
     {
       "id": "k4-mxfp8-512k-fp8",
-      "label": "EXLR8 k4 · MXFP8 dense · 512K FP8 KV · 4 slots",
+      "label": "EXLR8 k4 \u00b7 MXFP8 dense \u00b7 512K FP8 KV \u00b7 4 slots",
       "nodes": 1,
       "max_context": 262144,
       "kv_pool_tokens": 524288,
       "max_concurrent": 4,
       "quality": [
         {
-          "name": "Memory fit (tesserax v0.5.7 size)",
-          "value": "27.12 GB (25.26 GiB) discrete VRAM <= 32 GiB"
+          "name": "Sizing (tesserax a6ac4b76f size, 512K KV)",
+          "value": "27.72 GB (25.82 GiB) need vs 31.36 GiB total (+5.54 GiB empty-card delta; fits=false / -2.17 GiB vs 23.65 GiB free on busy host; historical v0.5.7: 27.12 GB / 25.26 GiB)"
         },
         {
-          "name": "Paired BF16 KL (k4 default / Blackwell flags)",
+          "name": "Paired BF16 KL (historical, k4 default / Blackwell flags)",
           "value": "mw-KL 0.0378 (95.51%, PPL +0.10%) / 0.0643 (93.96%, PPL +2.01%)"
         },
         {
           "name": "Integrity (SHA256SUMS + xxh64)",
           "value": "350/350 files OK, 40/40 layers xxh64 OK"
+        },
+        {
+          "name": "Tested request sampling profile (RTX 5090 sweep, preset=qwen4, 2048-tok)",
+          "value": "24/24 pass (12 prompts x 2 seeds, 6/6 JSON, 0/24 loop/trunc) at T=0.7, top_p=0.95, top_k=20, min_p=0.15; clients must pass all 4 params until tessera#1968 (T=0.7/min_p=0 also 24/24; upstream looped 1/24, greedy 1/12)"
         }
       ],
-      "notes": "Sized 2026-12-04 with tesserax v0.5.7 (21fe40bd) for 1x NVIDIA GeForce RTX 5090 (32 GiB VRAM, Blackwell sm_120) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afc (--manifest k4 --weight-dtype mxfp8 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 524288 --slots 4 --max-batch-rows 1024 --reuse-prefix): weights 20,507,065,856 B (19.10 GiB), KV 6,310,789,120 B (5.88 GiB), scratch 302,284,800 B (0.28 GiB), discrete CUDA need 27,120,139,776 B (27.12 GB / 25.26 GiB), leaving ~5.5-6 GiB VRAM headroom on a 32 GiB RTX 5090. Physical RTX 5090 bench.py measurements pending; k4 + MXFP8 serving and parity verified on Blackwell GB10."
+      "notes": "Measured 2026-12-04 on 1x NVIDIA GeForce RTX 5090 (32 GB, sm_120) with Tessera main a6ac4b76f via single-run SparkDash (--decode-temperature 0.0, thinking=true, 400 max_tokens). Benchmark scope: live throughput was measured at 128K KV (max_model_len=131072, kv_cache_tokens=131072) on a shared host with resident GPU processes; the shipped 512K KV launch was not live-measured. Arm A (shipped flags, default f32 activations, head_dtype=int4_g32, no [lower].shape; 82 dec / 4 pf lowering fallbacks): C=1 202.30 structured / 200.99 prose / 202.31 code / 203.56 json tok/s (202.29 mean), C=2 374.86 tok/s, C=4 610.89 tok/s, 32K ctx decode 180.34 (C=1) / 322.15 (C=2) tok/s, prefill 19,826 (2K) / 15,431 (8K) / 14,785 (32K) tok/s. Multi-change Arm B (activations=bf16 + head_dtype=mxfp8 + 47 [lower].shape entries; 142 dec / 121 pf lowering fallbacks) measured C=1 181.09 mean (-10.48% vs Arm A; -9.62% to -11.49% per suite), C=2 327.04 (-12.76%), C=4 455.15 (-25.49%), 32K ctx 152.65 C=1 (-15.35%) / 262.94 C=2 (-18.38%), prefill 12,534 / 10,706 / 10,359 (-36.78% / -30.62% / -29.94%). Sizing (tesserax a6ac4b76f size on the shipped 256K ctx / 512K FP8 KV / 4-slot recipe.toml): weights 19.10 GiB (20,507,065,856 B), KV 6.19 GiB (6,646,334,464 B), scratch 0.53 GiB (570,720,256 B), total need 27,724,120,576 B (27.72 GB / 25.82 GiB). Against 23.65 GiB (25,395,789,824 B) free VRAM on the busy test host, size returned fits=false and headroom -2.17 GiB (-2,328,330,752 B); total VRAM (31.36 GiB) minus need (25.82 GiB) is +5.54 GiB on an empty 32 GB card (historical v0.5.7 size: 27,120,139,776 B / 25.26 GiB). Sampling sweep (18 profiles, 2048-tok, 12 prompts x 2 seeds = 24 cases, 6 JSON cases; greedy 12 cases): T=0.7, top_p=0.95, top_k=20, min_p=0.15 passed 24/24 (6/6 JSON, 0/24 loop/trunc); T=0.7/min_p=0.0 also passed 24/24; at min_p=0.15, T=0.8 and T=1.0 passed 23/24 (0/24 loop); upstream generation_config.json looped 1/24 (22/24 pass) and greedy looped 1/12 (10/12 pass). At a6ac4b76f serve defaults omitted temperature/min_p to 0.0 (tessera#1968 open), so clients must send all four values explicitly.",
+      "decode": {
+        "code": 202.3,
+        "prose": 201.0,
+        "structured": 202.3
+      },
+      "decode_extra": {
+        "json": 203.6,
+        "structured_32k": 180.3
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 19826
+        },
+        {
+          "context": 8192,
+          "tps": 15431
+        },
+        {
+          "context": 32768,
+          "tps": 14785
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 202.3
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 374.9
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 610.9
+        }
+      ]
     },
     {
       "id": "k4-mxfp8-mtp2-262k-fp8",
-      "label": "EXLR8 k4 · MXFP8 dense · MTP-2 · 256K FP8 KV · 4 slots",
+      "label": "EXLR8 k4 \u00b7 MXFP8 dense \u00b7 MTP-2 \u00b7 256K FP8 KV \u00b7 4 slots",
       "nodes": 1,
       "max_context": 262144,
       "kv_pool_tokens": 262144,
       "max_concurrent": 4,
       "quality": [
         {
-          "name": "Memory fit (tesserax v0.5.7 size)",
+          "name": "Memory fit (historical tesserax v0.5.7 size)",
           "value": "27.09 GB (25.23 GiB) discrete VRAM <= 32 GiB"
         }
       ],
-      "notes": "Sized 2026-12-04 with tesserax v0.5.7 (21fe40bd) for 1x RTX 5090 (32 GiB, sm_120) with native --mtp 2 --spec-adaptive (--manifest k4 --weight-dtype mxfp8 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 1024): weights 23,190,389,760 B (21.60 GiB), KV 3,589,799,936 B (3.34 GiB), scratch 307,527,680 B (0.29 GiB), discrete CUDA need 27,087,717,376 B (27.09 GB / 25.23 GiB). Note: --reuse-prefix is inactive when --mtp is enabled."
+      "notes": "Historical sizing (2026-12-04, tesserax v0.5.7 / 21fe40bd, not re-sized on a6ac4b76f) for 1x RTX 5090 (32 GiB, sm_120) with native --mtp 2 --spec-adaptive (--manifest k4 --weight-dtype mxfp8 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 1024): weights 23,190,389,760 B (21.60 GiB), KV 3,589,799,936 B (3.34 GiB), scratch 307,527,680 B (0.29 GiB), discrete CUDA need 27,087,717,376 B (27.09 GB / 25.23 GiB). Note: --reuse-prefix is inactive when --mtp is enabled."
     }
   ]
 }

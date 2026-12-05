@@ -32,6 +32,9 @@
   "qwen3-vl-embedding-8b": {
     "params": "8B"
   },
+  "qwen3.8-27b": {
+    "params": "27B"
+  },
   "qwen3.8-flash-next": {
     "params": "180B-A6B"
   },

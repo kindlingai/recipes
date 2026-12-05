@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "id": "qwen3.8-27b-exlr8-tessera-1x-mac-mini-m4",
+  "status": "stable",
+  "title": "Qwen3.8-27B",
+  "variant": "Tessera Metal · EXLR8 bit235, MTP, Vision",
+  "summary": "Dense Qwen3.8-27B EXLR8 bit235 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal, 262K context, 4 slots, headless MTP speculative decoding, and native BF16 vision on by default: 15.3 tok/s code, 18.6 tok/s structured, 24.3 tok/s 4-stream aggregate, and 10/10 thinking QA (0.1216 KLD vs BF16).",
+  "model": "kindlingai/qwen3.8-27b-exlr8-bit235",
+  "weights_commit": "1ec7bc566c458e88695bd7f11e5b3463c5b67d06",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 19214414848,
+    "tesserax": ">=0.4.16"
+  },
+  "hardware": "Mac mini (M4)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "exlr8",
+    "MTP",
+    "Vision"
+  ],
+  "default_config": "metal-bit235",
+  "configs": [
+    {
+      "id": "metal-bit235",
+      "label": "Metal · EXLR8 bit235 · MTP",
+      "nodes": 1,
+      "decode": {
+        "code": 15.3,
+        "prose": 10.7,
+        "structured": 18.6
+      },
+      "decode_extra": {
+        "math": 16.5,
+        "prose_medium": 12.2,
+        "cjk": 11.9
+      },
+      "decode_prompt_tokens": [44, 61],
+      "prefill": [
+        {
+          "context": 648,
+          "tps": 46.4
+        },
+        {
+          "context": 2550,
+          "tps": 53.7
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 10.7,
+          "per_stream_tps": 10.7
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 18.2,
+          "per_stream_tps": 9.1
+        },
+        {
+          "streams": 3,
+          "aggregate_tps": 23.7,
+          "per_stream_tps": 7.9
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 24.3,
+          "per_stream_tps": 6.1
+        }
+      ],
+      "max_context": 262144,
+      "kv_pool_tokens": 262144,
+      "max_concurrent": 4,
+      "quality": [
+        {
+          "name": "Needle recall",
+          "value": "100% pass (648 & 2,550 tok)"
+        },
+        {
+          "name": "Thinking QA (10-task)",
+          "value": "10/10 PASS (median 12.7 tok/s)"
+        },
+        {
+          "name": "Quantization vs BF16",
+          "value": "KLD 0.1216 · PPL 5.7219 · 83.51% top-1"
+        },
+        {
+          "name": "Native Vision E2E (#1377)",
+          "value": "PASS (3/3 spatial, PNG OCR, 12 GB live)"
+        }
+      ],
+      "notes": "Measured 2026-11-30 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal (kindlingai/tessera v0.4.16, 0e31c2a2; decode/QA receipts collected on v0.4.15 + #1340/#1341 and vision/concurrency verified on v0.4.16) on EXLR8 bit235 (kindlingai/qwen3.8-27b-exlr8-bit235@1ec7bc56): --manifest bit235 --head-dtype int4_g32 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --mtp 7 --spec-adaptive. All decode numbers are streaming pure-decode tok/s (excluding TTFT). Concurrency reports C=1 prose (10.73) and C=2/3/4 mixed prose+code+math+JSON (18.24/23.67/24.34 tok/s; prose-only C=2/3/4 is 16.23/20.46/21.63 tok/s; 6-on-4 queue 6/6 OK in 21.63 s). Resident footprint: 12 GB with the 896 MiB BF16 vision shard (default), 10 GB text-only (tesserax size, text + MTP: 18.92 GB <= 19.07 GB, fits: true)."
+    }
+  ]
+}

@@ -3,8 +3,8 @@
   "id": "glm-5.3-flash-exlr8-tessera-1x-rtx-pro-6000",
   "status": "stable",
   "title": "GLM-5.3-Flash",
-  "variant": "Tessera · EXLR8 bit201-k4sh, 1M INT4 KV, DFlash2",
-  "summary": "GLM-5.3-Flash (320B-A18B MoE) EXLR8 bit201-k4sh (2.01 bpw routed + K4 shared, MXFP8 head, BF16 compute) on a single NVIDIA RTX PRO 6000 Blackwell (96 GB) with Tessera: 210.3 tok/s code, 104.5 tok/s prose, 251.0 tok/s structured, 256.9 tok/s counting decode via adaptive DFlash2, 246.0 tok/s aggregate at C=8, 3,300 / 3,092 / 3,042 tok/s cold prefill (8K/32K/128K), 1M pooled INT4 KV (262K max context, 4 slots) fully resident in ~89 GiB VRAM, 98.4% GSM8K, 95.1% HumanEval, and 128K needle PASS.",
+  "variant": "Tessera · EXLR8 bit201-k4sh, 1M ctx / 1.31M INT4 KV, DFlash2",
+  "summary": "GLM-5.3-Flash (320B-A18B MoE) EXLR8 bit201-k4sh (2.01 bpw routed + K4 shared, MXFP8 head, BF16 compute) on a single NVIDIA RTX PRO 6000 Blackwell (96 GB) with Tessera: full 1M (1,048,576) per-chat context, 1.31M (1,310,720) pooled INT4 KV fully resident (zero weight streaming, zero env vars), 187.0 tok/s code / 81.3 prose / 231.2 structured / 237.8 counting decode via adaptive DFlash2 (2.6x–3.4x over 69–72 tok/s base), 219.8 tok/s aggregate at C=8, 2,879 / 3,425 / 3,313 tok/s cold prefill (8K/32K/128K; 0.11s/0.12s/0.21s cached TTFT), 1M needle PASS (1,000,501 tok), 128K needle PASS, 10/10 agent tools PASS, 97.2% GSM8K, and 93.9% HumanEval.",
   "model": "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4",
   "weights_commit": "ed2df048741ed387a9be5d43723057c843a3bcfd",
   "hardware": "RTX PRO 6000 Blackwell (96 GB)",
@@ -15,87 +15,95 @@
     "INT4 KV",
     "MXFP8"
   ],
-  "default_config": "bit201-k4sh-1m-int4",
+  "default_config": "bit201-k4sh-131m-int4",
   "configs": [
     {
-      "id": "bit201-k4sh-1m-int4",
-      "label": "EXLR8 bit201-k4sh · 1M INT4 KV · DFlash2",
+      "id": "bit201-k4sh-131m-int4",
+      "label": "EXLR8 bit201-k4sh · 1M ctx · 1.31M INT4 KV · DFlash2",
       "nodes": 1,
       "decode": {
-        "code": 210.3,
-        "prose": 104.5,
-        "structured": 251.0
+        "code": 187.0,
+        "prose": 81.3,
+        "structured": 231.2
       },
       "decode_extra": {
-        "counting": 256.9
+        "counting": 237.8
       },
       "prefill": [
         {
           "context": 8192,
-          "tps": 3300
+          "tps": 2879
         },
         {
           "context": 32768,
-          "tps": 3092
+          "tps": 3425
         },
         {
           "context": 131072,
-          "tps": 3042
+          "tps": 3313
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 133.8,
-          "per_stream_tps": 152.0,
-          "ttft_p50_s": 0.11
+          "aggregate_tps": 113.6,
+          "per_stream_tps": 128.3,
+          "ttft_p50_s": 0.14
         },
         {
           "streams": 2,
-          "aggregate_tps": 193.7,
-          "per_stream_tps": 123.7,
+          "aggregate_tps": 158.3,
+          "per_stream_tps": 111.6,
           "ttft_p50_s": 0.38
         },
         {
           "streams": 4,
-          "aggregate_tps": 220.5,
-          "per_stream_tps": 83.6,
-          "ttft_p50_s": 0.44
+          "aggregate_tps": 187.5,
+          "per_stream_tps": 75.0,
+          "ttft_p50_s": 0.53
         },
         {
           "streams": 8,
-          "aggregate_tps": 246.0,
-          "per_stream_tps": 81.3,
-          "ttft_p50_s": 4.07
+          "aggregate_tps": 219.8,
+          "per_stream_tps": 72.2,
+          "ttft_p50_s": 5.24
         }
       ],
-      "max_context": 262144,
-      "kv_pool_tokens": 1000000,
+      "max_context": 1048576,
+      "kv_pool_tokens": 1310720,
       "max_concurrent": 4,
-      "lowest_mem_available_gib": 6.5,
+      "lowest_mem_available_gib": 2.6,
       "quality": [
         {
           "name": "GSM8K (250 problems)",
-          "value": "98.4% (246/250)"
+          "value": "97.2% (243/250)"
         },
         {
           "name": "HumanEval (164 problems)",
-          "value": "95.1% (156/164)"
+          "value": "93.9% (154/164)"
         },
         {
-          "name": "128K needle-in-a-haystack (131,124 tok)",
+          "name": "1M needle-in-a-haystack (1,000,501 tok)",
+          "value": "PASS (exact recall)"
+        },
+        {
+          "name": "128K needle-in-a-haystack (131,016 tok)",
           "value": "PASS (exact recall, 0 suspect)"
         },
         {
-          "name": "Tool-call determinism at 42K (40 runs)",
-          "value": "PASS (0/40 diverged)"
+          "name": "Agent tools (10/10)",
+          "value": "PASS (0 refused, 0 bad args)"
+        },
+        {
+          "name": "Prefix cache reuse",
+          "value": "PASS (421/422 cached; 0.21s TTFT at 128K)"
         },
         {
           "name": "Count-to-200 stability",
           "value": "PASS (3/3 clean)"
         }
       ],
-      "notes": "Measured 2026-12-02 on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, sm_120) with Tessera (landed on main 6a831ab6 via PRs #1682 int4_512 NoPE MLA KV, #1683 landmark prefix fork, #1684 speculative logprobs, #1686 GroupIndex TC scorer, #1687 KDA fast_delta_rows, #1688 glm53f model + recipe, #1691 string-typed tag tool args). EXLR8 bit201-k4sh, --head-dtype mxfp8, --kv-dtype int4, --max-model-len 262144, --kv-cache-tokens 1000000, --slots 4, BF16 compute/activations, adaptive DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481). Official bench.py --effort low: 210.3 code / 104.5 prose / 251.0 structured / 256.9 counting tok/s; C1/C2/C4/C8 133.8 / 193.7 / 220.5 / 246.0 tok/s; cold prefill 3,300 / 3,092 / 3,042 tok/s (8K/32K/128K); GSM8K 98.4% (246/250), HumanEval 95.1% (156/164), 128K needle PASS, toolcall 42K 0/40 diverged, Count-200 3/3 PASS, 0 suspect."
+      "notes": "Measured 2026-12-04 on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, sm_120, 275 W TDP) with Tessera main 723f6c7 (includes PRs #1682 int4_512 NoPE MLA KV, #1683 landmark prefix fork, #1684 speculative logprobs, #1686 GroupIndex TC scorer, #1687 KDA fast_delta_rows, #1688 glm53f model + recipe, #1691 string-typed tag tool args), zero env vars, zero weight streaming. EXLR8 bit201-k4sh, --head-dtype mxfp8, --kv-dtype int4, --max-model-len 1048576, --kv-cache-tokens 1310720 (1.31M resident, 90,876 MiB post-boot / 94,604 MiB peak / 2.6 GiB free), --slots 4, BF16 compute/activations, adaptive DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481). Drafter A/B (no draft): 72.2 / 70.4 / 69.5 / 69.0 tok/s decode, 3,006 / 3,437 / 3,324 tok/s prefill (DFlash2 gives 2.59x code / 3.33x structured / 3.45x counting with ~0% 32K/128K prefill overhead). Official bench.py --effort low: 187.0 code / 81.3 prose / 231.2 structured / 237.8 counting tok/s; C1/C2/C4/C8 113.6 / 158.3 / 187.5 / 219.8 tok/s; cold prefill 2,879 / 3,425 / 3,313 tok/s (8K/32K/128K, cached TTFT 0.11s/0.12s/0.21s); 1M needle (1,000,501 tok) PASS, 128K needle PASS, agent_tools 10/10 PASS, GSM8K 97.2% (243/250), HumanEval 93.9% (154/164), Count-200 3/3 PASS, 0 suspect."
     }
   ]
 }

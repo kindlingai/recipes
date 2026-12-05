@@ -1,0 +1,23 @@
+# Amazon Ergo EXLR8 K2 (MXFP8 dense/head, BF16 compute, FP8 KV & wire) with the co-located drafter and expert-parallel MoE across 4x DGX Spark.
+name = "amazon-ergo-gb10x4"
+about = "Amazon Ergo EXLR8 K2 for 4x DGX Spark (EP over RoCE, MXFP8/BF16, FP8 KV & wire) with the co-located drafter, 32 slots at 64K"
+
+[weights]
+hf = "kindlingai/amazon-ergo-exlr8-k2-k3-k4@b80b78b09a996972c7fe2a2900161cc4e1a27d84"
+
+[lower.pins]
+activations = "bf16"
+
+[serve]
+task = "generate"
+manifest = "k2"
+weight_dtype = "mxfp8"
+head_dtype = "mxfp8"
+dtype = ":operand=bf16"
+draft = "auto"
+kv_dtype = "fp8"
+sum_wire = "fp8"
+max_model_len = 65536
+slots = 32
+moe = "ep"
+sums = "arx"

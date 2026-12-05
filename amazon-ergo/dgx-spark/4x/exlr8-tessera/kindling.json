@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "id": "amazon-ergo-exlr8-tessera-4x-spark",
+  "status": "stable",
+  "title": "Amazon Ergo",
+  "variant": "Stock EP · EXLR8 K2 · 2.10M FP8 KV · auto draft",
+  "summary": "Amazon Ergo EXLR8 K2 on four NVIDIA DGX Sparks (TP=4), stock Tessera expert parallelism, MXFP8 dense/head with BF16 activations, FP8 KV & wire, and automatic drafter: 36.75 tok/s structured C=1, 120.43 tok/s structured C=8 aggregate, 1,367.85 tok/s cold 8K prefill, 32 concurrent 64K slots (2,097,152 FP8 KV tokens), 201.70 tok/s aggregate across 32 streams, and 9.34 GiB minimum free memory per Spark.",
+  "model": "kindlingai/amazon-ergo-exlr8-k2-k3-k4",
+  "hardware": "DGX Spark (GB10)",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "TP=4",
+    "FP8 KV"
+  ],
+  "default_config": "tp4-k2",
+  "configs": [
+    {
+      "id": "tp4-k2",
+      "label": "TP=4 · EXLR8 K2 · stock EP · 2.10M FP8 KV",
+      "nodes": 4,
+      "max_context": 65536,
+      "quality": [
+        {
+          "name": "BF16-Gold 80×4096 mean KL (K2)",
+          "value": "0.072768 (93.441% in-mix Top-1)"
+        },
+        {
+          "name": "In-mix 64×4096 mean KL (K2)",
+          "value": "0.041240 (+2.424% PPL vs BF16)"
+        },
+        {
+          "name": "SparkDash Quality v2, 32K long context",
+          "value": "3/3 PASS; 48/48 keys; 0 stale"
+        },
+        {
+          "name": "Passkey needle recall",
+          "value": "3/3 PASS at 19,393 / 34,941 / 34,940 actual prompt tokens"
+        }
+      ],
+      "notes": "Measured 2026-12-03 on 4× NVIDIA DGX Spark over ConnectX-7 RoCEv2 with pure Tessera origin/main f70689a9548c8182112e49dd3a032c2f03015a3c (merged PRs #1762, #1763, #1765, #1767, #1768, #1764, #1769, #1766). Zero custom environment variables; recipe.toml sets --manifest k2 --weight-dtype mxfp8 --head-dtype mxfp8 --dtype :operand=bf16 --dtype @activation=bf16 --kv-dtype fp8 --sum-wire fp8 --moe ep --sums arx --draft auto --max-model-len 65536 --slots 32. Official SparkDash decode (structured/code/JSON/prose, C=1/2/4/8), cold uncached prefill (1K/2K/4K/8K/16K/32K), 32K cached structured decode (C=1/2), SparkDash Quality v2 long-context (3/3, 48/48 keys, 0 stale), passkey needle (3/3 at 19,393/34,941/34,940 actual prompt tokens). Capacity smoke 32/32 streams, 201.70 aggregate tok/s, minimum free memory 9.34 GiB per rank.",
+      "max_concurrent": 32,
+      "decode": {
+        "code": 33.56,
+        "prose": 30.53,
+        "structured": 36.75
+      },
+      "decode_extra": {
+        "json": 30.79,
+        "structured_32k": 45.94
+      },
+      "prefill": [
+        {
+          "context": 1024,
+          "tps": 1175.88
+        },
+        {
+          "context": 2048,
+          "tps": 1348.59
+        },
+        {
+          "context": 4096,
+          "tps": 1395.56
+        },
+        {
+          "context": 8192,
+          "tps": 1367.85
+        },
+        {
+          "context": 16384,
+          "tps": 1377.49
+        },
+        {
+          "context": 32768,
+          "tps": 1357.83
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 36.75
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 60.86
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 89.56
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 120.43
+        },
+        {
+          "streams": 32,
+          "aggregate_tps": 201.7
+        }
+      ],
+      "kv_pool_tokens": 2097152,
+      "lowest_mem_available_gib": 9.34
+    }
+  ],
+  "weights_commit": "b80b78b09a996972c7fe2a2900161cc4e1a27d84",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 121116872448,
+    "tesserax": ">=0.5.1"
+  }
+}

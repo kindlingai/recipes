@@ -84,7 +84,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) branch `perf/m5-ultra-metal` (`e001a4ed`, `tesserax-darwin-arm64`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) branch `perf/m5-ultra-metal` (`fa4dc637`, rebased on `main` `86773b3e`, `tesserax-darwin-arm64`; full 4-suite `bench.py` verified on `e001a4ed`)
 - Weights: [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (`c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License

@@ -11,8 +11,8 @@ barred = ["lanes_bf16"]
 # Chip-scoped M5 Ultra (applegpu_g17d, 80-core) Metal tuning; non-M5 Macs keep portable defaults.
 shape = [
   ["picked_trellis_metal:group_min_rows,chip=applegpu_g17d", 128],
-  ["picked_trellis_metal:dec_splits,rows=1..15,chip=applegpu_g17d", 8],
-  ["picked_trellis_metal:dec_splits,rows=16..128,chip=applegpu_g17d", 2],
+  ["picked_trellis_metal:dec_splits,rows=1,chip=applegpu_g17d", 8],
+  ["picked_trellis_metal:dec_splits,rows=2..16,chip=applegpu_g17d", 2],
   ["metal_replay:first_chunk,chip=applegpu_g17d", 16],
   ["metal_replay:next_chunk,chip=applegpu_g17d", 128],
   ["qsa_attend_metal:split_goal,chip=applegpu_g17d", 80],

@@ -60,7 +60,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 |---|---|---|
 | `[lower] compute` | `bf16` | Activates Metal 4 `matmul2d` (`tensor_mm_metal`), GQA-8 `qsa_attend_metal`, and `simdgroup_bfloat8x8` prefill |
 | `[lower] barred` | `["lanes_bf16"]` | Keeps dense BF16 decode on native `lanes_metal_bf16` (including native 2-col/SIMD multi-row GEMV for `M=2,3,4`) |
-| `[lower] shape` | `picked_trellis_metal:group_min_rows=128`, `dec_splits=8 (1..15)` / `2 (16..128)` | Chip-scoped M5 Ultra (`applegpu_g17d`) tuning: skips 256-expert histogram grouping at low batch (`m<=16`), boosting MTP-3 (+24%) and C=4/C=8 (`397.9 tok/s`) |
+| `[lower] shape` | `picked_trellis_metal:group_min_rows=128`, `dec_splits=8 (rows=1)` / `2 (rows=2..16)` | Chip-scoped M5 Ultra (`applegpu_g17d`) tuning: skips 256-expert histogram grouping at low batch (`m<=16`), boosting MTP-3 (+24%) and C=4/C=8 (`397.9 tok/s`) |
 | `[lower] shape` | `qsa_attend_metal:split_goal=80`, `metal_replay:first_chunk=16/next_chunk=128` | Saturates 80 GPU cores on QSA split-K attention and trims Metal command-buffer submission stalls |
 | `--manifest` | `k4` | Selects calibrated 4 bpw `mul1` routed experts (`16.11 GB`) |
 | `--head-dtype` | `q4_0` | Group-32 Q4_0 unembed head (`0.29 GB` vs `1.02 GB` BF16) |
@@ -87,7 +87,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) branch `perf/m5-ultra-metal` (`e001a4ed`, `tesserax-darwin-arm64`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) branch `perf/m5-ultra-metal` (`fa4dc637`, rebased on `main` `86773b3e`, `tesserax-darwin-arm64`; full 4-suite `bench.py` verified on `e001a4ed` + decode/concurrency re-verified on `fa4dc637`)
 - Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License

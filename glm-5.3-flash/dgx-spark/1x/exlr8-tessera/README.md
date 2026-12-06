@@ -1,0 +1,106 @@
+# GLM-5.3-Flash on 1× DGX Spark (Tessera · EXLR8 bit201-k4sh)
+
+![Recipe Card](docs/card.png)
+
+Native single-node CUDA inference for **Z.ai GLM-5.3-Flash (320B-A18B MoE)** — EXLR8 `bit201-k4sh` (2.01 bpw routed experts + K4 shared experts, MXFP8 head, BF16 compute/activations) on **1× NVIDIA DGX Spark (GB10, 128 GB unified)** with **full `1M` (`1,048,576`) per-chat context**, **`2M` (`2,097,152`) pooled pure FP8 NoPE MLA KV fully resident** (`8` concurrent slots, `+17.7 GiB` headroom, zero weight streaming), landmark prefix caching, **DFlash2** speculative decoding, and verified anti-loop model sampling defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`) using [Tessera](https://github.com/kindlingai/tessera) (**zero env vars required**).
+
+## Results
+
+Measured 2026-12-06 on 1× NVIDIA DGX Spark (GB10, 128 GB unified, `sm_121a`) on official `kindlingai/tessera` `main` (`ce110c73`) using `bench.py --effort low`:
+
+- **Decode (`C=1`, DFlash2 vs no-draft `20.8/20.7/20.6/20.3`):** **`62.4 tok/s`** code (`3.00×`, `+16.0%` vs legacy `exlr8-gr8`), **`30.3 tok/s`** prose (`1.46×`, `+7.4%` vs `gr8`), **`74.8 tok/s`** structured (`3.63×`, peak `81.6`, `+14.9%` vs `gr8`), **`76.9 tok/s`** counting (`3.79×`).
+- **Continuous-Batched Concurrency (`8` slots):** **`41.2 tok/s`** (`C=1`), **`59.8 tok/s`** (`C=2`, `+44.8%` vs `gr8`), **`69.3 tok/s`** (`C=4`, `+29.8%` vs `gr8`), **`99.8 tok/s`** (`C=8`, `+73.6%` vs `gr8` `57.5 tok/s`).
+- **Cold Prefill & Prefix Cache (pure FP8 KV):** **`800 tok/s`** at 8K (`10.33 s` cold / **`0.39 s`** cached), **`1,158 tok/s`** at 32K (`28.26 s` cold / **`0.31 s`** cached), **`1,147 tok/s`** at 128K (`114.44 s` cold / **`0.44 s`** cached for `131,168` cached tokens; `+25.2%` over `gr8`).
+- **Memory & Headroom (`tesserax size`):** **`105.46 GB` (`98.22 GiB`)** total unified need (`87.30 GB` weights + `14.26 GB` 2M FP8 KV + `2.55 GB` scratch + `1.36 GB` load copy), **`+19.00 GB` (`+17.69 GiB`)** free headroom (`fits=true`, zero weight streaming).
+- **Quality & Anti-Looping:** **GSM8K `98.8%` (`247/250`)**, **HumanEval `93.3%` (`153/164`)**, **`1M` Needle PASS (`1,000,500` tok, exact recall)**, **128K Needle PASS (`131,244` tok)**, **Agent tools PASS (`10/10`, `0` refused, `0` bad args)**, **42K Toolcall determinism PASS (`40/40` identical, `0` diverged at `C=4`)**, **Prefix cache PASS (`418/419` cached)**, **Count-200 PASS (`3/3`)**, **18-arm sampling sweep winner (`T=0.8, top_p=0.95, top_k=20, min_p=0.0`: `91.7%` pass, `100%` JSON, `0.0%` loops vs `8.3%` upstream/greedy)**, **6/6 long 4096-token coding/agentic stress test clean (`0` loops)**.
+- **Optional Resident Profiles:**
+  - `--profile fast` (INT4 DFlash2 drafter, PR #2285): `60.3` (peak `66.4`) code / `31.0` prose / `75.5` (peak `80.7`) structured / `78.0` counting, `1,157 tok/s` at 32K & 128K prefill, `96.7 tok/s` C=8 (`101.5` in 4-run ABBA), `-594 MB` VRAM (`+18.4 GiB` headroom), 100% lossless target output.
+  - `--profile quality` (EXLR8 `bit248-opt`, 2.48 bpw + `1.31M` INT4 KV, 8 slots): **`94.5%` HumanEval (`155/164`)**, `95.6%` GSM8K, `128K` needle PASS, `54.4` code / `72.8` structured / `89.8` C=8 (`+8.7 GiB` headroom, still 100% resident).
+
+## Quickstart
+
+1. Install **Tessera** (`kindlingai/tessera` `main` `ce110c73+` / `v0.6.2+`):
+
+```bash
+curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
+```
+
+2. Run directly with the pinned recipe directory (downloads `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4` + `incoai/GLM-5.3-Flash-DFlash2` automatically):
+
+```bash
+tesserax --recipe . serve --host 0.0.0.0 --port 8100 --served-model-name glm-5.3-flash
+```
+
+Optional profiles:
+
+```bash
+# Lossless INT4 DFlash2 drafter (-594 MB VRAM, faster code & C=8)
+tesserax --recipe . --profile fast serve --host 0.0.0.0 --port 8100 --served-model-name glm-5.3-flash
+
+# Higher-bitrate bit248-opt (2.48 bpw, 94.5% HumanEval, 1.31M INT4 KV)
+tesserax --recipe . --profile quality serve --host 0.0.0.0 --port 8100 --served-model-name glm-5.3-flash
+```
+
+Or download the pinned weights manually and launch with flags:
+
+```bash
+hf download kindlingai/glm-5.3-flash-exlr8-k2-k3-k4 \
+  --revision ed2df048741ed387a9be5d43723057c843a3bcfd \
+  --local-dir ./glm-5.3-flash-exlr8
+hf download incoai/GLM-5.3-Flash-DFlash2 \
+  --revision 6cc6c481eee930a5139619ed919f78726371adbc \
+  --local-dir ./glm-5.3-flash-dflash2
+
+tesserax --model ./glm-5.3-flash-exlr8 serve \
+  --host 0.0.0.0 --port 8100 \
+  --manifest bit201-k4sh \
+  --draft ./glm-5.3-flash-dflash2 \
+  --head-dtype mxfp8 \
+  --kv-dtype fp8 \
+  --max-model-len 1048576 \
+  --kv-cache-tokens 2097152 \
+  --slots 8 \
+  --reuse-prefix \
+  --default-reasoning-effort low \
+  --sampling-defaults model \
+  --served-model-name glm-5.3-flash
+```
+
+## What you need
+
+- **1× NVIDIA DGX Spark (GB10, 128 GB unified)** (`sm_121a`)
+- **~95 GB** free NVMe for `bit201-k4sh` + DFlash2 (~2.3 GB), or **~338 GB** for the full K2/K3/K4 pack (also enables `--profile quality`)
+- **Tessera** (`kindlingai/tessera` `main` `ce110c73+` / `v0.6.2+`)
+
+## Settings
+
+| Flag | Value | Purpose |
+|---|---|---|
+| `--manifest` | `bit201-k4sh` | 2.01 bpw routed experts (K2 + 124 tool-call K3 experts) + K4 shared experts (`bit248-opt` in `--profile quality`) |
+| `--head-dtype` | `mxfp8` | Repacks `fp8_g128` LM head to MXFP8 on load (PR #2274), eliminating `fp8_g128` decode/verify fallbacks |
+| `--kv-dtype` | `fp8` | Pure FP8 NoPE MLA KV (`~14.26 GB` for 2M pooled tokens); faster prefill (+14% at 8K) and higher fidelity than INT4 KV |
+| `--max-model-len` | `1048576` | Full native `1M` per-chat context (verified with `1,000,500`-token needle recall) |
+| `--kv-cache-tokens` | `2097152` | `2M` pooled pure FP8 KV tokens (`2×1M`) fully resident with `+17.7 GiB` headroom |
+| `--slots` | `8` | 8 concurrent continuous-batched slots with active-slot `fast_delta_rows` selection (PR #2270) |
+| `--draft` | `GLM-5.3-Flash-DFlash2` | DFlash2 block-8 drafter with auto-repacked `int4_g32` shared head (`1.5×–3.8×` decode speedup; `int4_all` body in `--profile fast`) |
+| `--reuse-prefix` | `true` | Host-backed landmark prefix cache reuse (`0.31–0.44 s` cached TTFT up to 128K) |
+| `--sampling-defaults` | `model` | Applies verified anti-loop defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`) automatically when omitted |
+
+## Other sizes
+
+- Need a discrete workstation GPU? See [1× RTX PRO 6000 Blackwell (Tessera)](../../../rtx-pro-6000/1x/exlr8-tessera/README.md).
+- Legacy `gr8` Docker recipes on DGX Spark: [1× DGX Spark (gr8)](../exlr8-gr8/README.md), [2× DGX Spark (gr8)](../../2x/exlr8-gr8/README.md), or [4× DGX Spark (gr8)](../../4x/exlr8-gr8/README.md).
+
+## Help
+
+Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issues) or [kindlingai/recipes](https://github.com/kindlingai/recipes/issues).
+
+## Engine pin
+
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `main` (`ce110c73` / `v0.6.2+`, includes PRs [#2270](https://github.com/kindlingai/tessera/pull/2270), [#2274](https://github.com/kindlingai/tessera/pull/2274), [#2285](https://github.com/kindlingai/tessera/pull/2285), [#2271](https://github.com/kindlingai/tessera/pull/2271), [#2269](https://github.com/kindlingai/tessera/pull/2269), [#2250](https://github.com/kindlingai/tessera/pull/2250), [#2233](https://github.com/kindlingai/tessera/pull/2233), [#2202](https://github.com/kindlingai/tessera/pull/2202))
+- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4) (`ed2df048741ed387a9be5d43723057c843a3bcfd`)
+- Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
+
+## License
+
+Recipe files are Apache-2.0. GLM-5.3-Flash weights are licensed under MIT.

@@ -114,6 +114,10 @@
         {
           "name": "Anti-loop sampling defaults (18-arm sweep + 6x 4K stress)",
           "value": "PASS (T=0.8, top_p=0.95, top_k=20, min_p=0.0: 91.7% pass, 100% JSON, 0.0% loops; 6/6 long coding prompts clean)"
+        },
+        {
+          "name": "Full-vocab KL vs native BF16 (65,504 pos)",
+          "value": "0.2823 overall / 0.1259 in-mix (83.15% top-1, 97.45% top-5)"
         }
       ],
       "notes": "Measured 2026-12-06 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with official kindlingai/tessera main ce110c73 (includes merged PRs #2270 active-slot fast_delta_rows, #2274 fp8_g128 repack for MXFP8 target head and INT4_G32 DFlash2 shared head, and #2285 INT4 DFlash2 drafter quantization; 77 rows=1 / 2 rows=2048 lowering fallbacks), zero env vars, zero weight streaming. Sizing (tesserax size): weights 87.30 GB, KV 14.26 GB, scratch 2.55 GB, load_copy 1.36 GB, unified need 105.46 GB (98.22 GiB), headroom +19.00 GB (+17.69 GiB), fits=true. Drafter A/B (no-draft baseline on ce110c73): 20.8 / 20.7 / 20.6 / 20.3 tok/s decode, 20.4 / 29.9 / 41.7 / 59.2 tok/s C1/C2/C4/C8, 960 / 1,080 / 1,050 tok/s prefill (DFlash2 gives 3.00x code / 1.46x prose / 3.63x structured / 3.79x counting and 1.69x C=8). Official bench.py --effort low --runs 3: 62.4 code / 30.3 prose / 74.8 (peak 81.6) structured / 76.9 counting tok/s; C1/C2/C4/C8 41.2 / 59.8 / 69.3 / 99.8 tok/s; cold prefill 800 / 1,158 / 1,147 tok/s (8K/32K/128K; cached TTFT 0.39s/0.31s/0.44s); GSM8K 98.8% (247/250), HumanEval 93.3% (153/164), 128K needle PASS, 10/10 agent tools PASS, 40/40 42K toolcall PASS, Count-200 3/3 PASS, 0 suspect. 1M needle (1,000,500 tok, 15% depth, exact recall) and 18-arm sampling-sweep.py (winning T=0.8, top_p=0.95, top_k=20, min_p=0.0 at 0.0% loops vs 8.3% upstream/greedy) verified on bit201-k4sh + 2M FP8 KV + DFlash2; 6x 4096-token long coding/agentic anti-loop stress test verified 6/6 clean (0 loops) on main ecae3430."
@@ -258,6 +262,10 @@
         {
           "name": "Prefix cache reuse",
           "value": "PASS (440/441 cached; 0.34s TTFT at 8K/32K)"
+        },
+        {
+          "name": "Full-vocab KL vs native BF16 (65,504 pos)",
+          "value": "0.2053 overall / 0.1006 in-mix (85.84% top-1, -27.3% KL vs bit201-k4sh)"
         }
       ],
       "notes": "Measured 2026-12-06 on 1x NVIDIA DGX Spark (GB10) with kindlingai/tessera main ecae3430 using `--profile quality` (EXLR8 bit248-opt: 2.48 bpw, top-5,700 KL-sensitive routed experts at K3 + all 43 shared experts at K4, 1.31M INT4 KV, 8 slots, DFlash2). Sizing on ce110c73: weights 104.99 GB, KV 6.32 GB, unified need 115.22 GB (107.31 GiB), headroom +9.39 GB (+8.74 GiB), fits=true. Lifts HumanEval to 94.5% (155/164) while staying 100% resident and outperforming legacy gr8 bit201 across code, structured, C=4, and C=8."

@@ -15,7 +15,25 @@ Measured 2026-12-06 on 1× NVIDIA DGX Spark (GB10, 128 GB unified, `sm_121a`) on
 - **Quality & Anti-Looping:** **GSM8K `98.8%` (`247/250`)**, **HumanEval `93.3%` (`153/164`)**, **`1M` Needle PASS (`1,000,500` tok, exact recall)**, **128K Needle PASS (`131,244` tok)**, **Agent tools PASS (`10/10`, `0` refused, `0` bad args)**, **42K Toolcall determinism PASS (`40/40` identical, `0` diverged at `C=4`)**, **Prefix cache PASS (`418/419` cached)**, **Count-200 PASS (`3/3`)**, **18-arm sampling sweep winner (`T=0.8, top_p=0.95, top_k=20, min_p=0.0`: `91.7%` pass, `100%` JSON, `0.0%` loops vs `8.3%` upstream/greedy)**, **6/6 long 4096-token coding/agentic stress test clean (`0` loops)**.
 - **Optional Resident Profiles:**
   - `--profile fast` (INT4 DFlash2 drafter, PR #2285): `60.3` (peak `66.4`) code / `31.0` prose / `75.5` (peak `80.7`) structured / `78.0` counting, `1,157 tok/s` at 32K & 128K prefill, `96.7 tok/s` C=8 (`101.5` in 4-run ABBA), `-594 MB` VRAM (`+18.4 GiB` headroom), 100% lossless target output.
-  - `--profile quality` (EXLR8 `bit248-opt`, 2.48 bpw + `1.31M` INT4 KV, 8 slots): **`94.5%` HumanEval (`155/164`)**, `95.6%` GSM8K, `128K` needle PASS, `54.4` code / `72.8` structured / `89.8` C=8 (`+8.7 GiB` headroom, still 100% resident).
+  - `--profile quality` (EXLR8 `bit248-opt`, 2.48 bpw + `1.31M` INT4 KV, 8 slots): **`94.5%` HumanEval (`155/164`)**, `95.6%` GSM8K, `128K` needle PASS, `54.4` code / `72.8` structured / `89.8` C=8 (`+8.7 GiB` headroom, still 100% resident), **`-27.3%` lower full-vocab KL vs BF16** (`0.2053` vs `0.2823`, `85.84%` top-1 agreement).
+
+![KL Divergence vs VRAM](docs/kl-curve.png)
+
+### Honest Full-Vocab KL vs. Native BF16
+
+Measured 2026-12-06 on `kindlingai/tessera` `ce110c73` against native HF BF16 (`zai-org/GLM-5.3-Flash-BF16@f9fed3bb`) over **65,504 held-out positions** (`32 × 2,048` leak-checked rows: `16` in-mix covering code/reasoning/structured/prose/multilingual + `16` out-of-mix WikiText-103; exact 154,880-way FP32 KL):
+
+| Manifest / Config | bpw | Weights | Overall KL | In-Mix KL | WikiText-103 KL | Top-1 | PPL (BF16 `2.925`) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `k2` (`mxfp8` head, `fp8` KV) | 2.000 | `80.7 GiB` | `0.3035` | `0.1389` | `0.4681` | `82.49%` | `3.620 (+23.7%)` |
+| `bit201` (`mxfp8` head, `fp8` KV) | 2.010 | `81.1 GiB` | `0.3007` | `0.1386` | `0.4628` | `82.54%` | `3.611 (+23.4%)` |
+| **`bit201-k4sh` (`fp8` KV · Spark default)** | **2.010** | **`81.3 GiB`** | **`0.2823`** | **`0.1259`** | **`0.4388`** | **`83.15%`** | **`3.543 (+21.1%)`** |
+| `bit201-k4sh` (`int4` KV · 6K default) | 2.010 | `81.3 GiB` | `0.2864` | `0.1305` | `0.4423` | `82.96%` | `3.553 (+21.5%)` |
+| **`bit248-opt` (`int4` KV · Spark quality)** | **2.475** | **`97.8 GiB`** | **`0.2053`** | **`0.1006`** | **`0.3099`** | **`85.84%`** | **`3.316 (+13.3%)`** |
+| `bit248-opt` (`fp8` KV) | 2.475 | `97.8 GiB` | `0.2016` | `0.0985` | `0.3047` | `86.04%` | `3.304 (+12.9%)` |
+
+- **KV precision delta:** `fp8` vs `bf16` KV is lossless (`-0.0001` KL); `int4` vs `fp8` KV adds only **`+0.0037` to `+0.0041` KL** (`-0.20%` top-1) while doubling KV pool capacity (`~3.7 GB` per 1M tokens).
+- **LM head delta:** `mxfp8` vs native `fp8_g128` adds `+0.0031` KL (`0.2823` vs `0.2792`); `int4_g32` adds `+0.0044` KL (`0.2836`).
 
 ## Quickstart
 

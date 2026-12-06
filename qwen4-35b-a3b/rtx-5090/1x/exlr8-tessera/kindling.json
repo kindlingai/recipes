@@ -1,12 +1,12 @@
 {
   "version": 1,
   "id": "qwen4-35b-a3b-exlr8-tessera-1x-rtx5090",
-  "status": "experimental",
+  "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera \u00b7 EXLR8 k4, MXFP8 dense, 512K FP8 KV (32 GB RTX)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k4 (4 bpw mul1 routed experts, Blackwell MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA RTX 5090 (32 GB, sm_120) for tesserax >=0.6.0 with model sampling defaults (T=0.7, top_p=0.95, top_k=20, min_p=0.05). On tesserax v0.6.0 (3b4767216), shipped 256K ctx / 512K FP8 KV (4 slots) sizes at 27.79 GB (25.88 GiB, +5.48 GiB below 31.36 GiB total) and live 128K KV serve verification reached 242.4-247.5 tok/s C=1 (1 dec / 2 pf fallbacks; full SparkDash sweep on a6ac4b76f measured 202.3 code / 201.0 prose / 202.3 structured, 374.9 C=2, 610.9 C=4, 19,826 / 15,431 / 14,785 tok/s prefill).",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in QHealed EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, Blackwell MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA RTX 5090 (32 GB, sm_120) with Tessera v0.6.0 (3b4767216) and model sampling defaults (T=0.7, top_p=0.95, top_k=20, min_p=0.05). Default 256K ctx / 512K FP8 KV (4 slots) runs live at 26,907 MiB VRAM (27.79 GB / 25.88 GiB sized) with 246.7 code / 243.9 prose / 247.0 structured / 246.1 JSON tok/s C=1 (219.9 at 32K ctx), 395.6 C=2, 636.8 C=4, and 18,830 / 15,110 / 14,136 tok/s cold prefill. Optional 256K KV + MTP-3 fits at 26,733 MiB live VRAM and reaches 331.7 code / 319.9 prose / 408.4 structured / 399.7 JSON tok/s C=1 (265.9 at 32K ctx) and 848.6 code / 905.2 JSON tok/s C=4.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
+  "weights_commit": "96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6",
   "tessera": {
     "backend": "cuda",
     "bytes": 27790279168,
@@ -33,79 +33,112 @@
       "max_concurrent": 4,
       "quality": [
         {
-          "name": "Sizing (tesserax v0.6.0 size, 512K KV)",
-          "value": "27.79 GB (25.88 GiB) need vs 31.36 GiB total (+5.48 GiB empty-card delta; fits=false / -2.11 GiB vs 23.77 GiB free on shared host)"
+          "name": "Sizing & live VRAM (tesserax v0.6.0, 512K KV)",
+          "value": "27.79 GB (25.88 GiB) need, fits=true (+4.97 GiB headroom); live 26,907 MiB / 32,607 MiB (1 dec / 2 pf fallbacks, 0/0 B spills)"
         },
         {
-          "name": "Live v0.6.0 verification (128K KV on shared host)",
-          "value": "PASS (247.5 tok/s greedy 17*23=391, 243.4 tok/s omitted-sampling haiku via sampling_defaults=model, 1 dec / 2 pf fallbacks)"
+          "name": "4-suite full-vocab KL vs BF16 (QHealed EXLR8-k4 pmul1x-f16)",
+          "value": "H2H 0.06138 (92.47% top-1), WikiText 0.03335, Held-out Final 0.10810, Long 32K 0.02977 (92.56% top-1)"
         },
         {
-          "name": "Paired BF16 KL (historical, k4 default / Blackwell flags)",
-          "value": "mw-KL 0.0378 (95.51%, PPL +0.10%) / 0.0643 (93.96%, PPL +2.01%)"
+          "name": "Sampling sweep (v0.6.0, --preset qwen4, 2048 max_tokens)",
+          "value": "PASS 24/24 (1.000 composite, 100% JSON, 0/24 loop, 0/24 trunc) at shipped T=0.7, top_p=0.95, top_k=20, min_p=0.05"
         },
         {
-          "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "350/350 files OK, 40/40 layers xxh64 OK"
-        },
-        {
-          "name": "Model sampling defaults (sampling_defaults=model, tesserax >=0.6.0)",
-          "value": "T=0.7, top_p=0.95, top_k=20, min_p=0.05 applied automatically when omitted (live v0.6.0 verified; 2048-tok sweep passed 24/24 at min_p=0.0 and 0.15, GB10 MTP-3 sampling sweep selected min_p=0.05)"
+          "name": "Integrity (SHA256SUMS + manifest)",
+          "value": "436/436 SHA256SUMS entries OK; exlr8-manifest-k4.safetensors (440 in-place overrides, +0 B VRAM)"
         }
       ],
-      "notes": "Verified 2026-12-05 on 1x NVIDIA GeForce RTX 5090 (32 GB, sm_120) with Tessera v0.6.0 (3b4767216): sizing (tesserax 0.6.0 size on the shipped 256K ctx / 512K FP8 KV / 4-slot recipe.toml) gives weights 19.10 GiB (20,507,065,856 B), KV 6.25 GiB (6,712,493,056 B), scratch 0.53 GiB (570,720,256 B), total need 27,790,279,168 B (27.79 GB / 25.88 GiB, +5.48 GiB below 31.36 GiB total VRAM; fits=false / -2.11 GiB vs 23.77 GiB free on the shared host with 7.1 GiB resident ASR/TTS processes). Lowering fallbacks dropped to 1 dec / 2 pf (vs 82 / 4 on a6ac4b76f). Live v0.6.0 serve check (--kv-cache-tokens 131072 on the shared host): ready in 40.1 s (23.07 GB resident), greedy 17*23=391 PASS (247.5 tok/s, 152 ms first token), omitted-sampling-params haiku PASS (sampling_defaults=model applying T=0.7/top_p=0.95/top_k=20/min_p=0.05, 243.4 tok/s, finish=stop), 400-tok code probe 242.4 tok/s, 2,137-tok prompt first token 306 ms (218.7 tok/s decode). Full SparkDash matrix above was measured 2026-12-04 on Tessera a6ac4b76f at 128K KV (--decode-temperature 0.0, thinking=true, 400 max_tokens): Arm A (shipped flags, f32 activations, head_dtype=int4_g32, no [lower].shape; 82 dec / 4 pf fallbacks) measured C=1 202.30 structured / 200.99 prose / 202.31 code / 203.56 json tok/s (202.29 mean), C=2 374.86, C=4 610.89, 32K ctx 180.34 (C=1) / 322.15 (C=2), prefill 19,826 / 15,431 / 14,785; Arm B (activations=bf16 + head_dtype=mxfp8 + 47 shape entries; 142 dec / 121 pf fallbacks) measured C=1 181.09 (-10.48%), C=2 327.04, C=4 455.15, prefill 12,534 / 10,706 / 10,359.",
+      "notes": "Verified 2026-12-06 on 1x NVIDIA GeForce RTX 5090 (32 GB, sm_120) with Tessera v0.6.0 (3b4767216) and QHealed kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6 (exlr8-manifest-k4.safetensors, 4.00 bpw pmul1x-f16). Sizing (tesserax v0.6.0 size): weights 19.10 GiB (20,507,065,856 B), KV 6.25 GiB (6,712,493,056 B), scratch 0.53 GiB (570,720,256 B), total need 27,790,279,168 B (27.79 GB / 25.88 GiB, fits=true, +4.97 GiB headroom vs 30.85 GiB free). Live serve ready in 18.1 s at 26,907 MiB / 32,607 MiB VRAM (1 dec / 2 pf fallback sites; offline check-kernels --arch sm_120 --max-spills 0 passed with 0/0 B spills). Official SparkDash (v0.6.0, --decode-temperature 0.0, thinking=true, 400 max_tokens, 512K KV): C=1 246.97 structured / 243.92 prose / 246.69 code / 246.10 JSON tok/s, C=2 395.61 structured (404.32 JSON / 397.16 prose / 376.68 code), C=4 636.80 structured (639.65 JSON / 609.75 prose / 594.26 code), 32K ctx 219.87 (C=1) / 344.86 (C=2), cold prefill (3/3 samples, cachedTokens=0) 18,830 / 15,110 / 14,136 tok/s at 2K / 8K / 32K. Balanced 4-arm v0.6.0 ABBA confirmed 0 [lower].shape overrides matches warm decode (249.71 tok/s) while avoiding -3.7% to -9.5% prefill drops seen with rows=1..1 sm_120 shape overrides. sampling-sweep.py --preset qwen4 passed 24/24 (1.000 composite, 0/24 loop, 0/24 trunc) at shipped T=0.7, top_p=0.95, top_k=20, min_p=0.05.",
       "decode": {
-        "code": 202.3,
-        "prose": 201.0,
-        "structured": 202.3
+        "code": 246.7,
+        "prose": 243.9,
+        "structured": 247.0
       },
       "decode_extra": {
-        "json": 203.6,
-        "structured_32k": 180.3
+        "json": 246.1,
+        "structured_32k": 219.9
       },
       "prefill": [
         {
           "context": 2048,
-          "tps": 19826
+          "tps": 18830
         },
         {
           "context": 8192,
-          "tps": 15431
+          "tps": 15110
         },
         {
           "context": 32768,
-          "tps": 14785
+          "tps": 14136
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 202.3
+          "aggregate_tps": 247.0
         },
         {
           "streams": 2,
-          "aggregate_tps": 374.9
+          "aggregate_tps": 395.6
         },
         {
           "streams": 4,
-          "aggregate_tps": 610.9
+          "aggregate_tps": 636.8
         }
       ]
     },
     {
-      "id": "k4-mxfp8-mtp2-262k-fp8",
-      "label": "EXLR8 k4 \u00b7 MXFP8 dense \u00b7 MTP-2 \u00b7 256K FP8 KV \u00b7 4 slots",
+      "id": "k4-mxfp8-mtp3-262k-fp8",
+      "label": "EXLR8 k4 \u00b7 MXFP8 dense \u00b7 MTP-3 \u00b7 256K FP8 KV \u00b7 4 slots",
       "nodes": 1,
       "max_context": 262144,
       "kv_pool_tokens": 262144,
       "max_concurrent": 4,
-      "quality": [
+      "decode": {
+        "code": 331.7,
+        "prose": 319.9,
+        "structured": 408.4
+      },
+      "decode_extra": {
+        "json": 399.7,
+        "structured_32k": 265.9
+      },
+      "prefill": [
         {
-          "name": "Memory fit (tesserax v0.6.0 size, MTP-2/3 at 256K KV)",
-          "value": "27.61 GB (25.71 GiB) discrete VRAM (+5.65 GiB below 31.36 GiB total; 512K KV + MTP-2 sizes at 31.12 GB / 28.98 GiB)"
+          "context": 2048,
+          "tps": 15720
+        },
+        {
+          "context": 8192,
+          "tps": 13571
+        },
+        {
+          "context": 32768,
+          "tps": 13137
         }
       ],
-      "notes": "Sized 2026-12-05 with tesserax v0.6.0 (3b4767216) for 1x RTX 5090 (32 GiB, sm_120) with native --mtp 2 or --mtp 3 (--manifest k4 --weight-dtype mxfp8 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 1024): weights 23,190,389,760 B (21.60 GiB), KV 3,840,509,440 B (3.58 GiB), scratch 575,963,136 B (0.54 GiB), discrete CUDA need 27,606,862,336 B (27.61 GB / 25.71 GiB; +5.65 GiB empty-card delta; identical bytes for mtp=2 and mtp=3). At 512K KV with mtp=2, v0.6.0 sizes at 31,116,446,208 B (31.12 GB / 28.98 GiB), leaving insufficient CUDA context margin on 31.36 GiB, so the default 512K KV recipe omits mtp. The batched MTP path honors --reuse-prefix."
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 408.4
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 705.0
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 848.6
+        }
+      ],
+      "quality": [
+        {
+          "name": "Sizing & live VRAM (tesserax v0.6.0, MTP-3 at 256K KV)",
+          "value": "27.61 GB (25.71 GiB) need, fits=true (+5.14 GiB headroom); live 26,733 MiB / 32,607 MiB (1 dec / 2 pf fallbacks)"
+        }
+      ],
+      "notes": "Verified 2026-12-06 on 1x NVIDIA GeForce RTX 5090 (32 GB, sm_120) with Tessera v0.6.0 (3b4767216) and native --mtp 3 at 256K FP8 KV / 4 slots (--manifest k4 --weight-dtype mxfp8 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 1024 --reuse-prefix --mtp 3): weights 23,190,389,760 B (21.60 GiB), KV 3,840,509,440 B (3.58 GiB), scratch 575,963,136 B (0.54 GiB), need 27,606,862,336 B (27.61 GB / 25.71 GiB, fits=true, +5.14 GiB headroom), live VRAM 26,733 MiB / 32,607 MiB, ready in 44.0 s. Official SparkDash (v0.6.0, --decode-temperature 0.0, thinking=true, 400 max_tokens): C=1 408.39 structured / 399.71 JSON / 331.71 code / 319.93 prose tok/s, C=2 704.98 structured / 615.31 JSON / 608.18 code / 539.98 prose, C=4 905.19 JSON / 848.55 code / 806.41 prose / 684.47 structured, 32K ctx C=1 265.92 tok/s, cold prefill 15,720 / 13,571 / 13,137 tok/s (2K/8K/32K). Concurrency C=4 entry shows code (848.6); JSON reaches 905.2 and prose 806.4. 512K KV + MTP-3 sizes at 31.12 GB (28.98 GiB), too tight for CUDA context margin, so the default 512K KV recipe omits mtp."
     }
   ]
 }

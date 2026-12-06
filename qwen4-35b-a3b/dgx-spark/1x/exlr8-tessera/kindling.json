@@ -1,12 +1,12 @@
 {
   "version": 1,
   "id": "qwen4-35b-a3b-exlr8-tessera-1x-spark",
-  "status": "experimental",
+  "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera \u00b7 EXLR8 k4, MXFP8 dense, 2M FP8 KV, MTP-3",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4 bpw mul1 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified) for tesserax >=0.6.0 with 21 sm_121-scoped GB10 launch knobs, native MTP-3, and model sampling defaults (T=0.7, top_p=0.95, top_k=20, min_p=0.05). On tesserax v0.6.0 (3b4767216), the shipped MTP-3 + 2M FP8 KV (8 slots) config sizes at 53.46 GB (49.79 GiB, +66.79 GiB headroom). Non-MTP SparkDash benchmarks on Tessera a6ac4b76f measured 71.9 code / 71.6 prose / 71.8 structured tok/s (189.7 C=4, 311.5 C=8, 4,653 / 3,962 / 3,848 tok/s prefill); historical v0.5.7 MTP-2 reached 85.5 code / 72.5 prose.",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in QHealed EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121) with Tessera v0.6.0 (3b4767216), 21 sm_121-scoped GB10 launch knobs, native MTP-3, and model sampling defaults (T=0.7, top_p=0.95, top_k=20, min_p=0.05). Default 1M ctx / 2M FP8 KV (8 slots) + MTP-3 sizes at 53.46 GB (49.79 GiB, +66.8 GiB headroom) and reaches 110.6 structured / 105.9 JSON / 93.1 code / 86.2 prose tok/s C=1 (85.7 at 32K ctx), 270.7 C=4, 359.7 C=8, and 4,082 / 3,588 / 3,619 tok/s cold prefill.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
+  "weights_commit": "96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6",
   "tessera": {
     "backend": "cuda",
     "bytes": 53461862560,
@@ -17,6 +17,7 @@
     "Tessera",
     "exlr8",
     "MXFP8",
+    "INT4 head",
     "FP8 KV",
     "MTP",
     "Vision"
@@ -30,25 +31,62 @@
       "max_context": 1048576,
       "kv_pool_tokens": 2097152,
       "max_concurrent": 8,
+      "decode": {
+        "code": 93.1,
+        "prose": 86.2,
+        "structured": 110.6
+      },
+      "decode_extra": {
+        "json": 105.9,
+        "structured_32k": 85.7
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 4082
+        },
+        {
+          "context": 8192,
+          "tps": 3588
+        },
+        {
+          "context": 32768,
+          "tps": 3619
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 110.6
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 270.7
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 359.7
+        }
+      ],
       "quality": [
         {
           "name": "Memory fit (tesserax v0.6.0 size, MTP-3 + 2M FP8 KV)",
-          "value": "53.46 GB (49.79 GiB) unified need, +66.79 GiB headroom (fits=true)"
+          "value": "53.46 GB (49.79 GiB) unified need, +66.8 GiB headroom (fits=true, 0/0 B sm_121 spills)"
         },
         {
-          "name": "Paired BF16 KL (historical, k4 default / Spark Blackwell flags)",
-          "value": "mw-KL 0.0378 (95.51%, PPL +0.10%) / 0.0643 (93.96%, PPL +2.01%)"
+          "name": "4-suite full-vocab KL vs BF16 (QHealed EXLR8-k4 pmul1x-f16)",
+          "value": "H2H 0.06138 (92.47% top-1), WikiText 0.03335, Held-out Final 0.10810, Long 32K 0.02977 (92.56% top-1)"
         },
         {
-          "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "350/350 files OK, 40/40 layers xxh64 OK"
+          "name": "Sampling sweep (v0.6.0, --preset qwen4, 2048 max_tokens)",
+          "value": "PASS 24/24 (1.000 composite, 100% JSON, 0/24 loop, 0/24 trunc) at shipped T=0.7, top_p=0.95, top_k=20, min_p=0.05"
         },
         {
-          "name": "Model sampling defaults (sampling_defaults=model, tesserax >=0.6.0)",
-          "value": "T=0.7, top_p=0.95, top_k=20, min_p=0.05 applied automatically when omitted (min_p=0.05 selected from GB10 MTP-3 sampling sweep; RTX 5090 2048-tok sweep also passed 24/24 at min_p=0.0 and 0.15, 0/24 loop)"
+          "name": "Integrity (SHA256SUMS + manifest)",
+          "value": "436/436 SHA256SUMS entries OK; exlr8-manifest-k4.safetensors (440 in-place overrides, +0 B VRAM)"
         }
       ],
-      "notes": "Shipped recipe targets tesserax >=0.6.0 (3b4767216) with 21 sm_121-scoped [lower].shape entries (rows=1..1 decode, rows=17..1024 prefill), native mtp=3, --reuse-prefix (honored by batched MTP), and sampling_defaults=model (T=0.7, top_p=0.95, top_k=20, min_p=0.05). Verified 2026-12-05 on 1x NVIDIA DGX Spark (GB10 sm_121, 128 GB unified) via tesserax 0.6.0 size: weights 21.60 GiB (23,190,389,760 B), KV 26.70 GiB (28,673,148,064 B), scratch 0.54 GiB (581,206,016 B), load_copy 0.95 GiB (1,017,118,720 B), need 53,461,862,560 B (53.46 GB / 49.79 GiB), fits=true, headroom 66.79 GiB (71,715,895,136 B), 41 dec / 2 pf lowering fallbacks. Live v0.6.0 MTP-3 throughput benchmark is not yet recorded on this config; see k4-mxfp8-2m-fp8 for non-MTP a6ac4b76f throughput and k4-mxfp8-mtp2-2m-fp8 for historical v0.5.7 MTP-2 throughput."
+      "notes": "Verified 2026-12-06 on 1x NVIDIA DGX Spark (GB10 sm_121, 128 GB unified) with Tessera v0.6.0 (3b4767216) and QHealed kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6 (exlr8-manifest-k4.safetensors, 4.00 bpw pmul1x-f16). Sizing (tesserax v0.6.0 size, MTP-3 + 2M FP8 KV / 8 slots): weights 21.60 GiB (23,190,389,760 B), KV 26.70 GiB (28,673,148,064 B), scratch 0.54 GiB (581,206,016 B), load_copy 0.95 GiB (1,017,118,720 B), total need 53,461,862,560 B (53.46 GB / 49.79 GiB), fits=true, +66.8 GiB headroom (71,730,509,664 B). Offline check-kernels --arch sm_121 --max-spills 0 passed with 0/0 B spills. Balanced 4-run v0.6.0 ABBA confirmed the 21 sm_121-scoped [lower].shape entries deliver +5.78% decode over 0-knob (99.12 vs 93.70 tok/s) while its separate 1-shot 8K prefill probe measured 1,741.7 vs 2,775.9 tok/s (-37.26%). Official SparkDash (v0.6.0, --decode-temperature 0.0, thinking=true, 400 max_tokens, MTP-3 + 2M KV): C=1 110.56 structured / 105.88 JSON / 93.14 code / 86.24 prose tok/s, C=4 270.72 structured (213.85 code / 213.83 JSON / 203.46 prose), C=8 359.72 structured (285.91 JSON / 277.47 code / 254.50 prose), 32K ctx C=1 85.74 tok/s, cold prefill (3/3 samples, cachedTokens=0) 4,082 / 3,588 / 3,619 tok/s at 2K / 8K / 32K. Ready in 99.5 s (weights+MTP loaded in 23.9 s, 41 dec / 2 pf fallback sites). sampling-sweep.py --preset qwen4 passed 24/24 (1.000 composite, 100% JSON, 0/24 loop, 0/24 trunc) at shipped T=0.7, top_p=0.95, top_k=20, min_p=0.05 (whereas min_p=0.0 hit 1/24 loop at T=0.7)."
     },
     {
       "id": "k4-mxfp8-2m-fp8",
@@ -58,6 +96,10 @@
         "code": 71.9,
         "prose": 71.6,
         "structured": 71.8
+      },
+      "decode_extra": {
+        "json": 71.5,
+        "structured_32k": 65.7
       },
       "prefill": [
         {
@@ -94,42 +136,9 @@
         {
           "name": "Memory fit (tesserax a6ac4b76f size, non-MTP 2M FP8 KV)",
           "value": "48.15 GB (44.84 GiB) unified need, +72.98 GiB headroom (fits=true)"
-        },
-        {
-          "name": "Serving parity (historical v0.5.7: text, tools, vision, prefix reuse)",
-          "value": "PASS (greedy 17*23=391, 3D M-RoPE ViT, reasoning_effort)"
         }
       ],
-      "notes": "Historical non-MTP SparkDash throughput measured 2026-12-04 on Tessera a6ac4b76f (single-run SparkDash, --decode-temperature 0.0, thinking=true, 400 max_tokens, no repeat noise estimate): Arm D (f32 activations + head_dtype=int4_g32 + 21 scoped shape entries) measured C=1 71.83 structured / 71.58 prose / 71.90 code / 71.45 json tok/s (71.69 mean, +0.86% vs Arm A baseline 71.08 mean), C=4 189.69 vs 189.64, C=8 311.53 vs 313.47, 32K ctx C=1 65.69 vs 66.06, prefill 4,653 / 3,962 / 3,848 vs 4,661 / 4,018 / 3,841; non-MTP a6ac4b76f size was 48,151,233,024 B (48.15 GB / 44.84 GiB, +72.98 GiB headroom). Other multi-change arms on a6ac4b76f: Arm B (activations=bf16 + head_dtype=mxfp8 + 42 shape entries; 41 dec / 80 pf fallbacks) measured C=1 64.89 mean (-8.70%), C=4 176.69, C=8 277.96, prefill 3,904 / 3,368 / 3,202; Arm C (f32 activations + head_dtype=mxfp8 + 21 shape entries) measured C=1 66.96 mean (-5.79%), C=4 198.19, C=8 299.65, prefill 4,633 / 4,000 / 3,811.",
-      "decode_extra": {
-        "json": 71.5,
-        "structured_32k": 65.7
-      }
-    },
-    {
-      "id": "k4-mxfp8-mtp2-2m-fp8",
-      "label": "EXLR8 k4 \u00b7 MXFP8 dense \u00b7 MTP-2 \u00b7 2M FP8 KV",
-      "nodes": 1,
-      "decode": {
-        "code": 85.5,
-        "prose": 72.5
-      },
-      "concurrency": [
-        {
-          "streams": 4,
-          "aggregate_tps": 201.2
-        }
-      ],
-      "max_context": 1048576,
-      "kv_pool_tokens": 2097152,
-      "max_concurrent": 8,
-      "quality": [
-        {
-          "name": "Native MTP-2 parity (historical v0.5.7)",
-          "value": "PASS (greedy 17*23=391, reasoning_effort, tools, vision)"
-        }
-      ],
-      "notes": "Historical measurement (2026-12-04, not re-run on a6ac4b76f) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with Tessera main 373ffd5a (included in v0.5.7, PR #1892): --manifest k4 --kv-dtype fp8 --weight-dtype mxfp8 --mtp 2 (65,536 ctx, 8 slots, greedy temperature=0): 81.2-85.5 code / 71.7-72.5 prose tok/s, 201.2 tok/s C=4 aggregate. With --head-dtype int4_g32 --dtype :operand=bf16 --dtype :store=bf16 and PR #1900, k4 + --mtp 2 reached 88.7 med / 91.8 peak code, 90.4 med / 105.8 peak 32K decode, and 5,372 / 5,393 tok/s (2K/32K) prefill. Historical sizing (tesserax v0.5.7 size for 1M/2M/8-slot + --mtp 2): weights 23.19 GB, KV 27.13 GB, scratch 0.31 GB, load_copy 1.02 GB, need 51.65 GB (48.10 GiB)."
+      "notes": "Historical non-MTP SparkDash reference measured 2026-12-04 on Tessera a6ac4b76f (single-run SparkDash, --decode-temperature 0.0, thinking=true, 400 max_tokens, d2044afc): C=1 71.83 structured / 71.58 prose / 71.90 code / 71.45 JSON tok/s, C=4 189.69, C=8 311.53, 32K ctx C=1 65.69, prefill 4,653 / 3,962 / 3,848; non-MTP size 48,151,233,024 B (48.15 GB / 44.84 GiB, +72.98 GiB headroom)."
     }
   ]
 }

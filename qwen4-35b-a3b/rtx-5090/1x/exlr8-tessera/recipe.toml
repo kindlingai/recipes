@@ -3,14 +3,13 @@ name = "qwen4-35b-a3b-exlr8-rtx5090"
 about = "Qwen4-35B-A3B EXLR8 k4 (MXFP8 dense, BF16 compute, INT4 head) for 1x RTX 5090 (32 GB) with 512K pooled FP8 KV (4 slots), tested request sampling profile, and prefix reuse"
 
 [weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6"
 
 [lower]
 compute = "bf16"
-# Kept default f32 activations and head_dtype="int4_g32" with no [lower].shape overrides:
-# in arm-to-arm SparkDash runs on kindlingai/tessera@a6ac4b76f (sm_120, 128K KV),
-# Arm B (activations="bf16", head_dtype="mxfp8", 47 [lower].shape entries) logged 142 dec / 121 pf
-# lowering fallback sites (vs 82 dec / 4 pf on Arm A) and ran slower (-10.5% C=1 mean, -29.9% to -36.8% prefill).
+# Kept default f32 activations, head_dtype="int4_g32", and no [lower].shape overrides:
+# in balanced v0.6.0 ABBA on 1x RTX 5090 (sm_120, 512K KV, healed EXLR8-k4 pmul1x-f16),
+# default 0-knob matched warm decode (249.71 tok/s) while avoiding -3.7% to -9.5% prefill drops seen with rows=1..1 shape overrides.
 
 [serve]
 task = "generate"

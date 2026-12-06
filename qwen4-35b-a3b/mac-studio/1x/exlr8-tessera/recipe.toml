@@ -1,6 +1,6 @@
-# Qwen4-35B-A3B EXLR8 k4 (Q4_0 head, 1M BF16 KV, Metal 4, prefix reuse, model sampling defaults, Vision) for 64-256 GB Apple Silicon Macs.
+# Qwen4-35B-A3B EXLR8 k4 (Q4_0 head, 1M BF16 KV, Metal 4, 8 slots, prefix reuse, model sampling defaults, Vision) for 64-256 GB Apple Silicon Macs.
 name = "qwen4-35b-a3b-exlr8-metal-k4"
-about = "Qwen4-35B-A3B EXLR8 k4 (Q4_0 head, 1M BF16 KV, Metal 4 tensor ops, 4 slots, prefix reuse, Vision) for 64-256 GB Apple Silicon Macs"
+about = "Qwen4-35B-A3B EXLR8 k4 (Q4_0 head, 1M BF16 KV, Metal 4 tensor ops, 8 slots, prefix reuse, Vision) for 64-256 GB Apple Silicon Macs"
 
 [weights]
 hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2"
@@ -8,9 +8,14 @@ hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb9
 [lower]
 compute = "bf16"
 barred = ["lanes_bf16"]
-# Chip-scoped M5 Ultra (applegpu_g17d, 80-core) split-K decode knob; non-M5 Macs keep default adaptive split-K.
+# Chip-scoped M5 Ultra (applegpu_g17d, 80-core) Metal tuning; non-M5 Macs keep portable defaults.
 shape = [
-  ["picked_trellis_metal:dec_splits,chip=applegpu_g17d", 8],
+  ["picked_trellis_metal:group_min_rows,chip=applegpu_g17d", 128],
+  ["picked_trellis_metal:dec_splits,rows=1..15,chip=applegpu_g17d", 8],
+  ["picked_trellis_metal:dec_splits,rows=16..128,chip=applegpu_g17d", 2],
+  ["metal_replay:first_chunk,chip=applegpu_g17d", 16],
+  ["metal_replay:next_chunk,chip=applegpu_g17d", 128],
+  ["qsa_attend_metal:split_goal,chip=applegpu_g17d", 80],
 ]
 
 [serve]
@@ -21,8 +26,9 @@ head_dtype = "q4_0"
 kv_dtype = "bf16"
 max_model_len = 1048576
 kv_cache_tokens = 1048576
-slots = 4
+slots = 8
 max_batch_rows = 2048
+no_host_embed = true
 reuse_prefix = true
 sampling_defaults = "model"
 
@@ -34,9 +40,8 @@ top_k = 20
 min_p = 0.1
 
 [profile.mtp]
-about = "Native MTP-3 speculative decoding (1M FP8 KV, 41.45 GB working set, fits 64-256 GB Macs)"
+about = "Native MTP-3 adaptive speculative decoding (1M BF16 KV, 8 slots, prefix reuse; 55.01 GB, add --kv-dtype fp8 on 64 GB Macs)"
 
 [profile.mtp.serve]
-kv_dtype = "fp8"
 mtp = 3
 spec_adaptive = true

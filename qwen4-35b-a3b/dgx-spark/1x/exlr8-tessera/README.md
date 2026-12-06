@@ -2,16 +2,16 @@
 
 ![Recipe Card](docs/card.png)
 
-Native single-Spark CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, 40.96 GB host-resident PLE n-gram table, BF16 vision tower, native MTP drafter, and native 1M context) in QHealed **EXLR8 `k4`** (`4.00 bpw`, `pmul1x-f16` codebook) on **1× NVIDIA DGX Spark (GB10, 128 GB unified memory)** with [Tessera](https://github.com/kindlingai/tessera) `>=0.6.0`. On Tessera `v0.6.0` (`3b4767216`), the shipped `k4` + native `mtp = 3` + `2M` (`2× 1M`) pooled FP8 KV (8 slots) configuration sizes at `53.46 GB` (`49.79 GiB`), leaving `66.8 GiB` of unified RAM headroom for Linux and keeping the `38.15 GiB` PLE table hot in page cache.
+Native single-Spark CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, 40.96 GB host-resident PLE n-gram table, BF16 vision tower, native MTP drafter, and native 1M context) in **EXLR8 `k4`** (`4.00 bpw`, `pmul1x-f16` codebook) on **1× NVIDIA DGX Spark (GB10, 128 GB unified memory)** with [Tessera](https://github.com/kindlingai/tessera) `>=0.6.0`. On Tessera `v0.6.0` (`3b4767216`), the shipped `k4` + native `mtp = 3` + `2M` (`2× 1M`) pooled FP8 KV (8 slots) configuration sizes at `53.46 GB` (`49.79 GiB`), leaving `66.8 GiB` of unified RAM headroom for Linux and keeping the `38.15 GiB` PLE table hot in page cache.
 
 ## Results
 
-Benchmarked and verified `2026-12-06` on 1× NVIDIA DGX Spark (GB10, 128 GB unified, `sm_121a`, local NVMe) with released `tesserax v0.6.0` (`3b4767216`) and QHealed `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@96d0fd41` (`exlr8-manifest-k4.safetensors`, `4.00 bpw` `pmul1x-f16`):
+Benchmarked and verified `2026-12-06` on 1× NVIDIA DGX Spark (GB10, 128 GB unified, `sm_121a`, local NVMe) with released `tesserax v0.6.0` (`3b4767216`) and `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@96d0fd41` (`exlr8-manifest-k4.safetensors`, `4.00 bpw` `pmul1x-f16`):
 
 - **Shipped `MTP-3 + 2M` FP8 KV (`k4-mxfp8-mtp3-2m-fp8`, 8 slots, 21 `sm_121`-scoped launch knobs, `v0.6.0` SparkDash, `--decode-temperature 0.0`, `thinking=true`, `400 max_tokens`):** **`110.6 tok/s`** structured, **`105.9 tok/s`** JSON, **`93.1 tok/s`** code, **`86.2 tok/s`** prose (`C=1`), **`85.7 tok/s`** at `32K` context (`C=1`), **`270.7 tok/s`** structured (`213.9` code / `213.8` JSON / `203.5` prose) at `C=4`, **`359.7 tok/s`** structured (`285.9` JSON / `277.5` code / `254.5` prose) at `C=8`, and **`4,082 / 3,588 / 3,619 tok/s`** cold prefill (`2K / 8K / 32K`, 3/3 samples, `cachedTokens=0`).
 - **Memory & kernel hygiene (`tesserax v0.6.0 size` for shipped `mtp = 3` + 1M ctx / 2M FP8 KV / 8 slots):** **`53.46 GB` (`49.79 GiB`)** (`21.60 GiB` weights+MTP, `26.70 GiB` KV, `0.54 GiB` scratch, `0.95 GiB` load copy; `fits=true`, `+66.8 GiB` headroom). Offline `check-kernels --arch sm_121 --max-spills 0` passed with **`0/0 B` spills**; balanced 4-run `v0.6.0` ABBA confirmed the 21 `sm_121` launch knobs deliver **`+5.78%` decode** (`99.12` vs `93.70 tok/s`), while the same ABBA's 1-shot 8K prefill probe recorded `1,741.7` vs `2,775.9 tok/s` (`-37.26%`; separate warmed 3-sample SparkDash cold prefill measured `4,082 / 3,588 / 3,619 tok/s` at `2K / 8K / 32K`).
 - **Non-MTP reference (`k4-mxfp8-2m-fp8`, historical Tessera `a6ac4b76f`):** `71.9` code / `71.6` prose / `71.8` structured / `71.5` JSON (`C=1`), `65.7` at `32K`, `189.7` `C=4`, `311.5` `C=8`, and `4,653 / 3,962 / 3,848 tok/s` prefill (`48.15 GB` / `44.84 GiB` sized).
-- **4-suite full-vocab KL vs BF16 (QHealed `EXLR8-k4`, `4.00 bpw` `pmul1x-f16`):** `H2H_80x4096` **`0.06138`** (`92.47%` top-1, beats all 4–4.65 bpw baselines in mean KL), `WikiText_64x4096` **`0.03335`** (`92.80%` top-1), held-out `Final_80x4096` **`0.10810`** (`90.88%` top-1), and `Long_4x32768` **`0.02977`** (`92.56%` top-1). `436/436` `SHA256SUMS` entries verified; `exlr8-manifest-k4.safetensors` applies 440 in-place overrides at `+0 B` VRAM. (`EXLR8-k4.5`, `4.50 bpw`, `H2H 0.05490` / `Final 0.09561`, is also published in the same HF repo for upcoming Tessera builds with K4.5 trellis support.)
+- **4-suite full-vocab KL vs BF16 (`EXLR8-k4`, `4.00 bpw` `pmul1x-f16`):** `H2H_80x4096` **`0.06138`** (`92.47%` top-1, beats all 4–4.65 bpw baselines in mean KL), `WikiText_64x4096` **`0.03335`** (`92.80%` top-1), held-out `Final_80x4096` **`0.10810`** (`90.88%` top-1), and `Long_4x32768` **`0.02977`** (`92.56%` top-1). `436/436` `SHA256SUMS` entries verified; `exlr8-manifest-k4.safetensors` applies 440 in-place overrides at `+0 B` VRAM. (`EXLR8-k4.5`, `4.50 bpw`, `H2H 0.05490` / `Final 0.09561`, is also published in the same HF repo for upcoming Tessera builds with K4.5 trellis support.)
 - **Model sampling defaults (`sampling_defaults = "model"`, `tesserax >=0.6.0`):** `recipe.toml` sets `temperature=0.7, top_p=0.95, top_k=20, min_p=0.05` in `[config."generation_config.json"]` and enables `sampling_defaults = "model"` ([kindlingai/tessera#1968](https://github.com/kindlingai/tessera/pull/1968)), so requests that omit sampling parameters inherit these defaults automatically. `sampling-sweep.py --preset qwen4` (`2048 max_tokens`, `24` prompts/config, `MTP-3`) passed **`24/24`** (`1.000` composite, `100%` JSON, `0/24` loop, `0/24` truncation) at the shipped `T=0.7, top_p=0.95, top_k=20, min_p=0.05` (whereas `min_p=0.0` at `T=0.7` hit `1/24` loop).
 
 | Config | Engine build | Code / Prose / Structured / JSON (tok/s, C=1) | Prefill 2K / 8K / 32K (tok/s) | C=4 / C=8 agg (tok/s) | `tesserax size` (2M KV) |
@@ -28,7 +28,7 @@ curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/instal
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-2. Start directly from `kindlingai/recipes` (or via the model catalog with `tesserax --recipe qwen4-35b-a3b serve` / `tesserax --recipe catalog:qwen4 serve` — Tessera selects the 128 GB DGX Spark `k4` + `MTP-3` + `2M KV` tier automatically and downloads only the `k4` expert shards, shared BF16 `dense/`, `manifests/exlr8-manifest-k4.safetensors`, and `ple/`, `65.86 GB` / `61.34 GiB` on disk):
+2. Start directly from `kindlingai/recipes` (or via the model catalog with `tesserax --recipe qwen4-35b-a3b serve` / `tesserax --recipe catalog:qwen4 serve`: Tessera selects the 128 GB DGX Spark `k4` + `MTP-3` + `2M KV` tier automatically and downloads only the `k4` expert shards, shared BF16 `dense/`, `manifests/exlr8-manifest-k4.safetensors`, and `ple/`, `65.86 GB` / `61.34 GiB` on disk):
 
 ```bash
 tesserax --recipe kindling:qwen4-35b-a3b serve --host 0.0.0.0 --port 8100
@@ -51,7 +51,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 }'
 ```
 
-To download weights manually (`k4` only, skipping `k2`, `k3`, and `k4.5`) and run `tesserax serve` directly — note that `--model` bypasses `recipe.toml`, so `--sampling-defaults model` reads the pinned weights' `generation_config.json` rather than the recipe's `temperature=0.7, min_p=0.05` (and omits the 21 `[lower].shape` overrides); use `--recipe .` (above) for the tested recipe defaults:
+To download weights manually (`k4` only, skipping `k2`, `k3`, and `k4.5`) and run `tesserax serve` directly: note that `--model` bypasses `recipe.toml`, so `--sampling-defaults model` reads the pinned weights' `generation_config.json` rather than the recipe's `temperature=0.7, min_p=0.05` (and omits the 21 `[lower].shape` overrides); use `--recipe .` (above) for the tested recipe defaults:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
@@ -89,7 +89,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 
 | Flag | Value | Purpose |
 |---|---|---|
-| `--manifest` | `k4` | Selects QHealed 4.00 bpw `pmul1x-f16` routed experts (`16.11 GB`) via `manifests/exlr8-manifest-k4.safetensors` (+0 B VRAM overrides) |
+| `--manifest` | `k4` | Selects 4.00 bpw `pmul1x-f16` routed experts (`16.11 GB`) via `manifests/exlr8-manifest-k4.safetensors` (+0 B VRAM overrides) |
 | `--weight-dtype` | `mxfp8` | Load-time MXFP8 repacking of 2D dense linears for Blackwell (`sm_120+` / `sm_121a`) |
 | `--head-dtype` | `int4_g32` | Group-32 INT4 `lm_head` (`0.29 GB` vs `1.02 GB` BF16) |
 | `--dtype` | `:operand=bf16` | BF16 Tensor Core compute (`[lower] compute = "bf16"` in `recipe.toml`, default `f32` activations) |

@@ -1,65 +1,199 @@
 {
   "version": 1,
   "id": "qwen4-35b-a3b-exlr8-tessera-1x-mac-studio",
-  "status": "experimental",
+  "status": "stable",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera Metal · EXLR8 k4, Q4_0 head, 1.5M FP8 KV (64-128 GB Mac)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context, native MTP) in EXLR8 k4 (4 bpw mul1 routed experts, Q4_0 unembed head, 1M ctx / 1.5M pooled FP8 KV, 4 slots, prefix reuse) sized for 64-128 GB Apple Silicon Macs (Mac Studio, MacBook Pro 64/96/128 GB) with native Tessera Metal: 41.94 GB (39.06 GiB) Metal working-set need via tesserax v0.5.7 size (or 39.79 GB with native --mtp 2 at 1M FP8 KV), leaving ample RAM for macOS and full warm PLE caching on 96-128 GB Macs.",
+  "variant": "Tessera Metal · EXLR8 k4, Q4_0 head, 1M BF16 KV, Prefix Reuse + MTP-3 (64-256 GB Mac)",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context, native MTP) in calibrated EXLR8 k4 (4 bpw mul1 routed experts, Q4_0 unembed head, 1M ctx / 1M BF16 KV, 4 slots, prefix reuse, model sampling defaults) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 88.7 code / 88.0 prose / 93.4 structured / 92.4 counting tok/s non-MTP (C=2 134.6 / C=4 238.5 tok/s aggregate, 3,507 / 3,675 / 3,513 tok/s cold prefill at 8K/32K/128K, 0.09–0.24 s cached TTFT, 55.8 tok/s post-128K decode, 128K needle PASS, 49.57 GB Metal working set fitting 64–256 GB Macs) and 122.3 code / 104.7 prose / 148.7 structured / 140.1 counting tok/s (2,770–2,883 tok/s prefill, 0.24 s cached 128K TTFT, 41.45 GB working set) with --profile mtp (native MTP-3 adaptive + 1M FP8 KV).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
   "tessera": {
     "backend": "metal",
-    "bytes": 41939983872,
-    "tesserax": ">=0.5.7"
+    "bytes": 49566375424,
+    "tesserax": ">=0.6.1"
   },
   "hardware": "Mac Studio (Apple Silicon)",
   "stack": [
     "Tessera",
     "Metal",
     "exlr8",
-    "FP8 KV",
+    "BF16 KV",
+    "Prefix Reuse",
     "MTP",
     "Vision"
   ],
-  "default_config": "metal-k4-15m-fp8",
+  "default_config": "metal-k4-1m-bf16",
   "configs": [
     {
-      "id": "metal-k4-15m-fp8",
-      "label": "Metal · EXLR8 k4 · 1.5M FP8 KV · 4 slots",
+      "id": "metal-k4-1m-bf16",
+      "label": "Metal 4 · EXLR8 k4 · 1M BF16 KV · Prefix Reuse · 4 slots",
       "nodes": 1,
+      "decode": {
+        "code": 88.7,
+        "prose": 88.0,
+        "structured": 93.4
+      },
+      "decode_ci95": {
+        "code": [
+          88.5,
+          88.9
+        ],
+        "prose": [
+          87.9,
+          88.1
+        ],
+        "structured": [
+          93.0,
+          93.8
+        ]
+      },
+      "decode_extra": {
+        "counting": 92.4
+      },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 3507
+        },
+        {
+          "context": 32768,
+          "tps": 3675
+        },
+        {
+          "context": 131072,
+          "tps": 3513
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 91.7,
+          "per_stream_tps": 91.5,
+          "ttft_p50_s": 0.10
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 134.6,
+          "per_stream_tps": 67.2,
+          "ttft_p50_s": 0.23
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 238.5,
+          "per_stream_tps": 59.6,
+          "ttft_p50_s": 0.29
+        }
+      ],
       "max_context": 1048576,
-      "kv_pool_tokens": 1572864,
+      "kv_pool_tokens": 1048576,
       "max_concurrent": 4,
+      "lowest_mem_available_gib": 193.8,
       "quality": [
         {
-          "name": "Memory fit (tesserax v0.5.7 size, Metal)",
-          "value": "41.94 GB <= 51.54 GB 64 GB Metal working set (+9.60 GB)"
+          "name": "128K needle-in-a-haystack (130,942 tok)",
+          "value": "PASS (exact recall, 0 suspect)"
+        },
+        {
+          "name": "Count-to-200 stability",
+          "value": "PASS (3/3 clean)"
+        },
+        {
+          "name": "Stateful prefix reuse",
+          "value": "PASS (472/473 cached; 0.09/0.18/0.24 s cached TTFT at 8K/32K/128K)"
+        },
+        {
+          "name": "Vision E2E (ViT + chat)",
+          "value": "PASS (exact visual identification with clean reasoning separation)"
+        },
+        {
+          "name": "Sampling sweep (qwen4 preset)",
+          "value": "PASS (t=0.8, top_p=0.95, top_k=20, min_p=0.1; 0.0% loops, 100% JSON)"
+        },
+        {
+          "name": "Memory fit (tesserax size, Metal)",
+          "value": "49.57 GB <= 51.54 GB 64 GB Metal working set (+1.97 GB; +208.1 GB on 256 GB)"
         },
         {
           "name": "Paired BF16 KL (k4 default)",
           "value": "mw-KL 0.0378 (95.51% top-1, WikiText-2 PPL 7.181, +0.10%)"
-        },
-        {
-          "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "350/350 files OK, 40/40 layers xxh64 OK"
         }
       ],
-      "notes": "Sized 2026-12-04 on Apple Silicon Metal with tesserax v0.5.7 (21fe40bd) for 64-128 GB Macs (51.54 GB working set on 64 GB, 77.3 GB on 96 GB, 103.1 GB on 128 GB) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afc (--manifest k4 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 1048576 --kv-cache-tokens 1572864 --slots 4 --max-batch-rows 512 --reuse-prefix): weights 22,234,193,408 B (20.71 GiB), KV 18,403,164,160 B (17.14 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 41,939,983,872 B (41.94 GB / 39.06 GiB). Intentionally sits above the 38.65 GB working set of 48 GB Macs so 48 GB Macs stay on k3 with generous PLE RAM while 64-128 GB Macs automatically select k4 (and 96-128 GB Macs hold the entire 40.96 GB PLE table hot in OS page cache). Marked experimental pending live bench.py measurements on 64-128 GB Apple Silicon hardware."
+      "notes": "Measured 2026-12-05 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80-core GPU, Metal 4 tensor_ops, 256 GB unified / 240 GB working set, 1,228 GB/s, macOS 27.2) with Tessera perf/m5-ultra-metal commit 098a7c1d (mul1 picked trellis + split-K decode, parallel Metal QSA key compression, Metal 4 matmul2d dense BF16 prefill, 32-col delta_metal decode split, grouped Metal 4 BF16 MoE prefill). Weights: kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2 (--manifest k4 --head-dtype q4_0 --kv-dtype bf16 --max-model-len 1048576 --kv-cache-tokens 1048576 --slots 4 --max-batch-rows 2048 --reuse-prefix --sampling-defaults model). Cold boot: 10.17 s. tesserax size: weights 22,234,193,408 B, KV 25,173,917,696 B, scratch 1,141,145,600 B, load_copy 1,017,118,720 B, total need 49,566,375,424 B (49.57 GB / 46.16 GiB). bench.py (4.4 min, 2 runs/workload): 88.7 code / 88.0 prose / 93.4 structured / 92.4 counting tok/s (+37.7% vs stock 64.4 tok/s); C1/C2/C4 91.7 / 134.6 / 238.5 tok/s; cold prefill 3,507 (8K, 2.34 s) / 3,675 (32K, 8.90 s) / 3,513 (128K, 37.36 s) tok/s (+127% vs stock 1,616 tok/s), cached TTFT 0.09 / 0.18 / 0.24 s, post-prefill decode 70.0 / 65.0 / 55.8 tok/s; 128K needle PASS, count-200 3/3 PASS, prompt cache 472/473 PASS, 0 suspect replies."
     },
     {
-      "id": "metal-k4-mtp2-1m-fp8",
-      "label": "Metal · EXLR8 k4 · MTP-2 · 1M FP8 KV · 4 slots",
+      "id": "metal-k4-mtp3-1m-fp8",
+      "label": "Metal 4 · EXLR8 k4 · Native MTP-3 Adaptive · 1M FP8 KV · Prefix Reuse · 4 slots",
       "nodes": 1,
+      "decode": {
+        "code": 122.3,
+        "prose": 104.7,
+        "structured": 148.7
+      },
+      "decode_ci95": {
+        "code": [
+          122.0,
+          122.6
+        ],
+        "prose": [
+          104.0,
+          105.4
+        ],
+        "structured": [
+          139.3,
+          159.4
+        ]
+      },
+      "decode_extra": {
+        "counting": 140.1
+      },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 2806
+        },
+        {
+          "context": 32768,
+          "tps": 2883
+        },
+        {
+          "context": 131072,
+          "tps": 2770
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 115.9,
+          "per_stream_tps": 116.3,
+          "ttft_p50_s": 0.10
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 174.9,
+          "per_stream_tps": 100.0,
+          "ttft_p50_s": 0.24
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 192.6,
+          "per_stream_tps": 55.6,
+          "ttft_p50_s": 0.38
+        }
+      ],
       "max_context": 1048576,
       "kv_pool_tokens": 1048576,
       "max_concurrent": 4,
       "quality": [
         {
-          "name": "Memory fit (tesserax v0.5.7 size, Metal)",
-          "value": "39.79 GB <= 51.54 GB 64 GB Metal working set (+11.75 GB)"
+          "name": "Memory fit (tesserax size, Metal)",
+          "value": "41.45 GB <= 51.54 GB 64 GB Metal working set (+10.09 GB)"
+        },
+        {
+          "name": "Stateful prefix reuse with MTP-3",
+          "value": "PASS (0.10 / 0.18 / 0.24 s cached TTFT at 8K/32K/128K)"
         }
       ],
-      "notes": "Sized 2026-12-04 on Apple Silicon Metal with tesserax v0.5.7 (21fe40bd) using --manifest k4 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 1048576 --kv-cache-tokens 1048576 --slots 4 --max-batch-rows 512 --mtp 2 --spec-adaptive: weights 24,917,517,312 B (23.21 GiB), KV 13,565,296,640 B (12.63 GiB), scratch 290,750,464 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 39,790,683,136 B (39.79 GB / 37.06 GiB). Note: --reuse-prefix is inactive when --mtp is enabled."
+      "notes": "Measured 2026-12-05 on 1x Mac Studio (Apple M5 Ultra) with Tessera perf/m5-ultra-metal commit 098a7c1d using --profile mtp (--kv-dtype fp8 --mtp 3 --spec-adaptive --reuse-prefix). Boot: 38.68 s. tesserax size: weights 24,917,517,312 B, KV 14,369,652,736 B, scratch 1,146,388,480 B, load_copy 1,017,118,720 B, total need 41,450,677,248 B (41.45 GB / 38.60 GiB). bench.py (2.9 min): 122.3 code / 104.7 prose / 148.7 structured / 140.1 counting tok/s; C1/C2/C4 115.9 / 174.9 / 192.6 tok/s; cold prefill 2,806 (8K, 2.92 s) / 2,883 (32K, 11.33 s) / 2,770 (128K, 47.38 s) tok/s, cached TTFT 0.10 / 0.18 / 0.24 s, post-128K decode 58.2 tok/s; 0 suspect replies."
     }
   ]
 }

@@ -2,20 +2,24 @@
 
 ![Recipe Card](docs/card.png)
 
-Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, 40.96 GB host-resident PLE n-gram table, BF16 vision tower, native MTP drafter, and native 1M context) in calibrated **EXLR8 `k4`** (`mul1` codebook) sized for **64 GB, 96 GB, and 128 GB+ Apple Silicon Macs** (Mac Studio, MacBook Pro 64–128 GB) with [Tessera](https://github.com/kindlingai/tessera). The 4 bpw `k4` tier uses `41.94 GB` (`39.06 GiB`) for weights, vision, and a `1.5M` pooled FP8 KV cache (`1M` max context, 4 slots), leaving ample unified RAM on 64 GB Macs and keeping the full `40.96 GB` PLE table resident in OS page cache on 96–128 GB Macs.
+Native Apple Silicon Metal 4 inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, 40.96 GB host-resident PLE n-gram table, BF16 vision tower, native MTP drafter, and native 1M context) in calibrated **EXLR8 `k4`** (`mul1` codebook) sized for **64 GB–256 GB Apple Silicon Macs** (Mac Studio, MacBook Pro 64/96/128/256 GB) with [Tessera](https://github.com/kindlingai/tessera). The 4 bpw `k4` tier uses `49.57 GB` (`46.16 GiB`) for weights, vision, and a `1M` BF16 KV cache (`1M` max context, 4 slots, prefix reuse), fitting 64 GB Macs while keeping the entire `40.96 GB` PLE table hot in OS page cache on 96–256 GB Macs.
 
 ## Results
 
-Sized `2026-12-04` on Apple Silicon Metal with `tesserax v0.5.7` (`21fe40bd`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k4`, `d2044afc`):
+Measured `2026-12-05` on **1× Mac Studio (Apple M5 Ultra, `applegpu_g17d`, 80-core GPU, Metal 4 `tensor_ops`, 256 GB unified / 240 GB working set, 1,228 GB/s, macOS 27.2)** with Tessera (`perf/m5-ultra-metal` `098a7c1d`) and `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k4`, `d2044afc`):
 
-- **Default (`metal-k4-15m-fp8`, non-MTP + `--reuse-prefix`):** **`41.94 GB` (`39.06 GiB`)** total (`22.23 GB` weights, `18.40 GB` FP8 KV for `1.5M` tokens / `1M` max context / `4` slots, `0.29 GB` scratch, `1.02 GB` integrated load copy) <= `51.54 GB` 64 GB Metal working set (**`+9.60 GB`** Metal headroom; `+35.4 GB` on 96 GB; `+61.2 GB` on 128 GB).
-- **Optional native `--mtp 2` (`metal-k4-mtp2-1m-fp8`, `1M` FP8 KV / `4` slots):** **`39.79 GB` (`37.06 GiB`)** total (`24.92 GB` weights including MTP, `13.57 GB` KV, `0.29 GB` scratch, `1.02 GB` load copy) <= `51.54 GB` 64 GB Metal working set (**`+11.75 GB`** headroom).
-- **Quality & verification:** Paired full-vocab BF16 KL (`k4` default): `mw-KL 0.0378` (`95.51%` top-1, WikiText-2 KL `0.0430`, PPL `7.181`, `+0.10%`). `350/350` `SHA256SUMS` and `40/40` layers `xxh64` verified.
-- **Benchmarks:** Marked `experimental` pending live `bench.py` measurements on 64–128 GB Apple Silicon hardware (no unmeasured speed numbers are reported here).
+| Mode | Cold boot | Decode C=1 (code / prose / struct / count) | Concurrency (C=1 / C=2 / C=4) | Cold prefill (8K / 32K / 128K) | Cached TTFT (8K / 32K / 128K) | Metal `size` |
+|---|---:|---|---|---|---|---:|
+| **Default (`1M` BF16 KV)** | `10.2 s` | `88.7 / 88.0 / 93.4 / 92.4 tok/s` | `91.7 / 134.6 / 238.5 tok/s` | `3,507 / 3,675 / 3,513 tok/s` | `0.09 / 0.18 / 0.24 s` | `49.57 GB` |
+| **`--profile mtp` (MTP-3, `1M` FP8 KV)** | `38.7 s` | `122.3 / 104.7 / 148.7 / 140.1 tok/s` | `115.9 / 174.9 / 192.6 tok/s` | `2,806 / 2,883 / 2,770 tok/s` | `0.10 / 0.18 / 0.24 s` | `41.45 GB` |
+
+- **Post-prefill decode:** `70.0 tok/s` @ 8K, `65.0 tok/s` @ 32K, `55.8 tok/s` @ 128K (`58.2 tok/s` @ 128K with MTP-3).
+- **Correctness & verification (`bench.py` + E2E):** 128K needle-in-a-haystack (`130,942` tokens) **PASS**, count-to-200 **PASS (3/3)**, stateful prefix reuse **PASS (472/473 cached)**, Vision E2E **PASS**, `sampling-sweep.py --preset qwen4` **PASS** (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`, 0.0% loops, 100.0% JSON validity), 0 suspect replies.
+- **Quantization quality:** Paired full-vocab BF16 KL (`k4` default): `mw-KL 0.0378` (`95.51%` top-1, WikiText-2 KL `0.0430`, PPL `7.181`, `+0.10%`).
 
 ## Quickstart
 
-1. Install **Tessera** `v0.5.7` or later (Apple Silicon Metal is the default macOS backend):
+1. Install **Tessera** (`tesserax-darwin-arm64`, built from `perf/m5-ultra-metal` `098a7c1d` or `>=v0.6.1`):
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
@@ -28,10 +32,10 @@ npx @kindlingai/recipe qwen4-35b-a3b-exlr8-tessera-1x-mac-studio && cd qwen4-35b
 tesserax --recipe . serve --host 0.0.0.0 --port 8100
 ```
 
-Or let Tessera select the matching Apple Silicon RAM tier automatically from `kindlingai/recipes` (24 GB -> `k2`, 32–48 GB -> `k3`, 64–128 GB -> `k4`):
+For maximum single-stream decode speed (`122–149 tok/s`), use the built-in `--profile mtp` profile:
 
 ```bash
-tesserax --recipe kindling:qwen4-35b-a3b serve --host 0.0.0.0 --port 8100
+tesserax --recipe . --profile mtp serve --host 0.0.0.0 --port 8100
 ```
 
 3. Send a test chat completion:
@@ -44,63 +48,36 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 }'
 ```
 
-To download only `k4` manually and launch directly:
-
-```bash
-hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision d2044afcbeef86845bff3f71db37b92fb93feeb2 \
-  --exclude "experts/*.k2.safetensors" \
-  --exclude "experts/*.k3.safetensors" \
-  --local-dir ./Qwen4-35B-A3B-exlr8-k2-k3-k4
-
-tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
-  --host 0.0.0.0 --port 8100 \
-  --served-model-name qwen4-35b-a3b \
-  --manifest k4 \
-  --head-dtype q4_0 \
-  --kv-dtype fp8 \
-  --max-model-len 1048576 \
-  --kv-cache-tokens 1572864 \
-  --slots 4 \
-  --max-batch-rows 512 \
-  --reuse-prefix
-```
-
 ## What you need
 
-- **1× Apple Silicon Mac with 64 GB, 96 GB, or 128 GB+ unified memory** (Mac Studio or MacBook Pro M2/M3/M4 Max or Ultra)
+- **1× Apple Silicon Mac with 64 GB, 96 GB, 128 GB, or 256 GB unified memory** (Mac Studio M2/M3/M4/M5 Max or Ultra; MacBook Pro 64–128 GB)
 - **~70 GB** free space on fast internal Apple NVMe SSD (`65.5 GB` for `k4` + `dense/` + 40.96 GB `ple/`)
-- **Tessera** `v0.5.7` or later (`tesserax-darwin-arm64`)
+- **Tessera** (`tesserax-darwin-arm64`, Metal 4 `tensor_ops` accelerated on Apple M5)
 
 ## Settings
 
-| Flag | Value | Purpose |
+| Setting | Value | Purpose |
 |---|---|---|
-| `--manifest` | `k4` | Selects 4 bpw `mul1` routed experts (`16.11 GB`) for highest quality |
-| `--head-dtype` | `q4_0` | Group-32 Q4_0 unembed head (`0.29 GB` vs `1.02 GB` BF16) with coalesced Metal decode |
-| `--kv-dtype` | `fp8` | Native Metal FP8 paged KV cache (`18.40 GB` for 1.5M tokens) |
-| `--max-model-len` | `1048576` | Full native 1M context window |
-| `--kv-cache-tokens` | `1572864` | `1.5M` pooled FP8 KV across 4 slots (`41.94 GB` total `tesserax size`) |
-| `--slots` | `4` | Up to 4 concurrent continuous-batched streams |
-| `--max-batch-rows` | `512` | Metal prefill chunk size keeping scratch at `0.29 GB` |
-| `--reuse-prefix` | enabled | Restores shared prompt prefixes across multi-turn conversations |
+| `[lower] compute` | `bf16` | Activates Metal 4 `matmul2d` (`tensor_mm_metal`) and `simdgroup_bfloat8x8` prefill |
+| `[lower] barred` | `["lanes_bf16"]` | Keeps dense BF16 decode on native `lanes_metal_bf16` across all shapes |
+| `[lower] shape` | `picked_trellis_metal:dec_splits,chip=applegpu_g17d = 8` | Chip-scoped 8-way split-K MoE decode saturating 80-core M5 Ultra |
+| `--manifest` | `k4` | Selects calibrated 4 bpw `mul1` routed experts (`16.11 GB`) |
+| `--head-dtype` | `q4_0` | Group-32 Q4_0 unembed head (`0.29 GB` vs `1.02 GB` BF16) |
+| `--kv-dtype` | `bf16` | Native Metal BF16 paged KV cache (+15% faster prefill vs FP8 KV; `49.57 GB` total) |
+| `--max-model-len` / `--kv-cache-tokens` | `1048576` / `1048576` | Full native 1M context window (`4` concurrent slots) |
+| `--max-batch-rows` | `2048` | Metal 4 prefill chunk size saturating tensor ops (`3,507–3,675 tok/s`) |
+| `--reuse-prefix` | enabled | Restores shared prompt prefixes (`0.09–0.24 s` warm TTFT up to 128K) |
+| `--sampling-defaults` | `model` | Applies verified `[config."generation_config.json"]` (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`) |
 
-## Optional MTP-2 speculative decoding
+## Built-in `--profile mtp`
 
-To enable native MTP-2 inside 64–128 GB unified memory (`39.79 GB` `tesserax size`, `1M` FP8 KV / `4` slots; omit `--reuse-prefix`):
-
-```bash
-tesserax --recipe . serve --host 0.0.0.0 --port 8100 \
-  --kv-cache-tokens 1048576 --mtp 2 --spec-adaptive
-```
-
-On 96–128 GB Macs, you can also raise `--kv-cache-tokens 2097152 --slots 8` while keeping the entire 40.96 GB PLE table warm in unified RAM page cache.
+Pass `--profile mtp` to enable native adaptive MTP-3 (`--mtp 3 --spec-adaptive --kv-dtype fp8`, `41.45 GB` Metal working set, prefix reuse active). Single-stream decode rises to `122.3` code / `104.7` prose / `148.7` structured / `140.1` counting tok/s while remaining well inside 64 GB Macs.
 
 ## Other sizes
 
+- **128–256 GB Mac Studio (Official BF16):** [1× Mac Studio Official BF16](../bf16-tessera/README.md) (`97.54 GB`, 1M BF16 KV, 8 slots, `301 tok/s` @ C=8, `3,850 tok/s` prefill)
 - **24 GB Apple Silicon (`k2`):** [1× Mac mini (M4) EXLR8 `k2`](../../../mac-mini-m4/1x/exlr8-tessera/README.md) (`17.13 GB`, 128K FP8 KV, 2 slots)
 - **32–48 GB Apple Silicon (`k3`):** [1× Mac mini (M4 Pro) EXLR8 `k3`](../../../mac-mini-m4-pro/1x/exlr8-tessera/README.md) (`22.80 GB`, 256K FP8 KV, optional `--mtp 2`)
-- **NVIDIA RTX GPUs (`k2` / `k3` / `k4`):** [16 GB RTX 4080 (`k2`)](../../../rtx-4080/1x/exlr8-tessera/README.md), [24 GB RTX 3090 (`k3`)](../../../rtx-3090/1x/exlr8-tessera/README.md), [32 GB RTX 5090 (`k4`)](../../../rtx-5090/1x/exlr8-tessera/README.md)
 - **128 GB DGX Spark (`k4`):** [1× DGX Spark EXLR8 `k4`](../../../dgx-spark/1x/exlr8-tessera/README.md) (`2M` FP8 KV, 8 slots)
 
 ## Help
@@ -109,7 +86,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.5.7` (`21fe40bd09cf79329e29df5806e8db995bb02608`, `tesserax-darwin-arm64`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) branch `perf/m5-ultra-metal` (`098a7c1d`, `tesserax-darwin-arm64`)
 - Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License

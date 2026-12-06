@@ -12,7 +12,11 @@ Measured 2026-12-04 on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Editi
 - **Continuous-Batched Concurrency:** **`113.6 tok/s`** (`C=1`), **`158.3 tok/s`** (`C=2`), **`187.5 tok/s`** (`C=4`), **`219.8 tok/s`** (`C=8`).
 - **Cold Prefill & Prefix Cache:** **`2,879 tok/s`** at 8K (`2.83 s` cold / **`0.11 s`** cached), **`3,425 tok/s`** at 32K (`9.56 s` cold / **`0.12 s`** cached), **`3,313 tok/s`** at 128K (`39.52 s` cold / **`0.21 s`** cached for `130,842` cached tokens).
 - **Memory & Headroom:** **`90,876 MiB`** post-boot (`6,375 MiB` free), **`94,604 MiB`** peak (`2.6 GiB` free headroom) with full **`1M` per-chat context** and **`1.31M` (`1,310,720`) INT4 KV** + DFlash2 fully resident (zero warm warnings, zero weight streaming).
-- **Quality & Correctness:** **`1M` Needle PASS (`1,000,501` tok, exact recall)**, **128K Needle PASS (`131,016` tok)**, **Agent tools PASS (`10/10`, `0` refused, `0` bad args)**, **Prefix cache PASS (`421/422` cached)**, **Count-200 PASS (`3/3`)**, **GSM8K `97.2%` (`243/250`)**, **HumanEval `93.9%` (`154/164`)**, **`0` suspect**.
+- **Quality & Correctness:** **`1M` Needle PASS (`1,000,501` tok, exact recall)**, **128K Needle PASS (`131,016` tok)**, **Agent tools PASS (`10/10`, `0` refused, `0` bad args)**, **Prefix cache PASS (`421/422` cached)**, **Count-200 PASS (`3/3`)**, **GSM8K `97.2%` (`243/250`)**, **HumanEval `93.9%` (`154/164`)**, **`0` suspect**, verified anti-loop sampling defaults (`T=0.8, top_p=0.95, top_k=20, min_p=0.0`: `0.0%` loops vs `8.3%` upstream/greedy on 18-arm sweep).
+- **Full-Vocab KL vs. Native BF16 (`65,504` held-out positions, `ce110c73` vs `zai-org/GLM-5.3-Flash-BF16@f9fed3bb`):** **`0.2864`** overall / **`0.1305`** in-mix (`82.96%` top-1, `97.47%` top-5); INT4 vs FP8 KV adds only `+0.0041` KL (`-0.19%` top-1) while doubling resident KV capacity; `mxfp8` vs native `fp8_g128` head adds `+0.0031` KL.
+- **Optional `--profile fast` (INT4 DFlash2 drafter, Tessera PR #2285 / `ce110c73+`):** Quantizes DFlash2 body linears to `INT4_G32`, reclaiming **`~594 MB` VRAM** (`~3.2 GiB` peak headroom) with 100% lossless target verification (`KL=0.0`).
+
+![KL Divergence vs VRAM](docs/kl-curve.png)
 
 ## Quickstart
 
@@ -26,6 +30,8 @@ curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/instal
 
 ```bash
 tesserax --recipe recipe.toml serve --host 0.0.0.0 --port 8100 --served-model-name glm-5.3-flash
+# Optional: INT4_G32 DFlash2 drafter (-594 MB VRAM, lossless target output, requires ce110c73+):
+tesserax --recipe recipe.toml --profile fast serve --host 0.0.0.0 --port 8100 --served-model-name glm-5.3-flash
 ```
 
 Or download the pinned weights manually and launch with flags:
@@ -68,8 +74,9 @@ tesserax --model ./glm-5.3-flash-exlr8 serve \
 | `--max-model-len` | `1048576` | Full native `1M` per-chat context (verified with `1,000,501`-token needle) |
 | `--kv-cache-tokens` | `1310720` | Largest fully resident pool (`1.31M`, `1.25×1M`) at full `2048`-row prefill speed |
 | `--slots` | `4` | 4 concurrent continuous-batched slots |
-| `--spec-adaptive` | `true` | Adaptive `DFlash2` speculative decoding (`2.59×–3.45×` decode speedup) |
+| `--spec-adaptive` | `true` | Adaptive `DFlash2` speculative decoding (`2.59×–3.45×` decode speedup; `--profile fast` enables lossless `int4_all` drafter) |
 | `--reuse-prefix` | `true` | Host-backed landmark prefix cache reuse (`0.11–0.21 s` cached TTFT up to 128K) |
+| `--sampling-defaults` | `model` | Applies verified anti-loop defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`) automatically when omitted |
 
 ## Other sizes
 

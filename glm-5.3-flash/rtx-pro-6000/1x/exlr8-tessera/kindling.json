@@ -101,6 +101,14 @@
         {
           "name": "Count-to-200 stability",
           "value": "PASS (3/3 clean)"
+        },
+        {
+          "name": "Full-vocab KL vs native BF16 (65,504 pos)",
+          "value": "0.2864 overall / 0.1305 in-mix (82.96% top-1, 97.47% top-5; +0.0041 vs FP8 KV)"
+        },
+        {
+          "name": "Anti-loop sampling defaults",
+          "value": "T=0.8, top_p=0.95, top_k=20, min_p=0.0 (0.0% loops on 18-arm sweep)"
         }
       ],
       "notes": "Measured 2026-12-04 on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, sm_120, 275 W TDP) with Tessera main 723f6c7 (includes PRs #1682 int4_512 NoPE MLA KV, #1683 landmark prefix fork, #1684 speculative logprobs, #1686 GroupIndex TC scorer, #1687 KDA fast_delta_rows, #1688 glm53f model + recipe, #1691 string-typed tag tool args), zero env vars, zero weight streaming. EXLR8 bit201-k4sh, --head-dtype mxfp8, --kv-dtype int4, --max-model-len 1048576, --kv-cache-tokens 1310720 (1.31M resident, 90,876 MiB post-boot / 94,604 MiB peak / 2.6 GiB free), --slots 4, BF16 compute/activations, adaptive DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481). Drafter A/B (no draft): 72.2 / 70.4 / 69.5 / 69.0 tok/s decode, 3,006 / 3,437 / 3,324 tok/s prefill (DFlash2 gives 2.59x code / 3.33x structured / 3.45x counting with ~0% 32K/128K prefill overhead). Official bench.py --effort low: 187.0 code / 81.3 prose / 231.2 structured / 237.8 counting tok/s; C1/C2/C4/C8 113.6 / 158.3 / 187.5 / 219.8 tok/s; cold prefill 2,879 / 3,425 / 3,313 tok/s (8K/32K/128K, cached TTFT 0.11s/0.12s/0.21s); 1M needle (1,000,501 tok) PASS, 128K needle PASS, agent_tools 10/10 PASS, GSM8K 97.2% (243/250), HumanEval 93.9% (154/164), Count-200 3/3 PASS, 0 suspect."

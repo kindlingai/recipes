@@ -4,12 +4,12 @@
   "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera Metal \u00b7 Official BF16 (MXFP8 head), 1M BF16 KV, Prefix Reuse + MTP-3 (128-256 GB Mac Studio)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context, native MTP) from official BF16 weights (99.3% pure BF16 transformer/MoE/vision + load-time MXFP8 unembed head, 1M BF16 KV, 8 slots, prefix reuse, model sampling defaults) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 80.1 code / 79.5 prose / 79.3 structured / 79.9 counting tok/s non-MTP (C=2 127.3 / C=4 205.7 / C=8 297.7 tok/s aggregate, 4,278 / 4,609 / 4,373 tok/s cold prefill at 8K/32K/128K, 0.09\u20130.23 s cached TTFT, 57.8 tok/s post-128K decode, 128K needle PASS, 97.54 GB Metal working set fitting 128\u2013256 GB Mac Studio) and 140.9 code / 111.3 prose / 145.8 structured / 143.7 counting tok/s (C=2 176.3 / C=4 200.9 tok/s, 4,070 / 4,395 / 4,139 tok/s prefill, 0.10\u20130.17 s cached TTFT, 74.5 tok/s post-128K decode, 102.71 GB working set) with --profile mtp (native MTP-3 adaptive).",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context, native MTP) from official BF16 weights (99.3% pure BF16 transformer/MoE/vision + load-time MXFP8 unembed head, 1M BF16 KV, 8 slots, prefix reuse, model sampling defaults) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 88.6 code / 88.4 prose / 89.1 structured / 87.6 counting tok/s non-MTP (C=2 140.1 / C=4 212.3 / C=8 301.4 tok/s aggregate, 3,788 / 3,828 / 3,785 tok/s cold prefill at 8K/32K/128K, 0.09\u20130.17 s cached TTFT, 62.8 tok/s post-128K decode, 128K needle PASS, 98.07 GB Metal working set fitting 128\u2013256 GB Mac Studio) and 137.1 code / 114.9 prose / 147.6 structured / 148.7 counting tok/s (C=2 182.6 / C=4 237.6 / C=8 214.6 tok/s, 3,583 / 3,580 / 3,555 tok/s prefill, 0.09\u20130.21 s cached TTFT, 61.4 tok/s post-128K decode, 103.25 GB working set) with --profile mtp (native MTP-3 adaptive).",
   "model": "Qwen/Qwen4-35B-A3B",
   "weights_commit": "c06f0c19d9411aba77f8d5948f69ae825c7161cb",
   "tessera": {
     "backend": "metal",
-    "bytes": 97535911424,
+    "bytes": 98072782336,
     "tesserax": ">=0.6.1"
   },
   "hardware": "Mac Studio (Apple Silicon)",
@@ -29,40 +29,40 @@
       "label": "Metal 4 \u00b7 Official BF16 (MXFP8 head) \u00b7 1M BF16 KV \u00b7 Prefix Reuse \u00b7 8 slots",
       "nodes": 1,
       "decode": {
-        "code": 80.1,
-        "prose": 79.5,
-        "structured": 79.3
+        "code": 88.6,
+        "prose": 88.4,
+        "structured": 89.1
       },
       "prefill": [
         {
           "context": 8192,
-          "tps": 4278
+          "tps": 3788
         },
         {
           "context": 32768,
-          "tps": 4609
+          "tps": 3828
         },
         {
           "context": 131072,
-          "tps": 4373
+          "tps": 3785
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 79.0
+          "aggregate_tps": 85.9
         },
         {
           "streams": 2,
-          "aggregate_tps": 127.3
+          "aggregate_tps": 140.1
         },
         {
           "streams": 4,
-          "aggregate_tps": 205.7
+          "aggregate_tps": 212.3
         },
         {
           "streams": 8,
-          "aggregate_tps": 297.7
+          "aggregate_tps": 301.4
         }
       ],
       "max_context": 1048576,
@@ -79,40 +79,40 @@
       "label": "Metal 4 \u00b7 Official BF16 (MXFP8 head) \u00b7 Native MTP-3 Adaptive \u00b7 1M BF16 KV \u00b7 Prefix Reuse \u00b7 8 slots",
       "nodes": 1,
       "decode": {
-        "code": 140.9,
-        "prose": 111.3,
-        "structured": 145.8
+        "code": 137.1,
+        "prose": 114.9,
+        "structured": 147.6
       },
       "prefill": [
         {
           "context": 8192,
-          "tps": 4070
+          "tps": 3583
         },
         {
           "context": 32768,
-          "tps": 4395
+          "tps": 3580
         },
         {
           "context": 131072,
-          "tps": 4139
+          "tps": 3555
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 123.5
+          "aggregate_tps": 133.6
         },
         {
           "streams": 2,
-          "aggregate_tps": 176.3
+          "aggregate_tps": 182.6
         },
         {
           "streams": 4,
-          "aggregate_tps": 200.9
+          "aggregate_tps": 237.6
         },
         {
           "streams": 8,
-          "aggregate_tps": 169.4
+          "aggregate_tps": 214.6
         }
       ],
       "max_context": 1048576,

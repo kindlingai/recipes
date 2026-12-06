@@ -4,7 +4,7 @@
   "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera Metal \u00b7 EXLR8 k4, Q4_0 head, 1M BF16 KV, Prefix Reuse + MTP-3 (64-256 GB Mac)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context, native MTP) in calibrated EXLR8 k4 (4 bpw mul1 routed experts, Q4_0 unembed head, 1M ctx / 1M BF16 KV, 8 slots, prefix reuse, model sampling defaults) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 92.6 code / 92.1 prose / 92.9 structured / 93.4 counting tok/s non-MTP (C=2 165.7 / C=4 269.1 / C=8 397.9 tok/s aggregate, 4,052 / 4,068 / 4,180 tok/s cold prefill at 8K/32K/128K, 0.09\u20130.24 s cached TTFT, 63.7 tok/s post-128K decode, 128K needle PASS, 49.83 GB Metal working set fitting 64\u2013256 GB Macs) and 151.8 code / 122.8 prose / 163.3 structured / 165.5 counting tok/s (C=2 199.8 / C=4 214.6 tok/s, 3,842 / 4,155 / 3,939 tok/s prefill, 0.09\u20130.24 s cached TTFT, 65.8 tok/s post-128K decode, 55.01 GB working set) with --profile mtp (native MTP-3 adaptive + 1M BF16 KV).",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context, native MTP) in calibrated EXLR8 k4 (4 bpw mul1 routed experts, Q4_0 unembed head, 1M ctx / 1M BF16 KV, 8 slots, prefix reuse, model sampling defaults) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 102.2 code / 100.9 prose / 102.3 structured / 101.3 counting tok/s non-MTP (C=2 175.6 / C=4 284.3 / C=8 390.9 tok/s aggregate, 3,688 / 3,842 / 3,675 tok/s cold prefill at 8K/32K/128K, 0.09\u20130.21 s cached TTFT, 60.4 tok/s post-128K decode, 128K needle PASS, 49.83 GB Metal working set fitting 64\u2013256 GB Macs) and 158.1 code / 132.7 prose / 172.7 structured / 171.6 counting tok/s (C=2 217.9 / C=4 258.8 / C=8 223.5 tok/s, 3,441 / 3,564 / 3,397 tok/s prefill, 0.09\u20130.21 s cached TTFT, 67.0 tok/s post-128K decode, 55.01 GB working set) with --profile mtp (native MTP-3 adaptive + 1M BF16 KV).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
   "tessera": {
@@ -29,40 +29,40 @@
       "label": "Metal 4 \u00b7 EXLR8 k4 \u00b7 1M BF16 KV \u00b7 Prefix Reuse \u00b7 8 slots",
       "nodes": 1,
       "decode": {
-        "code": 92.6,
-        "prose": 92.1,
-        "structured": 92.9
+        "code": 102.2,
+        "prose": 100.9,
+        "structured": 102.3
       },
       "prefill": [
         {
           "context": 8192,
-          "tps": 4052
+          "tps": 3688
         },
         {
           "context": 32768,
-          "tps": 4068
+          "tps": 3842
         },
         {
           "context": 131072,
-          "tps": 4180
+          "tps": 3675
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 92.1
+          "aggregate_tps": 101.1
         },
         {
           "streams": 2,
-          "aggregate_tps": 165.7
+          "aggregate_tps": 175.6
         },
         {
           "streams": 4,
-          "aggregate_tps": 269.1
+          "aggregate_tps": 284.3
         },
         {
           "streams": 8,
-          "aggregate_tps": 397.9
+          "aggregate_tps": 390.9
         }
       ],
       "max_context": 1048576,
@@ -79,40 +79,40 @@
       "label": "Metal 4 \u00b7 EXLR8 k4 \u00b7 Native MTP-3 Adaptive \u00b7 1M BF16 KV \u00b7 Prefix Reuse \u00b7 8 slots",
       "nodes": 1,
       "decode": {
-        "code": 151.8,
-        "prose": 122.8,
-        "structured": 163.3
+        "code": 158.1,
+        "prose": 132.7,
+        "structured": 172.7
       },
       "prefill": [
         {
           "context": 8192,
-          "tps": 3842
+          "tps": 3441
         },
         {
           "context": 32768,
-          "tps": 4155
+          "tps": 3564
         },
         {
           "context": 131072,
-          "tps": 3939
+          "tps": 3397
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 135.6
+          "aggregate_tps": 140.3
         },
         {
           "streams": 2,
-          "aggregate_tps": 199.8
+          "aggregate_tps": 217.9
         },
         {
           "streams": 4,
-          "aggregate_tps": 214.6
+          "aggregate_tps": 258.8
         },
         {
           "streams": 8,
-          "aggregate_tps": 172.9
+          "aggregate_tps": 223.5
         }
       ],
       "max_context": 1048576,

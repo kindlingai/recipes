@@ -8,11 +8,12 @@ hf = "Qwen/Qwen4-35B-A3B@c06f0c19d9411aba77f8d5948f69ae825c7161cb"
 [lower]
 compute = "bf16"
 barred = ["lanes_bf16"]
-# Chip-scoped M5 Ultra (applegpu_g17d, 80-core) Metal replay & GQA-8 QSA split tuning.
+# Chip-scoped M5 Ultra (applegpu_g17d, 80-core) Metal GEMV & replay tuning.
 shape = [
+  ["lanes_metal:wide_single,rows=1,chip=applegpu_g17d", 1],
+  ["lanes_metal:wide_simds,rows=1,chip=applegpu_g17d", 4],
   ["metal_replay:first_chunk,chip=applegpu_g17d", 16],
   ["metal_replay:next_chunk,chip=applegpu_g17d", 128],
-  ["qsa_attend_metal:split_goal,chip=applegpu_g17d", 80],
 ]
 
 [serve]

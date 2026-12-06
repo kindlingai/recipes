@@ -12,7 +12,7 @@ Benchmarked and verified `2026-12-06` on 1× NVIDIA GeForce RTX 5090 (32 GB, `sm
 - **Optional `256K` FP8 KV + native `MTP-3` (`k4-mxfp8-mtp3-262k-fp8`, 4 slots, `v0.6.0` SparkDash):** **`408.4 tok/s`** structured, **`399.7 tok/s`** JSON, **`331.7 tok/s`** code, **`319.9 tok/s`** prose (`C=1`), **`265.9 tok/s`** at `32K` context (`C=1`), **`705.0 tok/s`** structured (`608.2` code) at `C=2`, **`905.2 tok/s`** JSON (`848.6` code / `806.4` prose) at `C=4`, and **`15,720 / 13,571 / 13,137 tok/s`** cold prefill (`2K / 8K / 32K`). Ready in `44.0 s` at **`26,733 MiB / 32,607 MiB`** VRAM (`27.61 GB` / `25.71 GiB` sized).
 - **Sizing (`tesserax v0.6.0 size`):** `512K` KV default needs **`27.79 GB` (`25.88 GiB`)** (`19.10 GiB` weights, `6.25 GiB` KV, `0.53 GiB` scratch; `fits=true`, `+4.97 GiB` headroom on a clean 32 GB card). `256K` KV + `--mtp 3` needs **`27.61 GB` (`25.71 GiB`)** (`21.60 GiB` weights, `3.58 GiB` KV, `0.54 GiB` scratch; `fits=true`, `+5.14 GiB` headroom).
 - **4-suite full-vocab KL vs BF16 (`EXLR8-k4`, `4.00 bpw` `pmul1x-f16`):** `H2H_80x4096` **`0.06138`** (`92.47%` top-1, beats all 4–4.65 bpw baselines in mean KL), `WikiText_64x4096` **`0.03335`** (`92.80%` top-1), held-out `Final_80x4096` **`0.10810`** (`90.88%` top-1), and `Long_4x32768` **`0.02977`** (`92.56%` top-1). `436/436` `SHA256SUMS` entries verified; `exlr8-manifest-k4.safetensors` applies 440 in-place overrides at `+0 B` VRAM. (`EXLR8-k4.5`, `4.50 bpw`, `H2H 0.05490` / `Final 0.09561`, is also published in the same HF repo for upcoming Tessera builds with K4.5 trellis support.)
-- **Model sampling defaults (`sampling_defaults = "model"`, `tesserax >=0.6.0`):** `recipe.toml` sets `temperature=0.7, top_p=0.95, top_k=20, min_p=0.05` in `[config."generation_config.json"]` and enables `sampling_defaults = "model"`. `sampling-sweep.py --preset qwen4` (`2048 max_tokens`, `24` prompts/config) passed **`24/24`** (`1.000` composite, `100%` JSON, `0/24` loop, `0/24` truncation) across all `T=0.7` `min_p` settings (`0.0–0.15`), including the shipped `min_p=0.05`.
+- **Model sampling defaults (`sampling_defaults = "model"`, `tesserax >=0.6.0`):** `recipe.toml` sets `temperature=1.0, top_p=0.95, top_k=20, min_p=0.0` in `[config."generation_config.json"]` and enables `sampling_defaults = "model"`. `sampling-sweep.py --preset qwen4` (`2048 max_tokens`, `24` prompts/config) passed **`24/24`** (`1.000` composite, `100%` JSON, `0/24` loop, `0/24` truncation) across all `T=0.7` `min_p` settings (`0.0–0.15`), including the previous default of `min_p=0.05`.
 
 | Config | Engine build | Code / Prose / Structured / JSON (tok/s, C=1) | Prefill 2K / 8K / 32K (tok/s) | C=2 / C=4 agg (tok/s) | Live VRAM / `tesserax size` |
 |---|---|---:|---:|---:|---:|
@@ -41,7 +41,7 @@ npx @kindlingai/recipe qwen4-35b-a3b-exlr8-tessera-1x-rtx5090 && cd qwen4-35b-a3
 tesserax --recipe . serve --host 0.0.0.0 --port 8100
 ```
 
-3. Send a test chat completion (omitted sampling parameters automatically inherit `temperature=0.7, top_p=0.95, top_k=20, min_p=0.05` via `sampling_defaults = "model"`):
+3. Send a test chat completion (omitted sampling parameters automatically inherit `temperature=1.0, top_p=0.95, top_k=20, min_p=0.0` via `sampling_defaults = "model"`):
 
 ```bash
 curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -d '{
@@ -51,7 +51,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 }'
 ```
 
-To download only `k4` manually and launch directly: note that `--model` bypasses `recipe.toml`, so `--sampling-defaults model` reads the weights' `generation_config.json` rather than the recipe's `temperature=0.7, min_p=0.05`; use `--recipe .` (above) for the tested recipe defaults:
+To download only `k4` manually and launch directly: note that `--model` bypasses `recipe.toml`, so `--sampling-defaults model` reads the weights' `generation_config.json`; use `--recipe .` (above) for all recipe settings:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
@@ -99,7 +99,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 | `--slots` | `4` | Up to 4 concurrent continuous-batched requests |
 | `--max-batch-rows` | `1024` | Prefill chunk size |
 | `--reuse-prefix` | enabled | Restores shared prompt prefixes across slots on stateful DeltaNet layers |
-| `--sampling-defaults` | `model` | Applies `T=0.7, top_p=0.95, top_k=20, min_p=0.05` from `[config."generation_config.json"]` when requests omit sampling params |
+| `--sampling-defaults` | `model` | Applies `T=1.0, top_p=0.95, top_k=20, min_p=0.0` from `[config."generation_config.json"]` when requests omit sampling params |
 
 ## Optional MTP-3 speculative decoding
 

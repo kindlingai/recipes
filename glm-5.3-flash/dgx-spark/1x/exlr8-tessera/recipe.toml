@@ -1,9 +1,10 @@
 # GLM-5.3-Flash on 1x NVIDIA DGX Spark (GB10, 128 GB unified).
-# - Default bit201-k4sh fits fully resident with 1M per-chat context, 2M (2,097,152) pure FP8 KV, 8 slots, and DFlash2 (~18 GB free headroom).
-# - Profile `fast` quantizes the DFlash2 drafter linears to INT4_G32 (lossless on target output; higher code and batched C=8 throughput, ~0.65 GB lower VRAM).
-# - Profile `quality` upgrades routed experts to bit248-opt (2.48 bpw, top-5,700 KL-sensitive experts at K3 + K4 shared) with 1.31M INT4 KV, still 100% resident.
+# - Default bit248-opt (2.48 bpw: top-5,700 KL-sensitive routed experts at K3 + K4 shared) fits fully resident with
+#   1M per-chat context, 1.31M (1,310,720) INT4 KV, 8 slots, and DFlash2 (~8.7 GiB free headroom).
+# - Profile `fast` drops to bit201-k4sh (2.01 bpw) with 2M (2,097,152) pure FP8 KV: faster decode, prefill and
+#   batched throughput, at higher KL vs BF16 (0.2823 vs 0.2053).
 name = "glm53f-spark"
-about = "GLM-5.3-Flash exlr8 bit201-k4sh with 1M context, 2M FP8 KV, 8 slots, MXFP8 head, and DFlash2 for 1x DGX Spark (GB10, 128 GB)"
+about = "GLM-5.3-Flash exlr8 bit248-opt with 1M context, 1.31M INT4 KV, 8 slots, MXFP8 head, and DFlash2 for 1x DGX Spark (GB10, 128 GB)"
 
 [weights]
 hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@ed2df048741ed387a9be5d43723057c843a3bcfd"
@@ -17,11 +18,11 @@ activations = "bf16"
 
 [serve]
 task = "generate"
-manifest = "bit201-k4sh"
+manifest = "bit248-opt"
 head_dtype = "mxfp8"
-kv_dtype = "fp8"
+kv_dtype = "int4"
 max_model_len = 1048576
-kv_cache_tokens = 2097152
+kv_cache_tokens = 1310720
 slots = 8
 reuse_prefix = true
 default_reasoning_effort = "low"
@@ -34,15 +35,9 @@ top_k = 20
 min_p = 0.0
 
 [profile.fast]
-about = "INT4_G32 DFlash2 drafter linears (lossless target output; faster code & batched C=8 decode)"
+about = "Faster EXLR8 bit201-k4sh (2.01 bpw) with 2M pure FP8 KV, still 100% resident on 128 GB GB10"
 
-[profile.fast.config."draft/config.json".dflash_config]
-quant = "int4_all"
-
-[profile.quality]
-about = "Higher-bitrate EXLR8 bit248-opt (2.48 bpw) with 1.31M INT4 KV, still 100% resident on 128 GB GB10"
-
-[profile.quality.serve]
-manifest = "bit248-opt"
-kv_dtype = "int4"
-kv_cache_tokens = 1310720
+[profile.fast.serve]
+manifest = "bit201-k4sh"
+kv_dtype = "fp8"
+kv_cache_tokens = 2097152

@@ -6191,15 +6191,15 @@
       "hardware_name": "Apple Silicon Mac (16 GB)",
       "count": 1,
       "variant": "exlr8-tessera",
-      "status": "experimental",
-      "updated_at": "2026-12-07T02:01:43Z",
+      "status": "stable",
+      "updated_at": "2026-12-06T18:17:04-08:00",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-exlr8-tessera-1x-mac-16gb",
-        "status": "experimental",
+        "status": "stable",
         "title": "Qwen4-35B-A3B",
         "variant": "Tessera Metal · EXLR8 k2, INT4_G32 dense, Q4_0 head, 64K FP8 KV (16 GB Mac, text-only)",
-        "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB NVMe-streamed PLE n-gram table, text-only by default via --vision-path off) in EXLR8 k2 (2 bpw mul1 routed experts, INT4_G32 dense projections, Q4_0 unembed head, host-streamed embed_tokens, 64K FP8 KV, 2 slots, prefix reuse) sized and hillclimbed for 16 GB Apple Silicon Macs (Mac mini M4, MacBook Pro M2/M3/M4, MacBook Air 16 GB) with native Tessera Metal: 11.06 GB (10.31 GiB) Metal working-set need (9.54 GiB live resident, 9.67 GiB peak boot on Apple M2 Max under TESSERA_MEMORY=11453246122) inside macOS's 11.45 GB (10.67 GiB) default 16 GB Metal budget, plus compact (10.60 GB, 32K) and vision (11.29 GB, 16K + ViT) profiles.",
+        "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB NVMe-streamed PLE n-gram table, text-only by default via --vision-path off) in EXLR8 k2 (2 bpw mul1 routed experts, INT4_G32 dense projections, Q4_0 unembed head, host-streamed embed_tokens, 64K FP8 KV, 2 slots, prefix reuse) sized and hillclimbed for 16 GB Apple Silicon Macs (Mac mini M4, MacBook Pro M2/M3/M4, MacBook Air 16 GB) with native Tessera Metal: 11.06 GB (10.31 GiB) Metal working-set need (9.54 GiB live resident, 9.67 GiB peak boot under TESSERA_MEMORY=11453246122). Verified live on Apple M4 (10-core, 32.3 tok/s code, 40.5 tok/s C=2, 202 tok/s prefill) and Apple M2 Max (30-core, msl_bfloat=false, 52.2 tok/s code, 58.8 tok/s C=2, 358 tok/s prefill), plus compact (10.60 GB, 32K) and vision (11.29 GB, 16K + ViT) profiles.",
         "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
         "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
         "supports_vision": false,
@@ -6227,9 +6227,55 @@
             "max_context": 65536,
             "kv_pool_tokens": 65536,
             "max_concurrent": 2,
+            "decode": {
+              "code": 32.3,
+              "prose": 32.0,
+              "structured": 31.9
+            },
+            "decode_ci95": {
+              "code": [
+                32.0,
+                32.5
+              ],
+              "prose": [
+                31.7,
+                32.1
+              ],
+              "structured": [
+                31.8,
+                31.9
+              ]
+            },
+            "decode_extra": {
+              "counting": 31.7
+            },
+            "concurrency": [
+              {
+                "streams": 1,
+                "aggregate_tps": 31.7,
+                "per_stream_tps": 31.6,
+                "ttft_p50_s": 0.53
+              },
+              {
+                "streams": 2,
+                "aggregate_tps": 40.5,
+                "per_stream_tps": 23.2,
+                "ttft_p50_s": 1.06
+              }
+            ],
+            "prefill": [
+              {
+                "context": 8192,
+                "tps": 202
+              },
+              {
+                "context": 32768,
+                "tps": 200
+              }
+            ],
             "quality": [
               {
-                "name": "Memory fit (tesserax size --boot on Apple M2 Max, 16 GB cap)",
+                "name": "Memory fit (tesserax size --boot on Apple M4 & M2 Max, 16 GB cap)",
                 "value": "11.06 GB (10.31 GiB) <= 11.45 GB (+0.39 GB headroom; 9.54 GiB resident, 9.67 GiB peak boot)"
               },
               {
@@ -6237,8 +6283,8 @@
                 "value": "compact: 10.60 GB (32K, 1 slot) · vision: 11.29 GB (16K, 1 slot + ViT)"
               },
               {
-                "name": "M2 live boot + M2/M4 Metal lowering",
-                "value": "PASS live on Apple M2 Max (applegpu_g14s, msl_bfloat=false, 0 fallback sites) and lowered on M2/M4 presets"
+                "name": "M4 & M2 live verification",
+                "value": "PASS live on Apple M4 (applegpu_g16g, 0 fallbacks) and Apple M2 Max (applegpu_g14s, msl_bfloat=false, 0 fallbacks)"
               },
               {
                 "name": "Sampling sweep (sampling-sweep.py --preset qwen4)",
@@ -6249,7 +6295,7 @@
                 "value": "mw-KL 0.2394 (87.89% top-1, WikiText-2 PPL 7.412, +3.33%)"
               }
             ],
-            "notes": "Verified & hillclimbed 2026-12-06 on physical Apple M2 Max MacBook Pro (applegpu_g14s, 30-core Metal GPU, msl_bfloat=false) under strict 16 GB Metal cap (TESSERA_MEMORY=11453246122) with Tessera PR #2352 (51524fef) + PR #2353 (243e72eb) combined build fb21408f and kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2. Sizing (tesserax size --boot on Apple M2 Max): weights 9,708,031,488 B (9.04 GiB), KV 995,401,728 B (0.93 GiB), scratch 75,497,472 B (0.07 GiB), load_copy 286,064,640 B (0.27 GiB), need 11,064,995,328 B (11.06 GB / 10.31 GiB) <= 11,453,246,122 B (11.45 GB / 10.67 GiB); live /v1/models resident 10,239,897,088 B (9.54 GiB), peak_device_used 10,382,868,480 B (9.67 GiB), 0 fallback sites in /tune/explain. M2 Max live knob hillclimb caught that metal_replay:first_chunk=128 regressed M2 by -5.6%; final portable [lower].shape (block_metal:small_n=8192, picked_trellis_metal:dec_split_goal=256, metal_replay:first_chunk=80) delivered +4.5% ABBA decode gain on M2 Max. Live bench.py on Apple M2 Max (applegpu_g14s, --effort off, strict 16 GB cap): 52.2 tok/s code, 51.7 tok/s prose, 52.4 tok/s structured, 51.9 tok/s counting (C=1, +6.8% code / +6.1% prose vs pre-kernel 22416233), 58.8 tok/s C=2 (+4.0%), 358 / 357 tok/s cold prefill at 8K / 32K (0.36 s / 0.50 s cached TTFT, 39.4 / 36.6 tok/s decode after 8K / 32K). On Apple M5 Ultra reference host: 100.0 tok/s code, 99.1 tok/s prose, 100.9 tok/s structured, 128.7 tok/s C=2, 1,283 / 1,302 tok/s prefill. Marked experimental pending base 16 GB M2/M4 (10-core) throughput runs."
+            "notes": "Verified & hillclimbed 2026-12-06 on physical Apple M4 Mac mini (10-core Metal 4 GPU, applegpu_g16g, 120 GB/s) and physical Apple M2 Max MacBook Pro (30-core Metal 4 GPU, applegpu_g14s, msl_bfloat=false, 400 GB/s) under strict 16 GB Metal cap (TESSERA_MEMORY=11453246122) with Tessera PR #2352 (51524fef) + PR #2353 (243e72eb) combined build fb21408f and kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2. Primary decode/concurrency/prefill numbers above are measured on the entry-tier 10-core Apple M4 Mac mini (bench.py --effort off, 4 runs, strict 16 GB cap, active desktop): 32.3 code / 32.0 prose / 31.9 structured / 31.7 counting tok/s C=1 (+1.8% vs pre-PR #2353 22416233; 27.4 / 26.5 tok/s decode after 8K / 32K prefill), 40.5 tok/s C=2, 202 / 200 tok/s cold prefill at 8K / 32K (0.51 s / 0.61 s cached TTFT), peak_device_used 10,381,787,136 B (9.67 GiB), live resident 9.54 GiB, 0 fallback sites. On Apple M2 Max (applegpu_g14s, msl_bfloat=false): 52.2 code / 51.7 prose / 52.4 structured / 51.9 counting tok/s C=1 (+6.8% vs 22416233), 58.8 tok/s C=2 (+4.0%), 358 / 357 tok/s cold prefill at 8K / 32K (0.36 s / 0.50 s cached TTFT, 39.4 / 36.6 tok/s decode after 8K / 32K). On Apple M5 Ultra reference host: 100.0 code / 99.1 prose / 100.9 structured tok/s C=1, 128.7 tok/s C=2, 1,283 / 1,302 tok/s prefill. Portable [lower].shape (block_metal:small_n=8192, picked_trellis_metal:dec_split_goal=256, metal_replay:first_chunk=80) wins across M4, M2 Max, and M5 Ultra without the -1.5% (M4) / -5.6% (M2) regression seen with first_chunk=128."
           }
         ]
       }

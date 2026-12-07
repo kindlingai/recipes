@@ -10,7 +10,7 @@
   "tessera": {
     "backend": "metal",
     "bytes": 98072782336,
-    "tesserax": ">=0.6.1"
+    "tesserax": ">=0.6.2"
   },
   "hardware": "Mac Studio (Apple Silicon)",
   "stack": [

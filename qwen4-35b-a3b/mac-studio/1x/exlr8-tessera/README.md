@@ -19,7 +19,7 @@ Measured `2026-12-06` on **1× Mac Studio (Apple M5 Ultra, `applegpu_g17d`, 80-c
 
 ## Quickstart
 
-1. Install **Tessera** (`tesserax-darwin-arm64`, built from `main` `02d8bcd5+` or `>=v0.6.1`):
+1. Install **Tessera** (`tesserax-darwin-arm64`, built from `main` `02d8bcd5+` or `>=v0.6.2`):
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh

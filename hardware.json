@@ -29,6 +29,18 @@
       "RTX PRO 6000 Blackwell Max-Q"
     ]
   },
+  "mac-16gb": {
+    "name": "Apple Silicon Mac (16 GB)",
+    "unit": "Mac",
+    "aliases": [
+      "Mac mini M4 (16 GB)",
+      "MacBook Pro (16 GB)",
+      "MacBook Air (16 GB)",
+      "Apple M2 (16 GB)",
+      "Apple M3 (16 GB)",
+      "Apple M4 (16 GB)"
+    ]
+  },
   "mac-mini-m4": {
     "name": "Mac mini (M4)",
     "unit": "Mac",

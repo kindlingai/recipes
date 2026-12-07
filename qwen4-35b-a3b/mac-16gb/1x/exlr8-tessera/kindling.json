@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "qwen4-35b-a3b-exlr8-tessera-1x-mac-16gb",
+  "status": "experimental",
+  "title": "Qwen4-35B-A3B",
+  "variant": "Tessera Metal · EXLR8 k2, INT4_G32 dense, Q4_0 head, 64K FP8 KV (16 GB Mac, text-only)",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB NVMe-streamed PLE n-gram table, text-only by default via --vision-path off) in EXLR8 k2 (2 bpw mul1 routed experts, INT4_G32 dense projections, Q4_0 unembed head, host-streamed embed_tokens, 64K FP8 KV, 2 slots, prefix reuse) sized and tuned for 16 GB Apple Silicon Macs (Mac mini M4, MacBook Pro M2/M3/M4, MacBook Air 16 GB) with native Tessera Metal: 11.06 GB (10.31 GiB) Metal working-set need (9.54 GiB live resident) inside macOS's 11.45 GB (10.67 GiB) default 16 GB Metal budget, plus compact (10.60 GB, 32K) and vision (11.29 GB, 16K + ViT) profiles.",
+  "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
+  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
+  "supports_vision": false,
+  "tessera": {
+    "backend": "metal",
+    "bytes": 11064995328,
+    "tesserax": ">=0.6.3"
+  },
+  "hardware": "Apple Silicon Mac (16 GB)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "exlr8",
+    "INT4_G32",
+    "FP8 KV",
+    "Host Embed",
+    "Prefix Reuse"
+  ],
+  "default_config": "metal-k2-int4-64k-fp8",
+  "configs": [
+    {
+      "id": "metal-k2-int4-64k-fp8",
+      "label": "Metal · EXLR8 k2 · INT4_G32 dense · 64K FP8 KV · 2 slots (text-only)",
+      "nodes": 1,
+      "max_context": 65536,
+      "kv_pool_tokens": 65536,
+      "max_concurrent": 2,
+      "quality": [
+        {
+          "name": "Memory fit (tesserax size, Metal, 16 GB default budget)",
+          "value": "11.06 GB (10.31 GiB) <= 11.45 GB (+0.39 GB headroom; 9.54 GiB live resident)"
+        },
+        {
+          "name": "Optional profiles (tesserax --profile)",
+          "value": "compact: 10.60 GB (32K, 1 slot) · vision: 11.29 GB (16K, 1 slot + ViT)"
+        },
+        {
+          "name": "M2 & M4 Metal lowering (qwen4_exp_test::metal_lower)",
+          "value": "PASS on applegpu_g14g (M2, msl_bfloat=false) and applegpu_g16g (M4, msl_bfloat=true)"
+        },
+        {
+          "name": "Sampling sweep (sampling-sweep.py --preset qwen4)",
+          "value": "0.9354 composite (91.7% pass, 100.0% JSON, 0.0% loop, 0.0% think err at the previous defaults T=0.8 top_p=0.95 top_k=20 min_p=0.0)"
+        },
+        {
+          "name": "Paired BF16 KL (k2 base weights)",
+          "value": "mw-KL 0.2394 (87.89% top-1, WikiText-2 PPL 7.412, +3.33%)"
+        }
+      ],
+      "notes": "Verified 2026-12-06 with Tessera commit 9654b4ec (feat host_embed + --vision-path off + 2-lanes-per-block BM_INT4_G32 Metal kernel) on kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2 (--manifest k2 --weight-dtype int4_g32 --head-dtype q4_0 --kv-dtype fp8 --vision-path off --max-model-len 65536 --kv-cache-tokens 65536 --slots 2 --max-batch-rows 256 --reuse-prefix --sampling-defaults model). Sizing (tesserax size, Metal): weights 9,708,031,488 B (9.04 GiB), KV 995,401,728 B (0.93 GiB), scratch 75,497,472 B (0.07 GiB), load_copy 286,064,640 B (0.27 GiB), need 11,064,995,328 B (11.06 GB / 10.31 GiB) <= 11,453,246,122 B (11.45 GB / 10.67 GiB) default 16 GB macOS Metal working set; live /v1/models resident 10,239,897,088 B (9.54 GiB), size --boot peak device 10,381,787,136 B (9.67 GiB). Portable [lower].shape tuning (block_metal:small_n=8192, picked_trellis_metal:dec_split_goal=256, metal_replay:first_chunk=128) requires no msl_bfloat and passed Metal lowering for M2 (applegpu_g14g) and M4 (applegpu_g16g). Live functional + bench.py validation on Apple M5 Ultra Metal (reference host, not M2/M4 speed): 100.0 tok/s code, 99.1 tok/s prose, 100.9 tok/s structured, 128.7 tok/s C=2, 1,283/1,302 tok/s cold prefill at 8K/32K (+20.0% decode vs pre-kernel/pre-knob baseline 22416233). Marked experimental pending physical 16 GB M4 Mac mini and M2 MacBook Pro throughput runs."
+    }
+  ]
+}

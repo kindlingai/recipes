@@ -14,7 +14,7 @@ Measured `2026-12-06` on **1× Mac Studio (Apple M5 Ultra, `applegpu_g17d`, 80-c
 | **`--profile mtp` (MTP-3, `1M` BF16 KV)** | `39.7 s` | `137.1 / 114.9 / 147.6 / 148.7 tok/s` | `133.6 / 182.6 / 237.6 / 214.6 tok/s` | `3,583 / 3,580 / 3,555 tok/s` | `0.09 / 0.11 / 0.21 s` | `103.25 GB` |
 
 - **Post-prefill decode:** `69.6 tok/s` @ 8K, `67.8 tok/s` @ 32K, `62.8 tok/s` @ 128K (`90.2 / 91.5 / 61.4 tok/s` with MTP-3).
-- **Correctness & verification (`bench.py` + E2E):** 128K needle-in-a-haystack (`131,152` / `131,205` tokens) **PASS**, count-to-200 **PASS (3/3)**, stateful prefix reuse **PASS (442/443 & 445/446 cached; 130,703/130,767 @ 128K)**, Vision E2E **PASS**, verified model sampling defaults (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`), 0 suspect replies.
+- **Correctness & verification (`bench.py` + E2E):** 128K needle-in-a-haystack (`131,152` / `131,205` tokens) **PASS**, count-to-200 **PASS (3/3)**, stateful prefix reuse **PASS (442/443 & 445/446 cached; 130,703/130,767 @ 128K)**, Vision E2E **PASS**, model sampling defaults verified at the previous values (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`; current defaults `t=1.0, top_p=0.95, top_k=20, min_p=0.0`), 0 suspect replies.
 
 ## Quickstart
 
@@ -65,7 +65,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 | `--max-model-len` / `--kv-cache-tokens` | `1048576` / `1048576` | Full native 1M context window (`8` concurrent slots, `301.4 tok/s` @ C=8) |
 | `--max-batch-rows` / `--no-host-embed` | `2048` / enabled | Metal 4 prefill chunk size + GPU-resident embeddings eliminating per-step host copy |
 | `--reuse-prefix` | enabled | Restores shared prompt prefixes (`0.09–0.17 s` warm TTFT up to 128K) |
-| `--sampling-defaults` | `model` | Applies verified `[config."generation_config.json"]` (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`) |
+| `--sampling-defaults` | `model` | Applies `[config."generation_config.json"]` (`t=1.0, top_p=0.95, top_k=20, min_p=0.0`) when requests omit sampling params |
 
 ## Built-in `--profile mtp`
 

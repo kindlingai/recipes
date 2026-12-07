@@ -33,12 +33,12 @@ no_host_embed = true
 reuse_prefix = true
 sampling_defaults = "model"
 
-# Verified via sampling-sweep.py --preset qwen4 (0.0% loop rate, 100.0% JSON validity, 0.0% think error).
+# Qwen4 thinking-mode values from the pinned checkpoint generation_config.json; min_p 0.0 (no floor).
 [config."generation_config.json"]
-temperature = 0.8
+temperature = 1.0
 top_p = 0.95
 top_k = 20
-min_p = 0.1
+min_p = 0.0
 
 [profile.mtp]
 about = "Native MTP-3 adaptive speculative decoding (1M BF16 KV, 8 slots, prefix reuse; 55.01 GB, add --kv-dtype fp8 on 64 GB Macs)"

@@ -2,15 +2,15 @@
 
 ![Recipe Card](docs/card.png)
 
-Native Apple Silicon Metal 4 inference for **Tencent Hy4-flash** (220B-A12B hybrid 12-layer DSA + 30-layer SWA MoE, 512 routed experts top-16, 63.5B host-mmap Engram table, BF16 vision tower, built-in 5-layer DFly2 speculative drafter, and native 1M context) in calibrated **EXLR8 `k4`** (`pmcgx` codebook) sized for **128 GB–256 GB Apple Silicon Macs** (Mac Studio M2/M3/M4/M5 Ultra, 128 GB MacBook Pro) with [Tessera](https://github.com/kindlingai/tessera). The 4 bpw `k4` tier uses `94.50 GB` Metal device memory (`99.20 GB` RSS) for weights, DFly2 drafter, vision tower, and a `1M` BF16 KV cache (`1M` max context, `8` slots).
+Native Apple Silicon Metal 4 inference for **Tencent Hy4-flash** (220B-A12B hybrid 12-layer DSA + 30-layer SWA MoE, 512 routed experts top-16, 63.5B host-mmap Engram table, BF16 vision tower, built-in 5-layer DFly2 speculative drafter, and native 1M context) in calibrated **EXLR8 `k4`** (`pmcgx` codebook) sized for **256 GB Apple Silicon Macs** (Mac Studio M2/M3/M4/M5 Ultra; also runs on 128 GB Macs with `--kv-cache-tokens 1048576`) with [Tessera](https://github.com/kindlingai/tessera). The 4 bpw `k4` tier uses `94.50 GB` Metal device memory (`98.88 GB` RSS) at boot with dynamic paged **`4M` (`4× 1M`) pooled BF16 KV** (`1M` max context, `8` slots; `145.6 GiB` worst-case when all 4× 1M sessions are full, still keeping the `79 GiB` Engram table hot in 256 GB RAM).
 
 ## Results
 
 Measured `2026-12-07` on **1× Mac Studio (Apple M5 Ultra, `applegpu_g17d`, 80-core GPU, Metal 4 `tensor_ops`, 256 GB unified / 240 GB working set, 1,228 GB/s)** with Tessera (`main` `5a746cc0`) and `kindlingai/Hy4-flash-exlr8-k2-k3-k4` (`--manifest k4`, `e423a851`) using `gr8` `bench.py --effort no_think`:
 
-| Mode (`1M` BF16 KV, `8` slots) | Cold boot | Decode `C=1` (code / prose / struct / count) | Concurrency (`C=1 / C=2 / C=4 / C=8`) | Cold prefill (`8K / 32K / 128K`) | Post-prefill decode (`8K / 32K / 128K`) | Metal `size` |
+| Mode (`4M` BF16 KV, `8` slots) | Cold boot | Decode `C=1` (code / prose / struct / count) | Concurrency (`C=1 / C=2 / C=4 / C=8`) | Cold prefill (`8K / 32K / 128K`) | Post-prefill decode (`8K / 32K / 128K`) | Metal `size` (boot / full 4M) |
 |---|---:|---|---|---|---|---:|
-| **Default (DFly2 MTP-5 adaptive)** | `63.2 s` | `104.9 / 50.1 / 134.8 / 142.6 tok/s` (`145–153 ms` TTFT) | `72.9 / 100.8 / 132.6 / 145.3 tok/s` | `1,029 / 1,104 / 1,021 tok/s` | `41.0 / 37.9 / 32.7 tok/s` | `94.50 GB` |
+| **Default (DFly2 MTP-5 adaptive)** | `67.8 s` | `104.9 / 50.1 / 134.8 / 142.6 tok/s` (`145–153 ms` TTFT) | `72.9 / 100.8 / 132.6 / 145.3 tok/s` | `1,029 / 1,104 / 1,021 tok/s` | `41.0 / 37.9 / 32.7 tok/s` | `94.50 GB` / `156.3 GB` |
 | **Non-spec (`--mtp 0`, `rows=1` tuned)** | `17.8 s` | `39.76 tok/s` (`25.1 ms` TTFT, thinking prose) | `C=4`: `110.08 tok/s` | `1,093.2 tok/s` (`11.8K`) | `34.56 tok/s` (`11.8K`) | `92.28 GB` |
 
 - **End-to-end Metal 4 speedup vs pre-hillclimb `main` (`4d128621`):**
@@ -50,7 +50,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 
 ## What you need
 
-- **1× Apple Silicon Mac with 128 GB or 256 GB unified memory** (Mac Studio M2/M3/M4/M5 Ultra; 128 GB MacBook Pro). On 256 GB Macs, the 63.5B Engram table stays hot in OS page cache alongside the `94.50 GB` Metal working set.
+- **1× Apple Silicon Mac with 256 GB unified memory** (Mac Studio M2/M3/M4/M5 Ultra) for full **`4M` (`4× 1M`) pooled BF16 KV** (`145.6 GiB` full-pool max) with the entire `79 GiB` Engram table hot in OS page cache. On **128 GB Macs**, pass `--kv-cache-tokens 1048576` (or `--kv-dtype fp8 --kv-cache-tokens 2097152`).
 - **~175 GB** free space on internal Apple NVMe SSD (`k4` + `dense/` + `dfly/` + `engram/`).
 - **Tessera** (`tesserax-darwin-arm64`, `main` `5a746cc0+`).
 
@@ -63,7 +63,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 | `[lower] shape` | Chip-scoped `rows=1` + `metal_replay` (`applegpu_g17d`) | `+8.8%` single-row non-spec decode tuning + reduced Metal command-buffer stalls without regressing MTP-5 (`rows=6..24`) |
 | `--manifest` | `k4` | Calibrated 4 bpw `pmcgx` routed experts |
 | `--kv-dtype` | `bf16` | Lossless Metal BF16 paged KV (`+0.68 GB` vs FP8 at 128K; `+11.3%` faster 11.8K decode and exact 128K needle recall) |
-| `--max-model-len` / `--kv-cache-tokens` | `1048576` / `1048576` | Full native 1M context window (`8` concurrent slots) in `94.50 GB` Metal working set |
+| `--max-model-len` / `--kv-cache-tokens` | `1048576` / `4194304` | Full native `1M` context per slot with `4M` (`4× 1M`) pooled BF16 KV across `8` concurrent slots (`94.50 GB` boot / `156.3 GB` full pool) |
 | `--mtp 5` / `--spec-adaptive` | enabled | Native 5-layer DFly2 speculative decoding with adaptive speculation length |
 | `--no-host-embed` | enabled | GPU-resident embeddings eliminating per-step host copy |
 | `--sampling-defaults` | `model` | Applies swept `[config."generation_config.json"]` (`t=0.6, top_p=0.95, top_k=20, min_p=0.05`) when requests omit sampling params |

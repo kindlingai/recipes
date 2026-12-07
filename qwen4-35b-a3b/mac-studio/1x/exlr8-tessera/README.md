@@ -14,7 +14,7 @@ Measured `2026-12-06` on **1× Mac Studio (Apple M5 Ultra, `applegpu_g17d`, 80-c
 | **`--profile mtp` (MTP-3, `1M` BF16 KV)** | `38.6 s` | `158.1 / 132.7 / 172.7 / 171.6 tok/s` | `140.3 / 217.9 / 258.8 / 223.5 tok/s` | `3,441 / 3,564 / 3,397 tok/s` | `0.09 / 0.15 / 0.21 s` | `55.01 GB` |
 
 - **Post-prefill decode:** `75.9 tok/s` @ 8K, `70.7 tok/s` @ 32K, `60.4 tok/s` @ 128K (`96.0 / 86.0 / 67.0 tok/s` with MTP-3).
-- **Correctness & verification (`bench.py` + E2E):** 128K needle-in-a-haystack (`131,407` / `131,136` tokens) **PASS**, count-to-200 **PASS (3/3)**, stateful prefix reuse **PASS (473/474 & 442/443 cached; 131,033/131,097 @ 128K)**, Vision E2E **PASS**, `sampling-sweep.py --preset qwen4` **PASS** at the previous defaults (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`, 0.0% loops, 100.0% JSON validity; current defaults `t=1.0, top_p=0.95, top_k=20, min_p=0.0`), 0 suspect replies.
+- **Correctness & verification (`bench.py` + E2E):** 128K needle-in-a-haystack (`131,407` / `131,136` tokens) **PASS**, count-to-200 **PASS (3/3)**, stateful prefix reuse **PASS (473/474 & 442/443 cached; 131,033/131,097 @ 128K)**, Vision E2E **PASS**, `sampling-sweep.py --preset qwen4` **PASS** at the previous defaults (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`, 0.0% loops, 100.0% JSON validity; current defaults `t=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05`), 0 suspect replies.
 - **Quantization quality:** Paired full-vocab BF16 KL (`k4` default): `mw-KL 0.0378` (`95.51%` top-1, WikiText-2 KL `0.0430`, PPL `7.181`, `+0.10%`).
 
 ## Quickstart
@@ -69,7 +69,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 | `--max-model-len` / `--kv-cache-tokens` | `1048576` / `1048576` | Full native 1M context window (`8` concurrent slots) |
 | `--max-batch-rows` / `--no-host-embed` | `2048` / enabled | Metal 4 prefill chunk size + GPU-resident embeddings eliminating per-step host copy |
 | `--reuse-prefix` | enabled | Restores shared prompt prefixes (`0.09–0.21 s` warm TTFT up to 128K) |
-| `--sampling-defaults` | `model` | Applies `[config."generation_config.json"]` (`t=1.0, top_p=0.95, top_k=20, min_p=0.0`) when requests omit sampling params |
+| `--sampling-defaults` | `model` | Applies `[config."generation_config.json"]` (`t=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05`) when requests omit sampling params |
 
 ## Built-in `--profile mtp`
 

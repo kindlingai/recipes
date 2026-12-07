@@ -4,7 +4,7 @@
   "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera \u00b7 EXLR8 k4, MXFP8 dense, 2M FP8 KV, MTP-3",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121) with Tessera v0.6.0 (3b4767216), 21 sm_121-scoped GB10 launch knobs, native MTP-3, and model sampling defaults (T=1.0, top_p=0.95, top_k=20, min_p=0.0). Default 1M ctx / 2M FP8 KV (8 slots) + MTP-3 sizes at 53.46 GB (49.79 GiB, +66.8 GiB headroom) and reaches 110.6 structured / 105.9 JSON / 93.1 code / 86.2 prose tok/s C=1 (85.7 at 32K ctx), 270.7 C=4, 359.7 C=8, and 4,082 / 3,588 / 3,619 tok/s cold prefill.",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121) with Tessera v0.6.0 (3b4767216), 21 sm_121-scoped GB10 launch knobs, native MTP-3, and model sampling defaults (T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Default 1M ctx / 2M FP8 KV (8 slots) + MTP-3 sizes at 53.46 GB (49.79 GiB, +66.8 GiB headroom) and reaches 110.6 structured / 105.9 JSON / 93.1 code / 86.2 prose tok/s C=1 (85.7 at 32K ctx), 270.7 C=4, 359.7 C=8, and 4,082 / 3,588 / 3,619 tok/s cold prefill.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6",
   "tessera": {

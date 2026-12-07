@@ -21,9 +21,12 @@ max_batch_rows = 512
 reuse_prefix = true
 sampling_defaults = "model"
 
-# Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.0).
+# Applied automatically when requests omit sampling parameters via sampling_defaults = "model".
+# think_temperature = 1.0 (tesserax >=0.6.3) keeps thinking at T=1.0 on GPU Pick::Draw with zero overhead while answers stay at T=0.7;
+# min_p = 0.05 prevents long-context thinking loops (min_p = 0.0 worsened loops on both 2K sweep and 140K agent replay).
 [config."generation_config.json"]
-temperature = 1.0
+temperature = 0.7
+think_temperature = 1.0
 top_p = 0.95
 top_k = 20
-min_p = 0.0
+min_p = 0.05

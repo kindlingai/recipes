@@ -1,0 +1,5 @@
+# Agent Notes
+- Native Tessera (`tesserax`) Metal 4 Apple Silicon recipe (requires `kindlingai/tessera` `main` `5a746cc0+`, including merged Metal 4 & M5 Ultra PRs `#2383`, `#2384`, `#2393`, `#2395`, `#2397`, `#2399`, `#2400`, `#2406`, `#2409`, `#2419`).
+- Zero environment variables required: native Metal compressed group DSA indexer, Metal 4 `matmul2d` FlashMLA (`64`-head SWA + `32`-head DSA), Metal 4 `stacked_metal` prefill, parallel `tm_pick_group`, `fewrow_metal` BF16, `thin_metal` F32 `N<=8`, `stacked_metal` view fusion, and native `lm_mrow5/6` BF16 GEMV are all built in.
+- Keep `manifest = "k4"`, `compute = "bf16"`, `kv_dtype = "bf16"`, `max_model_len = 1048576`, `kv_cache_tokens = 1048576`, `slots = 8`, `no_host_embed = true`, `mtp = 5`, `spec_adaptive = true`, and chip-scoped `applegpu_g17d` knobs synchronized with `kindling.json`.
+- Uses `94.50 GB` Metal device memory (`99.20 GB` RSS), fitting 128 GB and 256 GB Apple Silicon Macs while keeping the 63.5B Engram table hot in OS page cache on 256 GB Macs.

@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "id": "hy4-flash-exlr8-tessera-1x-mac-studio",
+  "status": "stable",
+  "title": "Hy4-flash",
+  "variant": "Tessera Metal · EXLR8 k4, 1M BF16 KV, DFly2 MTP-5 Adaptive (128-256 GB Mac)",
+  "summary": "Tencent Hy4-flash (220B-A12B MoE, 512 experts top-16, 63.5B Engram + ViT + 5-layer DFly2) in calibrated EXLR8 k4 (4 bpw pmcgx routed experts, BF16 compute, 1M context / 1M BF16 KV, 8 slots, native DFly2 MTP-5 adaptive) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 104.9 code / 50.1 prose / 134.8 structured / 142.6 counting tok/s decode (145-153 ms TTFT), C=1/2/4/8 aggregate scaling 72.9 / 100.8 / 132.6 / 145.3 tok/s, cold prefill 1,029 / 1,104 / 1,021 tok/s at 8K/32K/128K (41.0 / 37.9 / 32.7 tok/s post-prefill decode), 128K needle-in-a-haystack PASS (130,947 tok), count-to-200 PASS (3/3 clean), 0 suspect replies, T=0 3/3 bit-exact determinism, and 94.50 GB Metal working set (99.20 GB RSS) fitting 128-256 GB Macs.",
+  "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
+  "weights_commit": "e423a8517d2ea804d40bece8ec4929e6ff7f73b9",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 94504468480,
+    "tesserax": ">=0.6.3"
+  },
+  "hardware": "Mac Studio (Apple Silicon)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "Metal 4",
+    "exlr8",
+    "BF16 KV",
+    "DFly2",
+    "Vision"
+  ],
+  "default_config": "metal-k4-mtp5-1m-bf16",
+  "configs": [
+    {
+      "id": "metal-k4-mtp5-1m-bf16",
+      "label": "Metal 4 · EXLR8 k4 · DFly2 MTP-5 Adaptive · 1M BF16 KV · 8 slots",
+      "nodes": 1,
+      "decode": {
+        "code": 104.9,
+        "prose": 50.1,
+        "structured": 134.8
+      },
+      "decode_extra": {
+        "counting": 142.6
+      },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 1029
+        },
+        {
+          "context": 32768,
+          "tps": 1104
+        },
+        {
+          "context": 131072,
+          "tps": 1021
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 72.9,
+          "per_stream_tps": 81.2,
+          "ttft_p50_s": 0.148
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 100.8,
+          "per_stream_tps": 68.1,
+          "ttft_p50_s": 0.310
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 132.6,
+          "per_stream_tps": 47.8,
+          "ttft_p50_s": 0.397
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 145.3,
+          "per_stream_tps": 28.3,
+          "ttft_p50_s": 0.704
+        }
+      ],
+      "max_context": 1048576,
+      "kv_pool_tokens": 1048576,
+      "max_concurrent": 8,
+      "quality": [
+        {
+          "name": "Needle recall",
+          "value": "PASS at 128K (130,947 tok; 0 suspect)"
+        },
+        {
+          "name": "Count-to-200 stability",
+          "value": "PASS (3/3 clean)"
+        },
+        {
+          "name": "T=0 determinism (3/3 runs)",
+          "value": "PASS (bit-exact hash 75108282a4d3)"
+        },
+        {
+          "name": "sampling-sweep.py (t=0.6, top_p=0.95, top_k=20, min_p=0.05)",
+          "value": "0.8625 composite, 91.7% pass, 100.0% JSON, 0.0% trunc"
+        }
+      ],
+      "notes": "Measured 2026-12-07 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, Metal 4, 256 GB unified RAM, 1,228 GB/s) with Tessera (main 5a746cc0: includes merged PRs #2383, #2384, #2393, #2395, #2397, #2399, #2400, #2406, #2409, #2419) using official gr8 bench.py --effort no_think. tesserax size --boot: 94.50 GB Metal device / 99.20 GB RSS at 1M ctx, 8 slots, BF16 KV + DFly2 MTP-5 adaptive (63.2 s cold boot). Decode C=1: 104.9 code / 50.1 prose / 134.8 structured / 142.6 counting tok/s; Concurrency C1/C2/C4/C8: 72.9 / 100.8 / 132.6 / 145.3 tok/s aggregate; Cold prefill 8K/32K/128K: 1,029 / 1,104 / 1,021 tok/s (post-prefill decode 41.0 / 37.9 / 32.7 tok/s); 128K needle PASS (130,947 tok), Count-200 PASS (3/3), 0 suspect."
+    }
+  ]
+}

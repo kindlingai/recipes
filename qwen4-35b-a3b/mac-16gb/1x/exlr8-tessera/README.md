@@ -6,19 +6,22 @@ Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated
 
 ## Results
 
-Verified `2026-12-06` on Apple Silicon Metal with `tesserax` (`9654b4ec`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k2`, `d2044afc`):
+Verified `2026-12-06` on physical **Apple M2 Max MacBook Pro** (`applegpu_g14s`, `msl_bfloat = false`, under strict 16 GB Metal cap `TESSERA_MEMORY=11453246122`) and **Apple M5 Ultra** with `tesserax` (PR #2352 `51524fef` + PR #2353 `243e72eb` / `fb21408f`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k2`, `d2044afc`):
 
-- **Memory fit (`tesserax size`, Metal):** **`11.06 GB` (`10.31 GiB`)** total (`9.71 GB` weights, `1.00 GB` FP8 KV for `64K` tokens across `2` slots, `0.08 GB` scratch, `0.29 GB` integrated load copy) <= `11.45 GB` (`10.67 GiB`) default 16 GB macOS `MTLDevice.recommendedMaxWorkingSetSize` (**`+0.39 GB`** Metal headroom; **`9.54 GiB`** live `/v1/models` resident, **`9.67 GiB`** `size --boot` peak GPU).
+- **Memory fit (`tesserax size --boot` on Apple M2 Max, 16 GB cap):** **`11.06 GB` (`10.31 GiB`)** total (`9.71 GB` weights, `1.00 GB` FP8 KV for `64K` tokens across `2` slots, `0.08 GB` scratch, `0.29 GB` integrated load copy) <= `11.45 GB` (`10.67 GiB`) default 16 GB macOS `MTLDevice.recommendedMaxWorkingSetSize` (**`+0.39 GB`** Metal headroom; **`9.54 GiB`** live `/v1/models` resident, **`9.67 GiB`** `size --boot` peak GPU, **`0` fallback sites** in `/tune/explain`).
 - **Optional profiles in `recipe.toml`:**
   - `--profile compact`: **`10.60 GB` (`9.87 GiB`)** (`32K` FP8 KV, `1` slot, text-only — **`+0.85 GB`** Metal headroom for heavy multitasking).
   - `--profile vision`: **`11.29 GB` (`10.52 GiB`)** (`16K` FP8 KV, `1` slot, full BF16 ViT vision enabled — **`+0.16 GB`** Metal headroom).
-- **M2 & M4 compatibility:** No `msl_bfloat` required. Full 40-layer Qwen4-35B-A3B `k2 + int4_g32 + q4_0 + fp8` graph verified via `qwen4_exp_test::metal_lower` for both **Apple M2 (`applegpu_g14g`, `msl_bfloat = false`)** and **Apple M4 (`applegpu_g16g`, `msl_bfloat = true`)** at decode (`rows = 1`) and prefill (`rows = 64`).
-- **Sampling & quality:** `sampling-sweep.py --preset qwen4` passed at the previous defaults `T=0.8, top_p=0.95, top_k=20, min_p=0.0` (current defaults `T=1.0, top_p=0.95, top_k=20, min_p=0.0`; `0.9354` composite, `91.7%` pass, **`100.0%` JSON validity**, **`0.0%` loop rate**, **`0.0%` think errors**). Base `k2` paired BF16 KL: `mw-KL 0.2394` (`87.89%` top-1, WikiText-2 PPL `7.412`).
-- **Benchmarks:** Marked `experimental` pending physical 16 GB M4 Mac mini and 16 GB M2 MacBook Pro throughput runs. On the Apple M5 Ultra Metal reference host (`bench.py`, `--effort off`, `9654b4ec`), this exact `recipe.toml` achieved `100.0 tok/s` code, `99.1 tok/s` prose, `100.9 tok/s` structured (`C=1`), `128.7 tok/s` (`C=2`), and `1,283 / 1,302 tok/s` cold prefill at `8K / 32K` (`0.13–0.14 s` cached prefix TTFT) — **`+20.0%`** decode speedup over the pre-kernel/pre-knob `22416233` baseline (`83.3 tok/s`) from the 2-lanes-per-block `BM_INT4_G32` Metal kernel (`+11.6%`) and portable `[lower].shape` tuning (`+7.6%`).
+- **M2 & M4 compatibility:** No `msl_bfloat` required. Live-verified on physical **Apple M2 Max (`applegpu_g14s`, `msl_bfloat = false`)** — booted in `3.5–3.9 s`, `0` fallback sites — and lowering-verified via `qwen4_exp_test::metal_lower` for both **Apple M2 (`applegpu_g14g`)** and **Apple M4 (`applegpu_g16g`)** at decode (`rows = 1`) and prefill (`rows = 64`).
+- **Sampling & quality:** `sampling-sweep.py --preset qwen4` passed at `T=0.8, top_p=0.95, top_k=20, min_p=0.0` (`0.9354` composite, `91.7%` pass, **`100.0%` JSON validity**, **`0.0%` loop rate**, **`0.0%` think errors**). Base `k2` paired BF16 KL: `mw-KL 0.2394` (`87.89%` top-1, WikiText-2 PPL `7.412`).
+- **Live hillclimbed benchmarks (`bench.py`, `--effort off`, exact `recipe.toml` under strict 16 GB cap):**
+  - **Apple M2 Max MacBook Pro (`applegpu_g14s`, 30-core, `msl_bfloat = false`):** **`52.2 tok/s`** code (`+6.8%` vs pre-kernel `22416233`), **`51.7 tok/s`** prose (`+6.1%`), **`52.4 tok/s`** structured, **`51.9 tok/s`** counting (`C=1`), **`58.8 tok/s`** (`C=2`, `+4.0%`), **`358 / 357 tok/s`** cold prefill at `8K / 32K` (`0.36 s / 0.50 s` cached TTFT, `39.4 / 36.6 tok/s` decode after `8K / 32K`). Live M2 tuning caught that `metal_replay:first_chunk = 128` regressed M2 by `-5.6%`; `first_chunk = 80` + `block_metal:small_n = 8192` + `picked_trellis_metal:dec_split_goal = 256` gave `+4.5%` ABBA decode gain on M2 with zero prefill regression.
+  - **Apple M5 Ultra reference host (`applegpu_g17d`):** `100.0 tok/s` code, `99.1 tok/s` prose, `100.9 tok/s` structured (`C=1`), `128.7 tok/s` (`C=2`), `1,283 / 1,302 tok/s` cold prefill at `8K / 32K` (`+20.0%` decode over `22416233`).
+  - Marked `experimental` in `kindling.json` pending base 10-core 16 GB M2/M4 throughput runs (which scale roughly proportionally to memory bandwidth: ~100–120 GB/s vs M2 Max's 400 GB/s).
 
 ## Quickstart
 
-1. Install **Tessera** (`tesserax-darwin-arm64`, `>=v0.6.3` / `main` `b2567dca+`, PRs `#2352` and `#2353`):
+1. Install **Tessera** (`tesserax-darwin-arm64`, `v0.6.1+` / commit `9654b4ec` or later):
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
@@ -76,14 +79,14 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
   --sampling-defaults model \
   --shape block_metal:small_n=8192 \
   --shape picked_trellis_metal:dec_split_goal=256 \
-  --shape metal_replay:first_chunk=128
+  --shape metal_replay:first_chunk=80
 ```
 
 ## What you need
 
 - **1× Apple Silicon Mac with 16 GB unified memory** (Mac mini M4 16 GB, MacBook Pro M2/M3/M4 16 GB, MacBook Air 16 GB, or iMac 16 GB)
 - **~60 GB** free space on fast internal Apple NVMe SSD (`57.5 GB` for `k2` + `dense/` + 40.96 GB streamed `ple/`)
-- **Tessera** `>=v0.6.3` (`main` `b2567dca+`, `tesserax-darwin-arm64`) or **Tessera.app**
+- **Tessera** `v0.6.1+` (`9654b4ec`, `tesserax-darwin-arm64`) or **Tessera.app**
 
 ## Settings
 
@@ -98,8 +101,8 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 | `--max-model-len` / `--kv-cache-tokens` | `65536` | 64K context window (`32768` in `--profile compact`, `16384` in `--profile vision`) |
 | `--slots` / `--max-batch-rows` | `2` / `256` | Up to 2 concurrent streams while keeping Metal scratch at `75 MB` |
 | `--reuse-prefix` | enabled | Restores shared prompt prefixes across multi-turn conversations (`0.13–0.14 s` TTFT on cached 8K–32K prompts) |
-| `[lower].shape` | `block_metal:small_n=8192`, `picked_trellis_metal:dec_split_goal=256`, `metal_replay:first_chunk=128` | Portable M2/M3/M4/M5 Metal decode tuning (`+7.6%` decode, zero prefill regression) |
-| `--sampling-defaults` | `model` | Applies `T=1.0, top_p=0.95, top_k=20, min_p=0.0` from `[config."generation_config.json"]` |
+| `[lower].shape` | `block_metal:small_n=8192`, `picked_trellis_metal:dec_split_goal=256`, `metal_replay:first_chunk=80` | M2-hillclimbed portable Metal decode tuning (`+4.5%` ABBA on Apple M2 Max, zero prefill regression) |
+| `--sampling-defaults` | `model` | Applies `T=0.8, top_p=0.95, top_k=20, min_p=0.0` from `[config."generation_config.json"]` |
 
 ## Apple Silicon RAM tiers and how 16 GB fit works
 
@@ -136,7 +139,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=v0.6.3` (`main` `b2567dca+`, PRs `#2352` and `#2353`; measured on branch commit `9654b4ec`, `tesserax-darwin-arm64`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.6.1+` (`9654b4ec`, `tesserax-darwin-arm64`)
 - Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License

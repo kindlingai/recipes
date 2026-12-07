@@ -5,15 +5,15 @@ about = "Qwen4-35B-A3B EXLR8 k2 (INT4_G32 dense, Q4_0 head, host embed_tokens, 6
 [weights]
 hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2"
 
-# Portable Metal decode tuning (M2 / M3 / M4 / M5, no msl_bfloat required):
-# - block_metal:small_n = 8192 routes N <= 8192 int4_g32 projections through the 2-col/warp fast path
-# - picked_trellis_metal:dec_split_goal = 256 improves MoE expert decode occupancy without over-splitting 10-core GPUs
-# - metal_replay:first_chunk = 128 reduces initial command-buffer commit overhead
+# Portable Metal decode tuning verified on Apple M2 Max (applegpu_g14s, msl_bfloat=false) and M5 Ultra:
+# - block_metal:small_n = 8192 routes N <= 8192 int4_g32 projections through the 2-col/warp fast path (+4.0% on M2, +7.5% on M5)
+# - picked_trellis_metal:dec_split_goal = 256 improves MoE decode occupancy without over-splitting smaller GPUs
+# - metal_replay:first_chunk = 80 trims command-buffer commit overhead on M2 (+4.5% combined) without starving GPU startup (128 regressed M2 by -5.6%)
 [lower]
 shape = [
   ["block_metal:small_n", 8192],
   ["picked_trellis_metal:dec_split_goal", 256],
-  ["metal_replay:first_chunk", 128],
+  ["metal_replay:first_chunk", 80],
 ]
 
 [serve]
@@ -31,9 +31,9 @@ max_batch_rows = 256
 reuse_prefix = true
 sampling_defaults = "model"
 
-# Qwen4 thinking-mode values (pinned checkpoint generation_config.json); min_p 0.0. The sweep (0.9354 composite, 0% loops) ran at the previous T=0.8.
+# Verified via sampling-sweep.py --preset qwen4 (0.9354 composite, 100% JSON, 0% loops, 0% think errors).
 [config."generation_config.json"]
-temperature = 1.0
+temperature = 0.8
 top_p = 0.95
 top_k = 20
 min_p = 0.0

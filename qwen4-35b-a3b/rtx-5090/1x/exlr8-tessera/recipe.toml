@@ -1,15 +1,21 @@
-# Qwen4-35B-A3B EXLR8 k4 (MXFP8 dense, BF16 compute, INT4 head, 512K FP8 KV, prefix reuse, Vision) for 1x RTX 5090 (32 GB).
+# Qwen4-35B-A3B EXLR8 k4 + native 1207 MTP-4 (MXFP8 dense, BF16 compute, INT4 head, 256K FP8 KV, prefix reuse, Vision) for 1x RTX 5090 (32 GB).
 name = "qwen4-35b-a3b-exlr8-rtx5090"
-about = "Qwen4-35B-A3B EXLR8 k4 (MXFP8 dense, BF16 compute, INT4 head) for 1x RTX 5090 (32 GB) with 512K pooled FP8 KV (4 slots), tested request sampling profile, and prefix reuse"
+about = "Qwen4-35B-A3B EXLR8 k4 + native MTP-4 (MXFP8 dense, BF16 compute, INT4 head) for 1x RTX 5090 (32 GB) with 256K pooled FP8 KV (4 slots), sm_120 verify-band tuning, model sampling defaults, guided FSM, and prefix reuse"
 
 [weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@35101689b2f1690ab8e05f55fdf99abe02a21687"
 
 [lower]
 compute = "bf16"
-# Kept default f32 activations, head_dtype="int4_g32", and no [lower].shape overrides:
-# in balanced v0.6.0 ABBA on 1x RTX 5090 (sm_120, 512K KV, healed EXLR8-k4 pmul1x-f16),
-# default 0-knob matched warm decode (249.71 tok/s) while avoiding -3.7% to -9.5% prefill drops seen with rows=1..1 shape overrides.
+# 6 sm_120 verify-band [lower].shape entries across 4 kernel rules (rows=2..16 for C=1/C=2 MTP verify, rows=17..64 for C=4 verify; 0/0 B spills on targeted kernels):
+shape = [
+  ["fast_mm_mxfp8_sk:min_blocks,rows=2..16,chip=sm_120", 1],
+  ["picked_trellis_decode:fc1_split_k,rows=2..16,chip=sm_120", 4],
+  ["picked_trellis_decode:max_rows,rows=2..16,chip=sm_120", 16],
+  ["picked_trellis_decode:max_rows,rows=17..64,chip=sm_120", 32],
+  ["fast_mm_mxfp8_mx8_sk:splits,rows=17..64,chip=sm_120", 2],
+  ["fast_qsa_dense_attend:min_rows,rows=17..64,chip=sm_120", 64],
+]
 
 [serve]
 task = "generate"
@@ -19,15 +25,18 @@ weight_dtype = "mxfp8"
 head_dtype = "int4_g32"
 kv_dtype = "fp8"
 max_model_len = 262144
-kv_cache_tokens = 524288
+kv_cache_tokens = 262144
 slots = 4
 max_batch_rows = 1024
 reuse_prefix = true
+mtp = 4
+guided = true
 sampling_defaults = "model"
 
-# Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.0).
+# Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.4).
 [config."generation_config.json"]
-temperature = 1.0
+temperature = 0.7
+think_temperature = 1.0
 top_p = 0.95
 top_k = 20
-min_p = 0.0
+min_p = 0.05

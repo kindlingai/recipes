@@ -3,14 +3,14 @@
   "id": "qwen4-35b-a3b-exlr8-tessera-1x-spark",
   "status": "stable",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera \u00b7 EXLR8 k4, MXFP8 dense, 2M FP8 KV, MTP-3",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121) with Tessera v0.6.0 (3b4767216), 21 sm_121-scoped GB10 launch knobs, native MTP-3, and model sampling defaults (T=1.0, top_p=0.95, top_k=20, min_p=0.0). Default 1M ctx / 2M FP8 KV (8 slots) + MTP-3 sizes at 53.46 GB (49.79 GiB, +66.8 GiB headroom) and reaches 110.6 structured / 105.9 JSON / 93.1 code / 86.2 prose tok/s C=1 (85.7 at 32K ctx), 270.7 C=4, 359.7 C=8, and 4,082 / 3,588 / 3,619 tok/s cold prefill.",
+  "variant": "Tessera · EXLR8 k4, MXFP8 dense, 2M FP8 KV, MTP-3",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121) with stock Tessera v0.6.4 (2c2d9771c), 23 sm_121-scoped GB10 launch knobs, native MTP-3 (guided=true), and phase-aware model sampling defaults (T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Default 1M ctx / 2M FP8 KV (8 slots) + MTP-3 sizes at 52.18 GB (48.59 GiB, +67.97 GiB estimated headroom), reaches 148.4 structured / 124.5 JSON / 113.4 code / 93.0 prose tok/s C=1 (107.9 at 32K ctx), 196.0 C=2, 312.4 C=4, 497.8 C=8, 4,293 / 3,851 / 3,718 / 3,512 tok/s cold prefill (2K-128K), 96.6% SparkDash Quality v2 (reported score over 1,220/1,238 scored items, greedy T=0.0), 93.0/100 Tool Eval (greedy T=0.0), and 2,259.3 B- RealMark (C=1, 2, 4, server-default T=0.7).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6",
+  "weights_commit": "35101689b2f1690ab8e05f55fdf99abe02a21687",
   "tessera": {
     "backend": "cuda",
-    "bytes": 53461862560,
-    "tesserax": ">=0.6.0"
+    "bytes": 52176308352,
+    "tesserax": ">=0.6.4"
   },
   "hardware": "DGX Spark (GB10)",
   "stack": [
@@ -26,71 +26,91 @@
   "configs": [
     {
       "id": "k4-mxfp8-mtp3-2m-fp8",
-      "label": "EXLR8 k4 \u00b7 MXFP8 dense \u00b7 MTP-3 \u00b7 2M FP8 KV \u00b7 8 slots",
+      "label": "EXLR8 k4 · MXFP8 dense · MTP-3 · 2M FP8 KV · 8 slots",
       "nodes": 1,
       "max_context": 1048576,
       "kv_pool_tokens": 2097152,
       "max_concurrent": 8,
       "decode": {
-        "code": 93.1,
-        "prose": 86.2,
-        "structured": 110.6
+        "code": 113.4,
+        "prose": 93.0,
+        "structured": 148.4
       },
       "decode_extra": {
-        "json": 105.9,
-        "structured_32k": 85.7
+        "json": 124.5,
+        "structured_32k": 107.9
       },
       "prefill": [
         {
           "context": 2048,
-          "tps": 4082
+          "tps": 4293
         },
         {
           "context": 8192,
-          "tps": 3588
+          "tps": 3851
         },
         {
           "context": 32768,
-          "tps": 3619
+          "tps": 3718
+        },
+        {
+          "context": 131072,
+          "tps": 3512
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 110.6
+          "aggregate_tps": 148.4
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 196.0
         },
         {
           "streams": 4,
-          "aggregate_tps": 270.7
+          "aggregate_tps": 312.4
         },
         {
           "streams": 8,
-          "aggregate_tps": 359.7
+          "aggregate_tps": 497.8
         }
       ],
       "quality": [
         {
-          "name": "Memory fit (tesserax v0.6.0 size, MTP-3 + 2M FP8 KV)",
-          "value": "53.46 GB (49.79 GiB) unified need, +66.8 GiB headroom (fits=true, 0/0 B sm_121 spills)"
+          "name": "RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7)",
+          "value": "2,259.3 B- (C=1 1,889.2, C=2 2,290.8, C=4 2,664.7 at 183.9 t/s agg, 321K ctx, 91.5% A-; 48/48 done, 0 hex-ID corruption)"
+        },
+        {
+          "name": "SparkDash Quality v2 (greedy T=0.0 harness, C=8, 1,238 attempted / 1,220 scored)",
+          "value": "96.6% reported score over scored items (95% CI 95.6-97.5%; 18 budget truncations: 4 Track, 14 MMLU-Pro; 0 API errors; QA 98.0%, Reason 99.0%, Arith 100.0%, Track 96.4%, GSM8K 98.9%, MMLU-Pro 87.1%)"
+        },
+        {
+          "name": "SparkDash Tool Eval (greedy T=0.0 harness, 69 scenarios, regular preset)",
+          "value": "93.0 / 100 (Excellent, deployability 82.0, 60 pass / 8 partial / 1 fail)"
+        },
+        {
+          "name": "Needle recall (185K context) & Vision",
+          "value": "PASS 184,669 prompt tokens in 56.85 s (3,248.4 prompt tok/s end-to-end, AMBER-7429-FALCON); 64x64 vision probe PASS (1.82 s)"
         },
         {
           "name": "4-suite full-vocab KL vs BF16 (EXLR8-k4 pmul1x-f16)",
           "value": "H2H 0.06138 (92.47% top-1), WikiText 0.03335, Held-out Final 0.10810, Long 32K 0.02977 (92.56% top-1)"
         },
         {
-          "name": "Sampling sweep (v0.6.0, --preset qwen4, 2048 max_tokens)",
-          "value": "PASS 24/24 (1.000 composite, 100% JSON, 0/24 loop, 0/24 trunc) at the previous defaults: T=0.7, top_p=0.95, top_k=20, min_p=0.05"
+          "name": "Memory fit & kernels (tesserax v0.6.4 size + check-kernels)",
+          "value": "52.18 GB (48.59 GiB) unified need, +67.97 GiB estimated headroom (fits=true; final-run min MemAvailable 56.99 GiB across 909 5s samples); 227/227 sm_121 kernels OK, 0 spilling"
         },
         {
-          "name": "Integrity (SHA256SUMS + manifest)",
-          "value": "436/436 SHA256SUMS entries OK; exlr8-manifest-k4.safetensors (440 in-place overrides, +0 B VRAM)"
+          "name": "Sampling defaults (T=0.7, think_T=1.0, top_p=0.95, top_k=20, min_p=0.05)",
+          "value": "Locked v0.6.4 + @35101689 --recipe server-default check (zero sampling overrides, max_tokens=2048): 23/24 Thinking-ON (95.8%, 0.9625 composite, 24/24 with reasoning, 100% JSON, 0% loop, 1/24 length truncation, gate_ok=True) + 24/24 Thinking-OFF (100%, 1.000 composite, 0/24 with reasoning, 0% loop/truncation, gate_ok=True); historical recipes#83 sweep on prior MTP revision: 24/24 + 24/24"
         }
       ],
-      "notes": "Verified 2026-12-06 on 1x NVIDIA DGX Spark (GB10 sm_121, 128 GB unified) with Tessera v0.6.0 (3b4767216) and kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@96d0fd418bbcb9b3a84a22d8645e3d5c99da18f6 (exlr8-manifest-k4.safetensors, 4.00 bpw pmul1x-f16). Sizing (tesserax v0.6.0 size, MTP-3 + 2M FP8 KV / 8 slots): weights 21.60 GiB (23,190,389,760 B), KV 26.70 GiB (28,673,148,064 B), scratch 0.54 GiB (581,206,016 B), load_copy 0.95 GiB (1,017,118,720 B), total need 53,461,862,560 B (53.46 GB / 49.79 GiB), fits=true, +66.8 GiB headroom (71,730,509,664 B). Offline check-kernels --arch sm_121 --max-spills 0 passed with 0/0 B spills. Balanced 4-run v0.6.0 ABBA confirmed the 21 sm_121-scoped [lower].shape entries deliver +5.78% decode over 0-knob (99.12 vs 93.70 tok/s) while its separate 1-shot 8K prefill probe measured 1,741.7 vs 2,775.9 tok/s (-37.26%). Official SparkDash (v0.6.0, --decode-temperature 0.0, thinking=true, 400 max_tokens, MTP-3 + 2M KV): C=1 110.56 structured / 105.88 JSON / 93.14 code / 86.24 prose tok/s, C=4 270.72 structured (213.85 code / 213.83 JSON / 203.46 prose), C=8 359.72 structured (285.91 JSON / 277.47 code / 254.50 prose), 32K ctx C=1 85.74 tok/s, cold prefill (3/3 samples, cachedTokens=0) 4,082 / 3,588 / 3,619 tok/s at 2K / 8K / 32K. Ready in 99.5 s (weights+MTP loaded in 23.9 s, 41 dec / 2 pf fallback sites). sampling-sweep.py --preset qwen4 passed 24/24 (1.000 composite, 100% JSON, 0/24 loop, 0/24 trunc) at the previous defaults: T=0.7, top_p=0.95, top_k=20, min_p=0.05 (whereas min_p=0.0 hit 1/24 loop at T=0.7)."
+      "notes": "Verified 2026-12-07 on 1x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified) with stock released Tessera v0.6.4 (2c2d9771ce6d298d34c3fbbe3187a43de88754a0) and recipe.toml (sha256 771fff3c09cd9bc15af64b05ac9711a8706ec764c8d3d8b35690ec63933f532f). Benchmark runs launched stock v0.6.4 with --recipe <dir> --model <local_overlay> (local k4 overlay with the updated dense/exlr8-mtp.safetensors verified sha256 a2e932c173a5f48157ccb5085fc9e6b321b740072279dca8f68ae13dbe707966, 1,717,846,016 B; recipe.toml pins kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@35101689b2f1690ab8e05f55fdf99abe02a21687, exlr8-manifest-k4.safetensors, 4.00 bpw pmul1x-f16). Separate anonymous cold-cache local --recipe <dir> smoke (official 1-liner v0.6.4 install in the user home; server launched with isolated HOME+XDG_CACHE_HOME, no --model, no HF_TOKEN; post-merge catalog lookup remains separate after merge) downloaded only the pinned @35101689 k4 tree (62 GiB on disk, 0 non-k4 shards, verified dense/exlr8-mtp.safetensors sha256 a2e932c1...), compiled and loaded target + mtp (depth 3, 8 slots) cleanly (6322 s total including anonymous HF download; 187.1 s post-download ready), and served /v1/models (max_model_len=1048576, vision=true); its initial 512-token chat probe used all 512 tokens in reasoning (finish_reason=length, empty content, active MTP 350/617 over 161 steps). A restarted warm-cache server using that same isolated cache (no --model, no HF_TOKEN; ready in 116.3 s, 20.7 s load) served default-sampling /v1/chat/completions with max_tokens=2048 (finish_reason=stop, non-empty answer, 463/779 MTP tokens accepted over 231 steps in /metrics) and passed the locked v0.6.4 + @35101689 server-default sampling battery (zero sampling overrides, max_tokens=2048): Thinking-ON 23/24 (95.8%, 0.9625 composite, 24/24 with reasoning, 100% JSON, 0% loop, 1/24 length truncation on prose_prefix_cache seed 42, gate_ok=True) and Thinking-OFF 24/24 (100%, 1.000 composite, 0/24 with reasoning, 100% JSON, 0% loop/truncation, gate_ok=True). Sizing (tesserax v0.6.4 size, exact recipe.toml with mtp=3, guided=true, 2M FP8 KV / 8 slots): weights 20.65 GiB (22,173,271,040 B), KV 26.70 GiB (28,673,148,032 B), scratch 0.29 GiB (312,770,560 B), load_copy 0.95 GiB (1,017,118,720 B), total need 52,176,308,352 B (52.18 GB / 48.59 GiB), fits=true, +67.97 GiB estimated headroom (72,983,820,160 B); guided=true left the tesserax size estimate unchanged and improved the min_tokens=400 T=0.0 Markdown-table gate probe from 57.3 to 77.91 tok/s end-to-end (per-request spec counters read 0 on that single probe). Live MemAvailable during the final contiguous benchmark run window (rows 4-912 = 909 ~5s samples, 2026-12-07T21:29:09Z to 22:49:23Z, excluding 3 earlier pre-run rows before 544s/452s gaps) stayed >= 56.99 GiB (117.84 GiB pre-boot, 66.80 GiB post-boot, 60.62 GiB end). Offline check-kernels --arch sm_121 --max-spills 0 passed 227/227 OK with 0 spilling kernels. Ready in 102.4 s (target + mtp loaded in 6.9 s, 1 decode / 1 prefill fallback site). Official SparkDash DecodeBench (v0.6.4, greedy T=0.0 harness setting, thinking=true, 400 max_tokens, not server default): C=1 148.37 structured / 124.45 JSON / 113.39 code / 93.02 prose tok/s, C=2 196.03 structured / 163.48 JSON / 157.68 code / 144.72 prose, C=4 312.36 structured / 247.39 JSON / 226.10 code / 196.93 prose, C=8 497.79 structured / 344.00 JSON / 310.22 code / 282.54 prose, 32K ctx C=1 107.88 tok/s. Official SparkDash cold prefill (cachedTokens=0): 4,293.35 (2K), 3,851.46 (8K), 3,718.19 (32K), 3,512.42 (128K) tok/s. Official SparkDash Tool Eval (greedy T=0.0 harness setting, 69 scenarios, regular preset): 93.0/100 (Excellent, deployability 82.0, 60 pass / 8 partial / 1 fail). Official RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7): RIPAL 2,259.3 B- (C=1 1,889.2 at 85.2 t/s decode / 100K ctx / 76.9% C, C=2 2,290.8 at 125.7 t/s agg / 173K ctx / 80.3% B-, C=4 2,664.7 at 183.9 t/s agg / 321K ctx / 91.5% A-; 48/48 tasks done, 0 hex-ID corruption, 0 API errors, 41.17% MTP accept / 2.214 tok/step). Official SparkDash Quality v2 (greedy T=0.0 harness setting, C=8, 1,238 attempted / 1,220 scored, 18 budget truncations [4 State tracking, 14 MMLU-Pro], 0 API errors): 96.6% reported score over scored items (95% CI 95.6-97.5%; QA 98.0% 147/150, Reasoning 99.0% 198/200, Arithmetic 100.0% 200/200, State tracking 96.4% 189/196, GSM8K 98.9% 186/188, MMLU-Pro 87.1% 249/286). Vision 64x64 probe PASS ('red', 1.82 s); 185K Needle PASS (184,669 prompt tokens in 56.85 s, 3,248.4 prompt tok/s end-to-end, AMBER-7429-FALCON)."
     },
     {
       "id": "k4-mxfp8-2m-fp8",
-      "label": "EXLR8 k4 \u00b7 MXFP8 dense \u00b7 2M FP8 KV \u00b7 8 slots (non-MTP, a6ac4b76f)",
+      "label": "EXLR8 k4 · MXFP8 dense · 2M FP8 KV · 8 slots (non-MTP, a6ac4b76f)",
       "nodes": 1,
       "decode": {
         "code": 71.9,

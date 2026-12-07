@@ -17,6 +17,9 @@
   "inkling-2-mini": {
     "params": "26.4B-A3.4B"
   },
+  "kimi-k3.1-pro": {
+    "params": "2.8T-A104B"
+  },
   "nemotron-3.5-bolt": {
     "params": "74B-A9B"
   },

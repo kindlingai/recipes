@@ -1,0 +1,6 @@
+# Agent Notes
+- Native Tessera (`tesserax`) TP=6 CUDA binary recipe for 6x NVIDIA DGX Spark (GB10, 128 GB unified each, `sm_121`) over dual-rail 200GbE ConnectX-7 RoCEv2 (`--moe tp --sums arx --sum-wire fp8`), requiring released `kindlingai/tessera` `v0.6.3+` (`1422f5598`).
+- Uses 9 merged `v0.6.3` `[lower].shape` knobs (`ranks:own_rows=0`, `picked_trellis:pre_min_rows=2048`, `picked_trellis_decode:fc1_split_k=4`, `arx_sum:direct_stage=1`, `trellis_turned:target_small=96`, `trellis_turned:target_mid=96`, `spec:ttt_lr=200`, `spec:ttt_every=4`, `spec:suffix_min=2`). Do not add unmerged shape knobs without bumping `tessera.tesserax`.
+- Keep `--attic`, `--reads direct`, and `--read-threads 2` enabled so Linux page cache does not squeeze unified memory during model load across 6 nodes.
+- Keep `manifest = "k1p5"`, `weight_dtype = "mxfp8"`, `head_dtype = "int4_g32"`, `dtype = ":operand=bf16"`, `kv_dtype = "int4"`, `max_model_len = 114688`, `slots = 4`, and `weights.extra.draft` pinned to `Inferact/Kimi-K3.1-Pro-DSpark@50f5a10c9385fb9a225c534dda8f7a1f5ae87110` synchronized across `recipe.toml`, `kindling.json`, and `README.md`.
+- Always pass `--sampling-defaults greedy` when running deterministic parity or A/B checks once `sampling_defaults = "model"` is enabled.

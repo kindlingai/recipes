@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "id": "kimi-k3.1-pro-exlr8-tessera-6x-spark",
+  "status": "stable",
+  "title": "Kimi-K3.1-Pro",
+  "variant": "Tessera · TP=6 EXLR8 k1p5, MXFP8 dense, 4x 112K INT4 KV, DSpark",
+  "summary": "Kimi-K3.1-Pro (2.8T total / 104B active MoE, 93 layers, 896 routed + 2 shared experts) in EXLR8 k1p5 (1.5 bpw routed / 2.0 bpw shared, MXFP8 dense, INT4 head, BF16 compute) tensor-parallel (TP=6) across 6x NVIDIA DGX Spark (768 GB unified) over 200GbE ConnectX-7 ARX RoCEv2 (FP8 wire) with Tessera v0.6.3+, 4x 112K (458,752 total) pooled INT4 KV, prefix reuse, anti-loop sampling defaults, and DSpark speculative decoding.",
+  "model": "kindlingai/Kimi-K3.1-Pro-exlr8-k1p5",
+  "weights_commit": "84b2e312cd722750104c1730ec89d468ef56760b",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 109491691728,
+    "tesserax": ">=0.6.3"
+  },
+  "hardware": "DGX Spark (GB10)",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "MXFP8",
+    "INT4 head",
+    "INT4 KV",
+    "TP=6",
+    "ARX RoCEv2",
+    "DSpark"
+  ],
+  "default_config": "tp6-k1p5-mxfp8-int4kv-dspark",
+  "configs": [
+    {
+      "id": "tp6-k1p5-mxfp8-int4kv-dspark",
+      "label": "TP=6 · EXLR8 k1p5 · MXFP8 dense · 4x 112K INT4 KV · DSpark",
+      "nodes": 6,
+      "max_context": 114688,
+      "kv_pool_tokens": 458752,
+      "max_concurrent": 4,
+      "lowest_mem_available_gib": 2.95,
+      "decode": {
+        "code": 52.2,
+        "prose": 29.8,
+        "structured": 57.2
+      },
+      "decode_extra": {
+        "json": 41.1,
+        "structured_32k": 52.7,
+        "realmark_c1_decode": 27.3
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 674
+        },
+        {
+          "context": 8192,
+          "tps": 626
+        },
+        {
+          "context": 32768,
+          "tps": 599
+        },
+        {
+          "context": 65536,
+          "tps": 577
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 27.3,
+          "per_stream_tps": 27.3
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 41.9,
+          "per_stream_tps": 20.9
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 58.2,
+          "per_stream_tps": 14.5
+        }
+      ],
+      "quality": [
+        {
+          "name": "RealMark (RIPAL v19, C=1,2,4, server default, no-think)",
+          "value": "1,033.6 A+ (100% match A+ on observed work: C=1 15/16 cap, C=2/4 16/16; 332K C=4 ctx, 0 API errors)"
+        },
+        {
+          "name": "Tool Eval (regular, 69 scenarios, T=0 greedy, no-think)",
+          "value": "92/100 (5-star Excellent, 60 pass / 7 partial / 2 fail, 0 safety warnings)"
+        },
+        {
+          "name": "Long-Context 32K Recall (SparkDash Quality v2, T=0)",
+          "value": "100% (3/3 passed, 48/48 keys found, 48/48 graded correct)"
+        },
+        {
+          "name": "Sampling Sweep (t=0.6, top_p=0.95, top_k=20, min_p=0.05)",
+          "value": "24/24 pass, 100% JSON, 0/24 loops per mode (12 prompts x 2 seeds, thinking ON & OFF)"
+        },
+        {
+          "name": "Bundle Held-out Logit KL vs upstream ref (40 x 2048)",
+          "value": "0.101669 mean / 0.009268 median (91.793% top-1, PPL 2.2435; k1p5 bundle vs 80aff651)"
+        },
+        {
+          "name": "Bundle 4K Sparse DSA Logit KL vs upstream ref (16 x 4096)",
+          "value": "0.055065 mean / 0.006997 median (92.924% top-1, PPL 2.2249; k1p5 bundle vs 80aff651)"
+        },
+        {
+          "name": "Integrity (SHA256SUMS + xxh64)",
+          "value": "753/753 SHA256SUMS OK; 94/94 dense + 92/92 MoE layers xxh64 verified"
+        }
+      ],
+      "notes": "Measured on 6x NVIDIA DGX Spark (sm_121a, 199/199 offline kernels with 0 spills) using tesserax built from kindlingai/tessera v0.6.3 (1422f5598) and locally materialized SHA-256-verified copies of the pinned HF target (84b2e312) and DSpark drafter (50f5a10c) with identical [lower]/[serve]/[config] settings. tesserax size: need=109,491,691,728 B (101.97 GiB/node, fits=true, 17.26 GiB headroom). RealMark (concurrency row) ran on the final locked boot at server-default sampling (t=0.6, top_p=0.95, top_k=20, min_p=0.05, no-think); Tool Eval ran on the same final boot at T=0 greedy, no-think. SparkDash decode (T=0, no-think; structured peaks at 146.4 tok/s agg at C=4), cold prefill, and 32K recall (T=0, seed 1234) are greedy T=0 runs from the prior v0.6.3 (1422f5598) boot with identical weights and 9 [lower].shape knobs. Bundle KL rows are inherited from the published k1p5 bundle evaluation against upstream moonshotai/Kimi-K3.1-Pro (80aff651) reference logits, not re-scored through this serving runtime."
+    }
+  ]
+}

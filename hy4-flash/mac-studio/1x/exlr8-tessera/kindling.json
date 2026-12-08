@@ -61,7 +61,7 @@
           "streams": 2,
           "aggregate_tps": 100.8,
           "per_stream_tps": 68.1,
-          "ttft_p50_s": 0.310
+          "ttft_p50_s": 0.31
         },
         {
           "streams": 4,
@@ -83,6 +83,10 @@
         {
           "name": "Needle recall",
           "value": "PASS at 128K (130,947 tok; 0 suspect)"
+        },
+        {
+          "name": "1M needle (one run, 2026-12-07)",
+          "value": "PASS at 1,039,180 tok; 4 sessions at 1M: 4/4 PASS"
         },
         {
           "name": "Count-to-200 stability",

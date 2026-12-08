@@ -23,6 +23,18 @@ Measured `2026-12-07` on **1× Mac Studio (Apple M5 Ultra, `applegpu_g17d`, 80-c
   - **`T=0` determinism:** **PASS (3/3 bit-exact)** (`hash 75108282a4d3`).
   - **`sampling-sweep.py`:** `t=0.6, top_p=0.95, top_k=20, min_p=0.05` achieved `0.8625` composite (`91.7%` pass, `100.0%` JSON validity, `0.0%` truncation, `0.0%` unclosed think) vs upstream `generation_config.json` (`0.7667` / `83.3%` pass / `16.7%` truncation).
 
+### Full 1M context
+
+Measured `2026-12-07` on the same Mac Studio with this recipe unchanged (Tessera `main` `73fa48e4`, which contains `5a746cc0`). Each session: a `~1.04M`-token code document with a passphrase at 15% depth, then a follow-up turn on the same document for a `512`-token reply. One run per row.
+
+| Sessions at 1M | Needle | First token | Prompt reading | Reply speed at 1M | Memory |
+|---|---|---|---|---:|---|
+| 1 | **PASS** (`1,039,180` tok) | `2,787 s` (46.5 min) | `372.9 tok/s` | `15.15 tok/s` | `104.9 GiB` peak RSS, swap `30 MB` |
+| 4 at once | **PASS 4/4** (`1,039,402`–`1,040,067` tok) | `2,978` / `5,816` / `8,696` / `21,450 s` | one prompt at a time (`~350–370 tok/s` each in turn) | `0.84`–`1.05 tok/s` | `129.7 GiB` wired with the full `4M` pool, swap `41 MB` |
+
+- **Long prompts are read one session at a time.** With 4 sessions at 1M, the last user waited `5.96 h` for a first token, and replies run at about `1 tok/s` while another 1M prompt is being read.
+- **Follow-up turns re-read the whole prompt.** The follow-up turns reported `0` cached tokens, so every turn of a 1M chat costs a full read (`~46 min` alone).
+
 ## Quickstart
 
 1. Install **Tessera** (`tesserax-darwin-arm64`, built from `main` `5a746cc0+`):

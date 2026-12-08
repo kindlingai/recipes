@@ -12,11 +12,11 @@ Measured `2026-12-04` live on 1× NVIDIA GeForce RTX 3090 (`24,576 MiB` VRAM, Am
 - **Flagship 256K MTP-2 (`bit250`, `2.50 bpw`, `256K` FP8 KV / `4` slots + `--mtp 2`):** **`199.6 tok/s`** code (`201.0` peak), **`181.3 tok/s`** prose (`183.1` peak), **`178.3 tok/s`** `C=4` aggregate, **`3,798 / 4,242 tok/s`** prefill (2K/32K), **`123.4 tok/s`** decode at 32K. Live VRAM: **`22,128 MiB`** idle / **`22,566 MiB`** post-32K (**`+1.96 GiB`** free; `tesserax v0.5.7 size`: `22.78 GB` / `21.21 GiB` discrete).
 - **Pure `k3` + `--mtp 2` (`128K` FP8 KV / `4` slots):** **`194.1 tok/s`** code (`198.7` peak), **`184.3 tok/s`** prose (`184.8` peak), **`165.4 tok/s`** `C=4` aggregate. Live VRAM: **`22,460 MiB`** idle / **`22,612 MiB`** post-32K (**`+1.92 GiB`** free; `tesserax v0.5.7 size`: `23.13 GB` / `21.54 GiB` discrete).
 - **High-headroom `k2` + `--mtp 2` (`256K` FP8 KV / `4` slots):** **`200.6 tok/s`** code, **`155.4 tok/s`** prose (`156.5` peak), **`180.1 tok/s`** `C=4` aggregate, **`3,819 / 4,321 tok/s`** prefill (2K/32K), **`220.0 / 127.7 tok/s`** decode at 2K/32K. Live VRAM: **`20,206 MiB`** idle / **`20,652 MiB`** post-32K (**`+3.83 GiB`** free; `tesserax v0.5.7 size`: `20.76 GB` / `19.34 GiB` discrete).
-- **Paired full-vocab BF16 KL (`64` rows, `102,291` pos, `V = 248,320`):**
+- **Paired full-vocab BF16 KL (`64` rows, `102,291` pos, `V = 248,320`; `2026-12-04` `@d2044afc` pre-override baseline):**
   - `k3` default: **`mw-KL 0.0893`** (live RTX 3090 cross-check **`0.0888`**, `92.93%` top-1), WikiText-2 KL `0.0887`, PPL `7.226` (`+0.74%`). With 3090 serving flags (`--kv-dtype fp8 --head-dtype int4_g32 --dtype :operand=bf16`): **`mw-KL 0.0963`** (live RTX 3090 **`0.0953`**, `92.05%` top-1; `rows=1` decode `91.89%`), WikiText-2 KL `0.1079`, PPL `7.359` (`+2.59%`).
   - `bit250` default (`down=K3` all 40 layers, `gate/up=K3` top-10 layers `16, 21, 25, 27–33`, recovering `56.9%` of the K2-to-K3 WikiText-2 KL gap for `50%` of the bits): **`mw-KL 0.1725`** (`89.89%` top-1), WikiText-2 KL `0.1522`, PPL `7.395` (`+3.09%`). With 3090 flags: **`mw-KL 0.1793`** (`89.69%` top-1), WikiText-2 KL `0.1715`, PPL `7.538` (`+5.09%`).
   - `k2` default: **`mw-KL 0.2394`** (`87.89%` top-1), WikiText-2 KL `0.2359`, PPL `7.412` (`+3.33%`).
-- **Verification (`@a76ee6b0`, `2026-12-08` re-pin):** Re-pinned to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@a76ee6b0a1663f5901fce4f6a579afa250df65cb` (all 11 0.25-step v4 `.safetensors` manifests `2.00` to `4.50` bpw, `+0 B` GPU VRAM overrides; requires `tesserax >=0.6.4`). Paired BF16 KL at `@a76ee6b0` (BF16 dense/head): `k3` WikiText `0.06917` (`89.67%`), H2H `0.08787` (`89.75%`), Final `0.16579` (`87.81%`); `bit250` WikiText `0.10982`, H2H `0.12249`, Final `0.24814`; `k2` WikiText `0.17418`, H2H `0.16832`, Final `0.35148`. `448/448` `SHA256SUMS`, `122,880/122,880` base+override `xxh64` unit checks, and stock Tessera `v0.6.4` load and greedy generation checks PASS. Live RTX 3090 speed/VRAM tables above reflect the `2026-12-04` `@d2044afc` run; marked `experimental` pending full `bench.py` (`structured`, 128K needle).
+- **Verification (`@a76ee6b0`, `2026-12-08` re-pin):** Re-pinned to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@a76ee6b0a1663f5901fce4f6a579afa250df65cb` (all 11 0.25-step v4 `.safetensors` manifests `2.00` to `4.50` bpw, `+0 B` GPU VRAM overrides; requires `tesserax >=0.6.4`). HF exported-overlay FP64 emulator KL vs BF16 at `@a76ee6b0` (Q8_0 body/embed/head, BF16 decay/PLE; not measured on served `int4_g32`/`fp8` stack): `k3` WikiText `0.06917` (`89.67%`), H2H `0.08787` (`89.75%`), Final `0.16579` (`87.81%`); `bit250` WikiText `0.10982` (`86.79%`), H2H `0.12249` (`87.46%`), Final `0.24814` (`84.80%`); `k2` WikiText `0.17418` (`83.80%`), H2H `0.16832` (`85.06%`), Final `0.35148` (`81.93%`). `448/448` `SHA256SUMS`, `122,880/122,880` base+override `xxh64` unit checks, and stock Tessera `v0.6.4` load and greedy generation checks PASS. Live RTX 3090 speed/VRAM tables above reflect the `2026-12-04` `@d2044afc` run; marked `experimental` pending full `bench.py` (`structured`, 128K needle).
 
 | Config | Manifest | Context / KV / Slots | Live VRAM (post-32K / free) | Code C=1 (med / pk) | Prose C=1 (med / pk) | Prefill 2K / 32K (tok/s) | C=4 agg (tok/s) |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -34,7 +34,7 @@ curl -LsSf https://tessera.kindlingai.dev/install | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-2. Fetch this recipe and start the server (`tesserax` downloads only the `k3` expert shards, shared `dense/`, and `ple/`, ~61.5 GB on disk):
+2. Fetch this recipe and start the server (`tesserax` downloads only the `k3` expert shards, shared `dense/`, `ple/`, and the `k3` manifest, `61.83 GB` on disk):
 
 ```bash
 npx @kindlingai/recipe qwen4-35b-a3b-exlr8-tessera-1x-rtx3090 && cd qwen4-35b-a3b-exlr8-tessera-1x-rtx3090
@@ -85,7 +85,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 
 - **1× 24 GB NVIDIA RTX GPU** (RTX 3090, RTX 3090 Ti, or RTX 4090; Ampere `sm_86` or Ada `sm_89`)
 - **64 GB+ host RAM** recommended (or fast PCIe 4.0 NVMe) so the 40.96 GB (`38.15 GiB`) host-resident PLE table stays cached in OS RAM
-- **~62 GB** free local NVMe for `k3` + `dense/` + `ple/` (~`68 GB` for `bit250`, which uses `.k3` + 30L `.k2` shards; `106.98 GB` for all 11 widths)
+- **~62 GB** free local NVMe via `tesserax --recipe` (`61.83 GB` for `k3` + `dense/` + `ple/` + `k3` manifest; manual `hf download` above pulls all 11 manifests, `64.69 GB`; ~`68 GB` for `bit250`, which uses `.k3` + 30L `.k2` shards; `106.98 GB` for all 11 widths)
 - **Tessera** `>=0.6.4` (`2c2d9771ce6d+`; required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"`)
 
 ## Settings
@@ -122,7 +122,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 ## Other sizes
 
 - **16 GB RTX GPU (`k2`):** [1× RTX 4080 (16 GB) EXLR8 `k2`](../../../rtx-4080/1x/exlr8-tessera/README.md) (`15.91 GB` / `14.82 GiB`, 128K FP8 KV)
-- **32 GB RTX GPU (`k4`):** [1× RTX 5090 (32 GB) EXLR8 `k4`](../../../rtx-5090/1x/exlr8-tessera/README.md) (`27.12 GB` / `25.26 GiB`, 512K FP8 KV, MXFP8 dense)
+- **32 GB RTX GPU (`k4`):** [1× RTX 5090 (32 GB) EXLR8 `k4`](../../../rtx-5090/1x/exlr8-tessera/README.md) (`26.59 GB` / `24.77 GiB`, 256K FP8 KV + MTP-4)
 - **128 GB DGX Spark (`k4`):** [1× DGX Spark EXLR8 `k4`](../../../dgx-spark/1x/exlr8-tessera/README.md) (`2M` FP8 KV, 8 slots, `58.5–85.5 tok/s`)
 - **Apple Silicon Metal (`k2` / `k3` / `k4`):** [24 GB Mac mini M4 (`k2`)](../../../mac-mini-m4/1x/exlr8-tessera/README.md), [32–48 GB Mac mini M4 Pro (`k3`)](../../../mac-mini-m4-pro/1x/exlr8-tessera/README.md), [64–128 GB Mac Studio (`k4`)](../../../mac-studio/1x/exlr8-tessera/README.md)
 

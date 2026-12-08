@@ -21,7 +21,7 @@ max_batch_rows = 1024
 reuse_prefix = true
 sampling_defaults = "model"
 
-# Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.0).
+# Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.4).
 [config."generation_config.json"]
 temperature = 1.0
 top_p = 0.95

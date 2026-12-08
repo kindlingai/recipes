@@ -9,7 +9,7 @@ Native single-GPU CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated Del
 Re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@a76ee6b0a1663f5901fce4f6a579afa250df65cb` (all 11 0.25-step v4 `.safetensors` manifests `2.00` to `4.50` bpw; `+0 B` GPU VRAM calibration overrides; requires `tesserax >=0.6.4`), retaining the `2026-12-04` `tesserax v0.5.7` (`21fe40bd`) discrete CUDA sizing baseline:
 
 - **Memory fit (`tesserax v0.5.7 size`, discrete CUDA `load_copy=0`):** **`15.91 GB` (`14.82 GiB`)** total (`14.18 GB` weights, `1.58 GB` FP8 KV at `128K` / `1` slot, `0.15 GB` scratch at `max_batch_rows=512`), ~`15.55 GiB` estimated live VRAM on a dedicated headless 16 GiB GPU (~`0.45 GiB` headroom).
-- **Quality & verification (`k2` v4 `@a76ee6b0`):** Paired full-vocab BF16 KL (BF16 dense/head): WikiText-2 `0.17418` (`83.80%` top-1), H2H `0.16832` (`85.06%`), held-out Final `0.35148` (`81.93%`). `448/448` `SHA256SUMS`, `122,880/122,880` base+override `xxh64` unit checks, and stock Tessera `v0.6.4` load and greedy generation check PASS.
+- **Quality & verification (`k2` v4 `@a76ee6b0`):** HF exported-overlay FP64 emulator KL vs BF16 (Q8_0 body/embed/head, BF16 decay/PLE; not measured on served `int4_g32`/`fp8` stack): WikiText `0.17418` (`83.80%` top-1), H2H `0.16832` (`85.06%`), held-out Final `0.35148` (`81.93%`). `448/448` `SHA256SUMS`, `122,880/122,880` base+override `xxh64` unit checks, and stock Tessera `v0.6.4` load and greedy generation check PASS.
 - **Benchmarks:** Marked `experimental` pending live `bench.py` measurements on physical 16 GB RTX hardware (no unmeasured speed numbers are reported here).
 
 ## Quickstart
@@ -21,7 +21,7 @@ curl -LsSf https://tessera.kindlingai.dev/install | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-2. Fetch this recipe and start the server (`tesserax` downloads only the `k2` expert shards, shared `dense/`, and `ple/`, ~57.5 GB on disk):
+2. Fetch this recipe and start the server (`tesserax` downloads only the `k2` expert shards, shared `dense/`, `ple/`, and the `k2` manifest, `57.81 GB` on disk):
 
 ```bash
 npx @kindlingai/recipe qwen4-35b-a3b-exlr8-tessera-1x-rtx4080 && cd qwen4-35b-a3b-exlr8-tessera-1x-rtx4080
@@ -72,7 +72,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 
 - **1× 16 GB NVIDIA RTX GPU** (RTX 4080, RTX 4080 Super, RTX 5080, RTX 5070 Ti, RTX 4060 Ti 16 GB, or RTX 5060 Ti 16 GB) with **≥ 15.6 GiB** free VRAM (dedicated headless GPU for `128K`, or lower `--kv-cache-tokens 65536` on shared desktop GPUs)
 - **64 GB host RAM** recommended (or fast PCIe 4.0 NVMe) for the 40.96 GB (`38.15 GiB`) host-resident PLE n-gram table
-- **~60 GB** free local NVMe for `k2` + `dense/` + `ple/`
+- **~58 GB** free local NVMe via `tesserax --recipe` (`57.81 GB` for `k2` + `dense/` + `ple/` + `k2` manifest; manual `hf download` above pulls all 11 manifests, `60.66 GB`)
 - **Tessera** `>=0.6.4` (`2c2d9771ce6d+`; required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"` in `recipe.toml`)
 
 ## Settings
@@ -98,7 +98,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 ## Other sizes
 
 - **24 GB RTX GPU (`k3` / `bit250` / `k2`):** [1× RTX 3090 (24 GB) EXLR8 `k3`](../../../rtx-3090/1x/exlr8-tessera/README.md) (`256K` FP8 KV, 4 slots, `126.3 tok/s` / `202.9 tok/s` `C=4`, `199.6 tok/s` with `bit250` + `--mtp 2`)
-- **32 GB RTX GPU (`k4`):** [1× RTX 5090 (32 GB) EXLR8 `k4`](../../../rtx-5090/1x/exlr8-tessera/README.md) (`27.12 GB` / `25.26 GiB`, 512K FP8 KV)
+- **32 GB RTX GPU (`k4`):** [1× RTX 5090 (32 GB) EXLR8 `k4`](../../../rtx-5090/1x/exlr8-tessera/README.md) (`26.59 GB` / `24.77 GiB`, 256K FP8 KV + MTP-4)
 - **128 GB DGX Spark (`k4`):** [1× DGX Spark EXLR8 `k4`](../../../dgx-spark/1x/exlr8-tessera/README.md) (`2M` FP8 KV, 8 slots, `58.5–85.5 tok/s`)
 - **Apple Silicon Metal (`k2` / `k3` / `k4`):** [24 GB Mac mini M4 (`k2`)](../../../mac-mini-m4/1x/exlr8-tessera/README.md), [32–48 GB Mac mini M4 Pro (`k3`)](../../../mac-mini-m4-pro/1x/exlr8-tessera/README.md), [64–128 GB Mac Studio (`k4`)](../../../mac-studio/1x/exlr8-tessera/README.md)
 

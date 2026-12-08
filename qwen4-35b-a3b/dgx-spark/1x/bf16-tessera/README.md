@@ -14,6 +14,7 @@ Measured 2026-12-08 on 1× NVIDIA DGX Spark (GB10, 128 GB unified / 123 GiB usab
 - **Cold & Cached Prefill:** **`1,339 tok/s`** at 8K (`6.13 s` cold / **`0.14 s`** cached), **`2,003 tok/s`** at 32K (`16.31 s` cold / **`0.17 s`** cached); post-prefill decode **`37.3 / 36.5 tok/s`**.
 - **Memory & Headroom:** **`73–77 / 123 GiB`** unified RAM (`50 GiB` available post-boot / **`46 GiB`** available post-128K needle) with `2M` (`2,097,152`) FP8 KV + `MTP-3` + vision-bf16 loaded (`191.6 s` cold boot).
 - **Quality & Correctness:** **128K Needle PASS (`131,131` tok, exact recall)**, **Count-200 PASS (`3/3` clean)**, **Stateful Prefix Cache PASS (`448/449`)**, **0 suspect replies** (`decode`/`correct`), **0/0 B register spills** (`check-kernels --arch sm_121a --max-spills 0`), **`sampling-sweep.py` PASS (`1.0000` composite — `100.0%` pass, `100.0%` JSON, `0.0%` loops, `0.0%` truncations at `T=0.7, top_p=0.95, top_k=20, min_p=0.05`, `max_tokens=2048`)**.
+- **RealMark RIPAL (`kindlingai/realmark` `957f600d`, `C=1, 2, 4 --probe`, server-default temperature, `enable_thinking: false`):** **`1,811.1` Grade `B-`** (`16/16` completed on all 3 lanes, `0` API errors, `96.28%` prefix cache hit rate across 196 requests, `36.3%` MTP-3 acceptance / `2.07 tok/step`, `41.44 GiB` min `MemAvailable`): `C=1` **`1,566.1`** (`64.9 t/s` decode, `100K` ctx, `74.2% C`), `C=2` **`1,764.4`** (`80.0 t/s` agg, `173K` ctx, `76.0% C`), `C=4` **`2,149.8`** (`109.6 t/s` agg, `321K` ctx, `90.9% A-`).
 
 ### Adaptive MTP-5 (`--mtp 5 --spec-adaptive`, `2M` FP8 KV + Prefix Reuse)
 - **Decode (`C=1`):** **`78.0 tok/s`** code, **`62.9 tok/s`** prose, **`85.3 tok/s`** structured, **`88.8 tok/s`** counting (`143–152 ms` TTFT).
@@ -74,6 +75,12 @@ tesserax --recipe . --model ./Qwen4-35B-A3B serve --host 0.0.0.0 --port 8100 --m
 | `--mtp` | `3` | Native Qwen4 MTP-3 speculative decoding (`+10–13%` faster than MTP-5 adaptive across code/prose/C=2 with tighter `1–4%` CI spread and `-24%` boot time) |
 | `--guided` | enabled | Native FSM guided decoding (JSON / grammar constraints) |
 | `--sampling-defaults` | `model` | Applies `T=0.7`, `think_temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0.05` from `[config."generation_config.json"]` when requests omit sampling params |
+
+## RealMark agentic load
+
+![RealMark C=1, 2, 4 on 1x DGX Spark](docs/realmark.png)
+
+Measured on the locked default recipe (`tesserax v0.6.4` `2c2d9771c`, `MTP-3`, `int4_g32` head, `2M` FP8 KV, `8` slots, `reuse_prefix = true`, `guided = true`) with `kindlingai/realmark` (`957f600d`, `--lanes 1 2 4 --probe`, server-default temperature, `--extra-body '{"chat_template_kwargs": {"enable_thinking": false}}'` per the thinking-model RealMark protocol): **RIPAL `1,811.1` Grade `B-`** (`16/16` tasks completed across `C=1`, `C=2`, and `C=4`, `0` API errors, `96.28%` prefix cache hits, `2,358 t/s` `C=1` prefill floor, `973,148 t/s` cached restore, `41.44 GiB` min host `MemAvailable`).
 
 ## Other sizes
 

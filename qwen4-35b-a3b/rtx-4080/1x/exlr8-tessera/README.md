@@ -6,10 +6,10 @@ Native single-GPU CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated Del
 
 ## Results
 
-Re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@a76ee6b0a1663f5901fce4f6a579afa250df65cb` (all 11 0.25-step v4 `.safetensors` manifests `2.00` to `4.50` bpw; `+0 B` GPU VRAM calibration overrides; requires `tesserax >=0.6.4`), retaining the `2026-12-04` `tesserax v0.5.7` (`21fe40bd`) discrete CUDA sizing baseline:
+Re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761` (all 11 0.25-step EXLR8 v4 `.safetensors` manifests `2.00` to `4.50` bpw; `+0 B` extra GPU VRAM at load; weight-identical to the measured v4 snapshot; requires `tesserax >=0.6.4`), retaining the `2026-12-04` `tesserax v0.5.7` (`21fe40bd`) discrete CUDA sizing baseline:
 
 - **Memory fit (`tesserax v0.5.7 size`, discrete CUDA `load_copy=0`):** **`15.91 GB` (`14.82 GiB`)** total (`14.18 GB` weights, `1.58 GB` FP8 KV at `128K` / `1` slot, `0.15 GB` scratch at `max_batch_rows=512`), ~`15.55 GiB` estimated live VRAM on a dedicated headless 16 GiB GPU (~`0.45 GiB` headroom).
-- **Quality & verification (`k2` v4 `@a76ee6b0`):** HF exported-overlay FP64 emulator KL vs BF16 (Q8_0 body/embed/head, BF16 decay/PLE; not measured on served `int4_g32`/`fp8` stack): WikiText `0.17418` (`83.80%` top-1), H2H `0.16832` (`85.06%`), held-out Final `0.35148` (`81.93%`). `448/448` `SHA256SUMS`, `122,880/122,880` base+override `xxh64` unit checks, and stock Tessera `v0.6.4` load and greedy generation check PASS.
+- **Quality & verification (`k2` v4 `@161790ba`):** HF weights-bundle KL vs BF16 (Q8_0 body/embed/head, BF16 decay/PLE; not measured on served `int4_g32`/`fp8` stack): WikiText `0.17418` (`83.80%` top-1), H2H `0.16832` (`85.06%`), held-out Final `0.35148` (`81.93%`). `448/448` `SHA256SUMS`, live CUDA parity against the measured v4 snapshot, and stock Tessera `v0.6.4` load and greedy generation check PASS.
 - **Benchmarks:** Marked `experimental` pending live `bench.py` measurements on physical 16 GB RTX hardware (no unmeasured speed numbers are reported here).
 
 ## Quickstart
@@ -48,7 +48,7 @@ To download only `k2` manually and launch directly:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision a76ee6b0a1663f5901fce4f6a579afa250df65cb \
+  --revision 161790ba2d977a2e954fbef3b63a50f693418761 \
   --exclude "experts/*.k3.safetensors" \
   --exclude "experts/*.k4.safetensors" \
   --exclude "experts/*.k4p5.safetensors" \
@@ -109,7 +109,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.4` (`2c2d9771ce6d298d34c3fbbe3187a43de88754a0`, required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"`; `tessera.bytes` sized on `v0.5.7` `21fe40bd09cf79329e29df5806e8db995bb02608`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`a76ee6b0a1663f5901fce4f6a579afa250df65cb`, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761`, weight-identical to the measured v4 snapshot, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

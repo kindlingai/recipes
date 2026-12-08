@@ -6,15 +6,15 @@ Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated
 
 ## Results
 
-Sized `2026-12-04` on Apple Silicon Metal with `tesserax v0.5.7` (`21fe40bd`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k2`, `d2044afc`):
+Re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba` (EXLR8 v4 single-file `.safetensors` manifests; requires `tesserax >=0.6.4`), retaining the `2026-12-04` Apple Silicon Metal sizing baseline (`tesserax v0.5.7`, `21fe40bd`, `--manifest k2`):
 
 - **Memory fit (`tesserax v0.5.7 size`, Metal):** **`17.13 GB` (`15.95 GiB`)** total (`14.18 GB` weights, `1.64 GB` FP8 KV for `128K` tokens across `2` slots, `0.29 GB` scratch, `1.02 GB` integrated load copy) <= `19.07 GB` stock 24 GB Mac Metal working set (**`+1.94 GB`** Metal headroom, plus ~`7 GB` remaining unified RAM for macOS and PLE read buffers).
-- **Quality & verification:** Paired full-vocab BF16 KL (`k2` default): `mw-KL 0.2394` (`87.89%` top-1, WikiText-2 KL `0.2359`, PPL `7.412`, `+3.33%`). `350/350` `SHA256SUMS` and `40/40` layers `xxh64` verified.
+- **Quality & verification:** Historical `2026-12-04` baseline paired full-vocab BF16 KL (`k2` default): `mw-KL 0.2394` (`87.89%` top-1, WikiText-2 KL `0.2359`, PPL `7.412`, `+3.33%`). `448/448` `SHA256SUMS` verified at `@161790ba`.
 - **Benchmarks:** Marked `experimental` pending live `bench.py` measurements on a 24 GB Apple M4 Mac mini (no unmeasured speed numbers are reported here).
 
 ## Quickstart
 
-1. Install **Tessera** `v0.5.7` or later (Apple Silicon Metal is the default macOS backend):
+1. Install **Tessera** `v0.6.4` or later (Apple Silicon Metal is the default macOS backend):
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
@@ -47,9 +47,10 @@ To download only `k2` manually and launch directly:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision d2044afcbeef86845bff3f71db37b92fb93feeb2 \
+  --revision 161790ba2d977a2e954fbef3b63a50f693418761 \
   --exclude "experts/*.k3.safetensors" \
   --exclude "experts/*.k4.safetensors" \
+  --exclude "experts/*.k4p5.safetensors" \
   --local-dir ./Qwen4-35B-A3B-exlr8-k2-k3-k4
 
 tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
@@ -69,7 +70,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 
 - **1× Apple Silicon Mac with 24 GB unified memory** (Mac mini M4, MacBook Pro 24 GB, or any 24 GB+ Apple Silicon Mac)
 - **~60 GB** free space on fast internal Apple NVMe SSD (`57.5 GB` for `k2` + `dense/` + 40.96 GB streamed `ple/`)
-- **Tessera** `v0.5.7` or later (`tesserax-darwin-arm64`)
+- **Tessera** `v0.6.4` or later (`tesserax-darwin-arm64`)
 
 ## Settings
 
@@ -109,8 +110,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.5.7` (`21fe40bd09cf79329e29df5806e8db995bb02608`, `tesserax-darwin-arm64`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.4` (`tesserax-darwin-arm64`, required for single-file v4 `.safetensors` manifests; `tessera.bytes` sized on `v0.5.7` `21fe40bd09cf79329e29df5806e8db995bb02608`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761`, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

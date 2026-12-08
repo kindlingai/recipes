@@ -6,7 +6,7 @@ Native single-Spark CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated D
 
 ## Results
 
-Benchmarked and verified `2026-12-07` PT on 1× NVIDIA DGX Spark (GB10, 128 GB unified, `sm_121a`, local NVMe) with stock released `tesserax v0.6.5` (`77396b67dc3e003deceffe61bfba21deed2e05c0`) and this `recipe.toml` (pinning `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@35101689`, `exlr8-manifest-k4.safetensors`, `4.00 bpw` `pmul1x-f16`, and `kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2`). Runs launched stock `v0.6.5` via `--recipe <dir> --model <local k4 tree> serve --draft <local drafter>` (target manifest SHA-256 matched `@35101689`; drafter snapshot is the pinned `ec4c13c2` revision). No anonymous cold-cache `--recipe` fetch was run for this config.
+Benchmarked and verified `2026-12-07` PT on 1× NVIDIA DGX Spark (GB10, 128 GB unified, `sm_121a`, local NVMe) with stock released `tesserax v0.6.5` (`77396b67dc3e003deceffe61bfba21deed2e05c0`) and this `recipe.toml` (re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba`, weight-identical to the measured v4 snapshot, `exlr8-manifest-k4.safetensors`, `4.00 bpw` `pmul1x-f16`, and `kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2`). Runs launched stock `v0.6.5` via `--recipe <dir> --model <local k4 tree> serve --draft <local drafter>` (target manifest SHA-256 matches `@161790ba`; drafter snapshot is the pinned `ec4c13c2` revision). No anonymous cold-cache `--recipe` fetch was run for this config.
 
 - **Shipped DFlash2 + `2M` FP8 KV (`k4-mxfp8-dflash2-2m-fp8`, `8` slots, `guided = true`, 23 `sm_121`-scoped launch knobs; `v0.6.5` SparkDash DecodeBench, greedy `T=0.0` harness setting, `thinking=true`, `400 max_tokens`, not server default):** **`193.0 tok/s`** structured, **`133.1 tok/s`** JSON, **`135.8 tok/s`** code, **`101.1 tok/s`** prose (`C=1`), **`169.6 tok/s`** at `32K` context (`C=1`), **`406.4 tok/s`** structured at `C=2`, **`500.3 tok/s`** structured (`281.6` JSON / `267.8` code / `232.2` prose) at `C=4`, **`799.7 tok/s`** structured (`372.9` JSON / `375.2` code / `328.6` prose) at `C=8`, and **`3,793 / 3,598 / 3,503 / 3,337 tok/s`** cold prefill (`2K / 8K / 32K / 128K`, `cachedTokens=0`). DFlash2 acceptance over the SparkDash run: `59.4%` (`3.18 tok/step`).
 - **Official RealMark `C=1, 2, 4` (`--probe`, thinking OFF, server-default `T=0.7`):** **`2,126.3 B-`** RIPAL score (`16/16` tasks per lane, `0%` errors, `41.5%` DFlash2 acceptance / `1.70 tok/step`): `C=1` **`1,725.6`** (`74.4 t/s`, `99K` ctx, `70.9% C-`), `C=2` **`2,135.8`** (`114.8 t/s` agg, `174K` ctx, `86.5% B`), and `C=4` **`2,608.4`** (`170.9 t/s` agg, `321K` ctx, `90.7% A-`).
@@ -73,7 +73,7 @@ To download weights manually (`k4` only, skipping `k2`, `k3`, and `k4.5`, plus t
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision 35101689b2f1690ab8e05f55fdf99abe02a21687 \
+  --revision 161790ba2d977a2e954fbef3b63a50f693418761 \
   --exclude "experts/*.k2.safetensors" \
   --exclude "experts/*.k3.safetensors" \
   --exclude "experts/*.k4p5.safetensors" \
@@ -112,7 +112,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 
 | Flag | Value | Purpose |
 |---|---|---|
-| `--manifest` | `k4` | Selects 4.00 bpw `pmul1x-f16` routed experts (`16.11 GB`) via `manifests/exlr8-manifest-k4.safetensors` (+0 B VRAM overrides) |
+| `--manifest` | `k4` | Selects 4.00 bpw `pmul1x-f16` routed experts (`16.11 GB`) via `manifests/exlr8-manifest-k4.safetensors` |
 | `--weight-dtype` | `mxfp8` | Load-time MXFP8 repacking of 2D dense linears for Blackwell (`sm_120+` / `sm_121a`) |
 | `--head-dtype` | `int4_g32` | Group-32 INT4 `lm_head` (`0.29 GB` vs `1.02 GB` BF16) |
 | `--dtype` | `:operand=bf16` | BF16 Tensor Core compute (`[lower] compute = "bf16"` in `recipe.toml`, default `f32` activations) |
@@ -145,8 +145,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.5` (`77396b67dc3e003deceffe61bfba21deed2e05c0`; SparkDash Decode/Prefill/Tool Eval/Quality v2 subset, RealMark C=1/2/4, Needle, Vision, DFlash2 bug-hunt, sizing, and spill checks verified live on stock `v0.6.5` via `--recipe <dir> --model <local k4 tree> serve --draft <local drafter>`). No anonymous cold-cache `--recipe` fetch was run for this config; the previous MTP-3 recipe's anonymous fetch of the same `@35101689` `k4` tree is described in `kindling.json`. Post-merge catalog lookup remains separate after merge.
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`35101689b2f1690ab8e05f55fdf99abe02a21687`; `e74e4c13233599444ae9d30e575e39af77b16e91` has identical `k4` / `dense` / `ple` / config files; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`).
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.5` (`77396b67dc3e003deceffe61bfba21deed2e05c0`; SparkDash Decode/Prefill/Tool Eval/Quality v2 subset, RealMark C=1/2/4, Needle, Vision, DFlash2 bug-hunt, sizing, and spill checks verified live on stock `v0.6.5` via `--recipe <dir> --model <local k4 tree> serve --draft <local drafter>`). No anonymous cold-cache `--recipe` fetch was run for this config; the previous MTP-3 recipe's anonymous fetch of the measured `2026-12-07` v4 `k4` tree (weight-identical to `@161790ba`) is described in `kindling.json`. Post-merge catalog lookup remains separate after merge.
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761`, weight-identical to the measured `2026-12-07` v4 snapshot; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`).
 - Drafter: [kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4) (`ec4c13c2345b646b92a2dcff0f6715f6da517fb8`).
 
 ## License

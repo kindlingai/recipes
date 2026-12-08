@@ -6,7 +6,7 @@ Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated
 
 ## Results
 
-Benchmarked `2026-12-08` on 1× Mac mini (M4 Pro, 64 GB unified memory) with `tesserax v0.6.5` (`77396b67`) serving this folder's `recipe.toml` unchanged (`kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@e74e4c13`, `--manifest k3`). Harness: gr8 `bench/bench.py` (`ccce11e`), stages `info,decode,concurrency,prefill,correct`, streams `1,2,4`, default level, no clock control (macOS):
+Benchmarked `2026-12-08` on 1× Mac mini (M4 Pro, 64 GB unified memory) with `tesserax v0.6.5` (`77396b67`) serving this folder's `recipe.toml` unchanged (re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba`, weight-identical to the measured v4 snapshot, `--manifest k3`). Harness: gr8 `bench/bench.py` (`ccce11e`), stages `info,decode,concurrency,prefill,correct`, streams `1,2,4`, default level, no clock control (macOS):
 
 | Config | Code / Prose / Structured (tok/s, C=1, T=0) | C=1 / C=2 / C=4 agg (tok/s) | Cold prefill 8K / 32K / 128K (tok/s) | `tesserax size` |
 |---|---:|---:|---:|---:|
@@ -16,8 +16,8 @@ Benchmarked `2026-12-08` on 1× Mac mini (M4 Pro, 64 GB unified memory) with `te
 - **Checks (all PASS):** count to 200 (`3/3`), prompt cache (`444` of `445` cached), needle at `128K` (`131,258` tokens), `0` suspect replies. Cached TTFT: `0.29 s` (8K), `0.31 s` (32K), `0.55 s` (128K).
 - **Released `tesserax v0.6.4`** (`2c2d9771`, current installer release) loads the same recipe (ready in `4.6 s`), passes `4/4` sanity prompts, and decodes at `34.8 tok/s` per stream (`C=1`).
 - **Memory (`tesserax v0.6.5 size`):** **`21.28 GB`** need (`17.19 GB` weights, `3.52 GB` FP8 KV for `256K` tokens across `4` slots, `0.29 GB` scratch, `0.29 GB` load copy), **`+5.52 GB`** headroom inside the `26.80 GB` Metal working set of a 32 GB Mac. Peak server RSS on the Mac mini: `20.5 GB`. Speed was measured on a 64 GB Mac; the 32 GB fit comes from `tesserax size`.
-- **Optional native `--mtp 2` (`metal-k3-mtp2-128k-fp8`, `128K` FP8 KV / `4` slots):** **`23.27 GB`** need (`19.87 GB` weights including MTP, `2.09 GB` KV, `0.29 GB` scratch, `1.02 GB` load copy), `+3.53 GB` headroom on 32 GB Macs. On the M4 Pro (`v0.6.5`, `@35101689`, same `k3` experts and MTP drafter bytes as `@e74e4c13`), `--mtp 1/2/3` decoded at `32.4-32.8 tok/s` vs `34.3 tok/s` without MTP, so MTP is not the default here.
-- **Quality (model card, exported-overlay emulator, `k3` manifest):** paired BF16 KL H2H mean `0.08787` (`89.75%` top-1), WikiText `0.06917`, held-out Final `0.16579`.
+- **Optional native `--mtp 2` (`metal-k3-mtp2-128k-fp8`, `128K` FP8 KV / `4` slots):** **`23.27 GB`** need (`19.87 GB` weights including MTP, `2.09 GB` KV, `0.29 GB` scratch, `1.02 GB` load copy), `+3.53 GB` headroom on 32 GB Macs. On the M4 Pro (`v0.6.5`, on the weight-identical v4 `k3` snapshot), `--mtp 1/2/3` decoded at `32.4-32.8 tok/s` vs `34.3 tok/s` without MTP, so MTP is not the default here.
+- **Quality (model card, weights-bundle KL vs BF16, `k3` manifest):** paired BF16 KL H2H mean `0.08787` (`89.75%` top-1), WikiText `0.06917`, held-out Final `0.16579`.
 
 ## Quickstart
 
@@ -54,7 +54,7 @@ To download only `k3` manually and launch directly:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision e74e4c13233599444ae9d30e575e39af77b16e91 \
+  --revision 161790ba2d977a2e954fbef3b63a50f693418761 \
   --exclude "experts/*.k2.safetensors" \
   --exclude "experts/*.k4.safetensors" \
   --exclude "experts/*.k4p5.safetensors" \
@@ -119,7 +119,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.6.4` or later (`2c2d9771ce6d298d34c3fbbe3187a43de88754a0`, `tesserax-darwin-arm64`); benchmarked on `v0.6.5` (`77396b67dc3e003deceffe61bfba21deed2e05c0`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`e74e4c13233599444ae9d30e575e39af77b16e91`, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761`, weight-identical to the measured v4 snapshot, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

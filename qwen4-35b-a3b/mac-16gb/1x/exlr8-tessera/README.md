@@ -6,7 +6,7 @@ Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated
 
 ## Results
 
-Verified `2026-12-06` on physical **Apple M4 Mac mini** (`applegpu_g16g`, 10-core Metal 4 GPU, 120 GB/s), physical **Apple M2 Max MacBook Pro** (`applegpu_g14s`, 30-core Metal 4 GPU, `msl_bfloat = false`, 400 GB/s), and **Apple M5 Ultra** under strict 16 GB Metal cap (`TESSERA_MEMORY=11453246122`) with `tesserax` (PR #2352 `51524fef` + PR #2353 `243e72eb` / `fb21408f`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k2`, `d2044afc`):
+Verified `2026-12-06` on physical **Apple M4 Mac mini** (`applegpu_g16g`, 10-core Metal 4 GPU, 120 GB/s), physical **Apple M2 Max MacBook Pro** (`applegpu_g14s`, 30-core Metal 4 GPU, `msl_bfloat = false`, 400 GB/s), and **Apple M5 Ultra** under strict 16 GB Metal cap (`TESSERA_MEMORY=11453246122`) with `tesserax` (PR #2352 `51524fef` + PR #2353 `243e72eb` / `fb21408f`) on the historical `2026-12-04` `k2` snapshot of `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (re-pinned `2026-12-08` to EXLR8 v4 `@161790ba`, requiring `tesserax >=0.6.4`):
 
 | Apple Silicon Host (`bench.py --effort off`, strict 16 GB cap) | Code C=1 | Prose C=1 | Structured C=1 | C=2 Agg (per-stream) | Cold Prefill 8K / 32K | Cached TTFT 8K / 32K | Decode @8K / @32K |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -24,7 +24,7 @@ Verified `2026-12-06` on physical **Apple M4 Mac mini** (`applegpu_g16g`, 10-cor
 
 ## Quickstart
 
-1. Install **Tessera** (`tesserax-darwin-arm64`, `v0.6.1+` / commit `9654b4ec` or later):
+1. Install **Tessera** (`tesserax-darwin-arm64`, `v0.6.4+` required for single-file v4 `.safetensors` manifests):
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
@@ -89,7 +89,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 
 - **1× Apple Silicon Mac with 16 GB unified memory** (Mac mini M4 16 GB, MacBook Pro M2/M3/M4 16 GB, MacBook Air 16 GB, or iMac 16 GB)
 - **~60 GB** free space on fast internal Apple NVMe SSD (`57.5 GB` for `k2` + `dense/` + 40.96 GB streamed `ple/`)
-- **Tessera** `v0.6.1+` (`9654b4ec`, `tesserax-darwin-arm64`) or **Tessera.app**
+- **Tessera** `v0.6.4+` (`tesserax-darwin-arm64`) or **Tessera.app**
 
 ## Settings
 
@@ -142,8 +142,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.6.1+` (`9654b4ec`, `tesserax-darwin-arm64`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.6.4+` (`tesserax-darwin-arm64`, required for single-file v4 `.safetensors` manifests; speed measurements above from `fb21408f` / `9654b4ec`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761`, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

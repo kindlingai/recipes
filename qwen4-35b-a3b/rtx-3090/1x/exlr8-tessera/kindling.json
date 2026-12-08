@@ -57,7 +57,7 @@
         },
         {
           "name": "Paired BF16 KL (k3 v4 @a76ee6b0)",
-          "value": "WikiText 0.06853 (89.76%), H2H 0.08975 (90.07%), Final 0.16873 (87.74%)"
+          "value": "WikiText 0.06917 (89.67%), H2H 0.08787 (89.75%), Final 0.16579 (87.81%)"
         },
         {
           "name": "Integrity (SHA256SUMS + xxh64 + v0.6.4 load)",

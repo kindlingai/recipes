@@ -1,6 +1,6 @@
-# Tencent Hy4-flash EXLR8 k4 (4M pooled BF16 KV, Metal 4, 8 slots, native DFly2 MTP-5 adaptive, Vision) for 128-256 GB Apple Silicon Macs.
+# Tencent Hy4-flash EXLR8 k4 (4M pooled BF16 KV, Metal 4, 8 slots, native DFly2 MTP-5 adaptive, Vision) for the 256 GB Mac Studio.
 name = "hy4-flash-exlr8-metal-k4"
-about = "Hy4-flash EXLR8 k4 (BF16 compute, 4M pooled BF16 KV, Metal 4 tensor ops, 8 slots, DFly2 MTP-5 adaptive, Vision) for 128-256 GB Apple Silicon Macs"
+about = "Hy4-flash EXLR8 k4 (BF16 compute, 4M pooled BF16 KV, Metal 4 tensor ops, 8 slots, DFly2 MTP-5 adaptive, Vision) for the 256 GB Mac Studio"
 
 [weights]
 hf = "kindlingai/Hy4-flash-exlr8-k2-k3-k4@e423a8517d2ea804d40bece8ec4929e6ff7f73b9"

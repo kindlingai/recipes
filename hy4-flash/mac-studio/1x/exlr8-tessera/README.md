@@ -2,7 +2,7 @@
 
 ![Recipe Card](docs/card.png)
 
-Native Apple Silicon Metal 4 inference for **Tencent Hy4-flash** (220B-A12B hybrid 12-layer DSA + 30-layer SWA MoE, 512 routed experts top-16, 63.5B host-mmap Engram table, BF16 vision tower, built-in 5-layer DFly2 speculative drafter, and native 1M context) in calibrated **EXLR8 `k4`** (`pmcgx` codebook) sized for **256 GB Apple Silicon Macs** (Mac Studio M2/M3/M4/M5 Ultra; also runs on 128 GB Macs with `--kv-cache-tokens 1048576`) with [Tessera](https://github.com/kindlingai/tessera). The 4 bpw `k4` tier uses `94.50 GB` Metal device memory (`98.88 GB` RSS) at boot with dynamic paged **`4M` (`4× 1M`) pooled BF16 KV** (`1M` max context, `8` slots; `145.6 GiB` worst-case when all 4× 1M sessions are full, still keeping the `79 GiB` Engram table hot in 256 GB RAM).
+Native Apple Silicon Metal 4 inference for **Tencent Hy4-flash** (220B-A12B hybrid 12-layer DSA + 30-layer SWA MoE, 512 routed experts top-16, 63.5B host-mmap Engram table, BF16 vision tower, built-in 5-layer DFly2 speculative drafter, and native 1M context) in calibrated **EXLR8 `k4`** (`pmcgx` codebook) sized for the **256 GB Mac Studio** (measured on Apple M5 Ultra) with [Tessera](https://github.com/kindlingai/tessera). The 4 bpw `k4` tier uses `94.50 GB` Metal device memory (`98.88 GB` RSS) at boot with dynamic paged **`4M` (`4× 1M`) pooled BF16 KV** (`1M` max context, `8` slots; `145.6 GiB` worst-case when all 4× 1M sessions are full, still keeping the `79 GiB` Engram table hot in 256 GB RAM).
 
 ## Results
 
@@ -50,7 +50,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 
 ## What you need
 
-- **1× Apple Silicon Mac with 256 GB unified memory** (Mac Studio M2/M3/M4/M5 Ultra) for full **`4M` (`4× 1M`) pooled BF16 KV** (`145.6 GiB` full-pool max) with the entire `79 GiB` Engram table hot in OS page cache. On **128 GB Macs**, pass `--kv-cache-tokens 1048576` (or `--kv-dtype fp8 --kv-cache-tokens 2097152`).
+- **1× Mac Studio with 256 GB unified memory** for full **`4M` (`4× 1M`) pooled BF16 KV** (`145.6 GiB` full-pool max) with the entire `79 GiB` Engram table hot in OS page cache.
 - **~175 GB** free space on internal Apple NVMe SSD (`k4` + `dense/` + `dfly/` + `engram/`).
 - **Tessera** (`tesserax-darwin-arm64`, `main` `5a746cc0+`).
 

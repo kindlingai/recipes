@@ -1,6 +1,6 @@
-# Qwen4-35B-A3B MXFP8 (3D MoE + dense MXFP8, BF16 compute, 4M FP8 KV, prefix reuse, Vision) for 1x RTX PRO 6000 (96 GB).
+# Qwen4-35B-A3B MXFP8 + native MTP-3 (3D MoE + dense MXFP8, INT4 head, BF16 compute, 3.5M FP8 KV, prefix reuse, Vision) for 1x RTX PRO 6000 (96 GB).
 name = "qwen4-35b-a3b-pro6000"
-about = "Qwen4-35B-A3B (full MXFP8 dense + 3D MoE, BF16 compute) for 1x RTX PRO 6000 (96 GB) with 4M pooled FP8 KV (8 slots) and prefix reuse"
+about = "Qwen4-35B-A3B (full MXFP8 dense + 3D MoE, INT4 head, BF16 compute, native MTP-3) for 1x RTX PRO 6000 (96 GB) with 3.5M pooled FP8 KV (8 slots), sm_120-scoped launch knobs, phase-aware sampling defaults, guided decoding, and prefix reuse"
 
 [weights]
 hf = "Qwen/Qwen4-35B-A3B@c06f0c19d9411aba77f8d5948f69ae825c7161cb"
@@ -8,17 +8,56 @@ hf = "Qwen/Qwen4-35B-A3B@c06f0c19d9411aba77f8d5948f69ae825c7161cb"
 [lower]
 compute = "bf16"
 barred = ["cuda_mxfp8_decode"]
+# 23 chip- and row-scoped RTX PRO 6000 (sm_120) launch knobs (rows=1..1 decode, rows=2..16 C=2..8 & MTP verify; 0/0 B ptxas spills).
+# Scoped with ,chip=sm_120 so other CUDA GPUs (e.g. DGX Spark sm_121) do not inherit sm_120 overrides.
+# Requires tesserax >=0.6.4.
 shape = [
-  ["cuda_picked_bf16:max_rows", 128],
+  ["cuda_picked_bf16:max_rows,chip=sm_120", 128],
+  ["cuda_picked_bf16:evict,rows=1..1,chip=sm_120", 1],
+  ["cuda_picked_bf16:min_blocks,rows=1..1,chip=sm_120", 4],
+  ["cuda_picked_bf16:rn,rows=1..1,chip=sm_120", 1],
+  ["cuda_picked_bf16:warps,rows=1..1,chip=sm_120", 7],
+  ["mxfp8_k32:m16_min,rows=1..1,chip=sm_120", 2],
+  ["mxfp8_k32:str_min,rows=1..1,chip=sm_120", 1],
+  ["mxfp8_k32:tc_min,rows=1..1,chip=sm_120", 2],
+  ["cuda_picked_bf16:min_blocks,rows=2..16,chip=sm_120", 8],
+  ["cuda_picked_bf16:warps,rows=2..16,chip=sm_120", 2],
+  ["mxfp8_k32:m16_min,rows=2..16,chip=sm_120", 2],
+  ["mxfp8_k32:str_min,rows=2..16,chip=sm_120", 5],
+  ["mxfp8_k32:tc_min,rows=2..16,chip=sm_120", 2],
+  ["fast_mm_mxfp8_sk:min_blocks,rows=2..16,chip=sm_120", 4],
+  ["fast_mm_mxfp8_sk:reduce_min_blocks,rows=2..16,chip=sm_120", 5],
+  ["fast_mm_mxfp8_sk:splits,rows=2..16,chip=sm_120", 9],
+  ["fast_mm_mxfp8_sk:tall_min_blocks,rows=2..16,chip=sm_120", 4],
+  ["fast_mm_mxfp8_sk:wide_min_blocks,rows=2..16,chip=sm_120", 4],
+  ["fast_mm_mxfp8_mx8_sk:min_blocks,rows=2..16,chip=sm_120", 10],
+  ["fast_mm_mxfp8_mx8_sk:reduce_min_blocks,rows=2..16,chip=sm_120", 1],
+  ["fast_mm_mxfp8_mx8_sk:splits,rows=2..16,chip=sm_120", 10],
+  ["cuda_delta_tree_wy:min_rows,rows=2..16,chip=sm_120", 17],
+  ["conv_silu_rms_cuda:walk_rows,rows=2..16,chip=sm_120", 4],
 ]
 
 [serve]
 task = "generate"
 served_model_name = "qwen4-35b-a3b"
 weight_dtype = "mxfp8"
+head_dtype = "int4_g32"
 max_model_len = 1048576
 slots = 8
 max_batch_rows = 1024
 kv_dtype = "fp8"
-kv_cache_tokens = 4194304
+kv_cache_tokens = 3670016
 reuse_prefix = true
+mtp = 3
+guided = true
+sampling_defaults = "model"
+
+# Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.4).
+# think_temperature = 1.0 keeps thinking at T=1.0 on GPU Pick::Draw with zero overhead while answers stay at T=0.7;
+# min_p = 0.1 verified 0.0% loops and 100.0% JSON validity on INT4 head + MTP-3 (sampling-sweep.py, max_tokens=2048).
+[config."generation_config.json"]
+temperature = 0.7
+think_temperature = 1.0
+top_p = 0.95
+top_k = 20
+min_p = 0.1

@@ -56,7 +56,7 @@ To download only `k4` manually and launch directly (note that `--model` bypasses
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision 35101689b2f1690ab8e05f55fdf99abe02a21687 \
+  --revision a76ee6b0a1663f5901fce4f6a579afa250df65cb \
   --exclude "experts/*.k2.safetensors" \
   --exclude "experts/*.k3.safetensors" \
   --exclude "experts/*.k4p5.safetensors" \
@@ -137,7 +137,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.4` (`2c2d9771ce6d298d34c3fbbe3187a43de88754a0`; SparkDash decode/prefill/quality/tool, 24-trial server-default sampling validation, RealMark C=1/2/4, 171K needle, sizing, and kernel checks verified live on `v0.6.4`).
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`35101689b2f1690ab8e05f55fdf99abe02a21687`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`a76ee6b0a1663f5901fce4f6a579afa250df65cb`; `exlr8-manifest-k4.safetensors` `b36b3d05...`, `dense/`, `experts/*.k4`, and `ple/` are byte-identical to `@35101689b2f1690ab8e05f55fdf99abe02a21687` where the `v0.6.4` benchmarks above were measured; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

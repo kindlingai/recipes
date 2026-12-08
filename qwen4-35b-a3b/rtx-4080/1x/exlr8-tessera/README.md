@@ -6,18 +6,18 @@ Native single-GPU CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated Del
 
 ## Results
 
-Sized `2026-12-04` with `tesserax v0.5.7` (`21fe40bd`) on `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` (`--manifest k2`, `d2044afc`):
+Re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@a76ee6b0a1663f5901fce4f6a579afa250df65cb` (all 11 0.25-step v4 `.safetensors` manifests `2.00` to `4.50` bpw; `+0 B` GPU VRAM calibration overrides; requires `tesserax >=0.6.4`), retaining the `2026-12-04` `tesserax v0.5.7` (`21fe40bd`) discrete CUDA sizing baseline:
 
 - **Memory fit (`tesserax v0.5.7 size`, discrete CUDA `load_copy=0`):** **`15.91 GB` (`14.82 GiB`)** total (`14.18 GB` weights, `1.58 GB` FP8 KV at `128K` / `1` slot, `0.15 GB` scratch at `max_batch_rows=512`), ~`15.55 GiB` estimated live VRAM on a dedicated headless 16 GiB GPU (~`0.45 GiB` headroom).
-- **Quality & verification:** Paired full-vocab BF16 KL (`k2` default): `mw-KL 0.2394` (`87.89%` top-1, WikiText-2 KL `0.2359`, PPL `7.412`, `+3.33%`). `350/350` `SHA256SUMS` and `40/40` layers `xxh64` verified; `k2` serving, text, tools, vision, and prefix reuse verified on CUDA hardware.
+- **Quality & verification (`k2` v4 `@a76ee6b0`):** Paired full-vocab BF16 KL (BF16 dense/head): WikiText-2 `0.17418` (`83.80%` top-1), H2H `0.16832` (`85.06%`), held-out Final `0.35148` (`81.93%`). `448/448` `SHA256SUMS`, `122,880/122,880` base+override `xxh64` unit checks, and stock Tessera `v0.6.4` load and greedy generation check PASS.
 - **Benchmarks:** Marked `experimental` pending live `bench.py` measurements on physical 16 GB RTX hardware (no unmeasured speed numbers are reported here).
 
 ## Quickstart
 
-1. Install **Tessera** `v0.6.0` or later:
+1. Install **Tessera** `v0.6.4` or later:
 
 ```bash
-curl -fsSL https://github.com/kindlingai/tessera/releases/download/v0.6.0/install.sh | TESSERA_VERSION=0.6.0 sh
+curl -LsSf https://tessera.kindlingai.dev/install | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -48,9 +48,10 @@ To download only `k2` manually and launch directly:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision d2044afcbeef86845bff3f71db37b92fb93feeb2 \
+  --revision a76ee6b0a1663f5901fce4f6a579afa250df65cb \
   --exclude "experts/*.k3.safetensors" \
   --exclude "experts/*.k4.safetensors" \
+  --exclude "experts/*.k4p5.safetensors" \
   --local-dir ./Qwen4-35B-A3B-exlr8-k2-k3-k4
 
 tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
@@ -72,7 +73,7 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 - **1× 16 GB NVIDIA RTX GPU** (RTX 4080, RTX 4080 Super, RTX 5080, RTX 5070 Ti, RTX 4060 Ti 16 GB, or RTX 5060 Ti 16 GB) with **≥ 15.6 GiB** free VRAM (dedicated headless GPU for `128K`, or lower `--kv-cache-tokens 65536` on shared desktop GPUs)
 - **64 GB host RAM** recommended (or fast PCIe 4.0 NVMe) for the 40.96 GB (`38.15 GiB`) host-resident PLE n-gram table
 - **~60 GB** free local NVMe for `k2` + `dense/` + `ple/`
-- **Tessera** `>=0.6.0` (`3b4767216+`; required for `sampling_defaults = "model"` in `recipe.toml`)
+- **Tessera** `>=0.6.4` (`2c2d9771ce6d+`; required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"` in `recipe.toml`)
 
 ## Settings
 
@@ -107,8 +108,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.0` (`3b47672168c029fac568198ac51276168b71b600`, required for `sampling_defaults = "model"` in `recipe.toml`; `tessera.bytes` sized on `v0.5.7` `21fe40bd09cf79329e29df5806e8db995bb02608`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.4` (`2c2d9771ce6d298d34c3fbbe3187a43de88754a0`, required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"`; `tessera.bytes` sized on `v0.5.7` `21fe40bd09cf79329e29df5806e8db995bb02608`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`a76ee6b0a1663f5901fce4f6a579afa250df65cb`, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

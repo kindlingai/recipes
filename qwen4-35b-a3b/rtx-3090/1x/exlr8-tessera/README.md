@@ -16,7 +16,7 @@ Measured `2026-12-04` live on 1× NVIDIA GeForce RTX 3090 (`24,576 MiB` VRAM, Am
   - `k3` default: **`mw-KL 0.0893`** (live RTX 3090 cross-check **`0.0888`**, `92.93%` top-1), WikiText-2 KL `0.0887`, PPL `7.226` (`+0.74%`). With 3090 serving flags (`--kv-dtype fp8 --head-dtype int4_g32 --dtype :operand=bf16`): **`mw-KL 0.0963`** (live RTX 3090 **`0.0953`**, `92.05%` top-1; `rows=1` decode `91.89%`), WikiText-2 KL `0.1079`, PPL `7.359` (`+2.59%`).
   - `bit250` default (`down=K3` all 40 layers, `gate/up=K3` top-10 layers `16, 21, 25, 27–33`, recovering `56.9%` of the K2-to-K3 WikiText-2 KL gap for `50%` of the bits): **`mw-KL 0.1725`** (`89.89%` top-1), WikiText-2 KL `0.1522`, PPL `7.395` (`+3.09%`). With 3090 flags: **`mw-KL 0.1793`** (`89.69%` top-1), WikiText-2 KL `0.1715`, PPL `7.538` (`+5.09%`).
   - `k2` default: **`mw-KL 0.2394`** (`87.89%` top-1), WikiText-2 KL `0.2359`, PPL `7.412` (`+3.33%`).
-- **Verification:** `350/350` `SHA256SUMS` and `40/40` layers `xxh64` verified. Marked `experimental` pending full `bench.py` (`structured`, 128K needle).
+- **Verification (`@a76ee6b0`, `2026-12-08` re-pin):** Re-pinned to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@a76ee6b0a1663f5901fce4f6a579afa250df65cb` (all 11 0.25-step v4 `.safetensors` manifests `2.00` to `4.50` bpw, `+0 B` GPU VRAM overrides; requires `tesserax >=0.6.4`). Paired BF16 KL at `@a76ee6b0` (BF16 dense/head): `k3` WikiText `0.06853` (`89.76%`), H2H `0.08975` (`90.07%`), Final `0.16873` (`87.74%`); `bit250` WikiText `0.11499`, H2H `0.12352`, Final `0.24497`; `k2` WikiText `0.17418`, H2H `0.16832`, Final `0.35148`. `448/448` `SHA256SUMS`, `122,880/122,880` base+override `xxh64` unit checks, and stock Tessera `v0.6.4` load and greedy generation checks PASS. Live RTX 3090 speed/VRAM tables above reflect the `2026-12-04` `@d2044afc` run; marked `experimental` pending full `bench.py` (`structured`, 128K needle).
 
 | Config | Manifest | Context / KV / Slots | Live VRAM (post-32K / free) | Code C=1 (med / pk) | Prose C=1 (med / pk) | Prefill 2K / 32K (tok/s) | C=4 agg (tok/s) |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -27,10 +27,10 @@ Measured `2026-12-04` live on 1× NVIDIA GeForce RTX 3090 (`24,576 MiB` VRAM, Am
 
 ## Quickstart
 
-1. Install **Tessera** `v0.6.0` or later:
+1. Install **Tessera** `v0.6.4` or later:
 
 ```bash
-curl -fsSL https://github.com/kindlingai/tessera/releases/download/v0.6.0/install.sh | TESSERA_VERSION=0.6.0 sh
+curl -LsSf https://tessera.kindlingai.dev/install | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -61,9 +61,10 @@ To download only `k3` manually and launch directly:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision d2044afcbeef86845bff3f71db37b92fb93feeb2 \
+  --revision a76ee6b0a1663f5901fce4f6a579afa250df65cb \
   --exclude "experts/*.k2.safetensors" \
   --exclude "experts/*.k4.safetensors" \
+  --exclude "experts/*.k4p5.safetensors" \
   --local-dir ./Qwen4-35B-A3B-exlr8-k2-k3-k4
 
 tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
@@ -84,8 +85,8 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 
 - **1× 24 GB NVIDIA RTX GPU** (RTX 3090, RTX 3090 Ti, or RTX 4090; Ampere `sm_86` or Ada `sm_89`)
 - **64 GB+ host RAM** recommended (or fast PCIe 4.0 NVMe) so the 40.96 GB (`38.15 GiB`) host-resident PLE table stays cached in OS RAM
-- **~65 GB** free local NVMe for `k3` + `dense/` + `ple/` (~`70 GB` for `bit250`, which uses `.k3` + `.k2` shards; `85.67 GB` for all widths)
-- **Tessera** `>=0.6.0` (`3b4767216+`; includes `sampling_defaults = "model"` and `#1929`+`#1932`+`#1942`+`#1943` `sm_86` speedups)
+- **~62 GB** free local NVMe for `k3` + `dense/` + `ple/` (~`68 GB` for `bit250`, which uses `.k3` + 30L `.k2` shards; `106.98 GB` for all 11 widths)
+- **Tessera** `>=0.6.4` (`2c2d9771ce6d+`; required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"`)
 
 ## Settings
 
@@ -131,8 +132,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.0` (`3b47672168c029fac568198ac51276168b71b600`, required for `sampling_defaults = "model"` in `recipe.toml`; includes PRs [#1892](https://github.com/kindlingai/tessera/pull/1892), [#1929](https://github.com/kindlingai/tessera/pull/1929), [#1932](https://github.com/kindlingai/tessera/pull/1932), [#1942](https://github.com/kindlingai/tessera/pull/1942), [#1943](https://github.com/kindlingai/tessera/pull/1943), and [#1968](https://github.com/kindlingai/tessera/pull/1968); `tessera.bytes` sized on `v0.5.7` `21fe40bd`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`d2044afcbeef86845bff3f71db37b92fb93feeb2`, `set_id` `b0442db094a699806c60dd3f31a8be8df890b3689b0db8b105d330b3cfdcbd4d`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.4` (`2c2d9771ce6d298d34c3fbbe3187a43de88754a0`, required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"`; `tessera.bytes` sized on `v0.5.7` `21fe40bd`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`a76ee6b0a1663f5901fce4f6a579afa250df65cb`, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

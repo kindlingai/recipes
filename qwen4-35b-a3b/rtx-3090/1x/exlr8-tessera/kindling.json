@@ -6,11 +6,11 @@
   "variant": "Tessera · EXLR8 k3 & bit250, INT4 head, 256K FP8 KV, MTP-2 (24 GB RTX)",
   "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) on 1x NVIDIA RTX 3090 (24 GB, sm_86) with Tessera (safe for Ampere and Ada without mxfp8 or :store=bf16): EXLR8 k3 default fits 256K (262,144) pooled FP8 KV across 4 slots in 21,376 MiB live VRAM (+3.12 GiB free) at 126.3 code / 126.4 prose tok/s, 4,498 tok/s 32K prefill, and 202.9 tok/s at C=4; EXLR8 bit250 (2.50 bpw) with native --mtp 2 fits 256K / 4 slots in 22,566 MiB live VRAM (+1.96 GiB free) at 199.6 code / 181.3 prose / 178.3 C=4 and 4,242 tok/s 32K prefill; k3 + --mtp 2 fits 128K / 4 slots in 22,612 MiB (194.1 code) and k2 + --mtp 2 fits 256K / 4 slots in 20,652 MiB (200.6 code). Paired BF16 KL: k3 mw-KL 0.0893 (live 3090 0.0888, 92.93% top-1; 3090 flags 0.0953), bit250 0.1725 (3090 flags 0.1793).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
+  "weights_commit": "a76ee6b0a1663f5901fce4f6a579afa250df65cb",
   "tessera": {
     "backend": "cuda",
     "bytes": 21797690880,
-    "tesserax": ">=0.6.0"
+    "tesserax": ">=0.6.4"
   },
   "hardware": "RTX 3090 (24 GB)",
   "stack": [
@@ -56,12 +56,12 @@
           "value": "21,190 idle / 21,376 MiB post-32K (+3.12 GiB free)"
         },
         {
-          "name": "Paired BF16 KL (k3 default / 3090 flags)",
-          "value": "mw-KL 0.0893 (3090: 0.0888, 92.93% top-1) / 0.0963 (3090: 0.0953)"
+          "name": "Paired BF16 KL (k3 v4 @a76ee6b0)",
+          "value": "WikiText 0.06853 (89.76%), H2H 0.08975 (90.07%), Final 0.16873 (87.74%)"
         },
         {
-          "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "350/350 files OK, 40/40 layers xxh64 OK"
+          "name": "Integrity (SHA256SUMS + xxh64 + v0.6.4 load)",
+          "value": "448/448 files OK, 122,880/122,880 base+override xxh64 OK, v0.6.4 greedy check PASS"
         },
         {
           "name": "Ampere sm_86 greedy parity",

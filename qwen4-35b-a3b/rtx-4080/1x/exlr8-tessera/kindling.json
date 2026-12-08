@@ -6,11 +6,11 @@
   "variant": "Tessera · EXLR8 k2, INT4 head, 128K FP8 KV (16 GB RTX)",
   "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT) in EXLR8 k2 (2 bpw mul1 routed experts, BF16 dense, INT4 head, 128K FP8 KV; safe across Ampere, Ada, and Blackwell without mxfp8 or :store=bf16) sized for 1x 16 GB NVIDIA RTX GPU (RTX 4080 / 4080 Super / 5080 / 5070 Ti / 4060 Ti 16GB / 5060 Ti 16GB) with Tessera: 15.91 GB (14.82 GiB) discrete VRAM need via tesserax v0.5.7 size (~15.55 GiB est. live on a dedicated 16 GiB GPU).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
+  "weights_commit": "a76ee6b0a1663f5901fce4f6a579afa250df65cb",
   "tessera": {
     "backend": "cuda",
     "bytes": 15910108672,
-    "tesserax": ">=0.6.0"
+    "tesserax": ">=0.6.4"
   },
   "hardware": "RTX 4080 (16 GB)",
   "stack": [
@@ -36,15 +36,15 @@
           "value": "15.91 GB (14.82 GiB) disc / ~15.55 GiB est. live <= 16 GiB"
         },
         {
-          "name": "Paired BF16 KL (k2 default)",
-          "value": "mw-KL 0.2394 (87.89% top-1, WikiText-2 PPL 7.412, +3.33%)"
+          "name": "Paired BF16 KL (k2 v4 @a76ee6b0)",
+          "value": "WikiText 0.17418 (83.80%), H2H 0.16832 (85.06%), Final 0.35148 (81.93%)"
         },
         {
-          "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "350/350 files OK, 40/40 layers xxh64 OK"
+          "name": "Integrity (SHA256SUMS + xxh64 + v0.6.4 load)",
+          "value": "448/448 files OK, 122,880/122,880 base+override xxh64 OK, v0.6.4 greedy check PASS"
         }
       ],
-      "notes": "Sized 2026-12-04 with tesserax v0.5.7 (21fe40bd) for 1x 16 GB NVIDIA RTX GPU (RTX 4080 / 4080 Super / 5080 / 5070 Ti / 4060 Ti 16GB / 5060 Ti 16GB) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afc (--manifest k2 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 131072 --kv-cache-tokens 131072 --slots 1 --max-batch-rows 512 --reuse-prefix): weights 14,181,129,728 B (13.21 GiB), KV 1,577,689,088 B (1.47 GiB), scratch 151,289,856 B (0.14 GiB), discrete CUDA need 15,910,108,672 B (15.91 GB / 14.82 GiB; ~15.55 GiB est. live VRAM on a dedicated headless 16 GiB GPU with +0.73 GiB CUDA context overhead). If a desktop display shares VRAM, lower --kv-cache-tokens to 65536 (14.11 GiB disc); on 16 GB Blackwell cards (RTX 5080 / 5070 Ti / 5060 Ti 16GB), adding --weight-dtype mxfp8 saves 1.61 GiB and fits 256K (14.62 GiB disc). Omits --mtp, --weight-dtype mxfp8, and --dtype :store=bf16 by default for cross-architecture Ampere/Ada/Blackwell safety. Physical 16 GB RTX bench.py measurements pending; k2 functional serving and parity verified on RTX 3090 and DGX Spark."
+      "notes": "Re-pinned 2026-12-08 to kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@a76ee6b0a1663f5901fce4f6a579afa250df65cb (all 11 0.25-step v4 .safetensors manifests 2.00..4.50 bpw, +0 B GPU VRAM calibration overrides; requires tesserax >=0.6.4). Inherited discrete CUDA sizing from 2026-12-04 tesserax v0.5.7 (21fe40bd) for 1x 16 GB NVIDIA RTX GPU (RTX 4080 / 4080 Super / 5080 / 5070 Ti / 4060 Ti 16GB / 5060 Ti 16GB) (--manifest k2 --head-dtype int4_g32 --dtype :operand=bf16 --kv-dtype fp8 --max-model-len 131072 --kv-cache-tokens 131072 --slots 1 --max-batch-rows 512 --reuse-prefix): weights 14,181,129,728 B (13.21 GiB), KV 1,577,689,088 B (1.47 GiB), scratch 151,289,856 B (0.14 GiB), discrete CUDA need 15,910,108,672 B (15.91 GB / 14.82 GiB; ~15.55 GiB est. live VRAM on a dedicated headless 16 GiB GPU with +0.73 GiB CUDA context overhead). If a desktop display shares VRAM, lower --kv-cache-tokens to 65536 (14.11 GiB disc); on 16 GB Blackwell cards (RTX 5080 / 5070 Ti / 5060 Ti 16GB), adding --weight-dtype mxfp8 saves 1.61 GiB and fits 256K (14.62 GiB disc) or --manifest bit225 (2.25 bpw). Paired BF16 KL at @a76ee6b0 (BF16 dense/head): WikiText 0.17418 (83.80% top-1), H2H 0.16832 (85.06%), held-out Final 0.35148 (81.93%). Omits --mtp, --weight-dtype mxfp8, and --dtype :store=bf16 by default for cross-architecture Ampere/Ada/Blackwell safety. Physical 16 GB RTX bench.py measurements pending; k2 v4 @a76ee6b0 passed stock tesserax v0.6.4 load and greedy generation check on CUDA."
     }
   ]
 }

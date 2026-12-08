@@ -3,91 +3,92 @@
   "id": "qwen4-35b-a3b-bf16-tessera-1x-spark",
   "status": "stable",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera · MXFP8 (Dense + 3D MoE), 2M FP8 KV, Prefix Reuse + MTP-5",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 20B sharded PLE n-gram table, ViT, native 1M context) from official BF16 weights with load-time MXFP8 repacking of both dense linears and all 256 routed 3D MoE experts on 1x NVIDIA DGX Spark (GB10, 128 GB unified) with Tessera: 55.6 code / 55.7 prose / 56.3 structured / 57.3 counting tok/s non-MTP (C=2 82.4 / C=4 108.5 / C=8 141.1 tok/s aggregate, 2,455 tok/s 32K prefill, 0.17 s cached TTFT, 51.9 tok/s post-32K decode, 2M FP8 KV in 67 GiB / 123 GiB RAM with 56 GiB free, 128K needle PASS) and up to 80.2 code / 63.7 prose / 80.6 structured / 79.4 counting tok/s (C=8 141.9 tok/s, prefix reuse active) with native --mtp 5 --spec-adaptive.",
+  "variant": "Tessera · MXFP8 (Dense + 3D MoE), INT4 Head, MTP-3, 2M FP8 KV",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 20B sharded PLE n-gram table, ViT, native 1M context) directly from official BF16 weights with load-time MXFP8 repacking of both dense linears and all 256 routed 3D MoE experts, INT4 head, 37 sm_121-scoped launch knobs (0/0 B spills), guided=true, and model sampling defaults on 1x NVIDIA DGX Spark (GB10, 128 GB unified) with stock Tessera v0.6.4: 88.4 code / 71.0 prose / 87.1 structured / 89.6 counting tok/s default MTP-3 (C=1 80.9 / C=2 114.1 / C=4 122.9 / C=8 149.6 tok/s, 2,003 tok/s 32K prefill, 0.17 s cached 32K TTFT, 2M FP8 KV in 73-77 / 123 GiB RAM with 46-50 GiB available, 128K needle PASS, Count-200 PASS, sampling-sweep 1.0000 PASS) and 78.0 code / 62.9 prose / 85.3 structured / 88.8 counting tok/s (C=8 150.7 tok/s, RESULT: PASS) with --mtp 5 --spec-adaptive.",
   "model": "Qwen/Qwen4-35B-A3B",
   "weights_commit": "c06f0c19d9411aba77f8d5948f69ae825c7161cb",
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "Tessera",
     "MXFP8",
+    "INT4 head",
     "BF16",
     "FP8 KV",
     "Prefix Reuse",
     "MTP",
     "Vision"
   ],
-  "default_config": "mxfp8-2m-fp8",
+  "default_config": "mxfp8-mtp3-2m-fp8",
   "configs": [
     {
-      "id": "mxfp8-2m-fp8",
-      "label": "MXFP8 (Dense + 3D MoE) · 2M FP8 KV · Prefix Reuse · 8 slots",
+      "id": "mxfp8-mtp3-2m-fp8",
+      "label": "MXFP8 (Dense + 3D MoE) · INT4 Head · MTP-3 · 2M FP8 KV · 8 slots",
       "nodes": 1,
       "decode": {
-        "code": 55.6,
-        "prose": 55.7,
-        "structured": 56.3
+        "code": 88.4,
+        "prose": 71.0,
+        "structured": 87.1
       },
       "decode_ci95": {
         "code": [
-          55.3,
-          56.0
+          85.4,
+          91.3
         ],
         "prose": [
-          55.5,
-          55.9
+          69.3,
+          72.8
         ],
         "structured": [
-          55.4,
-          57.1
+          85.3,
+          89.0
         ]
       },
       "decode_extra": {
-        "counting": 57.3
+        "counting": 89.6
       },
       "prefill": [
         {
           "context": 8192,
-          "tps": 2027
+          "tps": 1339
         },
         {
           "context": 32768,
-          "tps": 2455
+          "tps": 2003
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 56.2,
-          "per_stream_tps": 56.1,
-          "ttft_p50_s": 0.15
+          "aggregate_tps": 80.9,
+          "per_stream_tps": 82.0,
+          "ttft_p50_s": 0.16
         },
         {
           "streams": 2,
-          "aggregate_tps": 82.4,
-          "per_stream_tps": 41.1,
-          "ttft_p50_s": 0.57
+          "aggregate_tps": 114.1,
+          "per_stream_tps": 61.8,
+          "ttft_p50_s": 0.37
         },
         {
           "streams": 4,
-          "aggregate_tps": 108.5,
-          "per_stream_tps": 27.3,
-          "ttft_p50_s": 0.58
+          "aggregate_tps": 122.9,
+          "per_stream_tps": 35.6,
+          "ttft_p50_s": 0.62
         },
         {
           "streams": 8,
-          "aggregate_tps": 141.1,
-          "per_stream_tps": 18.3,
-          "ttft_p50_s": 0.61
+          "aggregate_tps": 149.6,
+          "per_stream_tps": 22.5,
+          "ttft_p50_s": 1.17
         }
       ],
       "max_context": 1048576,
       "kv_pool_tokens": 2097152,
       "max_concurrent": 8,
-      "lowest_mem_available_gib": 56.0,
+      "lowest_mem_available_gib": 46.0,
       "quality": [
         {
-          "name": "128K needle-in-a-haystack (131,200 tok)",
+          "name": "128K needle-in-a-haystack (131,131 tok)",
           "value": "PASS (exact recall, 0 suspect)"
         },
         {
@@ -96,81 +97,89 @@
         },
         {
           "name": "Stateful prefix reuse",
-          "value": "PASS (472/473 cached; 0.17 s TTFT at 32K)"
+          "value": "PASS (448/449 cached; 0.17 s TTFT at 32K)"
+        },
+        {
+          "name": "Sampling sweep (qwen4, max_tokens=2048)",
+          "value": "PASS (1.0000: 100.0% pass, 100.0% JSON, 0.0% loops at T=0.7 min_p=0.05)"
+        },
+        {
+          "name": "Kernel spill audit (check-kernels sm_121a)",
+          "value": "PASS (0/0 B spills across all kernels)"
         }
       ],
-      "notes": "Measured 2026-12-05 on 1x NVIDIA DGX Spark (GB10, 128 GB unified / 123 GiB usable, sm_121a, local NVMe) with Tessera main c084bbbd3bb1d8cc601e2f6313477cee285a4ffb (includes PRs #2092 picked_bf16 cost fix, #2094 register-pipelined 512-elem MXFP8 picked decode, #2060 fused sibling MXFP8 prefill, #2089/#2093 MXFP8 GEMM cost fixes, #1908 QSA block-key cache, #1920 PLE WILLNEED, #2020 batched MTP, #2064 1-row GDN, #2069 warmed resident plans) and GB10 [lower] tuning in recipe.toml (barred=[\"cuda_mxfp8_decode\"], rows=1..1 fast_gemv_mxfp8/delta shape knobs, cuda_picked_bf16:max_rows=128), zero env vars. Official Qwen/Qwen4-35B-A3B BF16 weights (@c06f0c19d9411aba77f8d5948f69ae825c7161cb), 88.1 s boot (72.9 s load). Official bench.py --effort off --prefill-sizes 8192,32768 (9.4 min): 55.6 code / 55.7 prose / 56.3 structured / 57.3 counting tok/s (143-149 ms TTFT); C1/C2/C4/C8 56.2 / 82.4 / 108.5 / 141.1 tok/s (+48.5% at C=2, +14.7% at C=8 over untuned c084bbbd); cold prefill 2,027 / 2,455 tok/s (4.05 / 13.33 s; cached TTFT 0.14 / 0.17 s; post-prefill decode 52.3 / 51.9 tok/s, +86% at 32K vs v2); 128K needle PASS (131,200 tok), Count-200 3/3 PASS, prompt cache PASS (472/473), 0 suspect in decode/correctness. Note: one C=2 concurrency stream triggered bench.py's split-UTF-8 suspect-char regex on Qwen4's BPE box-drawing comment token (not a server error). Identical 3D MXFP8 weight path verified at 97.6% GSM8K (244/250) and 92.1% HumanEval (151/164, matching BF16)."
+      "notes": "Measured 2026-12-08 on 1x NVIDIA DGX Spark (GB10, 128 GB unified / 123 GiB usable, sm_121a, local NVMe) with stock Tessera v0.6.4 (2c2d9771ce6d298d34c3fbbe3187a43de88754a0), official Qwen/Qwen4-35B-A3B BF16 weights (@c06f0c19d9411aba77f8d5948f69ae825c7161cb), recipe.toml defaults (weight_dtype=mxfp8, head_dtype=int4_g32, mtp=3, kv_cache_tokens=2097152, slots=8, reuse_prefix=true, guided=true, sampling_defaults=model with T=0.7/think_temperature=1.0/top_p=0.95/top_k=20/min_p=0.05, 37 ,chip=sm_121 launch knobs), zero env vars. Memory: 73 GiB used (50 GiB available) post-boot / 77 GiB used (46 GiB available) post-128K needle; 191.6 s cold boot (24.5 s load). Official bench.py --effort off --prefill-sizes 8192,32768 (7.5 min): 88.4 code / 71.0 prose / 87.1 structured / 89.6 counting tok/s (+10.2% code, +11.5% prose, +8.1% structured, +12.8% counting vs Dec 5 MTP-5; +59.0% code vs Dec 5 default; 11.2-14.3 ms/step, 147-155 ms TTFT, 1-4% spread); C1/C2/C4/C8 80.9 / 114.1 / 122.9 / 149.6 tok/s; cold prefill 1,339 / 2,003 tok/s (cached TTFT 0.14 / 0.17 s; post-prefill decode 37.3 / 36.5 tok/s); 128K needle PASS (131,131 tok), Count-200 3/3 PASS, prompt cache PASS (448/449), 0 suspect replies in decode/correct. Note: 1 stream each in C=2 and C=4 triggered bench.py's split-UTF-8 suspect-char regex on Qwen4's BPE box-drawing comment token at the 512-token boundary (not a server error; C=8 had 0 failed streams). Sampling sweep verified 1.0000 composite (100% pass, 100% JSON, 0% loops, 0% truncations) at T=0.7/min_p=0.05."
     },
     {
       "id": "mxfp8-mtp5-2m-fp8",
-      "label": "MXFP8 (Dense + 3D MoE) · Native MTP-5 Adaptive · 2M FP8 KV · Prefix Reuse · 8 slots",
+      "label": "MXFP8 (Dense + 3D MoE) · INT4 Head · MTP-5 Adaptive · 2M FP8 KV · 8 slots",
       "nodes": 1,
       "decode": {
-        "code": 80.2,
-        "prose": 63.7,
-        "structured": 80.6
+        "code": 78.0,
+        "prose": 62.9,
+        "structured": 85.3
       },
       "decode_ci95": {
         "code": [
-          78.9,
-          81.7
+          64.1,
+          90.0
         ],
         "prose": [
-          62.6,
-          64.9
+          60.1,
+          66.3
         ],
         "structured": [
-          79.0,
-          82.4
+          82.9,
+          87.9
         ]
       },
       "decode_extra": {
-        "counting": 79.4
+        "counting": 88.8
       },
       "prefill": [
         {
           "context": 8192,
-          "tps": 1829
+          "tps": 906
         },
         {
           "context": 32768,
-          "tps": 2173
+          "tps": 2074
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 73.3,
-          "per_stream_tps": 73.7,
+          "aggregate_tps": 76.0,
+          "per_stream_tps": 77.7,
           "ttft_p50_s": 0.16
         },
         {
           "streams": 2,
-          "aggregate_tps": 103.1,
-          "per_stream_tps": 56.0,
-          "ttft_p50_s": 0.37
+          "aggregate_tps": 96.9,
+          "per_stream_tps": 53.6,
+          "ttft_p50_s": 0.36
         },
         {
           "streams": 4,
-          "aggregate_tps": 122.6,
-          "per_stream_tps": 36.8,
+          "aggregate_tps": 124.9,
+          "per_stream_tps": 35.5,
           "ttft_p50_s": 0.61
         },
         {
           "streams": 8,
-          "aggregate_tps": 141.9,
-          "per_stream_tps": 21.9,
-          "ttft_p50_s": 1.16
+          "aggregate_tps": 150.7,
+          "per_stream_tps": 23.3,
+          "ttft_p50_s": 1.14
         }
       ],
       "max_context": 1048576,
       "kv_pool_tokens": 2097152,
       "max_concurrent": 8,
-      "lowest_mem_available_gib": 44.0,
+      "lowest_mem_available_gib": 45.0,
       "quality": [
         {
-          "name": "128K needle-in-a-haystack (131,014 tok)",
-          "value": "PASS (exact recall)"
+          "name": "128K needle-in-a-haystack (131,274 tok)",
+          "value": "PASS (exact recall, 0 suspect)"
         },
         {
           "name": "Count-to-200 stability",
@@ -178,10 +187,14 @@
         },
         {
           "name": "Stateful prefix reuse",
-          "value": "PASS (445/446 cached; 0.18 s TTFT at 32K)"
+          "value": "PASS (444/445 cached; 0.18 s TTFT at 32K)"
+        },
+        {
+          "name": "Official bench.py verdict",
+          "value": "RESULT: PASS (0 failed streams, 0 suspect)"
         }
       ],
-      "notes": "Measured 2026-12-05 on 1x NVIDIA DGX Spark (GB10, 128 GB unified / 123 GiB usable, sm_121a) with Tessera main c084bbbd3bb1d8cc601e2f6313477cee285a4ffb and recipe.toml adding --mtp 5 --spec-adaptive (keeping --kv-cache-tokens 2097152 and --reuse-prefix). 74 GiB / 123 GiB unified RAM at boot (48 GiB free; 44 GiB available after 128K needle); 141.4 s boot (76.2 s load). Official bench.py --effort off --prefill-sizes 8192,32768 (7.7 min): 80.2 code / 63.7 prose / 80.6 structured / 79.4 counting tok/s (147-149 ms TTFT); C1/C2/C4/C8 73.3 / 103.1 / 122.6 / 141.9 tok/s (0 failed streams across all concurrencies); cold prefill 1,829 / 2,173 tok/s (4.50 / 15.11 s; cached TTFT 0.15 / 0.18 s; post-prefill decode 51.8 / 50.7 tok/s); 128K needle PASS (131,014 tok), Count-200 3/3 PASS, stateful prefix reuse PASS (445/446 cached). Note: one code decode reply triggered bench.py's split-UTF-8 suspect-char regex on Qwen4's BPE box-drawing comment token (not a server error)."
+      "notes": "Measured 2026-12-08 on 1x NVIDIA DGX Spark (GB10, 128 GB unified / 123 GiB usable, sm_121a) with stock Tessera v0.6.4 (2c2d9771ce6d298d34c3fbbe3187a43de88754a0) and recipe.toml overridden with --mtp 5 --spec-adaptive. 252.8 s cold boot (29.8 s load), 73 GiB used (49 GiB available) post-boot / 78 GiB used (45 GiB available) post-128K needle. Official bench.py --effort off --prefill-sizes 8192,32768 (7.7 min): RESULT PASS across all checks — 78.0 code / 62.9 prose / 85.3 structured / 88.8 counting tok/s (11.3-16.0 ms/step, 143-152 ms TTFT); C1/C2/C4/C8 76.0 / 96.9 / 124.9 / 150.7 tok/s (0 failed streams); cold prefill 906 (includes one-time JIT compile) / 2,074 tok/s (cached TTFT 0.14 / 0.18 s; post-prefill decode 34.9 / 51.5 tok/s); 128K needle PASS (131,274 tok), Count-200 3/3 PASS, prompt cache PASS (444/445), 0 suspect replies."
     }
   ]
 }

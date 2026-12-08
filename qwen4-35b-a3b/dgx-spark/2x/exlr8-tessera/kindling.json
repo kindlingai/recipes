@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "id": "qwen4-35b-a3b-exlr8-tessera-2x-spark",
+  "status": "stable",
+  "title": "Qwen4-35B-A3B",
+  "variant": "Tessera · TP=2 EXLR8 k4, MXFP8 dense, 4M FP8 KV, MTP-3",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, MXFP8 dense, INT4 head, BF16 operand compute) tensor-parallel (TP=2) across 2x NVIDIA DGX Sparks (256 GB unified total, dual-rail 200GbE ConnectX-7 RoCEv2, --moe tp --sums arx --sum-wire fp8) with stock Tessera v0.6.4 (2c2d9771c), sm_121-scoped C=8 DeltaNet knob, native MTP-3, and phase-aware model sampling defaults (T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Default 1M ctx / 4M FP8 KV (8 slots) + MTP-3 sizes at 46.82 GB (43.61 GiB) per rank (+72.13 GiB estimated headroom), reaches 253.4 code / 204.6 structured / 182.9 JSON / 150.6 prose tok/s C=1 (166.6 at 32K ctx), 343.6 C=2, 561.7 C=4, 670.3 C=8 structured (552.5 code / 589.7 JSON / 452.2 prose), 4,688 / 4,326 / 4,257 / 3,991 tok/s cold prefill (2K-128K), 97.0% SparkDash Quality v2 (1,219/1,238 scored items, greedy T=0.0), 100% 32K+128K long needle recall (96/96 keys), 92.0/100 Tool Eval (greedy T=0.0), and 2,505.8 B RealMark (C=1, 2, 4, server-default T=0.7).",
+  "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
+  "weights_commit": "35101689b2f1690ab8e05f55fdf99abe02a21687",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 46822332160,
+    "tesserax": ">=0.6.4"
+  },
+  "hardware": "DGX Spark (GB10)",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "MXFP8",
+    "INT4 head",
+    "TP=2",
+    "ARX RoCEv2",
+    "FP8 KV",
+    "MTP",
+    "Vision"
+  ],
+  "default_config": "k4-mxfp8-mtp3-4m-fp8-tp2",
+  "configs": [
+    {
+      "id": "k4-mxfp8-mtp3-4m-fp8-tp2",
+      "label": "TP=2 · EXLR8 k4 · MXFP8 dense · MTP-3 · 4M FP8 KV · 8 slots",
+      "nodes": 2,
+      "max_context": 1048576,
+      "kv_pool_tokens": 4194304,
+      "max_concurrent": 8,
+      "lowest_mem_available_gib": 64.8,
+      "decode": {
+        "code": 253.4,
+        "prose": 150.6,
+        "structured": 204.6
+      },
+      "decode_extra": {
+        "json": 182.9,
+        "structured_32k": 166.6
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 4688
+        },
+        {
+          "context": 8192,
+          "tps": 4326
+        },
+        {
+          "context": 32768,
+          "tps": 4257
+        },
+        {
+          "context": 131072,
+          "tps": 3991
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 204.6,
+          "per_stream_tps": 204.6,
+          "ttft_p50_s": 0.02
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 343.6,
+          "per_stream_tps": 177.3,
+          "ttft_p50_s": 0.09
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 561.7,
+          "per_stream_tps": 146.4,
+          "ttft_p50_s": 0.1
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 670.3,
+          "per_stream_tps": 97.9,
+          "ttft_p50_s": 0.24
+        }
+      ],
+      "quality": [
+        {
+          "name": "RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7)",
+          "value": "2,505.8 B (C=1 2,130.7 at 107.5 t/s / 100K ctx / 75.9% C, C=2 2,544.8 at 160.1 t/s agg / 174K ctx / 82.8% B-, C=4 2,901.8 at 205.0 t/s agg / 322K ctx / 93.6% A; 48/48 done, 0 API errors)"
+        },
+        {
+          "name": "SparkDash Quality v2 (greedy T=0.0 harness, C=8, 1,238 attempted / 1,219 scored)",
+          "value": "97.0% reported score over scored items (95% CI 96.1-97.8%; 19 budget truncations: 4 Track, 15 MMLU-Pro; 0 API errors; QA 98.0%, Reason 99.5%, Arith 99.5%, Track 99.0%, GSM8K 99.5%, MMLU-Pro 86.3%)"
+        },
+        {
+          "name": "SparkDash Tool Eval (greedy T=0.0 harness, 69 scenarios, regular preset)",
+          "value": "92.0 / 100 (Excellent, deployability 85.0, 59 pass / 9 partial / 1 fail)"
+        },
+        {
+          "name": "Needle recall (32K + 128K long quality) & Vision / Prefix cache",
+          "value": "PASS 100% (6/6 items, 96/96 keys found & grade correct, 0 errors, 0 stale); 8K+ prefix cache PASS (99.45% hit, 11,633/11,697 tok, 3,026 ms -> 74 ms); 16x16 vision probe PASS ('red')"
+        },
+        {
+          "name": "Weight-artifact 4-suite full-vocab KL vs BF16 (pinned HF model card, EXLR8-k4 pmul1x-f16)",
+          "value": "H2H 0.06138 (92.47% top-1), WikiText 0.03335, Held-out Final 0.10810, Long 32K 0.02977 (92.56% top-1)"
+        },
+        {
+          "name": "Memory fit & kernels (tesserax v0.6.4 size + offline single-rank check-kernels)",
+          "value": "46.82 GB (43.61 GiB) unified need/rank, +72.13 GiB estimated headroom (fits=true; live min MemAvailable 64.82 GiB rank 0 / 66.67 GiB rank 1); 164/164 sm_121a kernels OK, 0 spilling (offline single-rank check-kernels without --rank/--peers)"
+        },
+        {
+          "name": "Server-default sampling battery (locked TP=2 recipe, zero sampling overrides, 12 prompts, two requests per prompt per mode, no seed supplied)",
+          "value": "47/48 (97.9%) combined, 12/12 (100%) JSON, 0 loops, 0 garbage (thinking ON: 23/24 [95.8%], 1 length truncation at max_tokens=2048, 24/24 returned nonempty reasoning and answer content; thinking OFF: 24/24 [100.0%], 0 truncations, 0/24 reasoning; MTP-3 active 9,991/16,844 = 59.3%). Separate explicit-override sweep (18 configs x 12 unique prompts x 2 seeds) topped at T=0.6/min_p=0.1 (24/24) and scored 23/24 (1 truncation) on T=0.7/min_p=0.05; shipped recipe retains cross-recipe recipes#83 phase-aware profile (T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05)."
+        }
+      ],
+      "notes": "Verified 2026-12-07 on 2x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified each, 256 GB total) linked over dual-rail 200GbE ConnectX-7 RoCEv2 (--moe tp --sums arx --sum-wire fp8) with stock released Tessera v0.6.4 (2c2d9771ce6d298d34c3fbbe3187a43de88754a0) and locked recipe.toml (sha256 0396f023504d0c04f0059313e96d2110a6a78adfebe7edf0d12752dc6570feb7; functional settings identical to Step 6 sha256 dcff1fe8cf935772613296feb8e7548b455e0b6ac20fcb11428f8e53dde6c944, comment-only edit) against kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@35101689b2f1690ab8e05f55fdf99abe02a21687 (EXLR8 k4, 4.00 bpw pmul1x-f16, 62 GiB / ~67 GB on disk; 315/315 k4+dense+PLE+common files SHA256-verified against HF @35101689 SHA256SUMS, 0 mismatches). Provenance: Step 6 official SparkDash and RealMark suites booted via tesserax --recipe with --model pointed at the SHA256-verified local staged @35101689 tree plus --kernel-cache and prewarmed PLE on both ranks (zero ad-hoc serving/model overrides beyond recipe.toml). Separately, anonymous fetch and local-recipe serve checks ran without HF_TOKEN: anonymous tesserax --recipe size passed (need=46,822,332,160 B, fits=true); anonymous tesserax --recipe fetch resolved @35101689 and downloaded 100% of dense/ (7.8 GiB), experts/*.k4.safetensors (16 GiB), manifests/, tokenizer/configs, and 2.8 GiB of ple/exlr8-ple-L001.bin before a ~1.7 MB/s WAN throttle, after which the byte-identical 40.96 GB PLE blob was LAN-seeded from the SHA256-verified local @35101689 snapshot and synced to rank 0 (partial anonymous WAN fetch + LAN-seeded cache completion, not a full cold WAN download on either node); local-recipe warm-cache tesserax --recipe serve (no --model, no ad-hoc flags) reached HTTP 200 /health on both ranks and passed both live smoke (17*23=391, 11/17 accepted across 5 steps) and the 48-trial zero-sampling-override battery (12 prompts, two requests per prompt per thinking mode, no seed supplied; 47/48 pass: thinking ON 23/24 [95.8%, 1 length truncation at max_tokens=2048, 6/6 JSON, 0 loops, 24/24 nonempty reasoning and answer content], thinking OFF 24/24 [100.0%, 6/6 JSON, 0 loops, 0 truncations, 0/24 reasoning], MTP-3 active 9,991/16,844 = 59.3%). Sizing per rank (tesserax v0.6.4 size, exact recipe.toml with mtp=3, 4M FP8 KV / 8 slots): weights 11.54 GiB (12,392,895,488 B), KV 30.58 GiB (32,831,111,936 B), scratch 0.54 GiB (581,206,016 B), load_copy 0.95 GiB (1,017,118,720 B), total need 46,822,332,160 B (46.82 GB / 43.61 GiB), fits=true, +72.13 GiB estimated headroom (77,444,933,888 B). Live MemAvailable stayed >= 64.82 GiB on rank 0 and >= 66.67 GiB on rank 1 across 43 15s samples during Step 6. Offline single-rank tesserax --recipe check-kernels --arch sm_121 --max-spills 0 (without --rank/--peers) passed 164/164 OK with 0 spilling kernels. Single sm_121-scoped C=8 DeltaNet knob (cuda_delta_rows:wy_min_rows=65,rows=17..64,chip=sm_121) was evaluated in a single-run isolation comparison (C1) vs two stock v0.6.4 + MTP-3 baseline runs (A1/A2) following a 4-knob ABBA: +14.35% C=8 code (523.59 vs 461.05/454.73), +11.26% C=8 prose (440.59 vs 413.11/378.87), and -2.0% C=1 code (210.19 vs 214.21/214.71; single-run comparison, not paired ABBA). Official SparkDash DecodeBench (greedy T=0.0 harness, thinking=false, 400 max_tokens): C=1 253.41 code / 204.60 structured / 182.87 JSON / 150.55 prose tok/s (32K ctx structured: 166.61 C=1, 290.71 C=2), C=2 343.61 structured / 304.81 JSON / 297.39 code / 235.84 prose, C=4 561.72 structured (100.83 ms p50 / 118.39 ms mean TTFT) / 424.21 code / 422.04 JSON / 349.30 prose, C=8 670.30 structured (239.98 ms p50 / 251.03 ms mean TTFT) / 589.65 JSON / 552.52 code / 452.24 prose (0 failed streams; cumulative MTP accept across all SparkDash suites combined [decode, prefill, long quality, tool eval]: 70.98% / 3.314 tok/step). Official SparkDash cold prefill (cachedTokens=0): 4,687.57 (2K), 4,325.73 (8K), 4,256.67 (32K), 3,991.41 (128K) tok/s. Official SparkDash Long Needle (32K + 128K): 100% (6/6 pass, 96/96 keys, 0 errors). Official SparkDash Tool Eval (greedy T=0.0, 69 scenarios, regular preset): 92.0/100 (Excellent, deployability 85.0, 59 pass / 9 partial / 1 fail). Official SparkDash Quality v2 (greedy T=0.0, C=8, 1,238 attempted / 1,219 scored, 19 budget truncations [4 Track, 15 MMLU-Pro], 0 API errors): 97.0% reported score over scored items (95% CI 96.1-97.8%; QA 98.0%, Reason 99.5%, Arith 99.5%, Track 99.0%, GSM8K 99.5%, MMLU-Pro 86.3%). Official RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7): RIPAL 2,505.8 B (C=1 2,130.7 at 107.5 t/s decode / 100K ctx / 75.9% C, C=2 2,544.8 at 160.1 t/s agg / 174K ctx / 82.8% B-, C=4 2,901.8 at 205.0 t/s agg / 322K ctx / 93.6% A; 48/48 tasks done, 0 API errors). KL figures in quality[] are quantized weight-artifact evaluations from the pinned HF model card (not measured in this TP=2 run)."
+    }
+  ]
+}

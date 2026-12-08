@@ -2,11 +2,11 @@
 
 ![Recipe Card](docs/card.png)
 
-Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, 40.96 GB host-resident PLE n-gram table, BF16 vision tower, and native MTP drafter) in calibrated **EXLR8 `k3`** (`mul1` codebook) sized for **32 GB, 36 GB, and 48 GB Apple Silicon Macs** (Mac mini M4 Pro, MacBook Pro M2/M3/M4 Pro and Max) with [Tessera](https://github.com/kindlingai/tessera). The 3 bpw `k3` tier needs `21.28 GB` (`19.82 GiB`) for weights, vision, and a `256K` FP8 KV pool across 4 slots, fitting inside 32 GB Macs (`26.80 GB` Metal working set) with `+5.52 GB` Metal headroom and leaving ample unified RAM on 48 GB Macs for OS and PLE caching.
+Native Apple Silicon Metal inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, 10.56 GB `nf4_row` PLE n-gram table by default via `@1466d791` with optional 40.96 GB BF16 PLE via `--profile full`, BF16 vision tower, and native MTP drafter) in calibrated **EXLR8 `k3`** (`mul1` codebook) sized for **32 GB, 36 GB, and 48 GB Apple Silicon Macs** (Mac mini M4 Pro, MacBook Pro M2/M3/M4 Pro and Max) with [Tessera](https://github.com/kindlingai/tessera). The 3 bpw `k3` tier needs `21.28 GB` (`19.82 GiB`) for weights, vision, and a `256K` FP8 KV pool across 4 slots, fitting inside 32 GB Macs (`26.80 GB` Metal working set) with `+5.52 GB` Metal headroom and leaving ample unified RAM on 32-48 GB Macs for OS and Small PLE caching.
 
 ## Results
 
-Benchmarked `2026-12-08` on 1× Mac mini (M4 Pro, 64 GB unified memory) with `tesserax v0.6.5` (`77396b67`) serving this folder's `recipe.toml` unchanged (re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba`, weight-identical to the measured v4 snapshot, `--manifest k3`). Harness: gr8 `bench/bench.py` (`ccce11e`), stages `info,decode,concurrency,prefill,correct`, streams `1,2,4`, default level, no clock control (macOS):
+Benchmarked `2026-12-08` on 1× Mac mini (M4 Pro, 64 GB unified memory) with `tesserax v0.6.5` (`77396b67`) on the Full BF16 PLE v4 snapshot (`kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba`, `--manifest k3`; updated `2026-12-08` to default to Small `10.56 GB` `nf4_row` PLE at `@1466d791`, requiring `tesserax >=0.6.6`, with Full `40.96 GB` BF16 PLE via `--profile full`). Harness: gr8 `bench/bench.py` (`ccce11e`), stages `info,decode,concurrency,prefill,correct`, streams `1,2,4`, default level, no clock control (macOS):
 
 | Config | Code / Prose / Structured (tok/s, C=1, T=0) | C=1 / C=2 / C=4 agg (tok/s) | Cold prefill 8K / 32K / 128K (tok/s) | `tesserax size` |
 |---|---:|---:|---:|---:|
@@ -21,13 +21,13 @@ Benchmarked `2026-12-08` on 1× Mac mini (M4 Pro, 64 GB unified memory) with `te
 
 ## Quickstart
 
-1. Install **Tessera** `v0.6.4` or later (Apple Silicon Metal is the default macOS backend):
+1. Install **Tessera** `v0.6.6` or later (Apple Silicon Metal is the default macOS backend; `v0.6.6+` is required for Small `nf4_row` PLE):
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
 ```
 
-2. Fetch this recipe and start the server (`tesserax` downloads only `k3` experts, shared `dense/`, and `ple/`, ~61.8 GB on internal SSD):
+2. Fetch this recipe and start the server (`tesserax` downloads only `k3` experts, shared `dense/`, and Small `10.56 GB` `nf4_row` `ple/`, ~`31.4 GB` on internal SSD):
 
 ```bash
 npx @kindlingai/recipe qwen4-35b-a3b-exlr8-tessera-1x-mac-mini-m4-pro && cd qwen4-35b-a3b-exlr8-tessera-1x-mac-mini-m4-pro
@@ -54,7 +54,7 @@ To download only `k3` manually and launch directly:
 
 ```bash
 hf download kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4 \
-  --revision 161790ba2d977a2e954fbef3b63a50f693418761 \
+  --revision 1466d79114ed2ba5f14226b1fa79220a3531eaf7 \
   --exclude "experts/*.k2.safetensors" \
   --exclude "experts/*.k4.safetensors" \
   --exclude "experts/*.k4p5.safetensors" \
@@ -80,8 +80,8 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 ## What you need
 
 - **1× Apple Silicon Mac with 32 GB, 36 GB, or 48 GB unified memory** (Mac mini M4 Pro, MacBook Pro M2/M3/M4 Pro or Max)
-- **~65 GB** free space on fast internal Apple NVMe SSD (`61.8 GB` for `k3` + `dense/` + 40.96 GB `ple/`)
-- **Tessera** `v0.6.4` or later (`tesserax-darwin-arm64`)
+- **~35 GB** free space on fast internal Apple NVMe SSD (`~31.4 GB` for `k3` + `dense/` + `10.56 GB` Small `nf4_row` `ple/`; or `~65 GB` free for `--profile full` with `40.96 GB` BF16 `ple/`)
+- **Tessera** `v0.6.6` or later (`tesserax-darwin-arm64`)
 
 ## Settings
 
@@ -105,6 +105,23 @@ tesserax --recipe . serve --host 0.0.0.0 --port 8100 \
   --max-model-len 131072 --kv-cache-tokens 131072 --mtp 2
 ```
 
+## Host RAM options (Full vs Small PLE)
+
+Qwen4-35B-A3B stores a large Layer-1 Per-Layer Embedding (PLE) n-gram table in host RAM / SSD (outside GPU VRAM). Two pinned revisions of `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` trade host RAM and disk footprint against a small KL delta with `0 B` GPU VRAM change:
+
+| Variant | Pinned revision | PLE table size (disk & host RAM) | Delta vs Full | GPU VRAM delta | Paired weights-bundle KL vs BF16 (`k4`) | Min `tesserax` |
+|---|---|---:|---:|---:|---|---|
+| **Full PLE (BF16)** | `@161790ba` (`main`) | `40.96 GB` (`38.15 GiB`) | baseline | `0 B` | WikiText `0.03335`, H2H `0.06138`, Final `0.10810` | `>=0.6.4` |
+| **Small PLE (`nf4_row`)** | `@1466d791` (`small`) | `10.56 GB` (`9.83 GiB`) | **`-30.40 GB` (`-74.2%`)** | **`0 B`** | WikiText `0.03688` (`+0.00353`), H2H `0.06840` (`+0.00702`), Final `0.11736` (`+0.00926`) | `>=0.6.6` |
+
+(Across `k4` and `k4.5` manifests, Small `nf4_row` PLE adds `+0.00353` to `+0.00407` WikiText KL, `+0.00702` to `+0.00902` H2H KL, and `+0.00926` to `+0.01350` held-out Final KL vs Full BF16 PLE.)
+
+This 32-48 GB Mac recipe defaults to **Small PLE (`@1466d791`)** so the `10.56 GB` PLE table fits cleanly alongside the `21.28 GB` Metal working set in unified memory on 36-48 GB Macs (and cuts SSD footprint by `30.40 GB` on 32 GB Macs). The Small default was not benchmarked on this hardware; the results above are Full PLE runs. Pass `--profile full` to use the Full `40.96 GB` BF16 PLE table (`@161790ba`, same `21.28 GB` Metal working-set need):
+
+```bash
+tesserax --recipe . --profile full serve --host 0.0.0.0 --port 8100
+```
+
 ## Other sizes
 
 - **24 GB Apple Silicon (`k2`):** [1× Mac mini (M4) EXLR8 `k2`](../../../mac-mini-m4/1x/exlr8-tessera/README.md) (`17.13 GB`, 128K FP8 KV, 2 slots)
@@ -118,8 +135,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.6.4` or later (`2c2d9771ce6d298d34c3fbbe3187a43de88754a0`, `tesserax-darwin-arm64`); benchmarked on `v0.6.5` (`77396b67dc3e003deceffe61bfba21deed2e05c0`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761`, weight-identical to the measured v4 snapshot, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.6.6` or later (`tesserax-darwin-arm64`, required for Small `nf4_row` PLE `@1466d791`); benchmarked on `v0.6.5` (`77396b67dc3e003deceffe61bfba21deed2e05c0`) on the Full BF16 PLE v4 snapshot
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`1466d79114ed2ba5f14226b1fa79220a3531eaf7` default Small `nf4_row` PLE; `161790ba2d977a2e954fbef3b63a50f693418761` via `--profile full`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

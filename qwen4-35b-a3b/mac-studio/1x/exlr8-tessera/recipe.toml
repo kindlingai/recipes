@@ -1,9 +1,12 @@
 # Qwen4-35B-A3B EXLR8 k4 (Q4_0 head, 1M BF16 KV, Metal 4, 8 slots, prefix reuse, model sampling defaults, Vision) for 64-256 GB Apple Silicon Macs.
+# Auto-selects Full 40.96 GB BF16 PLE (@161790ba) on >=96 GB Macs (min_host_gib = 88.0),
+# and Small 10.56 GB nf4_row PLE (@1466d791) on 64 GB Macs so unified RAM avoids NVMe PLE thrashing.
 name = "qwen4-35b-a3b-exlr8-metal-k4"
-about = "Qwen4-35B-A3B EXLR8 k4 (Q4_0 head, 1M BF16 KV, Metal 4 tensor ops, 8 slots, prefix reuse, Vision) for 64-256 GB Apple Silicon Macs"
+about = "Qwen4-35B-A3B EXLR8 k4 (Q4_0 head, 1M BF16 KV, Metal 4 tensor ops, 8 slots, prefix reuse, Vision) for 64-256 GB Apple Silicon Macs with auto host-RAM PLE selection"
+default_profile = "small"
 
 [weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
 
 [lower]
 compute = "bf16"
@@ -40,9 +43,35 @@ top_p = 0.95
 top_k = 20
 min_p = 0.0
 
+[profile.full]
+about = "Full 40.96 GB BF16 PLE (@161790ba) auto-selected on >=96 GB Macs (1M BF16 KV, 8 slots)"
+filter = { min_host_gib = 88.0 }
+
+[profile.full.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+
+[profile.small]
+about = "Small 10.56 GB nf4_row PLE (@1466d791) default for 64 GB Macs or explicit --profile small (1M BF16 KV, 8 slots)"
+
+[profile.small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+
 [profile.mtp]
-about = "Native MTP-3 adaptive speculative decoding (1M BF16 KV, 8 slots, prefix reuse; 55.01 GB, add --kv-dtype fp8 on 64 GB Macs)"
+about = "Native MTP-3 adaptive speculative decoding with Full 40.96 GB BF16 PLE (1M BF16 KV, 8 slots, 55.01 GB; add --kv-dtype fp8 on 64 GB Macs)"
+
+[profile.mtp.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
 
 [profile.mtp.serve]
+mtp = 3
+spec_adaptive = true
+
+[profile.mtp-small]
+about = "Native MTP-3 adaptive speculative decoding with Small 10.56 GB nf4_row PLE (1M BF16 KV, 8 slots; add --kv-dtype fp8 on 64 GB Macs)"
+
+[profile.mtp-small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+
+[profile.mtp-small.serve]
 mtp = 3
 spec_adaptive = true

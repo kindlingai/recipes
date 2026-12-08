@@ -4,13 +4,13 @@
   "status": "experimental",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera Metal · EXLR8 k3, Q4_0 head, 256K FP8 KV (32-48 GB Mac)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k3 (3 bpw mul1 routed experts, Q4_0 unembed head, 256K FP8 KV, 4 slots, prefix reuse) sized for 32-48 GB Apple Silicon Macs (M2/M3/M4 Pro and Max) with native Tessera Metal: 21.28 GB (19.82 GiB) tesserax size need (+5.52 GB headroom inside a 26.80 GB Metal working set on 32 GB Macs), or 23.27 GB with optional native --mtp 2 at 128K FP8 KV. Measured on a Mac mini (M4 Pro): 34.2 tok/s single-stream decode, 81.8 tok/s across 4 streams, 419-438 tok/s cold prefill to 128K.",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 10.56 GB nf4_row host PLE n-gram table by default via @1466d791 with optional 40.96 GB BF16 PLE via --profile full, ViT, native MTP) in EXLR8 k3 (3 bpw mul1 routed experts, Q4_0 unembed head, 256K FP8 KV, 4 slots, prefix reuse) sized for 32-48 GB Apple Silicon Macs (M2/M3/M4 Pro and Max) with native Tessera Metal: 21.28 GB (19.82 GiB) tesserax size need (+5.52 GB headroom inside a 26.80 GB Metal working set on 32 GB Macs), or 23.27 GB with optional native --mtp 2 at 128K FP8 KV. Measured on a Mac mini (M4 Pro): 34.2 tok/s single-stream decode, 81.8 tok/s across 4 streams, 419-438 tok/s cold prefill to 128K.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
+  "weights_commit": "1466d79114ed2ba5f14226b1fa79220a3531eaf7",
   "tessera": {
     "backend": "metal",
     "bytes": 21283790336,
-    "tesserax": ">=0.6.4"
+    "tesserax": ">=0.6.6"
   },
   "hardware": "Mac mini (M4 Pro)",
   "stack": [
@@ -83,7 +83,7 @@
           "value": "found at 128K"
         }
       ],
-      "notes": "Measured 2026-12-08 on Apple Mac mini (M4 Pro, 64 GB unified memory) with tesserax v0.6.5 (77396b67) serving this folder's recipe.toml unchanged (re-pinned 2026-12-08 to kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761, weight-identical to the measured v4 snapshot; --manifest k3 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --reuse-prefix). Harness: gr8 bench/bench.py (ccce11e) --stages info,decode,concurrency,prefill,correct --streams 1,2,4, default level, no clock control (macOS). Decode: 512 tokens, 6 runs, T=0. Checks PASS: count to 200 (3/3), prompt cache (444 of 445 cached), needle at 128K (131,258 tokens), 0 suspect replies. Cached TTFT: 0.29 s (8K), 0.31 s (32K), 0.55 s (128K). Memory: tesserax v0.6.5 size need 21,283,790,336 B (weights 17,190,542,848 B, KV 3,521,675,264 B, scratch 285,507,584 B, load_copy 286,064,640 B); peak server RSS 20.5 GB. Speed was measured on a 64 GB Mac; the 32 GB fit is from tesserax size against the 26.80 GB Metal working set of a 32 GB M2 Max. KL figures are the model card's weights-bundle KL vs BF16 measurements for the k3 manifest, not served-stack measurements.",
+      "notes": "Updated 2026-12-08 to default to Small 10.56 GB nf4_row PLE at kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7 (-30.40 GB / -74.2% disk & host RAM vs 40.96 GB BF16 PLE, 0 B Metal working-set delta; requires tesserax >=0.6.6; Full 40.96 GB BF16 PLE remains available via --profile full at @161790ba2d977a2e954fbef3b63a50f693418761). Speed measurements below were measured 2026-12-08 on Apple Mac mini (M4 Pro, 64 GB unified memory) with tesserax v0.6.5 (77396b67) on the Full BF16 PLE v4 snapshot (@161790ba, --manifest k3 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --reuse-prefix). Harness: gr8 bench/bench.py (ccce11e) --stages info,decode,concurrency,prefill,correct --streams 1,2,4, default level, no clock control (macOS). Decode: 512 tokens, 6 runs, T=0. Checks PASS: count to 200 (3/3), prompt cache (444 of 445 cached), needle at 128K (131,258 tokens), 0 suspect replies. Cached TTFT: 0.29 s (8K), 0.31 s (32K), 0.55 s (128K). Memory: tesserax v0.6.5 size need 21,283,790,336 B (weights 17,190,542,848 B, KV 3,521,675,264 B, scratch 285,507,584 B, load_copy 286,064,640 B); peak server RSS 20.5 GB. Speed was measured on a 64 GB Mac; the 32 GB fit is from tesserax size against the 26.80 GB Metal working set of a 32 GB M2 Max. KL figures are the model card's weights-bundle KL vs BF16 measurements for the k3 manifest, not served-stack measurements.",
       "decode_ci95": {
         "code": [
           34.2,

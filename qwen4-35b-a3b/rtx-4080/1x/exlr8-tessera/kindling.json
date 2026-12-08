@@ -4,13 +4,13 @@
   "status": "experimental",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera · EXLR8 k2, INT4 head, 128K FP8 KV (16 GB RTX)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT) in EXLR8 k2 (2 bpw mul1 routed experts, BF16 dense, INT4 head, 128K FP8 KV; safe across Ampere, Ada, and Blackwell without mxfp8 or :store=bf16) sized for 1x 16 GB NVIDIA RTX GPU (RTX 4080 / 4080 Super / 5080 / 5070 Ti / 4060 Ti 16GB / 5060 Ti 16GB) with Tessera: 15.91 GB (14.82 GiB) discrete VRAM need via tesserax v0.5.7 size (~15.55 GiB est. live on a dedicated 16 GiB GPU).",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, auto host-RAM PLE selection: 40.96 GB BF16 PLE on >=64 GB host RAM via @161790ba or 10.56 GB nf4_row PLE on 16-48 GB hosts via @1466d791, ViT) in EXLR8 k2 (2 bpw mul1 routed experts, BF16 dense, INT4 head, 128K FP8 KV; safe across Ampere, Ada, and Blackwell without mxfp8 or :store=bf16) sized for 1x 16 GB NVIDIA RTX GPU (RTX 4080 / 4080 Super / 5080 / 5070 Ti / 4060 Ti 16GB / 5060 Ti 16GB) with Tessera >=0.6.6: 15.91 GB (14.82 GiB) discrete VRAM need via tesserax v0.5.7 size (~15.55 GiB est. live on a dedicated 16 GiB GPU).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
   "tessera": {
     "backend": "cuda",
     "bytes": 15910108672,
-    "tesserax": ">=0.6.4"
+    "tesserax": ">=0.6.6"
   },
   "hardware": "RTX 4080 (16 GB)",
   "stack": [

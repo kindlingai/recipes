@@ -110,6 +110,23 @@ curl -s http://localhost:8100/v1/chat/completions -H 'Content-Type: application/
 | `sampling_defaults` | `model` | Phase-aware sampling defaults (`T=0.7`, `think_temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0.05`) |
 | `[lower].shape` | `cuda_delta_rows:wy_min_rows=65` (`rows=17..64,chip=sm_121`) | Single-run isolation comparison (`C1`) vs two stock baselines (`A1`/`A2`): `+14.4%` C=8 code, `+11.3%` C=8 prose, `-2.0%` C=1 code (`0` spills in offline single-rank `sm_121` check) |
 
+## Host RAM options (Full vs Small PLE)
+
+Qwen4-35B-A3B stores a large Layer-1 Per-Layer Embedding (PLE) n-gram table in host RAM / SSD (outside GPU VRAM). Two pinned revisions of `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` trade host RAM and disk footprint against a small KL delta with `0 B` GPU VRAM change:
+
+| Variant | Pinned revision | PLE table size (disk & host RAM) | Delta vs Full | GPU VRAM delta | Paired weights-bundle KL vs BF16 (`k4`) | Min `tesserax` |
+|---|---|---:|---:|---:|---|---|
+| **Full PLE (BF16)** | `@161790ba` (`main`) | `40.96 GB` (`38.15 GiB`) | baseline | `0 B` | WikiText `0.03335`, H2H `0.06138`, Final `0.10810` | `>=0.6.4` |
+| **Small PLE (`nf4_row`)** | `@1466d791` (`small`) | `10.56 GB` (`9.83 GiB`) | **`-30.40 GB` (`-74.2%`)** | **`0 B`** | WikiText `0.03688` (`+0.00353`), H2H `0.06840` (`+0.00702`), Final `0.11736` (`+0.00926`) | `>=0.6.6` |
+
+(Across `k4` and `k4.5` manifests, Small `nf4_row` PLE adds `+0.00353` to `+0.00407` WikiText KL, `+0.00702` to `+0.00902` H2H KL, and `+0.00926` to `+0.01350` held-out Final KL vs Full BF16 PLE.)
+
+This 2x 128 GB DGX Spark recipe defaults to **Full PLE (`@161790ba`)** because each Spark has `128 GB` unified memory (`>=64.8 GiB` live `MemAvailable` per node during full benchmarks). To save `30.40 GB` of NVMe and unified RAM per node (for co-located services or smaller downloads, `~36.6 GB` per node instead of `~67 GB`), pass `--profile small` on both ranks (requires `tesserax >=0.6.6`):
+
+```bash
+tesserax --recipe . --profile small serve --rank <0|1> --peers <NODE0_IP>:9000,<NODE1_IP>:9000 --verbs <HCA0>:<GID>,<HCA1>:<GID>
+```
+
 ## Other sizes
 
 - Running on a single DGX Spark? See the [1x DGX Spark Tessera recipe](../../1x/exlr8-tessera/README.md).
@@ -121,8 +138,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) (`v0.6.4+`, verified on `2c2d9771ce6d298d34c3fbbe3187a43de88754a0`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761`, weight-identical to the measured `2026-12-07` v4 snapshot)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) (`v0.6.4+` default, verified on `2c2d9771ce6d298d34c3fbbe3187a43de88754a0`; `v0.6.6+` required for `--profile small`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761` default Full BF16 PLE, weight-identical to the measured `2026-12-07` v4 snapshot; `1466d79114ed2ba5f14226b1fa79220a3531eaf7` via `--profile small`)
 
 ## License
 

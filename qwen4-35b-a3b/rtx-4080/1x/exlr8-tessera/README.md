@@ -2,11 +2,11 @@
 
 ![Recipe Card](docs/card.png)
 
-Native single-GPU CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, 40.96 GB host-resident PLE n-gram table, and BF16 vision tower) in calibrated **EXLR8 `k2`** (`mul1` codebook) sized for **1× 16 GB NVIDIA RTX GPU** (RTX 4080, RTX 4080 Super, RTX 5080, RTX 5070 Ti, RTX 4060 Ti 16 GB, or RTX 5060 Ti 16 GB) with [Tessera](https://github.com/kindlingai/tessera). The 2 bpw `k2` routed experts, BF16 dense trunk, INT4 `lm_head`, vision tower, and a **`128K` (`131,072`)** FP8 KV cache need `15.91 GB` (`14.82 GiB`) of discrete VRAM while the 40.96 GB PLE table stays in host RAM or local NVMe.
+Native single-GPU CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, auto host-RAM PLE n-gram table: 40.96 GB BF16 on >=64 GB host RAM or 10.56 GB `nf4_row` on 16-48 GB hosts, and BF16 vision tower) in calibrated **EXLR8 `k2`** (`mul1` codebook) sized for **1× 16 GB NVIDIA RTX GPU** (RTX 4080, RTX 4080 Super, RTX 5080, RTX 5070 Ti, RTX 4060 Ti 16 GB, or RTX 5060 Ti 16 GB) with [Tessera](https://github.com/kindlingai/tessera). The 2 bpw `k2` routed experts, BF16 dense trunk, INT4 `lm_head`, vision tower, and a **`128K` (`131,072`)** FP8 KV cache need `15.91 GB` (`14.82 GiB`) of discrete VRAM while the PLE table stays in host RAM or local NVMe (`min_host_gib = 56.0` auto-selects Full `40.96 GB` BF16 PLE on `>=64 GB` hosts and Small `10.56 GB` `nf4_row` PLE on 16-48 GB hosts).
 
 ## Results
 
-Re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761` (all 11 0.25-step EXLR8 v4 `.safetensors` manifests `2.00` to `4.50` bpw; `+0 B` extra GPU VRAM at load; weight-identical to the measured v4 snapshot; requires `tesserax >=0.6.4`), retaining the `2026-12-04` `tesserax v0.5.7` (`21fe40bd`) discrete CUDA sizing baseline:
+Updated `2026-12-08` to auto-select Full `40.96 GB` BF16 PLE (`@161790ba`) on `>=64 GB` host RAM and Small `10.56 GB` `nf4_row` PLE (`@1466d791`) on 16-48 GB hosts (`min_host_gib = 56.0`; requires `tesserax >=0.6.6`; `+0 B` extra GPU VRAM at load), retaining the `2026-12-04` `tesserax v0.5.7` (`21fe40bd`) discrete CUDA sizing baseline:
 
 - **Memory fit (`tesserax v0.5.7 size`, discrete CUDA `load_copy=0`):** **`15.91 GB` (`14.82 GiB`)** total (`14.18 GB` weights, `1.58 GB` FP8 KV at `128K` / `1` slot, `0.15 GB` scratch at `max_batch_rows=512`), ~`15.55 GiB` estimated live VRAM on a dedicated headless 16 GiB GPU (~`0.45 GiB` headroom).
 - **Quality & verification (`k2` v4 `@161790ba`):** HF weights-bundle KL vs BF16 (Q8_0 body/embed/head, BF16 decay/PLE; not measured on served `int4_g32`/`fp8` stack): WikiText `0.17418` (`83.80%` top-1), H2H `0.16832` (`85.06%`), held-out Final `0.35148` (`81.93%`). `448/448` `SHA256SUMS`, live CUDA parity against the measured v4 snapshot, and stock Tessera `v0.6.4` load and greedy generation check PASS.
@@ -14,14 +14,14 @@ Re-pinned `2026-12-08` to `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977
 
 ## Quickstart
 
-1. Install **Tessera** `v0.6.4` or later:
+1. Install **Tessera** `v0.6.6` or later (`v0.6.6+` required for `min_host_gib` auto-selection and Small `nf4_row` PLE `@1466d791`):
 
 ```bash
 curl -LsSf https://tessera.kindlingai.dev/install | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-2. Fetch this recipe and start the server (`tesserax` downloads only the `k2` expert shards, shared `dense/`, `ple/`, and the `k2` manifest, `57.81 GB` on disk):
+2. Fetch this recipe and start the server (`tesserax` downloads only the `k2` expert shards, shared `dense/`, `ple/`, and the `k2` manifest: `57.81 GB` Full PLE on `>=64 GB` host RAM, or `~27.4 GB` Small PLE on 16-48 GB host RAM):
 
 ```bash
 npx @kindlingai/recipe qwen4-35b-a3b-exlr8-tessera-1x-rtx4080 && cd qwen4-35b-a3b-exlr8-tessera-1x-rtx4080
@@ -71,9 +71,9 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 ## What you need
 
 - **1× 16 GB NVIDIA RTX GPU** (RTX 4080, RTX 4080 Super, RTX 5080, RTX 5070 Ti, RTX 4060 Ti 16 GB, or RTX 5060 Ti 16 GB) with **≥ 15.6 GiB** free VRAM (dedicated headless GPU for `128K`, or lower `--kv-cache-tokens 65536` on shared desktop GPUs)
-- **64 GB host RAM** recommended (or fast PCIe 4.0 NVMe) for the 40.96 GB (`38.15 GiB`) host-resident PLE n-gram table
-- **~58 GB** free local NVMe via `tesserax --recipe` (`57.81 GB` for `k2` + `dense/` + `ple/` + `k2` manifest; manual `hf download` above pulls all 11 manifests, `60.66 GB`)
-- **Tessera** `>=0.6.4` (`2c2d9771ce6d+`; required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"` in `recipe.toml`)
+- **16-48 GB host RAM** (auto-selects Small `10.56 GB` `nf4_row` PLE `@1466d791`) or **64 GB+ host RAM** (auto-selects Full `40.96 GB` BF16 PLE `@161790ba` via `min_host_gib = 56.0`)
+- **~28 GB** free local NVMe for Small PLE (`~27.4 GB` via `tesserax --recipe`) or **~58 GB** for Full PLE (`57.81 GB` for `k2` + `dense/` + `ple/` + `k2` manifest; manual `hf download` above pulls all 11 manifests, `60.66 GB`)
+- **Tessera** `>=0.6.6` (required for `min_host_gib` auto-selection, Small `nf4_row` PLE, single-file v4 `.safetensors` manifests, and `sampling_defaults = "model"` in `recipe.toml`)
 
 ## Settings
 
@@ -95,6 +95,19 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 - **Desktop VRAM headroom:** If a display compositor occupies `> 0.5 GiB` VRAM on a 16 GiB card, pass `--max-model-len 65536 --kv-cache-tokens 65536` (`14.11 GiB` discrete, ~`14.84 GiB` live).
 - **No `--weight-dtype mxfp8` or `--dtype :store=bf16` by default:** Keeps the 16 GB tier safe on Ada (`sm_89`) and Ampere (`sm_86`) GPUs as well as Blackwell (`sm_120`). On 16 GB Blackwell cards (RTX 5080, RTX 5070 Ti, RTX 5060 Ti 16 GB), adding `--weight-dtype mxfp8` saves `1.61 GiB` of VRAM and fits `256K` (`262,144`) in `14.62 GiB` discrete VRAM.
 
+## Host RAM options (Full vs Small PLE)
+
+Qwen4-35B-A3B stores a large Layer-1 Per-Layer Embedding (PLE) n-gram table in host RAM / SSD (outside GPU VRAM). Two pinned revisions of `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` trade host RAM and disk footprint against a small KL delta with `0 B` GPU VRAM change:
+
+| Variant | Pinned revision | PLE table size (disk & host RAM) | Delta vs Full | GPU VRAM delta | Paired weights-bundle KL vs BF16 (`k4`) | Min `tesserax` |
+|---|---|---:|---:|---:|---|---|
+| **Full PLE (BF16)** | `@161790ba` (`main`) | `40.96 GB` (`38.15 GiB`) | baseline | `0 B` | WikiText `0.03335`, H2H `0.06138`, Final `0.10810` | `>=0.6.4` |
+| **Small PLE (`nf4_row`)** | `@1466d791` (`small`) | `10.56 GB` (`9.83 GiB`) | **`-30.40 GB` (`-74.2%`)** | **`0 B`** | WikiText `0.03688` (`+0.00353`), H2H `0.06840` (`+0.00702`), Final `0.11736` (`+0.00926`) | `>=0.6.6` |
+
+(Across `k4` and `k4.5` manifests, Small `nf4_row` PLE adds `+0.00353` to `+0.00407` WikiText KL, `+0.00702` to `+0.00902` H2H KL, and `+0.00926` to `+0.01350` held-out Final KL vs Full BF16 PLE.)
+
+This recipe auto-selects by host RAM (`min_host_gib = 56.0` in `recipe.toml`): machines with `>=64 GB` host RAM automatically pick **`--profile full`** (`@161790ba`, `40.96 GB` BF16 PLE), while 16-48 GB hosts automatically pick **`--profile small`** (`@1466d791`, `10.56 GB` `nf4_row` PLE) to use less host RAM for the PLE table. Override explicitly with `--profile full` or `--profile small`. The Small default was not benchmarked on this hardware; the results above are Full PLE runs.
+
 ## Other sizes
 
 - **24 GB RTX GPU (`k3` / `bit250` / `k2`):** [1× RTX 3090 (24 GB) EXLR8 `k3`](../../../rtx-3090/1x/exlr8-tessera/README.md) (`256K` FP8 KV, 4 slots, `126.3 tok/s` / `202.9 tok/s` `C=4`, `199.6 tok/s` with `bit250` + `--mtp 2`)
@@ -108,8 +121,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.4` (`2c2d9771ce6d298d34c3fbbe3187a43de88754a0`, required for single-file v4 `.safetensors` manifests and `sampling_defaults = "model"`; `tessera.bytes` sized on `v0.5.7` `21fe40bd09cf79329e29df5806e8db995bb02608`)
-- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761`, weight-identical to the measured v4 snapshot, `set_id` `bcad26f975881afb9e438126cd3b5e1391ce5234f37d795a91529f7975149771`; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.6` (required for `min_host_gib` auto-selection, Small `nf4_row` PLE `@1466d791`, single-file v4 `.safetensors` manifests, and `sampling_defaults = "model"`; `tessera.bytes` sized on `v0.5.7` `21fe40bd09cf79329e29df5806e8db995bb02608`)
+- Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761` auto-selected Full BF16 PLE on `>=64 GB` host RAM; `1466d79114ed2ba5f14226b1fa79220a3531eaf7` auto-selected Small `nf4_row` PLE on 16-48 GB host RAM; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License
 

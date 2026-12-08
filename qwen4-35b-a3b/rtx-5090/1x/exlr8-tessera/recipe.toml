@@ -1,35 +1,28 @@
-# Qwen4-35B-A3B EXLR8 k4 + native 1207 MTP-4 (MXFP8 dense, BF16 compute, INT4 head, 256K FP8 KV, prefix reuse, Vision) for 1x RTX 5090 (32 GB).
+# Qwen4-35B-A3B EXLR8 k4 + DFlash2 (MXFP8 dense, BF16 compute, MXFP8 head, 160K NVFP4 KV, prefix reuse, Vision) for 1x RTX 5090 (32 GB).
+# Auto-selects Full PLE (40.96 GB BF16, @161790ba) when host RAM >= 56 GiB, or Small PLE (10.56 GB nf4_row, @1466d791) on 16-48 GB hosts.
 name = "qwen4-35b-a3b-exlr8-rtx5090"
-about = "Qwen4-35B-A3B EXLR8 k4 + native MTP-4 (MXFP8 dense, BF16 compute, INT4 head) for 1x RTX 5090 (32 GB) with 256K pooled FP8 KV (4 slots), sm_120 verify-band tuning, model sampling defaults, guided FSM, and prefix reuse"
+about = "Qwen4-35B-A3B EXLR8 k4 + DFlash2 (MXFP8 dense, BF16 compute, MXFP8 head) for 1x RTX 5090 (32 GB) with 160K pooled NVFP4 KV (4 slots), auto host-RAM PLE selection, model sampling defaults, guided FSM, and prefix reuse"
+default_profile = "small"
 
 [weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+extra = { draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8" }
 
 [lower]
 compute = "bf16"
-# 6 sm_120 verify-band [lower].shape entries across 4 kernel rules (rows=2..16 for C=1/C=2 MTP verify, rows=17..64 for C=4 verify; 0/0 B spills on targeted kernels):
-shape = [
-  ["fast_mm_mxfp8_sk:min_blocks,rows=2..16,chip=sm_120", 1],
-  ["picked_trellis_decode:fc1_split_k,rows=2..16,chip=sm_120", 4],
-  ["picked_trellis_decode:max_rows,rows=2..16,chip=sm_120", 16],
-  ["picked_trellis_decode:max_rows,rows=17..64,chip=sm_120", 32],
-  ["fast_mm_mxfp8_mx8_sk:splits,rows=17..64,chip=sm_120", 2],
-  ["fast_qsa_dense_attend:min_rows,rows=17..64,chip=sm_120", 64],
-]
 
 [serve]
 task = "generate"
 served_model_name = "qwen4-35b-a3b"
 manifest = "k4"
 weight_dtype = "mxfp8"
-head_dtype = "int4_g32"
-kv_dtype = "fp8"
-max_model_len = 262144
-kv_cache_tokens = 262144
+head_dtype = "mxfp8"
+kv_dtype = "nvfp4"
+max_model_len = 163840
+kv_cache_tokens = 163840
 slots = 4
 max_batch_rows = 1024
 reuse_prefix = true
-mtp = 4
 guided = true
 sampling_defaults = "model"
 
@@ -40,3 +33,43 @@ think_temperature = 1.0
 top_p = 0.95
 top_k = 20
 min_p = 0.05
+
+# Auto-selected on >= 64 GB host RAM systems (min_host_gib = 56.0): full 40.96 GB BF16 host PLE table.
+[profile.full]
+about = "Full host PLE (40.96 GB BF16, @161790ba) for hosts with >= 64 GB RAM; 160K NVFP4 KV across 4 slots"
+
+[profile.full.filter]
+min_host_gib = 56.0
+
+[profile.full.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+
+# Default fallback for 16-48 GB host RAM systems (or explicit --profile small): 10.56 GB nf4_row host PLE table.
+[profile.small]
+about = "Small host PLE (10.56 GB nf4_row, @1466d791) for hosts with 16-48 GB RAM; 160K NVFP4 KV across 4 slots"
+
+[profile.small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+
+# Optional 256K NVFP4 KV profiles (23.50 GB / 21.89 GiB VRAM need; fits dedicated 32 GB RTX 5090 with >8 GiB headroom).
+[profile.ctx256k]
+about = "Full host PLE (40.96 GB BF16) + 256K pooled NVFP4 KV across 4 slots"
+
+[profile.ctx256k.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+
+[profile.ctx256k.serve]
+max_model_len = 262144
+kv_cache_tokens = 262144
+slots = 4
+
+[profile.ctx256k-small]
+about = "Small host PLE (10.56 GB nf4_row) + 256K pooled NVFP4 KV across 4 slots"
+
+[profile.ctx256k-small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+
+[profile.ctx256k-small.serve]
+max_model_len = 262144
+kv_cache_tokens = 262144
+slots = 4

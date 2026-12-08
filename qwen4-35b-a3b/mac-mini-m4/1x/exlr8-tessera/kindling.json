@@ -4,13 +4,13 @@
   "status": "experimental",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera Metal · EXLR8 k2, Q4_0 head, 128K FP8 KV (24 GB Mac)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB NVMe-streamed PLE n-gram table, ViT) in EXLR8 k2 (2 bpw mul1 routed experts, Q4_0 unembed head, 128K FP8 KV, 2 slots, prefix reuse) sized for 24 GB Apple Silicon Macs (Mac mini M4, MacBook Pro 24 GB) with native Tessera Metal: 17.13 GB (15.95 GiB) Metal working-set need via tesserax v0.5.7 size, leaving ~1.94 GB Metal headroom inside a 19.07 GB working set and ~7 GB unified RAM for macOS and NVMe-streamed PLE reads.",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 10.56 GB nf4_row PLE n-gram table by default via @1466d791 with optional 40.96 GB BF16 PLE via --profile full, ViT) in EXLR8 k2 (2 bpw mul1 routed experts, Q4_0 unembed head, 128K FP8 KV, 2 slots, prefix reuse) sized for 24 GB Apple Silicon Macs (Mac mini M4, MacBook Pro 24 GB) with native Tessera Metal: 17.13 GB (15.95 GiB) Metal working-set need via tesserax v0.5.7 size, leaving ~1.94 GB Metal headroom inside a 19.07 GB working set and ~7 GB unified RAM for macOS and NVMe-streamed PLE reads.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
+  "weights_commit": "1466d79114ed2ba5f14226b1fa79220a3531eaf7",
   "tessera": {
     "backend": "metal",
     "bytes": 17127611904,
-    "tesserax": ">=0.6.4"
+    "tesserax": ">=0.6.6"
   },
   "hardware": "Mac mini (M4)",
   "stack": [
@@ -44,7 +44,7 @@
           "value": "448/448 files OK at @161790ba"
         }
       ],
-      "notes": "Re-pinned 2026-12-08 to kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761 (EXLR8 v4 single-file .safetensors manifests; requires tesserax >=0.6.4). Inherited Metal sizing from 2026-12-04 on Apple Silicon Metal with tesserax v0.5.7 (21fe40bd) for stock 24 GB Macs (19.07 GB recommended Metal working set) using --manifest k2 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 131072 --kv-cache-tokens 131072 --slots 2 --max-batch-rows 512 --reuse-prefix: weights 14,181,129,728 B (13.21 GiB), KV 1,643,855,872 B (1.53 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 17,127,611,904 B (17.13 GB / 15.95 GiB). The 40.96 GB Layer-1 PLE table streams on demand from Apple internal NVMe via 4 KiB-aligned reads without occupying GPU working set. Omits --mtp on 24 GB Macs to stay inside the 19.07 GB Metal limit. Marked experimental pending live bench.py measurements on 24 GB Mac mini M4."
+      "notes": "Updated 2026-12-08 to default to Small 10.56 GB nf4_row PLE at kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7 (-30.40 GB / -74.2% disk & host RAM vs 40.96 GB BF16 PLE, 0 B Metal working-set delta; requires tesserax >=0.6.6; Full 40.96 GB BF16 PLE remains available via --profile full at @161790ba2d977a2e954fbef3b63a50f693418761). Inherited Metal sizing from 2026-12-04 on Apple Silicon Metal with tesserax v0.5.7 (21fe40bd) for stock 24 GB Macs (19.07 GB recommended Metal working set) using --manifest k2 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 131072 --kv-cache-tokens 131072 --slots 2 --max-batch-rows 512 --reuse-prefix: weights 14,181,129,728 B (13.21 GiB), KV 1,643,855,872 B (1.53 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 17,127,611,904 B (17.13 GB / 15.95 GiB). The Layer-1 PLE table (10.56 GB nf4_row by default, or 40.96 GB BF16 via --profile full) streams on demand from Apple internal NVMe via 4 KiB-aligned reads without occupying GPU working set. Omits --mtp on 24 GB Macs to stay inside the 19.07 GB Metal limit. Marked experimental pending live bench.py measurements on 24 GB Mac mini M4."
     }
   ]
 }

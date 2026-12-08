@@ -1,9 +1,11 @@
 # Qwen4-35B-A3B EXLR8 k3 (BF16 dense, BF16 compute, INT4 head, 256K FP8 KV, prefix reuse, Vision) for 1x 24 GB RTX GPU (RTX 3090 / 4090).
+# Auto-selects Full 40.96 GB BF16 PLE (@161790ba) when host RAM >= 56 GiB, or Small 10.56 GB nf4_row PLE (@1466d791) on 16-48 GB hosts.
 name = "qwen4-35b-a3b-exlr8-rtx3090"
-about = "Qwen4-35B-A3B EXLR8 k3 (BF16 dense, INT4 head, FP8 KV) for 1x 24 GB RTX GPU (RTX 3090 / 4090) with 256K pooled FP8 KV (4 slots) and prefix reuse"
+about = "Qwen4-35B-A3B EXLR8 k3 (BF16 dense, INT4 head, FP8 KV) for 1x 24 GB RTX GPU (RTX 3090 / 4090) with 256K pooled FP8 KV (4 slots), auto host-RAM PLE selection, and prefix reuse"
+default_profile = "small"
 
 [weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
 
 [lower]
 compute = "bf16"
@@ -27,3 +29,16 @@ temperature = 1.0
 top_p = 0.95
 top_k = 20
 min_p = 0.0
+
+[profile.full]
+about = "Full host PLE (40.96 GB BF16, @161790ba) auto-selected on >=64 GB host RAM systems"
+filter = { min_host_gib = 56.0 }
+
+[profile.full.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+
+[profile.small]
+about = "Small host PLE (10.56 GB nf4_row, @1466d791) default for 16-48 GB host RAM systems or explicit --profile small"
+
+[profile.small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"

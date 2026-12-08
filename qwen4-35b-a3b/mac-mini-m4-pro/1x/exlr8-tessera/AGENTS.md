@@ -1,6 +1,6 @@
 # Agent Notes
-- Native Tessera (`tesserax`) Metal binary recipe for 32-48 GB Apple Silicon Macs (Mac mini M4 Pro, MacBook Pro 32/36/48 GB); no Docker image required. Requires `kindlingai/tessera` `v0.6.4` (`2c2d9771`) or later; benchmarked on `v0.6.5` (`77396b67`); binary `tesserax-darwin-arm64`.
-- `manifest = "k3"` fetches only the 3 bpw routed experts alongside shared `dense/` and `ple/` (~61.8 GB on internal Apple SSD).
+- Native Tessera (`tesserax`) Metal binary recipe for 32-48 GB Apple Silicon Macs (Mac mini M4 Pro, MacBook Pro 32/36/48 GB); no Docker image required. Requires `kindlingai/tessera` `>=0.6.6` (`tesserax-darwin-arm64`) for Small `nf4_row` PLE (`@1466d79114ed2ba5f14226b1fa79220a3531eaf7`, default); Full `40.96 GB` BF16 PLE (`@161790ba2d977a2e954fbef3b63a50f693418761`) is available via `--profile full`; speed benchmarked on `v0.6.5` (`77396b67`) on Full BF16 PLE.
+- `manifest = "k3"` fetches only the 3 bpw routed experts alongside shared `dense/` and Small `10.56 GB` `nf4_row` `ple/` (`~31.4 GB` on internal Apple SSD; `--profile full` uses `~61.8 GB`).
 - `tessera.bytes` (`21283790336`, 21.28 GB) is measured via `tesserax v0.6.5 size` on a Mac mini M4 Pro for the weight-identical v4 `k3` snapshot (`@161790ba`); against the 26.80 GB Metal working set of a 32 GB Mac that leaves `+5.52 GB` headroom. Optional `--mtp 2` at 128K/4 slots needs `23.27 GB` (`+3.53 GB` on 32 GB).
-- Speed numbers in `kindling.json` come from gr8 `bench/bench.py` on a 64 GB Mac mini M4 Pro serving this `recipe.toml` unchanged.
+- Speed numbers in `kindling.json` come from gr8 `bench/bench.py` on a 64 GB Mac mini M4 Pro serving the Full BF16 PLE v4 `k3` snapshot.
 - Keep `recipe.toml`, `.env.example`, and `kindling.json` synchronized.

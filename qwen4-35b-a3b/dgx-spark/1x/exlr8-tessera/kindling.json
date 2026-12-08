@@ -3,27 +3,115 @@
   "id": "qwen4-35b-a3b-exlr8-tessera-1x-spark",
   "status": "stable",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera · EXLR8 k4, MXFP8 dense, 2M FP8 KV, DFlash2",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, MXFP8 dense, INT4 head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121) with stock Tessera v0.6.5 (77396b67d), the DFlash2 drafter (kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4), 23 sm_121-scoped GB10 launch knobs, and phase-aware model sampling defaults (T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Default 1M ctx / 2M FP8 KV (8 slots) + DFlash2 sizes at 47.37 GB (44.12 GiB, +72.15 GiB estimated headroom), reaches 193.0 structured / 133.1 JSON / 135.8 code / 101.1 prose tok/s C=1 (169.6 at 32K ctx), 406.4 C=2, 500.3 C=4, 799.7 C=8, 3,793 / 3,598 / 3,503 / 3,337 tok/s cold prefill (2K-128K), 92/100 Tool Eval (greedy T=0.0), 128K needle PASS, and 2,126.3 B- RealMark (C=1, 2, 4, server-default T=0.7).",
+  "variant": "Tessera · EXLR8 k4, MXFP8 dense + head, 2M FP8 KV, DFlash2",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, ViT, native 1M context) in EXLR8 k4 (MXFP8 dense and head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121) with tesserax v0.6.6 and the DFlash2 drafter. Host RAM options: Full 40.96 GB BF16 PLE (@161790ba, default) or Small 10.56 GB nf4_row PLE (@1466d791, --profile small). Default 1M ctx / 2M FP8 KV (8 slots) sizes at 47.85 GB, reaches 217.0 structured / 113.0 JSON / 133.5 code / 98.7 prose tok/s C=1 (163.3 at 32K ctx), 393.0 C=2, 486.0 C=4, 760.1 C=8, 5,008 / 4,638 / 4,526 / 4,169 tok/s cold prefill (2K-128K), 97.1% Quality v2 (1,238 items), 92/100 Tool Eval, and 2,106.8 B- RealMark (C=1, 2, 4).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
   "tessera": {
     "backend": "cuda",
-    "bytes": 47368602816,
-    "tesserax": ">=0.6.5"
+    "bytes": 47845377216,
+    "tesserax": ">=0.6.6"
   },
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "Tessera",
     "exlr8",
     "MXFP8",
-    "INT4 head",
+    "MXFP8 head",
     "FP8 KV",
     "DFlash2",
     "Vision"
   ],
-  "default_config": "k4-mxfp8-dflash2-2m-fp8",
+  "default_config": "k4-mxfp8-dflash2-2m-fp8-v066",
   "configs": [
+    {
+      "id": "k4-mxfp8-dflash2-2m-fp8-v066",
+      "label": "EXLR8 k4 · MXFP8 + head · DFlash2 · 2M FP8 KV · 8 slots",
+      "nodes": 1,
+      "max_context": 1048576,
+      "kv_pool_tokens": 2097152,
+      "max_concurrent": 8,
+      "decode": {
+        "code": 133.5,
+        "prose": 98.7,
+        "structured": 217.0
+      },
+      "decode_extra": {
+        "json": 113,
+        "structured_32k": 163.3
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 5008
+        },
+        {
+          "context": 8192,
+          "tps": 4638
+        },
+        {
+          "context": 32768,
+          "tps": 4526
+        },
+        {
+          "context": 131072,
+          "tps": 4169
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 217.0
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 393.0
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 486.0
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 760.1
+        }
+      ],
+      "quality": [
+        {
+          "name": "SparkDash Quality v2 (greedy T=0.0 harness, C=8, full 1,238 items)",
+          "value": "97.1% (95% CI 96.2-97.9%): QA 98.7%, Reasoning 99%, Arithmetic 100%, State tracking 98%, GSM8K 99.5%, MMLU-Pro 87.4% (15 of 300 hit max tokens, not scored); 0 errors"
+        },
+        {
+          "name": "SparkDash Tool Eval (greedy T=0.0 harness, 69 scenarios, regular preset)",
+          "value": "92 / 100 (Excellent, deployability 80, 58 pass / 11 partial / 0 fail)"
+        },
+        {
+          "name": "RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7)",
+          "value": "2,106.8 B- (C=1 1,748.8 at 74.4 t/s, 100K ctx, 73.8% C; C=2 2,148.3 at 114.1 t/s agg, 174K ctx, 85% B; C=4 2,489.1 at 173.0 t/s agg, 323K ctx, 89.8% B+; 16/16 per lane; DFlash2 42.0% accept / 1.72 tok/step)"
+        },
+        {
+          "name": "Needle recall",
+          "value": "found at 128K (101,175 prompt tokens in 22.71 s) and 32K (25,366 tokens in 6.76 s)"
+        },
+        {
+          "name": "Prefix reuse",
+          "value": "99.3% cached (2.879 s -> 0.632 s)"
+        },
+        {
+          "name": "Vision",
+          "value": "64x64 probe PASS ('red', 2.54 s)"
+        },
+        {
+          "name": "Memory fit & kernels (tesserax v0.6.6 size + check-kernels, on-box GB10)",
+          "value": "47.85 GB (44.56 GiB) unified need (fits=true, 72.55 GiB headroom); run min MemAvailable 60.89 GiB across 787 ~5s samples; 206/206 sm_121a kernels OK, 0 spilling"
+        },
+        {
+          "name": "Small PLE (--profile small, @1466d791, same v0.6.6 battery)",
+          "value": "Decode 235.5 structured / 123.7 JSON / 141.4 code / 102.6 prose tok/s C=1; prefill 5,100 / 4,630 / 4,520 / 4,176 tok/s; Quality v2 97.1% (1,238 items); Tool Eval 91/100 (57 pass / 11 partial / 1 fail); RealMark 2,001.6 C (C=1 1,762.3, C=2 2,195.9; C=4 stopped at about 471K total context after 2 replies ran on to the 2,048 max-token limit and counted as failed tasks, 15/16 done; match 73.7% at C=2 and 78.9% at C=4 vs 85% and 89.8% for Full PLE, one run per arm); 128K and 32K needle PASS; prefix reuse 99.3%"
+        }
+      ],
+      "notes": "Verified 2026-12-08 PT on 1x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified) with official released tesserax v0.6.6 (ea686aa) booted from this recipe.toml via tesserax --recipe <dir> serve with no extra flags (default profile: kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba, 40.96 GB BF16 PLE, MXFP8 head, DFlash2 drafter kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2). SparkDash DFlash2 acceptance 72.3% (1,089,390 / 1,506,602), 5.12 tok/step. Ready in 172.8 s."
+    },
     {
       "id": "k4-mxfp8-dflash2-2m-fp8",
       "label": "EXLR8 k4 · MXFP8 dense · DFlash2 · 2M FP8 KV · 8 slots",

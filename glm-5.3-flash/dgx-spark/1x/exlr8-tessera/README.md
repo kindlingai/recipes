@@ -17,6 +17,7 @@ Measured 2026-12-06 on 1× NVIDIA DGX Spark (GB10, 128 GB unified, `sm_121a`) on
 - **Cold Prefill & Prefix Cache:** **`875 tok/s`** at 8K (`9.41 s` cold / **`0.34 s`** cached), **`1,092 tok/s`** at 32K (`30.01 s` cold / **`0.34 s`** cached). 128K prefill not run on this profile.
 - **Memory & Headroom (`tesserax size` on `ce110c73`):** **`115.22 GB` (`107.31 GiB`)** unified need (`104.99 GB` weights + `6.32 GB` 1.31M INT4 KV), **`+9.39 GB` (`+8.74 GiB`)** headroom (`fits=true`, zero weight streaming).
 - **Quality:** **HumanEval `94.5%` (`155/164`)**, **GSM8K `95.6%` (`239/250`)**, **128K needle PASS (`131,160` tok)**, prefix cache PASS (`440/441`), Count-200 PASS (`3/3`), `0` suspect, **full-vocab KL vs BF16 `0.2053`** (`-27.3%` vs `bit201-k4sh`, `85.84%` top-1). The `1M` needle was measured on `--profile fast`, not on this profile.
+- **RealMark RIPAL (`kindlingai/realmark` `957f600d`, `C=1, 2, 4 --probe`, `tesserax v0.6.5` `77396b67`, server-default temperature, recipe `default_reasoning_effort = "low"`):** **`1,145.0` Grade `B-`** (`16/16` completed on all 3 lanes, `0` API errors, `93.14%` prefix cache hit rate across 281 completions, `63.9%` DFlash2 acceptance / `2.41 tok/step`): `C=1` **`935.9`** (`28.4 t/s` decode, `541.9 t/s` prefill, `100K` ctx, `84% B`), `C=2` **`1,205.7`** (`40.9 t/s` agg, `165K` ctx, `75.5% C`), `C=4` **`1,330.5`** (`51.5 t/s` agg, `308K` ctx, `84.6% B`).
 
 ### `--profile fast`: `bit201-k4sh` (2.01 bpw, 2M FP8 KV, 8 slots, DFlash2) · `main` `ce110c73`, `--runs 3`
 
@@ -110,6 +111,12 @@ For fast mode by hand, use `--manifest bit201-k4sh --kv-dtype fp8 --kv-cache-tok
 | `--draft` | `GLM-5.3-Flash-DFlash2` | DFlash2 block-8 drafter with auto-repacked `int4_g32` shared head |
 | `--reuse-prefix` | `true` | Host-backed landmark prefix cache reuse (`0.34 s` cached TTFT at 8K/32K) |
 | `--sampling-defaults` | `model` | Applies verified anti-loop defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`) automatically when omitted |
+
+## RealMark agentic load
+
+![RealMark C=1, 2, 4 on 1× DGX Spark](docs/realmark.png)
+
+Measured 2026-12-08 on the locked default recipe (`tesserax v0.6.5` `77396b67`, EXLR8 `bit248-opt`, `1.31M` INT4 KV, `8` slots, DFlash2, `reuse_prefix = true`, `default_reasoning_effort = "low"`) with `kindlingai/realmark` (`957f600d`, `--lanes 1 2 4 --probe`, server-default temperature): **RIPAL `1,145.0` Grade `B-`** (`48/48` tasks completed across `C=1`, `C=2`, and `C=4`, `0` API errors, `93.14%` prefix cache hits [`16,588,254/17,810,824` prompt tokens across 281 completions], `1,102 t/s` `C=1` prefill floor, `63.9%` DFlash2 acceptance [`31,252/48,887`, `2.41 tok/step`], `0.36 s` idle TTFT).
 
 ## Other sizes
 

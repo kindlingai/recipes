@@ -4,13 +4,13 @@
   "status": "experimental",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera Metal · EXLR8 k3, Q4_0 head, 256K FP8 KV (32-48 GB Mac)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k3 (3 bpw mul1 routed experts, Q4_0 unembed head, 256K FP8 KV, 4 slots, prefix reuse) sized for 32-48 GB Apple Silicon Macs (M2/M3/M4 Pro and Max) with native Tessera Metal: 22.80 GB (21.23 GiB) Metal working-set need verified on Apple M2 Max 32 GB (fits: true, +4.00 GB headroom inside 26.80 GB working set), or 24.13 GB with optional native --mtp 2 at 128K FP8 KV.",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native MTP) in EXLR8 k3 (3 bpw mul1 routed experts, Q4_0 unembed head, 256K FP8 KV, 4 slots, prefix reuse) sized for 32-48 GB Apple Silicon Macs (M2/M3/M4 Pro and Max) with native Tessera Metal: 21.28 GB (19.82 GiB) tesserax size need (+5.52 GB headroom inside a 26.80 GB Metal working set on 32 GB Macs), or 23.27 GB with optional native --mtp 2 at 128K FP8 KV. Measured on a Mac mini (M4 Pro): 34.2 tok/s single-stream decode, 81.8 tok/s across 4 streams, 419-438 tok/s cold prefill to 128K.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "d2044afcbeef86845bff3f71db37b92fb93feeb2",
+  "weights_commit": "e74e4c13233599444ae9d30e575e39af77b16e91",
   "tessera": {
     "backend": "metal",
-    "bytes": 22798032384,
-    "tesserax": ">=0.5.7"
+    "bytes": 21283790336,
+    "tesserax": ">=0.6.4"
   },
   "hardware": "Mac mini (M4 Pro)",
   "stack": [
@@ -27,24 +27,85 @@
       "id": "metal-k3-256k-fp8",
       "label": "Metal · EXLR8 k3 · 256K FP8 KV · 4 slots",
       "nodes": 1,
+      "decode": {
+        "code": 34.5,
+        "prose": 33.9,
+        "structured": 34.2
+      },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 438
+        },
+        {
+          "context": 32768,
+          "tps": 433
+        },
+        {
+          "context": 131072,
+          "tps": 419
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 34.5,
+          "per_stream_tps": 34.4,
+          "ttft_p50_s": 0.29
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 54.5,
+          "per_stream_tps": 27.2,
+          "ttft_p50_s": 0.63
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 81.8,
+          "per_stream_tps": 20.4,
+          "ttft_p50_s": 1.1
+        }
+      ],
       "max_context": 262144,
       "kv_pool_tokens": 262144,
       "max_concurrent": 4,
       "quality": [
         {
-          "name": "Memory fit (tesserax v0.5.7 size, M2 Max 32 GB)",
-          "value": "22.80 GB <= 26.80 GB Metal working set (fits: true, +4.00 GB)"
+          "name": "Memory fit (tesserax v0.6.5 size)",
+          "value": "21.28 GB need; fits 32 GB Macs (26.80 GB Metal working set, +5.52 GB)"
         },
         {
-          "name": "Paired BF16 KL (k3 default)",
-          "value": "mw-KL 0.0893 (92.93% top-1, WikiText-2 PPL 7.226, +0.74%)"
+          "name": "Paired BF16 KL (k3, exported-overlay emulator)",
+          "value": "H2H mean KL 0.08787 (89.75% top-1), WikiText 0.06917, held-out Final 0.16579"
         },
         {
-          "name": "Integrity (SHA256SUMS + xxh64)",
-          "value": "350/350 files OK, 40/40 layers xxh64 OK"
+          "name": "Needle recall",
+          "value": "found at 128K"
         }
       ],
-      "notes": "Sized 2026-12-04 on Apple M2 Max 32 GB (26.80 GB Metal working set) with tesserax v0.5.7 (21fe40bd) for 32-48 GB Apple Silicon Macs (32 GB / 36 GB / 48 GB unified RAM) using kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afc (--manifest k3 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --reuse-prefix): weights 18,207,661,568 B (16.96 GiB), KV 3,287,744,512 B (3.06 GiB), scratch 285,507,584 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 22,798,032,384 B (22.80 GB / 21.23 GiB, fits: true, headroom +4.00 GB on 32 GB, +6.19 GB on 36 GB, +15.85 GB on 48 GB). On 48 GB Macs this leaves ~25 GB unified RAM for macOS and hot PLE pages. Marked experimental pending live bench.py measurements on 32-48 GB Apple Silicon hardware."
+      "notes": "Measured 2026-12-08 on Apple Mac mini (M4 Pro, 64 GB unified memory) with tesserax v0.6.5 (77396b67) serving this folder's recipe.toml unchanged (kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@e74e4c13, --manifest k3 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --reuse-prefix). Harness: gr8 bench/bench.py (ccce11e) --stages info,decode,concurrency,prefill,correct --streams 1,2,4, default level, no clock control (macOS). Decode: 512 tokens, 6 runs, T=0. Checks PASS: count to 200 (3/3), prompt cache (444 of 445 cached), needle at 128K (131,258 tokens), 0 suspect replies. Cached TTFT: 0.29 s (8K), 0.31 s (32K), 0.55 s (128K). Memory: tesserax v0.6.5 size need 21,283,790,336 B (weights 17,190,542,848 B, KV 3,521,675,264 B, scratch 285,507,584 B, load_copy 286,064,640 B); peak server RSS 20.5 GB. Speed was measured on a 64 GB Mac; the 32 GB fit is from tesserax size against the 26.80 GB Metal working set of a 32 GB M2 Max. KL figures are the model card's exported-overlay emulator measurements for the k3 manifest, not served-stack measurements.",
+      "decode_ci95": {
+        "code": [
+          34.2,
+          34.7
+        ],
+        "prose": [
+          33.9,
+          33.9
+        ],
+        "structured": [
+          34.1,
+          34.2
+        ]
+      },
+      "decode_prompt_tokens": [
+        64,
+        73
+      ],
+      "concurrency_prompt_tokens": [
+        68,
+        72
+      ]
     },
     {
       "id": "metal-k3-mtp2-128k-fp8",
@@ -55,11 +116,11 @@
       "max_concurrent": 4,
       "quality": [
         {
-          "name": "Memory fit (tesserax v0.5.7 size, M2 Max 32 GB)",
-          "value": "24.13 GB <= 26.80 GB Metal working set (fits: true, +2.67 GB)"
+          "name": "Memory fit (tesserax v0.6.5 size)",
+          "value": "23.27 GB need; fits 32 GB Macs (26.80 GB Metal working set, +3.53 GB)"
         }
       ],
-      "notes": "Sized 2026-12-04 on Apple M2 Max 32 GB with tesserax v0.5.7 (21fe40bd) using --manifest k3 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 131072 --kv-cache-tokens 131072 --slots 4 --max-batch-rows 512 --mtp 2 --spec-adaptive: weights 20,890,985,472 B (19.46 GiB), KV 1,927,217,152 B (1.79 GiB), scratch 290,750,464 B (0.27 GiB), load_copy 1,017,118,720 B (0.95 GiB), need 24,126,071,808 B (24.13 GB / 22.47 GiB, fits: true, headroom +2.67 GB on 32 GB). Note: --reuse-prefix is inactive when --mtp is enabled."
+      "notes": "Sized 2026-12-08 with tesserax v0.6.5 (77396b67) on kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@e74e4c13 using --manifest k3 --head-dtype q4_0 --kv-dtype fp8 --max-model-len 131072 --kv-cache-tokens 131072 --slots 4 --max-batch-rows 512 --mtp 2: need 23,267,386,368 B (weights 19,873,866,752 B including MTP, KV 2,085,650,432 B, scratch 290,750,464 B, load_copy 1,017,118,720 B)."
     }
   ]
 }

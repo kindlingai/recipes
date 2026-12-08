@@ -3,7 +3,7 @@ name = "qwen4-35b-a3b-exlr8-metal-k3"
 about = "Qwen4-35B-A3B EXLR8 k3 (Q4_0 head, 256K FP8 KV, 4 slots, Vision) for 32-48 GB Apple Silicon Macs (Metal)"
 
 [weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d2044afcbeef86845bff3f71db37b92fb93feeb2"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@e74e4c13233599444ae9d30e575e39af77b16e91"
 
 [serve]
 task = "generate"

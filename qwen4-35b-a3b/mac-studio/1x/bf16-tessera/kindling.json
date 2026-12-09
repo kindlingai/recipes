@@ -70,6 +70,10 @@
         {
           "name": "Needle recall",
           "value": "found at 128K"
+        },
+        {
+          "name": "RealMark RIPAL (C=1, 2, 4, server-default T, thinking off)",
+          "value": "2,112.6 Grade B (C=1 1,665.8, C=2 2,136.7, C=4 2,649.0; 16/16 all lanes, 96.03% prefix cache, 3,933 t/s prefill floor)"
         }
       ],
       "provenance": {}

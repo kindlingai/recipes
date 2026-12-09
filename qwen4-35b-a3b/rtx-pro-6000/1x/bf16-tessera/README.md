@@ -14,6 +14,7 @@ Measured 2026-12-08 on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Editi
 - **Cold & Cached Prefill:** **`4,962 tok/s`** at 8K (`1.66 s` cold / **`0.05 s`** cached), **`6,746 tok/s`** at 32K (`4.87 s` cold / **`0.07 s`** cached), **`8,165 tok/s`** at 128K (`16.07 s` cold / **`0.16 s`** cached); post-prefill decode **`137.4 / 131.3 / 135.1 tok/s`**.
 - **Memory & Headroom:** **`83.5–85.5 / 95.6 GiB`** live VRAM (**`9.4–11.5 GiB`** free headroom) with **`3.5M` (`3,670,016`) FP8 KV** (`+16.7%` KV pool vs prior `3M`) + `MTP-3` + vision-bf16 loaded (`100.8 s` cold boot).
 - **Quality & Correctness (`RESULT: PASS`):** **128K Needle PASS (`131,059` tok, exact recall)**, **Count-200 PASS (`3/3` clean)**, **Stateful Prefix Cache PASS (`445/446`)**, **0 suspect replies**, **0 failed streams**, **0/0 B register spills** (`check-kernels --arch sm_120a --max-spills 0`), **`sampling-sweep.py` PASS** (`100.0%` JSON, `0.0%` loops at `T=0.7, min_p=0.1` and `100.0%` pass at `T=0.6, min_p=0.1` / `greedy`).
+- **RealMark RIPAL (`kindlingai/realmark` `957f600d`, `C=1, 2, 4 --probe`, `tesserax v0.6.4` `2c2d9771c`, server-default temperature, `enable_thinking: false`):** **`3,219.9` Grade `B+`** (`16/16` completed on all 3 lanes, `0` API errors, `92.94%` prefix cache hit rate across 275 completions, `47.5%` MTP-3 acceptance / `2.18 tok/step`, `7,794 t/s` `C=1` prefill floor): `C=1` **`3,039.6`** (`251.9 t/s` decode, `3,864 t/s` prefill, `109K` ctx, `93.9% A`), `C=2` **`3,135.0`** (`287.3 t/s` agg, `5,461 t/s` prefill, `173K` ctx, `74.1% C`), `C=4` **`3,503.1`** (`380.5 t/s` agg, `5,513 t/s` prefill, `321K` ctx, `93.4% A`).
 
 ### Non-MTP (`--mtp 0 --kv-cache-tokens 4194304`, `4M` FP8 KV + Prefix Reuse)
 - **Decode (`C=1`):** **`218.0 tok/s`** code (`+3.3%` vs Dec 5 `211.0`, `4.6 ms/step`), **`214.5 tok/s`** prose (`+3.3%`), **`217.2 tok/s`** structured (`+4.0%`), **`215.6 tok/s`** counting (`+4.1%`; `43 ms` TTFT, `0–1%` spread).
@@ -75,6 +76,12 @@ tesserax --recipe . --model ./Qwen4-35B-A3B serve --host 0.0.0.0 --port 8100 --m
 | `--mtp` | `3` | Native Qwen4 MTP-3 speculative decoding (faster than MTP-5 adaptive across every workload and concurrency level on MXFP8) |
 | `--guided` | enabled | Native FSM guided decoding (JSON / grammar constraints) |
 | `--sampling-defaults` | `model` | Applies `T=0.7`, `think_temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0.1` from `[config."generation_config.json"]` when requests omit sampling params |
+
+## RealMark agentic load
+
+![RealMark C=1, 2, 4 on 1× RTX PRO 6000 Blackwell](docs/realmark.png)
+
+Measured 2026-12-09 on the locked default recipe (`tesserax v0.6.4` `2c2d9771c`, MXFP8 dense + 3D MoE, `int4_g32` head, `MTP-3`, `3.5M` FP8 KV, `8` slots, `reuse_prefix = true`, `300 W` stock RTX PRO 6000 Blackwell) with `kindlingai/realmark` (`957f600d`, `--lanes 1 2 4 --probe`, server-default temperature, `enable_thinking: false`): **RIPAL `3,219.9` Grade `B+`** (`48/48` tasks completed across `C=1`, `C=2`, and `C=4`, `0` API errors, `92.94%` prefix cache hits [`17,024,905/18,317,794` prompt tokens across 275 completions], `7,794 t/s` `C=1` prefill floor, `47.5%` MTP-3 acceptance [`28,299/59,628`, `2.18 tok/step`], `0.04 s` idle TTFT, `86.3 GiB` peak VRAM).
 
 ## Other sizes
 

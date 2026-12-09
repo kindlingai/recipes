@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": "amazon-ergo-exlr8-tessera-4x-spark",
+  "status": "stable",
+  "title": "Amazon Ergo",
+  "variant": "Stock EP · EXLR8 2.5 · 1.31M FP8 KV · DFlash",
+  "summary": "Amazon Ergo EXLR8 2.5 on four NVIDIA DGX Sparks (EP over RoCE), MXFP8 dense/head with BF16 compute, FP8 KV and wire, and co-located adaptive DFlash drafter: 36.52 tok/s code C=1, 33.80 tok/s structured C=1, 92.30 tok/s structured C=8 aggregate, 1,343.39 tok/s cold 4K prefill (1,292.02 tok/s at 64K), 10 concurrent 128K slots (1,310,720 FP8 KV tokens), 95% SparkDash Quality v2, 93/100 Tool Eval, 1,153.1 A RealMark (C=1,2,4, 48/48 tasks, 99.8-100% A/A+), and 9.28 GiB minimum free memory per Spark.",
+  "model": "kindlingai/amazon-ergo-exlr8-k2-k3-k4",
+  "hardware": "DGX Spark (GB10)",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "EP=4",
+    "FP8 KV",
+    "DFlash"
+  ],
+  "default_config": "ep4-exlr8-2p5",
+  "configs": [
+    {
+      "id": "ep4-exlr8-2p5",
+      "label": "EP=4 · EXLR8 2.5 · DFlash · 1.31M FP8 KV (10×128K)",
+      "nodes": 4,
+      "max_context": 131072,
+      "quality": [
+        {
+          "name": "SparkDash Quality v2 (1,238 items, model default)",
+          "value": "95% overall (QA 86%, Reason 98%, Arith 96.5%, Track 99.5%, GSM8K 99.5%, MMLU-Pro 90.5%)"
+        },
+        {
+          "name": "SparkDash Tool Eval (69 scenarios, regular)",
+          "value": "93/100 (62 pass, 4 partial, 3 fail)"
+        },
+        {
+          "name": "RealMark C=1,2,4 (enable_thinking=false, auto tool choice)",
+          "value": "1,153.1  A"
+        }
+      ],
+      "notes": "Measured on 4x NVIDIA DGX Spark over ConnectX-7 RoCEv2 with official tesserax v0.6.6 and zero custom environment variables. recipe.toml sets --manifest exlr8-2p5 --weight-dtype mxfp8 --head-dtype mxfp8 --dtype :operand=bf16 --kv-dtype fp8 --sum-wire fp8 --moe ep --sums arx --draft auto --max-model-len 131072 --slots 10 --max-batch-rows 2048 --reuse-prefix --sampling-defaults model (temperature=0.6, top_p=0.95, top_k=20, min_p=0.1). Official SparkDash decode (prose/code/structured/json, C=1/2/4/8, 0 failed streams), cold uncached prefill (1K to 64K), Quality v2 (95% on 1,238 items), Tool Eval (93/100), and RealMark C=1,2,4 (1,153.1 A; C=1 860.7 100% A+, C=2 1,199.1 99.9% A, C=4 1,485.3 99.8% A; 48/48 tasks, 0 errors, all 3 lanes mix_valid=True). Minimum free memory 9.28 GiB per Spark.",
+      "max_concurrent": 10,
+      "decode": {
+        "prose": 23.54,
+        "code": 36.52,
+        "structured": 33.8
+      },
+      "decode_extra": {
+        "json": 30.87
+      },
+      "prefill": [
+        {
+          "context": 1024,
+          "tps": 1155.55
+        },
+        {
+          "context": 2048,
+          "tps": 1280.23
+        },
+        {
+          "context": 4096,
+          "tps": 1343.39
+        },
+        {
+          "context": 8192,
+          "tps": 1315.47
+        },
+        {
+          "context": 16384,
+          "tps": 1307.5
+        },
+        {
+          "context": 32768,
+          "tps": 1310.22
+        },
+        {
+          "context": 65536,
+          "tps": 1292.02
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 33.8
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 51.27
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 76.54
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 92.3
+        }
+      ],
+      "kv_pool_tokens": 1310720,
+      "lowest_mem_available_gib": 9.28
+    }
+  ],
+  "weights_commit": "bea3476608623dd7b089842d7b1eb17557299d22",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 108051626640,
+    "tesserax": ">=0.6.6"
+  }
+}

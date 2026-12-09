@@ -16,6 +16,7 @@ Measured `2026-12-06` on **1× Mac Studio (Apple M5 Ultra, `applegpu_g17d`, 80-c
 - **Post-prefill decode:** `75.9 tok/s` @ 8K, `70.7 tok/s` @ 32K, `60.4 tok/s` @ 128K (`96.0 / 86.0 / 67.0 tok/s` with MTP-3).
 - **Correctness & verification (`bench.py` + E2E):** 128K needle-in-a-haystack (`131,407` / `131,136` tokens) **PASS**, count-to-200 **PASS (3/3)**, stateful prefix reuse **PASS (473/474 & 442/443 cached; 131,033/131,097 @ 128K)**, Vision E2E **PASS**, `sampling-sweep.py --preset qwen4` **PASS** at the previous defaults (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`, 0.0% loops, 100.0% JSON validity; current defaults `t=1.0, top_p=0.95, top_k=20, min_p=0.0`), 0 suspect replies.
 - **Quantization quality:** Paired full-vocab BF16 KL (`k4` default): `mw-KL 0.0378` (`95.51%` top-1, WikiText-2 KL `0.0430`, PPL `7.181`, `+0.10%`).
+- **RealMark RIPAL (`kindlingai/realmark` `957f600d`, `C=1, 2, 4 --probe`, `tesserax v0.6.6` `ea686aa6`, Full PLE auto-selected, server-default temperature, `enable_thinking: false`):** **`2,281.4` Grade `B-`** (`16/16` completed on all 3 lanes, `0` API errors, `96.35%` prefix cache hit rate across 200 completions, `3,949 t/s` `C=1` prefill floor): `C=1` **`1,771.8`** (`74.9 t/s` decode, `2,290 t/s` prefill, `100K` ctx, `72.5% C-`), `C=2` **`2,276.6`** (`130.2 t/s` agg, `3,552 t/s` prefill, `174K` ctx, `83.4% B`), `C=4` **`2,943.6`** (`214.5 t/s` agg, `4,389 t/s` prefill, `322K` ctx, `92.7% A-`).
 
 ## Quickstart
 
@@ -87,6 +88,12 @@ Qwen4-35B-A3B stores a large Layer-1 Per-Layer Embedding (PLE) n-gram table in h
 (Across `k4` and `k4.5` manifests, Small `nf4_row` PLE adds `+0.00353` to `+0.00407` WikiText KL, `+0.00702` to `+0.00902` H2H KL, and `+0.00926` to `+0.01350` held-out Final KL vs Full BF16 PLE.)
 
 This recipe auto-selects by unified memory (`min_host_gib = 88.0` in `recipe.toml`): Macs with `>=96 GB` unified memory automatically pick **`--profile full`** (`@161790ba`, `40.96 GB` BF16 PLE), while 64 GB Macs automatically fall back to **`--profile small`** (`@1466d791`, `10.56 GB` `nf4_row` PLE) so the Metal working set (`49.83 GB`) plus a smaller PLE table share unified memory. Override explicitly with `--profile full`, `--profile small`, `--profile mtp`, or `--profile mtp-small`. The Small option was not benchmarked on this hardware; the results above are Full PLE runs.
+
+## RealMark agentic load
+
+![RealMark C=1, 2, 4 on 1× Mac Studio (Apple M5 Ultra)](docs/realmark.png)
+
+Measured 2026-12-09 on the locked default recipe (`tesserax v0.6.6` `ea686aa6`, EXLR8 `k4` routed experts, `q4_0` head, auto-selected Full BF16 PLE `@161790ba`, `1M` BF16 KV, `8` slots, `reuse_prefix = true`, Apple M5 Ultra 256 GB) with `kindlingai/realmark` (`957f600d`, `--lanes 1 2 4 --probe`, server-default temperature, `enable_thinking: false`): **RIPAL `2,281.4` Grade `B-`** (`48/48` tasks completed across `C=1`, `C=2`, and `C=4`, `0` API errors, `96.35%` prefix cache hits [`15,335,637/15,916,286` prompt tokens across 200 completions], `3,949 t/s` `C=1` prefill floor, `0.08 s` idle TTFT, `37.9 GiB` peak Metal memory / `53.0 GiB` peak RSS).
 
 ## Other sizes
 

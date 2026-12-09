@@ -1,0 +1,36 @@
+# Qwen4-35B-A3B EXLR8 k4 + DFlash2 (BF16 dense, INT4 head, BF16 compute, 2M FP8 KV, prefix reuse, Vision) for 1x AMD Strix Halo (128 GB unified, ROCm gfx1151).
+name = "qwen4-35b-a3b-exlr8-strix-halo"
+about = "Qwen4-35B-A3B EXLR8 k4 (BF16 dense, INT4 head, BF16 compute) for 1x AMD Strix Halo (128 GB unified, ROCm gfx1151) with DFlash2 speculative decoding, 2M pooled FP8 KV (8 slots), phase-aware model sampling defaults, guided decoding, and prefix reuse"
+
+[weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+extra = { draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8" }
+
+[lower]
+compute = "bf16"
+
+[serve]
+task = "generate"
+served_model_name = "qwen4-35b-a3b"
+manifest = "k4"
+head_dtype = "int4_g32"
+kv_dtype = "fp8"
+max_model_len = 1048576
+kv_cache_tokens = 2097152
+slots = 8
+max_batch_rows = 1024
+reuse_prefix = true
+guided = true
+sampling_defaults = "model"
+
+[config."generation_config.json"]
+temperature = 0.7
+think_temperature = 1.0
+top_p = 0.95
+top_k = 20
+min_p = 0.05
+
+[profile.small]
+about = "Low host-RAM option (10.56 GB nf4_row PLE instead of 40.96 GB BF16 PLE)"
+[profile.small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"

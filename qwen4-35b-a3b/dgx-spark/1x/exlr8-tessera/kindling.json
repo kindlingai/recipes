@@ -3,27 +3,124 @@
   "id": "qwen4-35b-a3b-exlr8-tessera-1x-spark",
   "status": "stable",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera · EXLR8 k4, MXFP8 dense + head, 2M FP8 KV, DFlash2",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, ViT, native 1M context) in EXLR8 k4 (MXFP8 dense and head, BF16 compute) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121) with tesserax v0.6.6 and the DFlash2 drafter. Host RAM options: Full 40.96 GB BF16 PLE (@161790ba, default) or Small 10.56 GB nf4_row PLE (@1466d791, --profile small). Default 1M ctx / 2M FP8 KV (8 slots) sizes at 47.85 GB, reaches 217.0 structured / 113.0 JSON / 133.5 code / 98.7 prose tok/s C=1 (163.3 at 32K ctx), 393.0 C=2, 486.0 C=4, 760.1 C=8, 5,008 / 4,638 / 4,526 / 4,169 tok/s cold prefill (2K-128K), 97.1% Quality v2 (1,238 items), 92/100 Tool Eval, and 2,106.8 B- RealMark (C=1, 2, 4).",
+  "variant": "Tessera · EXLR8 k4, MXFP8 dense + INT4 head, 4.19M FP8 KV, DFlash2",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, ViT, native 1M context) in EXLR8 k4 (MXFP8 dense, INT4 head, BF16 compute & activations) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with Tessera (>=0.6.7, verified on main 47769fc4) and the DFlash2 drafter. Host RAM options: Full 40.96 GB BF16 PLE (@161790ba, default) or Small 10.56 GB nf4_row PLE (@1466d791, --profile small). Default 1M ctx / 4.19M FP8 KV (16 slots, max_batch_rows=4096) sizes at 74.55 GB (49.40 GB headroom), reaches 236.8 counting / 217.3 structured / 166.3 code / 135.8 JSON / 92.2 prose tok/s C=1, 109.0 / 180.1 / 218.4 / 318.2 / 410.6 tok/s mixed concurrency (C=1..16; 465.0 structured at C=16), 4,809 / 5,260 / 5,495 / 5,481 / 5,563 / 5,487 / 5,210 tok/s cold prefill (2K-128K, cached=0), 6/6 Needle recall (6K-221K), 99.6% prefix reuse, and 2,138.0 B+ RealMark (C=1, 2, 4).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
   "tessera": {
     "backend": "cuda",
-    "bytes": 47845377216,
-    "tesserax": ">=0.6.6"
+    "bytes": 74549003456,
+    "tesserax": ">=0.6.7"
   },
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "Tessera",
     "exlr8",
     "MXFP8",
-    "MXFP8 head",
+    "INT4 head",
     "FP8 KV",
     "DFlash2",
     "Vision"
   ],
-  "default_config": "k4-mxfp8-dflash2-2m-fp8-v066",
+  "default_config": "k4-mxfp8-int4hd-dflash2-4m-fp8",
   "configs": [
+    {
+      "id": "k4-mxfp8-int4hd-dflash2-4m-fp8",
+      "label": "EXLR8 k4 · MXFP8 + INT4 head · DFlash2 · 4.19M FP8 KV · 16 slots",
+      "nodes": 1,
+      "max_context": 1048576,
+      "kv_pool_tokens": 4194304,
+      "max_concurrent": 16,
+      "decode": {
+        "code": 166.3,
+        "prose": 92.2,
+        "structured": 217.3
+      },
+      "decode_extra": {
+        "counting": 236.8,
+        "json": 135.8,
+        "structured_32k": 87.2
+      },
+      "prefill": [
+        {
+          "context": 2048,
+          "tps": 4809
+        },
+        {
+          "context": 4096,
+          "tps": 5260
+        },
+        {
+          "context": 8192,
+          "tps": 5495
+        },
+        {
+          "context": 16384,
+          "tps": 5481
+        },
+        {
+          "context": 32768,
+          "tps": 5563
+        },
+        {
+          "context": 65536,
+          "tps": 5487
+        },
+        {
+          "context": 131072,
+          "tps": 5210
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 109.0
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 180.1
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 218.4
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 318.2
+        },
+        {
+          "streams": 16,
+          "aggregate_tps": 410.6
+        }
+      ],
+      "quality": [
+        {
+          "name": "RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7)",
+          "value": "2,138.0 B+ (C=1 1,703.9 at 73.1 t/s, 102K ctx, 93.5% A; C=2 2,189.2 at 113.3 t/s agg, 173K ctx, 77.3% C+; C=4 2,619.8 at 165.5 t/s agg, 326K ctx, 90.4% A-; 48/48 done, 0 errors)"
+        },
+        {
+          "name": "Needle recall (6K to 221K context, cached=0)",
+          "value": "6/6 PASS: 6K (3,424 t/s), 13K (4,309 t/s), 27K (4,409 t/s), 53K (5,664 t/s, COBALT-3184-HERON), 107K (5,557 t/s, JADE-5519-OSPREY), 221K (221,209 tokens in 44.09 s, 5,018 t/s, AMBER-7429-FALCON)"
+        },
+        {
+          "name": "Prefix reuse & Vision",
+          "value": "Prefix reuse 99.6% cached (17,030 prompt tokens: 4.605 s -> 0.082 s); 64x64 Vision probe PASS ('red')"
+        },
+        {
+          "name": "Quality sanity & sampling-sweep.py (quick, max_tokens=2048)",
+          "value": "7/7 quality_check PASS (math, logic, JSON, Dijkstra, LRU, CS QA); sampling-sweep PASS (t=0.8 top_p=0.95 top_k=20 min_p=0.05 -> 0.9625 composite, 95.8% pass, 100% JSON, 0% loop); same @161790ba weights hold 97.1% SparkDash Quality v2 (1,238 items) and 92/100 Tool Eval"
+        },
+        {
+          "name": "Memory fit & kernels (tesserax size + check-kernels, on-box GB10)",
+          "value": "74.55 GB (69.43 GiB) unified need (weights 20.17 GB, KV 52.35 GB, scratch 1.75 GB, load_copy 0.29 GB; fits=true, 49.40 GB / 46.01 GiB headroom); min MemAvailable >= 37.77 GiB; 146/146 sm_121a kernels OK, 0/0 B spilling"
+        },
+        {
+          "name": "Head-to-head vs live vLLM FP8 (Qwen/Qwen4-35B-A3B-FP8 + MTP-3, same GB10 & harness)",
+          "value": "Decode C=1: 3.0x code (166.3 vs 55.6), 3.5x structured (217.3 vs 62.0), 2.4x prose (92.2 vs 39.2); Concurrency C=16: 2.06x mixed (410.6 vs 199.6), 1.96x structured (465.0 vs 237.3); Cold prefill 4K-128K: +33% to +40% (5,260-5,563-5,210 vs 3,916-4,071-3,915); KV pool: 6.14x (4.19M vs 683K)"
+        }
+      ],
+      "notes": "Verified 2026-12-09 UTC on 1x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified) with Tessera origin/main 47769fc4 (includes merged PRs #2502 twy_wide, #2503 MAX_ROWS lift, #2508 mx8_f16, #2529 BF16 hi+lo TC MMA, #2546 fast_gqa256_attend fp8_mma, #2548 ctx_pre DFlash skip; pending v0.6.7 tag). Weights: kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba (Full BF16 PLE default; --profile small preserves @1466d791) + DFlash2 @ec4c13c2. Decode & mixed concurrency measured via tessera-bench (C=1..16; structured C=1..16 T=0 reaches 112.0 / 178.9 / 247.6 / 349.0 / 465.0 tok/s). Cold prefill measured across all 7 points (2K-128K) via 3-sample median (2 samples at 128K) with cached=0 after JIT warmup (128K trials: 4,983 / 5,437 tok/s)."
+    },
     {
       "id": "k4-mxfp8-dflash2-2m-fp8-v066",
       "label": "EXLR8 k4 · MXFP8 + head · DFlash2 · 2M FP8 KV · 8 slots",

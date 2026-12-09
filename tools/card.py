@@ -368,6 +368,10 @@ def render_card_bytes(kindling_path, *, config=None, all_configs=False, across=1
         avail_px = (cols - len(r_text) - (2 if r_text else 0)) * cw
         if doc.get('variant') and spaced_width(t_text.upper(), head, title_gap) > avail_px:
             rows = card_rows(doc, c, hardware_label=hw_label, title_split=True)
+        # If the title alone still collides with the right badge, put the badge on its own line
+        t_text, r_text = rows[0][1], rows[0][2]
+        if r_text and spaced_width(t_text.upper(), head, title_gap) > (cols - len(r_text) - 2) * cw:
+            rows = [('title', t_text, ''), ('text', 'value', r_text)] + rows[1:]
         layouts.append(fit(rows, cols))
 
     # with several cards a section scales to its largest value on any of them, so the cards compare

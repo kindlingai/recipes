@@ -1,0 +1,53 @@
+# GLM-5.3-Flash (320B-A18B MoE) EXLR8 on 2x NVIDIA DGX Spark (GB10, 256 GB unified, TP=2 over dual-rail 200GbE RoCEv2).
+# - Default `k4` (4.00 bpw, native fp8_g128 head, 2M FP8 KV, 1M ctx, 8 slots, BF16 all-reduce wire, DFlash2):
+#   full-vocab KL vs BF16 0.05964 (92.49% top-1, +1.30% dPPL), +22.96 GiB planned headroom per Spark.
+# - Profile `fast` (`bit349`, 3.49 bpw, native fp8_g128 head, 2M FP8 KV, 1M ctx, 8 slots, DFlash2):
+#   faster decode, prefill, and C=8 throughput (+31.87 GiB planned headroom per Spark; KL 0.08392).
+# - Profile `bf16-kv` (`k4`, native fp8_g128 head, 1M lossless BF16 KV, 1M ctx, 8 slots, DFlash2):
+#   zero KV quantization drift across 32K-1M context (+22.78 GiB planned headroom per Spark).
+name = "glm53f-spark-2x"
+about = "GLM-5.3-Flash EXLR8 k4 (fp8_g128 head, 2M FP8 KV, 1M ctx, 8 slots, BF16 ARX wire, DFlash2) across 2x DGX Spark TP=2"
+
+[weights]
+hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@ed2df048741ed387a9be5d43723057c843a3bcfd"
+extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc" }
+
+[lower]
+compute = "bf16"
+
+[lower.pins]
+activations = "bf16"
+
+[serve]
+task = "generate"
+served_model_name = "glm-5.3-flash"
+manifest = "k4"
+kv_dtype = "fp8"
+max_model_len = 1048576
+kv_cache_tokens = 2097152
+slots = 8
+reuse_prefix = true
+moe = "tp"
+sums = "arx"
+sum_wire = "bf16"
+default_reasoning_effort = "low"
+sampling_defaults = "model"
+
+[config."generation_config.json"]
+temperature = 0.8
+top_p = 0.95
+top_k = 20
+min_p = 0.0
+
+[profile.fast]
+about = "Faster EXLR8 bit349 (3.49 bpw) with native fp8_g128 head, 2M FP8 KV, 1M ctx, 8 slots, and DFlash2"
+
+[profile.fast.serve]
+manifest = "bit349"
+
+[profile.bf16-kv]
+about = "Lossless 1M BF16 KV on EXLR8 k4 (zero KV quantization drift through 1M context)"
+
+[profile.bf16-kv.serve]
+kv_dtype = "bf16"
+kv_cache_tokens = 1048576

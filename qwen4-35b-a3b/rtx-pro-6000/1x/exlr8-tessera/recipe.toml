@@ -1,0 +1,84 @@
+# Qwen4-35B-A3B EXLR8 k4 + DFlash2 (MXFP8 dense and MXFP8 head, BF16 compute, 5.5M FP8 KV, 16 slots, prefix reuse, Vision) for 1x RTX PRO 6000 Blackwell (96 GB).
+# Auto-selects Full PLE (40.96 GB BF16, @161790ba) when host RAM >= 56 GiB, or Small PLE (10.56 GB nf4_row, @1466d791) on 16-48 GB hosts.
+name = "qwen4-35b-a3b-exlr8-rtxpro6000"
+about = "Qwen4-35B-A3B EXLR8 k4 + DFlash2 (MXFP8 dense and MXFP8 head, BF16 compute) for 1x RTX PRO 6000 Blackwell (96 GB) with 5.5M pooled FP8 KV (16 slots), sm_120 launch knobs, auto host-RAM PLE selection, model sampling defaults, guided FSM, and prefix reuse"
+default_profile = "small"
+
+[weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+extra = { draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8" }
+
+[lower]
+compute = "bf16"
+shape = [
+  ["cuda_mxfp8_verify:min_groups,rows=2..16,chip=sm_120", 384],
+  ["cuda_mxfp8_verify:target_groups,rows=2..16,chip=sm_120", 564],
+  ["picked_trellis_decode:max_rows,rows=2..16,chip=sm_120", 16],
+  ["picked_trellis_decode:fc1_split_k,rows=2..16,chip=sm_120", 4],
+  ["picked_trellis_decode:max_rows,rows=17..64,chip=sm_120", 32],
+]
+
+[serve]
+task = "generate"
+served_model_name = "qwen4-35b-a3b"
+manifest = "k4"
+weight_dtype = "mxfp8"
+head_dtype = "mxfp8"
+kv_dtype = "fp8"
+max_model_len = 1048576
+kv_cache_tokens = 5767168
+slots = 16
+max_batch_rows = 2048
+reuse_prefix = true
+guided = true
+sampling_defaults = "model"
+
+# Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.4).
+[config."generation_config.json"]
+temperature = 0.7
+think_temperature = 1.0
+top_p = 0.95
+top_k = 20
+min_p = 0.05
+
+# Auto-selected on >= 64 GB host RAM systems (min_host_gib = 56.0): full 40.96 GB BF16 host PLE table.
+[profile.full]
+about = "Full host PLE (40.96 GB BF16, @161790ba) for hosts with >= 64 GB RAM; 5.5M FP8 KV across 16 slots"
+
+[profile.full.filter]
+min_host_gib = 56.0
+
+[profile.full.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+
+# Default fallback for 16-48 GB host RAM systems (or explicit --profile small): 10.56 GB nf4_row host PLE table.
+[profile.small]
+about = "Small host PLE (10.56 GB nf4_row, @1466d791) for hosts with 16-48 GB RAM; 5.5M FP8 KV across 16 slots"
+
+[profile.small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+
+# Optional 8M NVFP4 KV profiles (87.00 GB / 81.03 GiB VRAM need; +14.45 GB headroom on 96 GB RTX PRO 6000).
+[profile.kv8m]
+about = "Full host PLE (40.96 GB BF16) + 8M pooled NVFP4 KV across 16 slots"
+
+[profile.kv8m.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+
+[profile.kv8m.serve]
+kv_dtype = "nvfp4"
+kv_cache_tokens = 8388608
+slots = 16
+max_batch_rows = 1024
+
+[profile.kv8m-small]
+about = "Small host PLE (10.56 GB nf4_row) + 8M pooled NVFP4 KV across 16 slots"
+
+[profile.kv8m-small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+
+[profile.kv8m-small.serve]
+kv_dtype = "nvfp4"
+kv_cache_tokens = 8388608
+slots = 16
+max_batch_rows = 1024

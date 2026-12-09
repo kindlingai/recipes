@@ -75,6 +75,10 @@
       "lowest_mem_available_gib": 2.6,
       "quality": [
         {
+          "name": "Official RealMark (RIPAL, C=1,2,4)",
+          "value": "2,349.8 C (C=1 2,111.5 at 102.7 t/s / 95K ctx / 70.1% C-; C=2 2,435.1 at 138.8 t/s agg / 165K ctx / 73.6% C; C=4 2,523.4 at 167.3 t/s agg / 306K ctx / 78.4% C+; 48/48 done, 0 errors, 96.57% prefix cache, 3,875 t/s prefill floor, 62.8% DFlash2 accept / 2.40 tok/step)"
+        },
+        {
           "name": "GSM8K (250 problems)",
           "value": "97.2% (243/250)"
         },
@@ -111,7 +115,7 @@
           "value": "T=0.8, top_p=0.95, top_k=20, min_p=0.0 (0.0% loops on 18-arm sweep)"
         }
       ],
-      "notes": "Measured 2026-12-04 on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, sm_120, 275 W TDP) with Tessera main 723f6c7 (includes PRs #1682 int4_512 NoPE MLA KV, #1683 landmark prefix fork, #1684 speculative logprobs, #1686 GroupIndex TC scorer, #1687 KDA fast_delta_rows, #1688 glm53f model + recipe, #1691 string-typed tag tool args), zero env vars, zero weight streaming. EXLR8 bit201-k4sh, --head-dtype mxfp8, --kv-dtype int4, --max-model-len 1048576, --kv-cache-tokens 1310720 (1.31M resident, 90,876 MiB post-boot / 94,604 MiB peak / 2.6 GiB free), --slots 4, BF16 compute/activations, adaptive DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481). Drafter A/B (no draft): 72.2 / 70.4 / 69.5 / 69.0 tok/s decode, 3,006 / 3,437 / 3,324 tok/s prefill (DFlash2 gives 2.59x code / 3.33x structured / 3.45x counting with ~0% 32K/128K prefill overhead). Official bench.py --effort low: 187.0 code / 81.3 prose / 231.2 structured / 237.8 counting tok/s; C1/C2/C4/C8 113.6 / 158.3 / 187.5 / 219.8 tok/s; cold prefill 2,879 / 3,425 / 3,313 tok/s (8K/32K/128K, cached TTFT 0.11s/0.12s/0.21s); 1M needle (1,000,501 tok) PASS, 128K needle PASS, agent_tools 10/10 PASS, GSM8K 97.2% (243/250), HumanEval 93.9% (154/164), Count-200 3/3 PASS, 0 suspect."
+      "notes": "Measured 2026-12-04 on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, sm_120, 275 W TDP) with Tessera main 723f6c7 (includes PRs #1682 int4_512 NoPE MLA KV, #1683 landmark prefix fork, #1684 speculative logprobs, #1686 GroupIndex TC scorer, #1687 KDA fast_delta_rows, #1688 glm53f model + recipe, #1691 string-typed tag tool args), zero env vars, zero weight streaming. EXLR8 bit201-k4sh, --head-dtype mxfp8, --kv-dtype int4, --max-model-len 1048576, --kv-cache-tokens 1310720 (1.31M resident, 90,876 MiB post-boot / 94,604 MiB peak / 2.6 GiB free), --slots 4, BF16 compute/activations, adaptive DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481). Drafter A/B (no draft): 72.2 / 70.4 / 69.5 / 69.0 tok/s decode, 3,006 / 3,437 / 3,324 tok/s prefill (DFlash2 gives 2.59x code / 3.33x structured / 3.45x counting with ~0% 32K/128K prefill overhead). Official bench.py --effort low: 187.0 code / 81.3 prose / 231.2 structured / 237.8 counting tok/s; C1/C2/C4/C8 113.6 / 158.3 / 187.5 / 219.8 tok/s; cold prefill 2,879 / 3,425 / 3,313 tok/s (8K/32K/128K, cached TTFT 0.11s/0.12s/0.21s); 1M needle (1,000,501 tok) PASS, 128K needle PASS, agent_tools 10/10 PASS, GSM8K 97.2% (243/250), HumanEval 93.9% (154/164), Count-200 3/3 PASS, 0 suspect. Official RealMark (kindlingai/realmark 957f600d, --lanes 1 2 4 --probe, temperature server default, tool choice auto) measured 2026-12-09 on 1x RTX PRO 6000 Blackwell Max-Q (96 GB, 300 W stock TDP) with tesserax v0.6.6 (ea686aa6): RIPAL 2,349.8 C (C=1 2,111.5 at 102.7 t/s / 95K ctx / 70.1% C-, C=2 2,435.1 at 138.8 t/s agg / 165K ctx / 73.6% C, C=4 2,523.4 at 167.3 t/s agg / 306K ctx / 78.4% C+; 48/48 done, 0 errors, 0 loops, 96.57% prefix cache, 3,875 t/s C=1 prefill floor +0.24s, 62.8% DFlash2 accept / 2.40 tok/step, 91.4 GiB peak VRAM)."
     }
   ]
 }

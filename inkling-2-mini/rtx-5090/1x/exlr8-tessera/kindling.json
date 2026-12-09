@@ -3,14 +3,14 @@
   "id": "inkling-2-mini-exlr8-tessera-1x-rtx5090",
   "status": "stable",
   "title": "Inkling-2-Mini",
-  "variant": "Tessera · EXLR8 bit225, FP8 KV, DFlash",
-  "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA RTX 5090 (32 GB) with Tessera CUDA + DFlash: 504.7 Math / 426.0 JSON / 343.8 Code / 249.1 Prose tok/s C=1 decode, 597.2 C=4 / 821.8 C=6 thinking sum decode (659.5 agg), 13,470 tok/s 16K / 13,029 tok/s 32K prefill, 27.98 GiB VRAM loaded across 6 concurrent slots, and 93.10% pooled on 1,362-task eval.",
+  "variant": "Tessera · EXLR8 bit225, FP8 KV, 1M Context, DFlash",
+  "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA RTX 5090 (32 GB) with Tessera CUDA + adaptive DFlash and 1M pooled FP8 KV: 368.8 Structured / 363.8 Code / 186.3 JSON / 167.7 Prose tok/s C=1 decode, 539.5 C=2 / 554.4 C=4 structured aggregate decode, 18,557 tok/s 4K / 16,003 tok/s 32K / 12,206 tok/s 128K cold prefill, 128K needle exact pass, 95.5% Quality v2 (1,238 items), and 85/100 Tool Eval (69 scenarios).",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
   "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
   "tessera": {
     "backend": "cuda",
-    "bytes": 18174920960,
-    "tesserax": ">=0.4.15"
+    "bytes": 31219458304,
+    "tesserax": ">=0.6.6"
   },
   "hardware": "RTX 5090 (32 GB)",
   "stack": [
@@ -24,64 +24,89 @@
   "configs": [
     {
       "id": "1gpu-bit225",
-      "label": "1 GPU · EXLR8 bit225 · FP8 KV",
+      "label": "1 GPU · EXLR8 bit225 · 1M FP8 KV · DFlash",
       "nodes": 1,
       "decode": {
-        "code": 343.8,
-        "prose": 249.1,
-        "structured": 426.0
+        "code": 363.8,
+        "prose": 167.7,
+        "structured": 368.8
       },
       "decode_extra": {
-        "math": 504.7
+        "json": 186.3,
+        "structured_ctx32k": 135.7
       },
       "prefill": [
         {
+          "context": 1024,
+          "tps": 15098
+        },
+        {
+          "context": 2048,
+          "tps": 17687
+        },
+        {
           "context": 4096,
-          "tps": 5809
+          "tps": 18557
         },
         {
           "context": 8192,
-          "tps": 8925
+          "tps": 17785
         },
         {
           "context": 16384,
-          "tps": 13470
+          "tps": 16990
         },
         {
           "context": 32768,
-          "tps": 13029
+          "tps": 16003
+        },
+        {
+          "context": 65536,
+          "tps": 13674
+        },
+        {
+          "context": 131072,
+          "tps": 12206
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 343.8,
-          "per_stream_tps": 343.8,
-          "ttft_p50_s": 0.056
+          "aggregate_tps": 368.8,
+          "per_stream_tps": 368.8,
+          "ttft_p50_s": 0.051
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 539.5,
+          "per_stream_tps": 280.6,
+          "ttft_p50_s": 0.127
         },
         {
           "streams": 4,
-          "aggregate_tps": 597.2,
-          "per_stream_tps": 149.3,
-          "ttft_p50_s": 0.355
-        },
-        {
-          "streams": 6,
-          "aggregate_tps": 821.8,
-          "per_stream_tps": 137.0,
-          "ttft_p50_s": 0.416
+          "aggregate_tps": 554.4,
+          "per_stream_tps": 176.7,
+          "ttft_p50_s": 0.383
         }
       ],
-      "max_context": 32768,
-      "kv_pool_tokens": 196608,
-      "max_concurrent": 6,
+      "max_context": 1048576,
+      "kv_pool_tokens": 1048576,
+      "max_concurrent": 4,
       "quality": [
         {
-          "name": "1,362-task eval (bit225)",
-          "value": "93.10% pooled · 0.036584 KL vs BF16"
+          "name": "SparkDash Quality v2 (1,238 items)",
+          "value": "95.5% (95% CI 94.2-96.6%)"
+        },
+        {
+          "name": "SparkDash Tool Eval (69 scenarios)",
+          "value": "85/100 (Good)"
+        },
+        {
+          "name": "128K Needle-in-a-Haystack",
+          "value": "PASS (132,044 prompt tokens, 12.25s, 10,781 tok/s)"
         }
       ],
-      "notes": "Measured 2026-11-30 on 1x NVIDIA GeForce RTX 5090 (32 GB) with Tessera CUDA (EXLR8 bit225, MXFP8 weights, BF16 operand, FP8 KV, DFlash block=8, 6 concurrent slots, 27.98 GiB VRAM loaded, 25.55s cold boot). C=1 decode: 504.7 Math / 426.0 JSON / 343.8 Code / 249.1 Prose tok/s; C=4 597.2 sum (400.1 e2e agg); C=6 thinking 821.8 sum (659.5 e2e agg); prefill 13,470 tok/s @ 16K / 13,029 tok/s @ 32K."
+      "notes": "Measured 2026-12-09 on 1x NVIDIA GeForce RTX 5090 (32 GB) with Tessera CUDA v0.6.6 (EXLR8 bit225, MXFP8 weights, BF16 operand, FP8 KV, 1,048,576 pooled KV tokens, 4 concurrent slots, adaptive DFlash, 29.08 GiB estimated footprint). SparkDash C=1 decode: 368.8 Structured / 363.8 Code / 186.3 JSON / 167.7 Prose tok/s; C=2/C=4 Structured aggregate 539.5 / 554.4 tok/s (Code 387.9 / 417.3, Prose 254.0 / 360.5); cold prefill 15,098 tok/s @ 1K, 18,557 @ 4K, 16,003 @ 32K, 12,206 @ 128K; 128K needle exact pass in 12.25s; Quality v2 95.5% (1,238 items); Tool Eval 85/100 (69 scenarios)."
     }
   ]
 }

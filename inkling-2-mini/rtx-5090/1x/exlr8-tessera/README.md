@@ -1,68 +1,81 @@
-# Inkling-2-Mini on 1× RTX 5090 (Tessera · EXLR8 bit225)
+# Inkling-2-Mini on 1× RTX 5090 (Tessera · EXLR8 bit225 · 1M FP8 KV)
 
 ![Recipe Card](docs/card.png)
 
-Native single-binary inference for **Inkling-2-Mini (EXLR8 bit225)** on **one NVIDIA GeForce RTX 5090 (32 GB)** using [Tessera](https://github.com/kindlingai/tessera) with MXFP8 weights, FP8 KV cache, and DFlash speculative decoding.
+Native single-binary inference for **Inkling-2-Mini (EXLR8 bit225)** on **one NVIDIA GeForce RTX 5090 (32 GB)** using [Tessera](https://github.com/kindlingai/tessera) `>=0.6.6` with MXFP8 weights, BF16 compute, a **1M-token pooled FP8 KV cache** (`4` slots, up to `1M` context per request), and adaptive DFlash speculative decoding.
 
 ## Results
 
-- **Single-Stream Decode (C=1):** **`504.7 tok/s`** Math · **`426.0 tok/s`** JSON · **`343.8 tok/s`** Code · `249.1 tok/s` Prose (`0.04–0.06s` TTFT).
-- **Concurrency:** `597.2 tok/s` sum (`400.1` e2e agg) at C=4 · **`821.8 tok/s`** sum (`659.5` e2e agg, `122–162 tok/s` per stream) at C=6 thinking.
-- **Prefill:** `5,809 tok/s` at 4K · `8,925 tok/s` at 8K · **`13,470 tok/s`** at 16K · `13,029 tok/s` at 32K.
-- **Footprint:** `27.98 GiB` VRAM loaded (`4.13 GiB` free headroom on 32 GB RTX 5090), `25.6s` boot.
-- **Quality:** `93.10%` pooled on 1,362-task eval (`0.036584` KL vs BF16).
+Benchmarked `2026-12-09` PT on 1× NVIDIA GeForce RTX 5090 (32 GB) with official `tesserax v0.6.6` (`ea686aa`), booted from this `recipe.toml` with `tesserax --recipe <dir> serve` and no extra flags.
+
+- **SparkDash decode (`C=1`):** **`368.8 tok/s`** structured · **`363.8 tok/s`** code · `186.3 tok/s` JSON · `167.7 tok/s` prose (`0.051 s` p50 TTFT); `135.7 tok/s` structured at `32K` context.
+- **Concurrency (structured aggregate):** **`539.5 tok/s`** at `C=2` (`280.6` per stream) · **`554.4 tok/s`** at `C=4` (`176.7` per stream). Code `387.9 / 417.3`, prose `254.0 / 360.5` tok/s at `C=2 / C=4`.
+- **Cold prefill:** `15,098` (1K) · `17,687` (2K) · **`18,557`** (4K) · `17,785` (8K) · `16,990` (16K) · **`16,003`** (32K) · `13,674` (64K) · **`12,206`** (128K) tok/s.
+- **Long context:** `128K` needle-in-a-haystack **PASS** (`132,044` prompt tokens, `12.25 s`).
+- **Quality:** SparkDash Quality v2 **`95.5%`** (95% CI `94.2-96.6%`, `1,238` items) · SparkDash Tool Eval **`85 / 100`** (`Good`, `69` scenarios).
+- **Footprint:** `29.08 GiB` estimated VRAM (`1,048,576` pooled FP8 KV tokens, `4` slots, DFlash drafter loaded).
 
 ## Quickstart
 
-1. Install **Tessera** from [kindlingai/tessera](https://github.com/kindlingai/tessera) (build with `cargo build --release --features cuda`).
-2. Download the EXLR8 bit225 weights and bundled DFlash drafter from [kindlingai/inkling-2-mini-exlr8-bit225](https://huggingface.co/kindlingai/inkling-2-mini-exlr8-bit225):
+1. Install official **Tessera** `v0.6.6` or later:
 
 ```bash
-huggingface-cli download kindlingai/inkling-2-mini-exlr8-bit225 \
-  --revision 13a7cf934dfa21be1c3bc897c76a3bc967bee98f \
-  --local-dir ./inkling-2-mini-exlr8-bit225
+curl -LsSf https://tessera.kindlingai.dev/install | sh
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
-3. Launch the OpenAI-compatible server on port `8100`:
+2. Fetch and start this RTX 5090 recipe (Tessera downloads the pinned EXLR8 bit225 weights and the bundled DFlash drafter):
 
 ```bash
-tesserax --model ./inkling-2-mini-exlr8-bit225 serve \
-  --host 0.0.0.0 --port 8100 \
-  --served-model-name inkling-2-mini \
-  --manifest bit225 --weight-dtype mxfp8 --dtype :operand=bf16 --kv-dtype fp8 \
-  --draft ./inkling-2-mini-exlr8-bit225 --spec-adaptive \
-  --max-model-len 32768 --slots 6 --max-batch-rows 2048 --reuse-prefix
+npx @kindlingai/recipe inkling-2-mini-exlr8-tessera-1x-rtx5090 && cd inkling-2-mini-exlr8-tessera-1x-rtx5090
+tesserax --recipe . serve --host 0.0.0.0 --port 8100
+```
+
+3. Send a test chat completion (omitted sampling parameters inherit `temperature=0.8, top_p=0.95, top_k=20, min_p=0.05` via `sampling_defaults = "model"`):
+
+```bash
+curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -d '{
+  "model": "inkling-2-mini",
+  "messages": [{"role": "user", "content": "Write a haiku about local inference."}],
+  "max_tokens": 512
+}'
 ```
 
 ## What you need
 
 - **1× NVIDIA GeForce RTX 5090 (32 GB VRAM, Blackwell SM120)**
 - **~15 GB** free NVMe disk space for EXLR8 bit225 weights + DFlash drafter
-- **Tessera** (`kindlingai/tessera`, CUDA build)
+- **Tessera** `>=0.6.6` (verified on official `v0.6.6`, `ea686aa`)
 
 ## Settings
 
-| Flag | Value | Purpose |
+| `recipe.toml` key | Value | Purpose |
 |---|---|---|
-| `--manifest` | `bit225` | EXLR8 2.25-bit quant (14.7 GB standalone pack) |
-| `--weight-dtype` | `mxfp8` | MXFP8 tensor-core weights |
-| `--kv-dtype` | `fp8` | FP8 KV cache |
-| `--draft` / `--spec-adaptive` | model dir | Bundled adaptive DFlash speculative decoding (`block=8`) |
-| `--max-model-len` / `--slots` | `32768` / `6` | 6 concurrent slots (`196K` KV pool, `27.98 GiB` VRAM loaded) |
+| `manifest` | `bit225` | EXLR8 2.25-bit quant |
+| `weight_dtype` | `mxfp8` | MXFP8 tensor-core weights |
+| `dtype` | `:operand=bf16` | BF16 tensor-core compute |
+| `kv_dtype` | `fp8` | FP8 KV cache |
+| `max_model_len` | `1048576` | Up to `1M` context per request |
+| `kv_cache_tokens` | `1048576` | `1M`-token pooled FP8 KV shared by all slots |
+| `slots` | `4` | Up to 4 concurrent continuous-batched requests |
+| `max_batch_rows` | `2048` | Prefill chunk size |
+| `draft` / `spec_adaptive` | `auto` / `true` | Bundled adaptive DFlash speculative decoding (`block 8`) |
+| `reuse_prefix` | `true` | Reuses shared prompt prefixes across requests |
+| `sampling_defaults` | `model` | Applies the `[config."generation_config.json"]` sampling values when requests omit them |
 
 ## Other sizes
 
-- Running on DGX Spark? See the [1× DGX Spark Tessera recipe](../../../dgx-spark/1x/exlr8-tessera/README.md) (`1,509.5` mean RealMark, `+24%` vs gr8 v1.7.1).
-- Running on Apple Silicon? See the [1× Mac mini M4 Pro Tessera recipe](../../../mac-mini-m4-pro/1x/exlr8-tessera/README.md) (`34.3 tok/s` C=1 / `61.6 tok/s` C=4).
+- Running on DGX Spark? See the [1× DGX Spark Tessera recipe](../../../dgx-spark/1x/exlr8-tessera/README.md).
+- Running on Apple Silicon? See the [1× Mac mini M4 Pro Tessera recipe](../../../mac-mini-m4-pro/1x/exlr8-tessera/README.md).
 - Looking for the Docker/gr8 variant? See [1× RTX 5090 exlr8-gr8](../exlr8-gr8/README.md).
 
 ## Help
 
-Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issues) or [kindlingai/recipes](https://github.com/kindlingai/recipes/issues).
+Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issues) or [kindlingai/recipes](https://github.com/kindlingai/recipes/issues) with `inkling-2-mini-exlr8-tessera-1x-rtx5090` in the title.
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) (`v0.4.15` + RTX 5090 SM120 kernel PRs `#1352`, `#1356`, `#1357`, `#1360`, `#1370`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.6` (official `v0.6.6`, `ea686aa`)
 - Weights: [kindlingai/inkling-2-mini-exlr8-bit225](https://huggingface.co/kindlingai/inkling-2-mini-exlr8-bit225) (`13a7cf934dfa21be1c3bc897c76a3bc967bee98f`)
 
 ## License

@@ -4,13 +4,13 @@
   "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera · EXLR8 k4, MXFP8 dense+head, 4.19M FP8 KV, DFlash2",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, ViT, native 1M context) in EXLR8 k4 (MXFP8 dense+head, BF16 compute & activations) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with Tessera (>=0.6.7, verified on main 47769fc4; merge gated on v0.6.7 tag) and the DFlash2 drafter. Host RAM options: Full 40.96 GB BF16 PLE (@161790ba, default) or Small 10.56 GB nf4_row PLE (@1466d791, --profile small, not re-verified at 4.19M/16). Default 1M ctx / 4.19M FP8 KV (16 slots, max_batch_rows=4096) sizes at 75.03 GB (49.31 GB reported headroom before 40.96 GB mmap PLE; ~8.35 GB worst-case; verified min MemAvailable 30.15 GiB during full cert and 15.94 GiB under C=16 3.88M KV soak). Official SparkDash: 237.3 structured / 177.1 structured_32k / 114.0 code / 105.2 JSON / 97.2 prose tok/s C=1 (same-session 6-run tessera-bench: 163.8 code / 216.5 structured / 228.3 counting / 87.8 prose), 237.3 / 313.2 / 503.3 / 747.2 / 890.8 tok/s structured concurrency (C=1..16), 7,185 / 6,264 / 5,914 / 5,471 / 5,680 / 5,533 / 5,152 tok/s cold prefill (2K-128K, cached=0), 93/100 Tool Eval, 100% sampling-sweep PASS (T=0.7 & T=1.0, min_p=0.05), 48K & 192K Needle PASS, 99.3% prefix reuse, and 2,132.5 B+ provisional RealMark (C=1 94.1% A, C=2 81.7% B-, C=4 stopped 15/16 at 449K ctx).",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, ViT, native 1M context) in EXLR8 k4 (MXFP8 dense+head, BF16 compute & activations) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with Tessera (>=0.6.11, verified on official tagged v0.6.11 bc06b3d9) and the DFlash2 drafter. Host RAM options: Full 40.96 GB BF16 PLE (@161790ba, default) or Small 10.56 GB nf4_row PLE (@1466d791, --profile small, not re-verified at 4.19M/16). Default 1M ctx / 4.19M FP8 KV (16 slots, max_batch_rows=4096) sizes at 75.03 GB (49.92 GB reported headroom before 40.96 GB mmap PLE; ~8.96 GB worst-case; verified min MemAvailable 29.49 GiB across full cert). Official SparkDash: 241.1 structured / 255.9 structured_32k / 143.3 code / 120.5 JSON / 96.7 prose tok/s C=1 (same-session 6-run tessera-bench: 151.3 code / 217.7 structured / 236.6 counting / 91.8 prose), 241.1 / 339.6 / 528.8 / 863.4 / 1,147.3 tok/s structured concurrency (C=1..16), 6,709 / 6,392 / 6,201 / 6,084 / 6,026 / 5,929 / 5,578 tok/s cold prefill (2K-128K, cached=0), 2,205.9 B+ Official RealMark (48/48 complete: C=1 93.4% A, C=2 83.3% B, C=4 91.2% A-), 91/100 Tool Eval, 33/33 raw:all wire harness PASS, 48K/128K/192K Needle PASS, 99.3% prefix reuse, and Vision PASS.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
   "tessera": {
     "backend": "cuda",
-    "bytes": 75025777856,
-    "tesserax": ">=0.6.7"
+    "bytes": 75025780928,
+    "tesserax": ">=0.6.11"
   },
   "hardware": "DGX Spark (GB10)",
   "stack": [
@@ -31,97 +31,97 @@
       "kv_pool_tokens": 4194304,
       "max_concurrent": 16,
       "decode": {
-        "code": 114.0,
-        "prose": 97.2,
-        "structured": 237.3
+        "code": 143.3,
+        "prose": 96.7,
+        "structured": 241.1
       },
       "decode_extra": {
-        "json": 105.2,
-        "structured_32k": 177.1
+        "json": 120.5,
+        "structured_32k": 255.9
       },
       "prefill": [
         {
           "context": 2048,
-          "tps": 7185
+          "tps": 6709
         },
         {
           "context": 4096,
-          "tps": 6264
+          "tps": 6392
         },
         {
           "context": 8192,
-          "tps": 5914
+          "tps": 6201
         },
         {
           "context": 16384,
-          "tps": 5471
+          "tps": 6084
         },
         {
           "context": 32768,
-          "tps": 5680
+          "tps": 6026
         },
         {
           "context": 65536,
-          "tps": 5533
+          "tps": 5929
         },
         {
           "context": 131072,
-          "tps": 5152
+          "tps": 5578
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 237.3
+          "aggregate_tps": 241.1
         },
         {
           "streams": 2,
-          "aggregate_tps": 313.2
+          "aggregate_tps": 339.6
         },
         {
           "streams": 4,
-          "aggregate_tps": 503.3
+          "aggregate_tps": 528.8
         },
         {
           "streams": 8,
-          "aggregate_tps": 747.2
+          "aggregate_tps": 863.4
         },
         {
           "streams": 16,
-          "aggregate_tps": 890.8
+          "aggregate_tps": 1147.3
         }
       ],
       "quality": [
         {
-          "name": "SparkDash Tool Eval (greedy T=0.0, 69 scenarios, regular preset)",
-          "value": "93 / 100 (Excellent, 129/138 pts, deployability 78, 61 pass / 7 partial / 1 fail [TC-62])"
+          "name": "RealMark C=1, 2, 4 (ripal-v19, --probe, thinking OFF, server-default T=0.7)",
+          "value": "2,205.9 B+ (48/48 complete, 0 API errors: C=1 1,814.8 at 71.6 t/s, 102K ctx, 93.4% A, 16/16; C=2 2,204.1 at 112.3 t/s agg, 174K ctx, 83.3% B, 16/16; C=4 2,683.4 at 169.9 t/s agg, 320K ctx, 91.2% A-, 16/16; C=1 prefill floor 5,800 t/s; idle first output 0.09s before/after)"
         },
         {
-          "name": "Sampling defaults (sampling-sweep.py, shipped T=0.7 & T=1.0, min_p=0.05, max_tokens=2048)",
-          "value": "T=1.0 (think_temperature): 1.0000 PASS (100.0% pass, 100% JSON, 0% loop, 0% trunc); T=0.7 (temperature): 0.9625 PASS (95.8% pass, 100% JSON, 0% loop, 0% thinkErr); greedy: 0.9250 PASS (0% loop)"
+          "name": "SparkDash Tool Eval (greedy T=0.0, 69 scenarios, parallel=4)",
+          "value": "91 / 100 (Excellent, 125/138 pts, deployability 81, 58 pass / 9 partial / 2 fail [TC-29, TC-62])"
         },
         {
-          "name": "Paired KL vs v0.6.6 (#97) baseline (14 sequences, 864 positions, ab2 MXFP8 head + fp8_mma=0)",
-          "value": "Short (768 pos): mean 0.0216, median 0.0020, 96.2% top-1 agreement; Long 32K (96 pos): mean 0.0305, median 0.0049, 89.6% top-1 agreement (dropping int4_g32 head & fp8_mma cut 32K KL by 43% vs 0.0537)"
+          "name": "Sampling hygiene (sampling-sweep.py, seeds=2, C=4, max_tokens=2048)",
+          "value": "greedy: 1.0000 PASS (100% pass, 100% JSON, 0% loop, 0% trunc); T=0.7 (min_p=0.05): 0.9313 (95.8% pass, 100% JSON, 0% trunc, 0% thinkErr, 4.2% loop = 1/24); T=1.0 (min_p=0.05): 0.8625 (91.7% pass, 100% JSON, 0% trunc, 0% thinkErr, 8.3% loop = 2/24)"
         },
         {
-          "name": "RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7)",
-          "value": "2,132.5 B+ provisional (C=1 1,725.6 at 68.4 t/s, 102K ctx, 94.1% A, 16/16; C=2 2,224.3 at 109.9 t/s agg, 174K ctx, 81.7% B-, 16/16; C=4 2,526.5 at 196.9 t/s agg, 334K ctx, 86.5% B, 15/16 stopped at 449K total ctx after L3/T4 hit max_tokens=2048 twice at T=0.7; 0 API errors)"
+          "name": "Paired KL vs v0.6.6 baseline (14 sequences, 864 positions, inherited from identical MXFP8-head + fp8_mma=0 precision)",
+          "value": "Short (768 pos): mean 0.0216, median 0.0020, 96.2% top-1 agreement; Long 32K (96 pos): mean 0.0305, median 0.0049, 89.6% top-1 agreement"
         },
         {
           "name": "Needle recall, Prefix reuse, Vision & Zero-telemetry wire harness",
-          "value": "Needle 48K (48,051 tok in 9.13 s, ALPHA-7391-ZETA) & 192K (192,054 tok in 36.05 s, OMEGA-4829-NOVA) PASS; Prefix reuse 99.3% cached (9,026 tok: 2.64 s -> 0.36 s); 64x64 Vision PASS ('red'); recipe-harness-tests raw:all 18/18 tasks OK (16/18 clean protocol; 2 unclosed_reasoning flags on long_context_tool for openai_responses/anthropic_messages)"
+          "value": "Needle 48K (48,051 tok in 8.40 s, ALPHA-7391-ZETA), 128K (131,275 tok, tessera-bench), & 192K (192,054 tok in 33.04 s, OMEGA-4829-NOVA) PASS; Prefix reuse 99.3% cached (9,026 tok: 1.84 s -> 0.13 s); 64x64 Vision PASS ('red'); recipe-harness-tests raw:all 33/33 protocol PASS & 33/33 tasks PASS (100%); Core 5/6 (pi:all, claude-code, codex, opencode, hermes) 76/77 tasks PASS (0 Tessera wire/SSE/JSON/loop errors; pi:all 33/33 & claude-code 11/11 protocol PASS)"
         },
         {
-          "name": "Memory fit, continuous 5s monitor, C=16 soak & kernels (on-box GB10)",
-          "value": "tesserax size: 75.03 GB (69.87 GiB) need (weights 20.41 GB, KV 52.35 GB, scratch 1.75 GB, load_copy 0.52 GB; fits=true, 49.31 GB reported headroom excluding 40.96 GB mmap Full PLE -> ~8.35 GB worst-case); cert 5s monitor (395 samples): min MemAvailable 30.15 GiB, max swap 0.34 GiB, PSI full +0.21 s; separate C=16 x 298K soak (523 samples, 3.88M uncached tok, 13/16 finished before 900s client timeout, 0 OOM): min MemAvailable 15.94 GiB, max swap 2.56 GiB, PSI full +6.15 s; 199/199 sm_121a kernels OK, 0/0 B spilling"
+          "name": "Memory fit, continuous 5s monitor & kernels (on-box GB10, v0.6.11)",
+          "value": "tesserax size: 75.03 GB (69.87 GiB) need (weights 20.41 GB, KV 52.35 GB, scratch 1.75 GB, load_copy 0.52 GB; fits=true, 49.92 GB reported headroom excluding 40.96 GB mmap Full PLE -> ~8.96 GB worst-case); cert 5s monitor (668 samples): min MemAvailable 29.49 GiB, max swap 0.37 GiB, PSI full +0.21 s; check-kernels --arch sm_121a --max-spills 0: 209/210 OK 0/0 B spills (1 upstream short-row split-K kernel cuda_mxfp8_128_m3_sk 44/88 B; full prefill uses zero-spill cuda_mxfp8_128_m3)"
         },
         {
           "name": "Same-session tessera-bench (6-run 95% CI) & head-to-head vs live vLLM FP8 (identical-model GB10)",
-          "value": "tessera-bench C=1: 163.8 code (CI 151.5-177.9, 2.95x vs vLLM 55.6), 216.5 structured (CI 203.3-231.7, 3.49x vs vLLM 62.0), 228.3 counting, 87.8 prose (2.24x vs vLLM 39.2); mixed concurrency C=1..8: 110.0 / 175.7 / 212.7 / 314.2 (2.24x vs vLLM 140.5 at C=8); first-hit salted prefill: 8K 2,762 / 32K 4,070 / 128K 4,816 tok/s (0 stalls)"
+          "value": "tessera-bench C=1: 151.3 code (CI 124.6-180.7, 2.72x vs vLLM 55.6), 217.7 structured (CI 201.9-234.6, 3.51x vs vLLM 62.0), 236.6 counting, 91.8 prose (CI 88.0-96.1, 2.34x vs vLLM 39.2); mixed concurrency C=1..8: 121.6 / 182.0 / 227.0 / 334.0 (2.38x vs vLLM 140.5 at C=8); cold salted prefill: 8K 4,321 / 32K 5,234 / 128K 5,365 tok/s (cached TTFT 0.07 s); Count-200 3/3 PASS, 0 suspect chars"
         }
       ],
-      "notes": "Unified single-config verification 2026-12-09 UTC (2026-12-09 00:10-00:40 PST) on 1x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified) with kindlingai/tessera main 47769fc4 (merge of recipes#99 gated on v0.6.7 tag / tessera#2493 and re-verification on the tagged binary). Launched from exact ab2 recipe.toml settings via local-path target (verified @161790ba Full BF16 PLE) + local DFlash2 drafter copy (anonymous cold-cache --recipe fetch pending v0.6.7 release; [profile.small] @1466d791 preserved but not re-verified at 4.19M/16). All decode, decode_extra, prefill, and concurrency numbers in this config come from one single Official SparkDash DecodeBench (T=0.0, thinking=true, 400 max_tokens) + PrefillBench (cachedTokens=0) run for strict apples-to-apples comparison with v0.6.6 (#97); note DecodeBench runs 1 sample per category (prior Phase 12 ab2 run on the same build measured 163.7 code / 119.1 JSON / 101.9 prose / 221.3 structured, and same-session 6-run tessera-bench measured 163.8 code [95% CI 151.5-177.9]). Same-session DFlash2 acceptance across all mixed certification traffic (tessera-bench, SparkDash, Tool Eval, harness, RealMark): 58.65% (112,599/191,984, 2.93 tok/step); isolated SparkDash DFlash2 acceptance on ab2 (Phase 12): 89.0% (5.97 tok/step). Lowering (--explain-lowering): rows=1 has 1 fallback site (0.22 ms argmax, 1%); prefill rows=4096 has 41 sites (2.33 ms / 1,245.34 ms = 0.19%, 40/41 are faster map picks). Ready in 200 s (206 /health 503 readiness polls during boot; 0 serving errors). 26 sm_121 [lower].shape overrides (2 v0.6.6 knobs removed: fast_qsa_dense_attend:min_rows, trellis_pre_sk:splits; 5 added: twy_wide, mx8_f16, fast_gqa256_attend:min_blocks, min_groups_128, ordered=0; fast_gqa256_attend:fp8_mma intentionally excluded)."
+      "notes": "Unified single-config verification 2026-12-10 UTC (2026-12-10 12:42-13:38 PST) on 1x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified) with official tagged tesserax v0.6.11 (bc06b3d9d82d3b1a28edb95cfefa8183cf40f13d, SHA256SUMS verified). Launched directly via tesserax --recipe <dir> serve with HF_TOKEN unset (cold anonymous target download of 62 GB k4-only @161790ba in 635 s, 80 expert files = 40 .k4 + 40 .index, 0 k2/k3/k4p5 shards; 387 MB DFlash2 @ec4c13c2 already cached; ready in 47.2 s post-download, 683 s total; [profile.small] @1466d791 preserved from v0.6.6 and not re-verified at 4.19M/16). All decode, decode_extra, prefill, and concurrency numbers in this config come from one single Official SparkDash DecodeBench (T=0.0, thinking=true, 400 max_tokens) + PrefillBench (cachedTokens=0) run for strict apples-to-apples comparison with v0.6.6 (#97). Same-session DFlash2 acceptance across all 1,169 mixed inference requests (tessera-bench, SparkDash, sampling-sweep, Needle/Vision, Tool Eval, harness raw+Core5, RealMark): 53.89% (157,211/291,709, 2.88 tok/step); 1,169/1,169 inference requests returned HTTP 200 (47 /health 503 readiness polls during 47.2 s boot; 44 non-inference 404 probes from CLI metadata checks). Lowering (--explain-lowering): rows=1 has 1 fallback site (0.22 ms argmax, 1%); prefill rows=4096 has 71 sites (0% fallback, 70/71 faster map picks). 2 sm_121 [lower].shape overrides (picked_trellis_moe_prefill:mx8_f16=1, cuda_mm_mxfp8_prefill:min_groups_128=96; prior twy_wide, ordered=0, and fast_gqa256_attend:min_blocks=4 are built-in sm_121 defaults in v0.6.11; fast_gqa256_attend:fp8_mma intentionally excluded)."
     },
     {
       "id": "k4-mxfp8-dflash2-2m-fp8-v066",

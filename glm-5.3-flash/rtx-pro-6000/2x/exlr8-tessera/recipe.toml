@@ -1,0 +1,60 @@
+# GLM-5.3-Flash EXLR8 k4 (4.00 bpw routed + K4 shared, fp8_g128 head, BF16 compute/wire, 1M FP8 KV, adaptive DFlash2, Vision) on 2x NVIDIA RTX PRO 6000 Blackwell (192 GB, TP=2 over GPU P2P).
+# - Default profile fits fully resident with zero env vars, zero weight streaming, 1M (1,048,576) per-chat context, 1M (1,048,576) pooled FP8 KV, and 16 slots with generous headroom through 1M context + Core 6 harnesses.
+# - Profile `int4-kv` expands the resident KV pool to 2M (2,097,152) INT4 KV tokens with zero env vars.
+# - Profile `fast` quantizes DFlash2 drafter linears to INT4_G32 (lossless target output; saves ~566 MiB total VRAM).
+name = "glm53f-pro6000x2"
+about = "GLM-5.3-Flash EXLR8 k4 (fp8_g128 head, BF16 compute/wire) across 2x RTX PRO 6000 Blackwell TP=2 (192 GB, P2P) with 1M context, 1M FP8 KV, 16 slots, adaptive DFlash2, and Vision"
+
+[weights]
+hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@ed2df048741ed387a9be5d43723057c843a3bcfd"
+extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc" }
+
+[lower]
+compute = "bf16"
+shape = [
+  ["ranks:own_rows", 32],
+  ["fast_group_index:pool_min_blocks", 8],
+  ["p2p_sum:grid", 64],
+  ["p2p_sum:collect_grid", 64],
+  ["p2p_sum:threads", 512],
+]
+
+[lower.pins]
+activations = "bf16"
+
+[serve]
+task = "generate"
+served_model_name = "glm-5.3-flash"
+manifest = "k4"
+head_dtype = "fp8_g128"
+dtype = ":operand=bf16"
+kv_dtype = "fp8"
+max_model_len = 1048576
+kv_cache_tokens = 1048576
+slots = 16
+spec_adaptive = true
+reuse_prefix = true
+moe = "tp"
+sums = "p2p"
+sum_wire = "bf16"
+default_reasoning_effort = "low"
+sampling_defaults = "model"
+
+[config."generation_config.json"]
+temperature = 0.6
+top_p = 0.95
+top_k = 20
+min_p = 0.1
+
+[profile.int4-kv]
+about = "High-capacity 2M (2,097,152) pooled INT4 KV cache (1M per-chat context, 16 slots, zero env vars)"
+
+[profile.int4-kv.serve]
+kv_dtype = "int4"
+kv_cache_tokens = 2097152
+
+[profile.fast]
+about = "INT4_G32 DFlash2 drafter linears (lossless target output; saves ~566 MiB VRAM)"
+
+[profile.fast.config."draft/config.json".dflash_config]
+quant = "int4_all"

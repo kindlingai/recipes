@@ -7,6 +7,11 @@
   "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA DGX Spark (GB10, 128 GB) with Tessera CUDA + DFlash: 1M native context default (5x 1M slots = 5.24M FP8 KV tokens, ~95.4 GiB footprint), official 3x head-to-head RealMark RIPAL 1,509.5 mean / 1,512.0 median (+24.0% mean / +24.5% median vs gr8 v1.7.1, 3/3 wins), 90.8 Code / 113.3 JSON / 116.1 Math tok/s shallow C=1 decode, 370.7 tok/s C=8 sum decode, 3,238 tok/s 32K prefill, and 93.10% pooled on 1,362-task eval.",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
   "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 102450000000,
+    "tesserax": ">=0.4.15"
+  },
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "Tessera",

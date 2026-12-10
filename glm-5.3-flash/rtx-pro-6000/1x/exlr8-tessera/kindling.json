@@ -7,6 +7,11 @@
   "summary": "GLM-5.3-Flash (320B-A18B MoE) EXLR8 bit201-k4sh (2.01 bpw routed + K4 shared, MXFP8 head, BF16 compute) on a single NVIDIA RTX PRO 6000 Blackwell (96 GB) with Tessera: full 1M (1,048,576) per-chat context, 1.31M (1,310,720) pooled INT4 KV fully resident (zero weight streaming, zero env vars), 187.0 tok/s code / 81.3 prose / 231.2 structured / 237.8 counting decode via adaptive DFlash2 (2.6x–3.4x over 69–72 tok/s base), 219.8 tok/s aggregate at C=8, 2,879 / 3,425 / 3,313 tok/s cold prefill (8K/32K/128K; 0.11s/0.12s/0.21s cached TTFT), 1M needle PASS (1,000,501 tok), 128K needle PASS, 10/10 agent tools PASS, 97.2% GSM8K, and 93.9% HumanEval.",
   "model": "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4",
   "weights_commit": "ed2df048741ed387a9be5d43723057c843a3bcfd",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 95290458112,
+    "tesserax": ">=0.6.2"
+  },
   "hardware": "RTX PRO 6000 Blackwell (96 GB)",
   "stack": [
     "Tessera",

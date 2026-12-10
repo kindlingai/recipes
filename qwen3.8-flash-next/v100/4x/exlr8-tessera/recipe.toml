@@ -2,7 +2,6 @@
 # The sm_70 attention/linear kernels need tesserax >=0.6.7 (unreleased at recipe publication; the 2026-12-07 measurements used the `6c26fe26` branch build).
 name = "qwen3.8-flash-next-exlr8-v100x4"
 about = "Qwen3.8-Flash-Next EXLR8 3.00-bit (FP8 KV) across 4x V100-SXM2-32GB TP=4 over NVLink P2P with the bundled DFlash2 drafter, 256K ctx / 2 slots, and model sampling defaults"
-default_profile = "full"
 
 [weights]
 hf = "kindlingai/Qwen3.8-Flash-Next-exlr8@9eac06b31c42a4e3a2811823d66e3dddf13ac019"

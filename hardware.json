@@ -105,5 +105,59 @@
       "Apple M5 Max",
       "Apple M5 Ultra"
     ]
+  },
+  "arc-pro-b70": {
+    "name": "Intel Arc Pro B70",
+    "unit": "GPU",
+    "aliases": [
+      "Arc Pro B70",
+      "Intel(R) Arc(TM) Pro B70 Graphics",
+      "Battlemage G31",
+      "Battlemage",
+      "Xe2",
+      "0xe223",
+      "0xe22*"
+    ]
+  },
+  "arc-pro-b60": {
+    "name": "Intel Arc Pro B60",
+    "unit": "GPU",
+    "aliases": [
+      "Arc Pro B60",
+      "Intel(R) Arc(TM) Pro B60 Graphics",
+      "Battlemage G21",
+      "Battlemage",
+      "Xe2",
+      "0xe211",
+      "0xe222"
+    ]
+  },
+  "arc-pro-b50": {
+    "name": "Intel Arc Pro B50",
+    "unit": "GPU",
+    "aliases": [
+      "Arc Pro B50",
+      "Intel(R) Arc(TM) Pro B50 Graphics",
+      "Battlemage G21",
+      "Battlemage",
+      "Xe2",
+      "0xe212",
+      "0xe221"
+    ]
+  },
+  "arc-b580": {
+    "name": "Intel Arc B580",
+    "unit": "GPU",
+    "aliases": [
+      "Arc B580",
+      "Intel(R) Arc(TM) B580 Graphics",
+      "Intel Arc B570",
+      "Arc B570",
+      "Battlemage G21",
+      "Battlemage",
+      "Xe2",
+      "0xe20b",
+      "0xe20c"
+    ]
   }
 }

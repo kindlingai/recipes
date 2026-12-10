@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "id": "glm-5.3-exlr8-tessera-4x-spark",
+  "status": "stable",
+  "title": "GLM-5.3",
+  "variant": "EXLR8 bit387 · TP=4 · 160K FP8 KV · KFly · Vision",
+  "summary": "GLM-5.3 Golden EXLR8 bit387 on four NVIDIA DGX Sparks (TP=4 over dual-rail ConnectX-7 RoCEv2), pure FP8 KV and wire, bundled KFly speculative drafter with automatic target-vocab pairing, and GLM-5.3 vision encoder: 44.6 tok/s code C=1 (47.6 peak), 37.2 tok/s prose C=1, 59.7 tok/s structured C=1, 99.5 tok/s counting C=1 (101.8 peak), 85.2 tok/s C=8 aggregate, 1,750.3 tok/s cold 8K prefill (1,780.7 tok/s peak, 1,488.2 tok/s at 32K, 1,365.6 tok/s at 128K), 128K needle pass, 8 concurrent slots (163,840 FP8 KV tokens), 3/3 vision smoke pass, and 7.45 GiB minimum free memory per Spark.",
+  "model": "kindlingai/glm-5.3-exlr8-k2-k3-k4",
+  "hardware": "DGX Spark (GB10)",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "TP=4",
+    "FP8 KV",
+    "KFly",
+    "Vision"
+  ],
+  "default_config": "tp4-exlr8-bit387",
+  "configs": [
+    {
+      "id": "tp4-exlr8-bit387",
+      "label": "TP=4 · EXLR8 bit387 · KFly · Vision · 160K FP8 KV",
+      "nodes": 4,
+      "max_context": 163840,
+      "quality": [
+        {
+          "name": "Needle recall",
+          "value": "found at 128K (AURORA-5183-COBALT)"
+        },
+        {
+          "name": "Vision smoke (128x128 RGB)",
+          "value": "3/3 pass (283-339 ms)"
+        }
+      ],
+      "notes": "Measured on 4x NVIDIA DGX Spark over dual-rail ConnectX-7 RoCEv2 with Tessera >=0.6.12 and zero custom environment variables. recipe.toml sets --manifest bit387 --moe tp --sums arx --sum-wire fp8 --kv-dtype fp8 --max-model-len 163840 --kv-cache-tokens 163840 --slots 8 --max-batch-rows 8192 --reuse-prefix --sampling-defaults model (temperature=1.0, top_p=0.95), GB10 mx8_f16/fp8_q kernel shapes, KFly drafter (kindlingai/glm-5.3-kfly) with target_vocab overlay, and GLM-5.3 vision tower (kindlingai/glm-5.3-vision). Lowest free memory 7.45 GiB per Spark.",
+      "max_concurrent": 8,
+      "decode": {
+        "code": 44.6,
+        "prose": 37.15,
+        "structured": 59.71
+      },
+      "decode_extra": {
+        "counting": 99.45
+      },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 1750.3
+        },
+        {
+          "context": 32768,
+          "tps": 1488.2
+        },
+        {
+          "context": 131072,
+          "tps": 1365.6
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 46.34,
+          "per_stream_tps": 48.15,
+          "ttft_p50_s": 0.23
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 50.03,
+          "per_stream_tps": 28.48,
+          "ttft_p50_s": 0.54
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 69.74,
+          "per_stream_tps": 20.63,
+          "ttft_p50_s": 0.8
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 85.19,
+          "per_stream_tps": 12.82,
+          "ttft_p50_s": 1.29
+        }
+      ],
+      "kv_pool_tokens": 163840,
+      "lowest_mem_available_gib": 7.45
+    }
+  ],
+  "weights_commit": "8e56f83ceae3a35cc465c544f5fbaf71e8a6c789",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 112985678976,
+    "tesserax": ">=0.6.12"
+  }
+}

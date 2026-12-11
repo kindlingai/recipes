@@ -2,7 +2,7 @@
 
 ![Recipe Card](docs/card.png)
 
-Native Apple Silicon Metal inference (text + multimodal vision) for **Thinking Machines Lab Inkling-2-Mini (`26.4B-A3.4B` looped MoE, 24 physical / 48 virtual layers, 1M native context)** in **EXLR8 `bit225`** on a stock **24 GB Apple Mac mini (M4)** using [Tessera](https://github.com/kindlingai/tessera) with `262,144`-token FP8 paged KV cache, `4` concurrent slots, multi-turn prefix caching (`--reuse-prefix`), the bundled `inkling2_vision` ViT tower, and the bundled `279 MB` melded **DFlash2** speculative drafter (`--draft <model-dir> --spec-adaptive`).
+Native Apple Silicon Metal inference (text + multimodal vision) for **Thinking Machines Lab Inkling-2-Mini (`26.4B-A3.4B` looped MoE, 24 physical / 48 virtual layers, 1M native context)** in **EXLR8 `bit225`** on a stock **24 GB Apple Mac mini (M4)** using [Tessera](https://github.com/kindlingai/tessera) with `262,144`-token FP8 paged KV cache, `4` concurrent slots, multi-turn prefix caching (`--reuse-prefix`), the bundled `inkling2_vision` ViT tower, and the bundled `279 MB` **DFlash** speculative drafter (`--draft <model-dir> --spec-adaptive`).
 
 ## Results
 
@@ -10,7 +10,7 @@ All values below were measured on a stock 24 GB Apple Mac mini (M4, `120 GB/s`, 
 
 - **Single-Stream Decode (`C = 1`, `n = 5/3` medians):** **`35.2 tok/s`** code (`33.43–40.14`, `4.10` accept/step), **`26.2 tok/s`** prose (`25.49–28.86`, `2.59` accept/step), **`30.8 tok/s`** structured JSON (`30.66–31.86`, `3.14` accept/step), **`36.5 tok/s`** math (`36.40–38.80`, `4.03` accept/step), **`26.4 tok/s`** CJK (`26.27–28.78`, `2.54` accept/step).
 - **Concurrent Batched Decode (`C = 1..4` & `6`-on-`4`):** **`34.0 tok/s`** (`C = 1`, `36.7/s` per-user) → **`30.8 tok/s`** (`C = 2`, `17.9/s` median) → **`40.9 tok/s`** (`C = 4`, `12.4/s` median); `6/6` queued requests complete cleanly on `4` slots at **`42.3 tok/s`** aggregate.
-- **Context & Prefill:** Full **`262,144`-token** FP8 paged KV pool fits cleanly inside `19.07 GB` Metal working set with target + melded drafter + vision tower loaded (`tesserax size`: `weights 11.39 GB + KV 5.48 GB + scratch 1.18 GB + load_copy 0.93 GB = 18.99 GB <= 19.07 GB`, `fits: true`, `+83.9 MB` headroom). Cold prefill: **`194.2 tok/s`** at `4,715` tok, **`172.6 tok/s`** at `9,395` tok, **`166.7 tok/s`** at `36,976` tok (`37K` needle recall **PASS**).
+- **Context & Prefill:** Full **`262,144`-token** FP8 paged KV pool fits cleanly inside `19.07 GB` Metal working set with target + DFlash drafter + vision tower loaded (`tesserax size`: `weights 11.39 GB + KV 5.48 GB + scratch 1.18 GB + load_copy 0.93 GB = 18.99 GB <= 19.07 GB`, `fits: true`, `+83.9 MB` headroom). Cold prefill: **`194.2 tok/s`** at `4,715` tok, **`172.6 tok/s`** at `9,395` tok, **`166.7 tok/s`** at `36,976` tok (`37K` needle recall **PASS**).
 - **Multimodal Vision (`inkling2_vision` on `262K` KV + `4` slots):** Passed all multimodal checks with zero OOM or swap spike: synthetic shapes (`2.85 s`, `43.3 tok/s`), transparent RGBA checkerboard (`3.64 s`, `30.4 tok/s`), multi-image comparison (`3.90 s`), `docs/card.png` OCR (`10.83 s`), and `1920×1080` 1080p (`17.38 s`, `1,329` prompt tok).
 - **Multi-Turn Prefix Caching (`--reuse-prefix`):** **`100%`** prefix hit on `3,395`-token multi-turn continuation, cutting warm TTFT from **`18.16 s → 0.51 s → 0.32 s`** (**`56.1×`** faster).
 - **Quality & Stability:** **`10/10 PASS`** Known-Answer QA (`31.5–42.9 tok/s`, live Python execution & strict JSON checks), **`3/3 PASS`** `forge engine dialect-probe` (`chat_clean`, `forced_tool_call`, `sse_stream_clean`), **`2/2 PASS`** tool calling (`finish_reason="tool_calls"`), `95/95` `SHA256SUMS` verified, EXLR8 `bit225` eval **`KL 0.036584`** vs BF16 / **`93.10%`** across 1,362 tasks, and **`20/20 OK`, `0` errors** in sustained `90s` `C = 2` soak.
@@ -52,7 +52,7 @@ tesserax --model ./inkling-2-mini-exlr8-bit225 serve \
 ## What you need
 
 - **1× Apple Mac mini (M4, 24 GB+ unified memory)** (works on any 24 GB+ Apple Silicon Mac)
-- **16 GB** free disk space (`15.81 GB` weights + bundled melded drafter)
+- **16 GB** free disk space (`15.81 GB` weights + bundled DFlash drafter)
 - **Tessera** ([kindlingai/tessera](https://github.com/kindlingai/tessera), macOS Metal build)
 
 ## Settings

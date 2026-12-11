@@ -3,8 +3,8 @@
   "id": "inkling-2-mini-exlr8-tessera-1x-mac-mini-m4",
   "status": "stable",
   "title": "Inkling-2-Mini",
-  "variant": "Tessera Metal · EXLR8 bit225, DFlash2 Melded, Vision",
-  "summary": "Inkling-2-Mini (26.4B-A3.4B looped MoE, 48 virtual layers, multimodal ViT) EXLR8 bit225 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal, 262K FP8 paged context, 4 concurrent slots, and bundled 279 MB melded DFlash2: 35.2 tok/s code, 26.2 tok/s prose, 30.8 tok/s structured, 36.5 tok/s math, 40.9 tok/s 4-stream aggregate, 194.2 tok/s 4K prefill, 1080p vision on 262K KV (17.38 s), and 10/10 known-answer QA (0.036584 KL vs BF16).",
+  "variant": "Tessera Metal · EXLR8 bit225, DFlash, Vision",
+  "summary": "Inkling-2-Mini (26.4B-A3.4B looped MoE, 48 virtual layers, multimodal ViT) EXLR8 bit225 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal, 262K FP8 paged context, 4 concurrent slots, and bundled 279 MB DFlash: 35.2 tok/s code, 26.2 tok/s prose, 30.8 tok/s structured, 36.5 tok/s math, 40.9 tok/s 4-stream aggregate, 194.2 tok/s 4K prefill, 1080p vision on 262K KV (17.38 s), and 10/10 known-answer QA (0.036584 KL vs BF16).",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
   "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
   "tessera": {
@@ -17,13 +17,13 @@
     "Tessera",
     "Metal",
     "exlr8",
-    "DFlash2"
+    "DFlash"
   ],
   "default_config": "metal-bit225",
   "configs": [
     {
       "id": "metal-bit225",
-      "label": "Metal · EXLR8 bit225 · DFlash2 Melded · Vision",
+      "label": "Metal · EXLR8 bit225 · DFlash · Vision",
       "nodes": 1,
       "decode": {
         "code": 35.2,
@@ -95,7 +95,7 @@
           "value": "100% hit (3,395 tok: 18.16 s → 0.32 s TTFT)"
         }
       ],
-      "notes": "Measured 2026-12-01 on a stock 24 GB Apple Mac mini (M4, 120 GB/s, 19.07 GB Metal working set) with Tessera Metal (kindlingai/tessera PRs #1536, #1537, #1538, #1539, #1540, #1586, #1588) on EXLR8 bit225 (kindlingai/inkling-2-mini-exlr8-bit225@13a7cf93, 95/95 SHA256SUMS verified): --head-dtype q4_0 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --reuse-prefix --shape lanes_metal:mrow_simds=2 --shape lanes_metal:wide_simds=4 --draft <model-dir> --spec-adaptive. Single-stream decode values are n=5/3 streaming medians (code 35.21 [33.43–40.14, 4.10 acc/step], prose 26.21 [25.49–28.86, 2.59 acc/step], structured 30.76 [30.66–31.86, 3.14 acc/step], math 36.52 [36.40–38.80, 4.03 acc/step], cjk 26.40 [26.27–28.78, 2.54 acc/step] tok/s). Concurrency C=1/2/4/6-on-4 mixed workloads achieved 33.96/30.83/40.91/42.28 tok/s aggregate (6/6 OK). Multimodal vision (inkling2_vision, 422 bundled model.visual.* tensors) verified on full 262K KV + 4 slots (vis_shapes 2.85 s, RGBA checkerboard 3.64 s, two_images 3.90 s, card.png OCR 10.83 s, 1080p 17.38 s). Sizing (tesserax size, target + melded drafter + vision): weights 11.39 GB, KV 5.48 GB, scratch 1.18 GB, load_copy 0.93 GB, need 18.99 GB <= 19.07 GB (fits: true, headroom +83.9 MB). Multi-turn 90s C=2 soak: 20/20 OK, 0 errors."
+      "notes": "Measured 2026-12-01 on a stock 24 GB Apple Mac mini (M4, 120 GB/s, 19.07 GB Metal working set) with Tessera Metal (kindlingai/tessera PRs #1536, #1537, #1538, #1539, #1540, #1586, #1588) on EXLR8 bit225 (kindlingai/inkling-2-mini-exlr8-bit225@13a7cf93, 95/95 SHA256SUMS verified): --head-dtype q4_0 --kv-dtype fp8 --max-model-len 262144 --kv-cache-tokens 262144 --slots 4 --max-batch-rows 512 --reuse-prefix --shape lanes_metal:mrow_simds=2 --shape lanes_metal:wide_simds=4 --draft <model-dir> --spec-adaptive. Single-stream decode values are n=5/3 streaming medians (code 35.21 [33.43–40.14, 4.10 acc/step], prose 26.21 [25.49–28.86, 2.59 acc/step], structured 30.76 [30.66–31.86, 3.14 acc/step], math 36.52 [36.40–38.80, 4.03 acc/step], cjk 26.40 [26.27–28.78, 2.54 acc/step] tok/s). Concurrency C=1/2/4/6-on-4 mixed workloads achieved 33.96/30.83/40.91/42.28 tok/s aggregate (6/6 OK). Multimodal vision (inkling2_vision, 422 bundled model.visual.* tensors) verified on full 262K KV + 4 slots (vis_shapes 2.85 s, RGBA checkerboard 3.64 s, two_images 3.90 s, card.png OCR 10.83 s, 1080p 17.38 s). Sizing (tesserax size, target + DFlash drafter + vision): weights 11.39 GB, KV 5.48 GB, scratch 1.18 GB, load_copy 0.93 GB, need 18.99 GB <= 19.07 GB (fits: true, headroom +83.9 MB). Multi-turn 90s C=2 soak: 20/20 OK, 0 errors."
     }
   ]
 }

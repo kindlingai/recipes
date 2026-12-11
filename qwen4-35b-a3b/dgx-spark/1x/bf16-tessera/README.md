@@ -76,7 +76,7 @@ tesserax --recipe . --model ./Qwen4-35B-A3B serve --host 0.0.0.0 --port 8100 --m
 | `--guided` | enabled | Native FSM guided decoding (JSON / grammar constraints) |
 | `--sampling-defaults` | `model` | Applies `T=0.7`, `think_temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0.05` from `[config."generation_config.json"]` when requests omit sampling params |
 
-> **Multi-turn & anti-spiral client tip:** Qwen4's upstream chat template defaults to `preserve_thinking=true` (keeping every prior turn's `<think>` block in context), and Tessera does not yet expose `presence_penalty` or `preserve_thinking` as recipe defaults. For long multi-turn or hard reasoning sessions, pass `"presence_penalty": 1.5` and `"chat_template_kwargs": {"preserve_thinking": false}` in your API request to reduce overthinking spirals and prevent multi-turn `<think>` prompt bloat.
+> **Multi-turn & anti-spiral client tip:** Qwen4's upstream chat template defaults to `preserve_thinking=true` (retaining every prior turn's `<think>` block in context), and Tessera does not yet expose `preserve_thinking` or `presence_penalty` as recipe defaults. For long multi-turn sessions, pass `"chat_template_kwargs": {"preserve_thinking": false}` to avoid multi-turn `<think>` prompt bloat. For `presence_penalty`, upstream Qwen4 recommends `0.0` in thinking mode and `1.5` in non-thinking mode; if you hit endless repetition or overthinking spirals, raise `"presence_penalty"` (in `0–2`) per request, noting upstream's caveat that higher values can occasionally cause language mixing or a slight quality drop.
 
 ## RealMark agentic load
 

@@ -8158,19 +8158,19 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "experimental",
-      "updated_at": "2026-12-08T15:22:04-08:00",
+      "updated_at": "2026-12-11T04:13:48Z",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-exlr8-tessera-1x-rtx3090",
         "status": "experimental",
         "title": "Qwen4-35B-A3B",
-        "variant": "Tessera · EXLR8 k3 & bit250, INT4 head, 256K FP8 KV, MTP-2 (24 GB RTX)",
+        "variant": "Tessera · EXLR8 bit250, INT4 head, MTP-2, 256K FP8 KV (24 GB RTX)",
         "summary": "Qwen4-35B-A3B (35B-A3B MoE, auto host-RAM PLE selection: 40.96 GB BF16 PLE on >=64 GB host RAM via @161790ba or 10.56 GB nf4_row PLE on 16-48 GB hosts via @1466d791, ViT, native MTP) on 1x NVIDIA RTX 3090 (24 GB, sm_86) with Tessera >=0.6.6 (safe for Ampere and Ada without mxfp8 or :store=bf16), re-pinned 2026-12-08 to @161790ba / @1466d791 (all 11 EXLR8 v4 .safetensors manifests, +0 B extra GPU VRAM at load; weight-identical to measured v4 snapshot; v0.6.4 load/greedy check PASS on @161790ba; @1466d791 needs >=0.6.6). Historical 2026-12-04 live RTX 3090 measurements: EXLR8 k3 default fits 256K (262,144) pooled FP8 KV across 4 slots in 21,376 MiB live VRAM (+3.12 GiB free) at 126.3 code / 126.4 prose tok/s, 4,498 tok/s 32K prefill, and 202.9 tok/s at C=4; EXLR8 bit250 (2.50 bpw) with native --mtp 2 fits 256K / 4 slots in 22,566 MiB live VRAM (+1.96 GiB free) at 199.6 code / 181.3 prose / 178.3 C=4 and 4,242 tok/s 32K prefill; k3 + --mtp 2 fits 128K / 4 slots in 22,612 MiB (194.1 code) and k2 + --mtp 2 fits 256K / 4 slots in 20,652 MiB (200.6 code). HF @161790ba weights-bundle KL vs BF16 (Q8_0 body/embed/head, not served stack): k3 WikiText 0.06917 / H2H 0.08787 / Final 0.16579; bit250 0.10982 / 0.12249 / 0.24814; k2 0.17418 / 0.16832 / 0.35148. Historical 2026-12-04 baseline 64-row mw-KL: k3 0.0893 (live 3090 0.0888; 3090 flags 0.0953), bit250 0.1725 (3090 flags 0.1793).",
         "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
         "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
         "tessera": {
           "backend": "cuda",
-          "bytes": 21797690880,
+          "bytes": 22775047168,
           "tesserax": ">=0.6.6"
         },
         "hardware": "RTX 3090 (24 GB)",
@@ -8182,7 +8182,7 @@
           "MTP",
           "Vision"
         ],
-        "default_config": "k3-i4head-256k-fp8",
+        "default_config": "bit250-i4head-mtp2-256k-s4",
         "configs": [
           {
             "id": "k3-i4head-256k-fp8",

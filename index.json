@@ -3358,7 +3358,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-02T23:00:13-08:00",
+      "updated_at": "2026-12-11T09:00:19-08:00",
       "kindling": {
         "version": 1,
         "id": "hy4-flash-exlr8-tessera-1x-spark",
@@ -3367,7 +3367,7 @@
         "variant": "Tessera · EXLR8 k4, 5M INT4 KV, BatchDfly",
         "summary": "Hy4-flash (220B-A12B, 63.5B Engram + ViT + DFly2) EXLR8 all-K4 (MXFP8 weights, BF16 compute) on a single NVIDIA DGX Spark (GB10, 128 GB) with Tessera: 47.6 tok/s code, 22.4 tok/s prose, 59.9 tok/s structured, 67.0 tok/s counting decode via continuous-batched DFly2 (k=5), 73.8 tok/s aggregate at C=8, 809 / 950 / 936 tok/s cold prefill (8K/32K/128K), 5M (5x1M) pooled INT4 KV (5 slots), and 128K needle PASS with zero env vars.",
         "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
-        "weights_commit": "e423a8517d2ea804d40bece8ec4929e6ff7f73b9",
+        "weights_commit": "af09847afc180bef5394a763b49e130388eb2de3",
         "hardware": "DGX Spark (GB10)",
         "stack": [
           "Tessera",
@@ -3464,7 +3464,7 @@
       "count": 2,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-02T23:00:13-08:00",
+      "updated_at": "2026-12-11T09:00:19-08:00",
       "kindling": {
         "version": 1,
         "id": "hy4-flash-exlr8-tessera-2x-spark",
@@ -3473,7 +3473,7 @@
         "variant": "Tessera · TP=2 EXLR8 k4, 11M INT4 KV, BatchDfly",
         "summary": "Hy4-flash (220B-A12B, 63.5B Engram + ViT + DFly2) EXLR8 all-K4 (MXFP8 weights, BF16 compute) tensor-parallel (TP=2) across 2x NVIDIA DGX Sparks (256 GB total) over dual-lane 400GbE ARX RoCEv2 with Tessera: 11x1M pooled INT4 KV (11,534,336 tokens, 12x1M silicon-proven), 71.7 tok/s code, 32.4 tok/s prose, 92.7 tok/s structured, 102.9 tok/s counting decode via continuous-batched DFly2 (k=5), 122.5 tok/s aggregate at C=8 (1.15 s p90 TTFT), flat 1,154 / 1,508 / 1,525 tok/s prefill (8K/32K/128K), and 128K needle PASS with zero env vars.",
         "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
-        "weights_commit": "e423a8517d2ea804d40bece8ec4929e6ff7f73b9",
+        "weights_commit": "af09847afc180bef5394a763b49e130388eb2de3",
         "hardware": "DGX Spark (GB10)",
         "stack": [
           "Tessera",
@@ -3690,7 +3690,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-10T16:44:13-05:00",
+      "updated_at": "2026-12-11T09:00:19-08:00",
       "kindling": {
         "version": 1,
         "id": "hy4-flash-exlr8-tessera-1x-rtx-pro-6000",
@@ -3699,7 +3699,7 @@
         "variant": "Tessera · EXLR8 bit350-v3, 3M INT4 KV, BatchDfly",
         "summary": "Hy4-flash (220B-A12B, 63.5B Engram + ViT + DFly2) EXLR8 bit350-v3 (MXFP8 weights, BF16 compute) on a single NVIDIA RTX PRO 6000 Blackwell (96 GB) with Tessera: 217.1 tok/s code, 99.5 tok/s prose, 262.3 tok/s structured, 290.7 tok/s counting decode via continuous-batched DFly2 (k=5), 308.2 tok/s aggregate at C=8, 3,006 / 3,700 / 3,271 tok/s cold prefill (8K/32K/128K), 3M (3x1M) pooled INT4 KV (4 slots) in 90.9 GiB VRAM (6.2 GiB free), 98.0% GSM8K, 95.7% HumanEval, and 128K needle PASS with zero env vars.",
         "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
-        "weights_commit": "e423a8517d2ea804d40bece8ec4929e6ff7f73b9",
+        "weights_commit": "af09847afc180bef5394a763b49e130388eb2de3",
         "tessera": {
           "backend": "cuda",
           "bytes": 95816843264,
@@ -6611,7 +6611,7 @@
       "count": 1,
       "variant": "exlr8-gr8",
       "status": "experimental",
-      "updated_at": "2026-11-27T13:15:26Z",
+      "updated_at": "2026-12-11T09:00:28-08:00",
       "kindling": {
         "version": 1,
         "id": "qwen3.8-flash-next-exlr8-1x-gpu",
@@ -6620,6 +6620,7 @@
         "variant": "exlr8 K3 bit300, hybrid GPU + host RAM, MTP=4",
         "summary": "Qwen3.8-Flash-Next K3 (bit300, 3.00 bpw) on one Blackwell GPU with gr8: hot routed experts in VRAM, cold experts in pinned host RAM run on AVX-512 CPU threads and the GPU, FP8 dense weights and an INT4 MTP=4 drafter, under a 22.9 GiB VRAM ceiling.",
         "model": "kindlingai/Qwen3.8-Flash-Next-exlr8",
+        "weights_commit": "0734c70fe395f663812b8d6ca1d18bf1855eb125",
         "stack": [
           "gr8",
           "exlr8",

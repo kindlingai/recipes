@@ -3928,16 +3928,16 @@
       "count": 1,
       "variant": "exlr8-gr8",
       "status": "stable",
-      "updated_at": "2026-11-29T13:17:10-06:00",
+      "updated_at": "2026-12-11T22:16:03Z",
       "kindling": {
         "version": 1,
         "id": "inkling-2-mini-exlr8-1x-spark",
         "status": "stable",
         "title": "Inkling-2-Mini",
         "variant": "exlr8 bit225, DFlash, FP8 KV (1M / 2.62M pool)",
-        "summary": "Inkling-2-Mini on one DGX Spark (GB10, 128 GB) at TP=1 with gr8 v1.7.1 and bundled DFlash speculative decoding: bit225 default (14.7 GB standalone pack, 0.036584 KL, 93.10% on 1,362 tasks, 109.3 code / 83.3 prose / 208.4 structured tok/s, 200.6 C=4 / 308.6 C=8 / 412.3 C=24 tok/s, 3,328 / 4,019 / 3,422 tok/s cold prefill, 0.21 / 0.26 / 0.40 s cached TTFT, 128K / 512K / 1M needle PASS verbatim, 24 sessions x 1M native context sharing a 2.62M FP8 KV pool + 16 GB RAM prefix store, 8.91 GiB MemAvailable floor at 1M), plus optional int4a 4.19M max-KV mode and bit325 / k4 BF16 KV tiers.",
+        "summary": "Inkling-2-Mini on one DGX Spark (GB10, 128 GB) at TP=1 with gr8 v1.7.1 and bundled DFlash speculative decoding: bit225 default (14.7 GB standalone pack, 0.031172 KL on rev 98e823b4; 93.10% on 1,362 tasks and speed/needle/memory measured on rev 13a7cf93, 109.3 code / 83.3 prose / 208.4 structured tok/s, 200.6 C=4 / 308.6 C=8 / 412.3 C=24 tok/s, 3,328 / 4,019 / 3,422 tok/s cold prefill, 0.21 / 0.26 / 0.40 s cached TTFT, 128K / 512K / 1M needle PASS verbatim, 24 sessions x 1M native context sharing a 2.62M FP8 KV pool + 16 GB RAM prefix store, 8.91 GiB MemAvailable floor at 1M), plus optional int4a 4.19M max-KV mode and bit325 / k4 BF16 KV tiers.",
         "model": "kindlingai/inkling-2-mini-exlr8-bit225",
-        "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+        "weights_commit": "98e823b483cd0edaf7ed964300615d1625388f9b",
         "hardware": "DGX Spark (GB10)",
         "stack": [
           "gr8",
@@ -4065,11 +4065,11 @@
             "quality": [
               {
                 "name": "40x2K FP64 KL vs BF16 (bit225)",
-                "value": "0.036584 mean / 0.009977 med · 93.24% top-1"
+                "value": "0.031172 mean / 0.008419 med · 93.65% top-1 (rev 98e823b4)"
               },
               {
                 "name": "1,362-task eval (bit225)",
-                "value": "93.10% (1,268/1,362) · 92.68% HE+ · 97.20% MATH-500 · 97.00% GSM8K · 73.23% GPQA"
+                "value": "93.10% (1,268/1,362, measured on rev 13a7cf93) · 92.68% HE+ · 97.20% MATH-500 · 97.00% GSM8K · 73.23% GPQA"
               },
               {
                 "name": "Long-context needle recall (FP8 KV)",
@@ -4227,16 +4227,16 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-10T16:44:13-05:00",
+      "updated_at": "2026-12-11T22:16:03Z",
       "kindling": {
         "version": 1,
         "id": "inkling-2-mini-exlr8-tessera-1x-spark",
         "status": "stable",
         "title": "Inkling-2-Mini",
         "variant": "Tessera · EXLR8 bit225, 1M ctx, FP8 KV, DFlash",
-        "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA DGX Spark (GB10, 128 GB) with Tessera CUDA + DFlash: 1M native context default (5x 1M slots = 5.24M FP8 KV tokens, ~95.4 GiB footprint), official 3x head-to-head RealMark RIPAL 1,509.5 mean / 1,512.0 median (+24.0% mean / +24.5% median vs gr8 v1.7.1, 3/3 wins), 90.8 Code / 113.3 JSON / 116.1 Math tok/s shallow C=1 decode, 370.7 tok/s C=8 sum decode, 3,238 tok/s 32K prefill, and 93.10% pooled on 1,362-task eval.",
+        "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA DGX Spark (GB10, 128 GB) with Tessera CUDA + DFlash: 1M native context default (5x 1M slots = 5.24M FP8 KV tokens, ~95.4 GiB footprint), official 3x head-to-head RealMark RIPAL 1,509.5 mean / 1,512.0 median (+24.0% mean / +24.5% median vs gr8 v1.7.1, 3/3 wins), 90.8 Code / 113.3 JSON / 116.1 Math tok/s shallow C=1 decode, 370.7 tok/s C=8 sum decode, 3,238 tok/s 32K prefill, 0.031172 KL on rev 98e823b4 (tok/s, RealMark, memory, and 93.10% 1,362-task eval measured on rev 13a7cf93).",
         "model": "kindlingai/inkling-2-mini-exlr8-bit225",
-        "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+        "weights_commit": "98e823b483cd0edaf7ed964300615d1625388f9b",
         "tessera": {
           "backend": "cuda",
           "bytes": 102450000000,
@@ -4324,10 +4324,10 @@
               },
               {
                 "name": "1,362-task eval (bit225)",
-                "value": "93.10% pooled · 0.036584 KL vs BF16"
+                "value": "0.031172 KL vs BF16 (rev 98e823b4) · 93.10% pooled (measured on rev 13a7cf93)"
               }
             ],
-            "notes": "Default production config on 1x NVIDIA DGX Spark (GB10, 128 GB): 5x 1M native context slots (1,048,576 ctx, 5,242,880 FP8 KV tokens; tesserax size verifies 102.45 GB / 95.4 GiB total need leaving ~21 GiB OS headroom on a dedicated Spark). Official 3x H2H RealMark (measured 2026-11-30 at 6x 131K, 83.7 GiB MemAvailable floor): 1,512.0 / 1,562.5 / 1,454.1 (mean 1,509.5) vs gr8 v1.7.1 1,250.1 / 1,214.3 / 1,187.6 (mean 1,217.4)."
+            "notes": "Default production config on 1x NVIDIA DGX Spark (GB10, 128 GB): 5x 1M native context slots (1,048,576 ctx, 5,242,880 FP8 KV tokens; tesserax size verifies 102.45 GB / 95.4 GiB total need leaving ~21 GiB OS headroom on a dedicated Spark). Official 3x H2H RealMark and tok/s/memory numbers measured 2026-11-30 on revision 13a7cf93 (6x 131K, 83.7 GiB MemAvailable floor); repinned to 98e823b4 (+0 B footprint, 0.031172 KL): 1,512.0 / 1,562.5 / 1,454.1 (mean 1,509.5) vs gr8 v1.7.1 1,250.1 / 1,214.3 / 1,187.6 (mean 1,217.4)."
           }
         ]
       }
@@ -4342,16 +4342,16 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-11T09:11:13-08:00",
+      "updated_at": "2026-12-11T22:16:03Z",
       "kindling": {
         "version": 1,
         "id": "inkling-2-mini-exlr8-tessera-1x-mac-mini-m4",
         "status": "stable",
         "title": "Inkling-2-Mini",
         "variant": "Tessera Metal · EXLR8 bit225, DFlash, Vision",
-        "summary": "Inkling-2-Mini (26.4B-A3.4B looped MoE, 48 virtual layers, multimodal ViT) EXLR8 bit225 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal, 262K FP8 paged context, 4 concurrent slots, and bundled 279 MB DFlash: 35.2 tok/s code, 26.2 tok/s prose, 30.8 tok/s structured, 36.5 tok/s math, 40.9 tok/s 4-stream aggregate, 194.2 tok/s 4K prefill, 1080p vision on 262K KV (17.38 s), and 10/10 known-answer QA (0.036584 KL vs BF16).",
+        "summary": "Inkling-2-Mini (26.4B-A3.4B looped MoE, 48 virtual layers, multimodal ViT) EXLR8 bit225 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal, 262K FP8 paged context, 4 concurrent slots, and bundled 279 MB DFlash: 35.2 tok/s code, 26.2 tok/s prose, 30.8 tok/s structured, 36.5 tok/s math, 40.9 tok/s 4-stream aggregate, 194.2 tok/s 4K prefill, 1080p vision on 262K KV (17.38 s), and 10/10 known-answer QA (0.031172 KL on rev 98e823b4; speed/needle/memory measured on rev 13a7cf93).",
         "model": "kindlingai/inkling-2-mini-exlr8-bit225",
-        "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+        "weights_commit": "98e823b483cd0edaf7ed964300615d1625388f9b",
         "tessera": {
           "backend": "metal",
           "bytes": 18759762432,
@@ -4432,7 +4432,7 @@
               },
               {
                 "name": "Quantization vs BF16",
-                "value": "KL 0.036584 · 93.10% (1,362-task eval)"
+                "value": "KL 0.031172 (rev 98e823b4) · 93.10% (1,362-task eval, measured on rev 13a7cf93)"
               },
               {
                 "name": "Dialect & Tool Calling",
@@ -4458,16 +4458,16 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-03T10:47:44-05:00",
+      "updated_at": "2026-12-11T22:16:03Z",
       "kindling": {
         "version": 1,
         "id": "inkling-2-mini-exlr8-tessera-1x-mac-mini-m4-pro",
         "status": "stable",
         "title": "Inkling-2-Mini",
         "variant": "Tessera Metal · EXLR8 bit225, DFlash",
-        "summary": "Inkling-2-Mini EXLR8 bit225 on an Apple Mac mini (M4 Pro) with native Tessera Metal + DFlash speculative decoding: 34.3 tok/s single-stream decode (0.49s TTFT), 61.6 tok/s 4-stream aggregate decode (0.82s TTFT), and 93.10% pooled on 1,362-task eval.",
+        "summary": "Inkling-2-Mini EXLR8 bit225 on an Apple Mac mini (M4 Pro) with native Tessera Metal + DFlash speculative decoding: 34.3 tok/s single-stream decode (0.49s TTFT), 61.6 tok/s 4-stream aggregate decode (0.82s TTFT), 0.031172 KL on rev 98e823b4 (tok/s and 93.10% 1,362-task eval measured on rev 13a7cf93).",
         "model": "kindlingai/inkling-2-mini-exlr8-bit225",
-        "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+        "weights_commit": "98e823b483cd0edaf7ed964300615d1625388f9b",
         "tessera": {
           "backend": "metal",
           "bytes": 30632693248,
@@ -4510,10 +4510,10 @@
             "quality": [
               {
                 "name": "1,362-task eval (bit225)",
-                "value": "93.10% pooled · 0.036584 KL vs BF16"
+                "value": "0.031172 KL vs BF16 (rev 98e823b4) · 93.10% pooled (measured on rev 13a7cf93)"
               }
             ],
-            "notes": "Measured 2026-11-29 on Apple Mac mini (M4 Pro) with native Tessera Metal + DFlash speculative decoding (EXLR8 bit225). Live 1x real-time captures: C=1 34.3 tok/s decode (0.49s TTFT, 380 tokens in 11.54s), C=4 61.6 tok/s aggregate (0.82s TTFT, 1,360 tokens in 22.07s)."
+            "notes": "Measured 2026-11-29 on Apple Mac mini (M4 Pro) with native Tessera Metal + DFlash speculative decoding on revision 13a7cf93; repinned to 98e823b4 (+0 B footprint, 0.031172 KL). Live 1x real-time captures: C=1 34.3 tok/s decode (0.49s TTFT, 380 tokens in 11.54s), C=4 61.6 tok/s aggregate (0.82s TTFT, 1,360 tokens in 22.07s)."
           }
         ]
       }
@@ -4903,7 +4903,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-09T04:17:27-08:00",
+      "updated_at": "2026-12-11T14:15:32-08:00",
       "kindling": {
         "version": 1,
         "id": "inkling-2-mini-exlr8-tessera-1x-rtx5090",
@@ -4912,7 +4912,7 @@
         "variant": "Tessera · EXLR8 bit225, FP8 KV, 1M Context, DFlash",
         "summary": "Inkling-2-Mini EXLR8 bit225 on a single NVIDIA RTX 5090 (32 GB) with Tessera CUDA + adaptive DFlash and 1M pooled FP8 KV: 368.8 Structured / 363.8 Code / 186.3 JSON / 167.7 Prose tok/s C=1 decode, 539.5 C=2 / 554.4 C=4 structured aggregate decode, 18,557 tok/s 4K / 16,003 tok/s 32K / 12,206 tok/s 128K cold prefill, 128K needle exact pass, 95.5% Quality v2 (1,238 items), and 85/100 Tool Eval (69 scenarios).",
         "model": "kindlingai/inkling-2-mini-exlr8-bit225",
-        "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+        "weights_commit": "98e823b483cd0edaf7ed964300615d1625388f9b",
         "tessera": {
           "backend": "cuda",
           "bytes": 31219458304,
@@ -5012,7 +5012,7 @@
                 "value": "PASS (132,044 prompt tokens, 12.25s, 10,781 tok/s)"
               }
             ],
-            "notes": "Measured 2026-12-09 on 1x NVIDIA GeForce RTX 5090 (32 GB) with Tessera CUDA v0.6.6 (EXLR8 bit225, MXFP8 weights, BF16 operand, FP8 KV, 1,048,576 pooled KV tokens, 4 concurrent slots, adaptive DFlash, 29.08 GiB estimated footprint). SparkDash C=1 decode: 368.8 Structured / 363.8 Code / 186.3 JSON / 167.7 Prose tok/s; C=2/C=4 Structured aggregate 539.5 / 554.4 tok/s (Code 387.9 / 417.3, Prose 254.0 / 360.5); cold prefill 15,098 tok/s @ 1K, 18,557 @ 4K, 16,003 @ 32K, 12,206 @ 128K; 128K needle exact pass in 12.25s; Quality v2 95.5% (1,238 items); Tool Eval 85/100 (69 scenarios)."
+            "notes": "SparkDash metrics measured 2026-12-09 on 1x NVIDIA GeForce RTX 5090 (32 GB) with Tessera CUDA v0.6.6 on revision 13a7cf93; pinned revision 98e823b4 (0.031172 KL, +0 B VRAM) passed live RTX 5090 tesserax v0.7.0 (99820fc1d) gate (31.22 GB fits=true, 507.2 code / 498.1 structured tok/s adaptive DFlash, prefix cache & toggle PASS). Config (EXLR8 bit225, MXFP8 weights, BF16 operand, FP8 KV, 1,048,576 pooled KV tokens, 4 concurrent slots, adaptive DFlash, 29.08 GiB estimated footprint). SparkDash C=1 decode: 368.8 Structured / 363.8 Code / 186.3 JSON / 167.7 Prose tok/s; C=2/C=4 Structured aggregate 539.5 / 554.4 tok/s (Code 387.9 / 417.3, Prose 254.0 / 360.5); cold prefill 15,098 tok/s @ 1K, 18,557 @ 4K, 16,003 @ 32K, 12,206 @ 128K; 128K needle exact pass in 12.25s; Quality v2 95.5% (1,238 items); Tool Eval 85/100 (69 scenarios)."
           }
         ]
       }

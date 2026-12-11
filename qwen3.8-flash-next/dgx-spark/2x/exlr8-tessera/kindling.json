@@ -3,15 +3,16 @@
   "id": "qwen3.8-flash-next-exlr8-tessera-2x-spark",
   "status": "stable",
   "title": "Qwen3.8-Flash-Next",
-  "variant": "Tessera · EXLR8 3.00-bit, TP=2, FP8 KV, DFlash2, 30× 262K",
-  "summary": "Qwen3.8-Flash-Next EXLR8 3.00-bit across two NVIDIA DGX Sparks (TP=2) with Tessera v0.4.15: official RealMark RIPAL 2,338.3 A (+36.7% vs vLLM NVFP4, 2.14x vs TensorFold NVFP4), 30 dedicated 262K-token concurrent slots (7.86M FP8 KV tokens), 156 tok/s shallow C=1 decode, 368 tok/s shallow C=4 aggregate (245.5 tok/s live at C=30), and 87.59% pooled on 862-task eval.",
+  "variant": "Tessera · EXLR8 bit300, TP=2, 1M ctx, FP8 KV, DFlash2",
+  "summary": "Qwen3.8-Flash-Next EXLR8 bit300 across two NVIDIA DGX Sparks (TP=2 over 200 GbE RoCE) with Tessera: 1M native single-request context (3/3 needle PASS up to 1,009,018 tokens at 46.8 tok/s decode), 7.86M pooled FP8 KV across 30 slots, 4,031/4,337/4,133 tok/s cold prefill (8K/32K/128K), 156.3 code / 212.7 structured / 220.8 counting / 79.7 prose tok/s decode, 111.6–268.7 tok/s mixed C1–C8, 71.6 tok/s at 128K context (1.93x vs gr8), 47.9s warm / 53.6s cold boot, and 85.61% pooled on 862-task TP=2 eval.",
   "model": "kindlingai/Qwen3.8-Flash-Next-exlr8",
-  "weights_commit": "9eac06b31c42a4e3a2811823d66e3dddf13ac019",
+  "weights_commit": "e5652b2880d380a31c007328292e89aacbd63415",
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "Tessera",
     "exlr8",
     "TP=2",
+    "1M context",
     "DFlash2",
     "FP8 KV"
   ],
@@ -19,65 +20,79 @@
   "configs": [
     {
       "id": "tp2-bit300",
-      "label": "TP=2 · EXLR8 3.00-bit · 30× 262K",
+      "label": "TP=2 · EXLR8 bit300 · 1M ctx · 7.86M KV",
       "nodes": 2,
       "decode": {
-        "code": 156.1,
-        "prose": 77.2,
-        "structured": 156.1
+        "code": 156.3,
+        "prose": 79.7,
+        "structured": 212.7
+      },
+      "decode_extra": {
+        "counting": 220.8,
+        "128k_context": 71.6
       },
       "prefill": [
         {
           "context": 8192,
-          "tps": 2716
+          "tps": 4031
         },
         {
           "context": 32768,
-          "tps": 2716
+          "tps": 4337
         },
         {
           "context": 131072,
-          "tps": 1923
+          "tps": 4133
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 77.2,
-          "per_stream_tps": 77.2,
-          "ttft_p50_s": 0.12
+          "aggregate_tps": 111.6,
+          "per_stream_tps": 122.4,
+          "ttft_p50_s": 0.11
         },
         {
           "streams": 2,
-          "aggregate_tps": 125.6,
-          "per_stream_tps": 62.8,
-          "ttft_p50_s": 0.18
+          "aggregate_tps": 170.7,
+          "per_stream_tps": 108.1,
+          "ttft_p50_s": 0.2
         },
         {
           "streams": 4,
-          "aggregate_tps": 199.9,
-          "per_stream_tps": 50.0,
-          "ttft_p50_s": 0.25
+          "aggregate_tps": 207.7,
+          "per_stream_tps": 71.9,
+          "ttft_p50_s": 0.22
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 268.7,
+          "per_stream_tps": 45.7,
+          "ttft_p50_s": 0.37
         }
       ],
-      "max_context": 262144,
+      "max_context": 1048576,
       "kv_pool_tokens": 7864320,
       "max_concurrent": 30,
       "quality": [
         {
-          "name": "Official RealMark (RIPAL)",
-          "value": "2,338.3 A (+36.7% vs vLLM, 2.14x vs TensorFold)"
+          "name": "Needle recall (1M)",
+          "value": "3/3 PASS (262K / 524K / 1,009,018 tok @ 46.8 tok/s)"
         },
         {
-          "name": "862-task frozen eval (pooled)",
-          "value": "87.59% (755/862, #1 vs 4-bit NVFP4)"
+          "name": "862-task TP=2 eval",
+          "value": "85.61% pooled (95.12% HumanEval+, 91.60% MATH-500)"
         },
         {
-          "name": "Live C=30 stress test",
-          "value": "245.5 agg tok/s across 30 simultaneous streams"
+          "name": "BF16-ref KL vs NVFP4",
+          "value": "0.1081 code / 0.1721 long4k (1.32x-1.82x lower KL)"
+        },
+        {
+          "name": "SparkDash Quality v2 / Tool",
+          "value": "98.3% (1,238 items) · 88/100 Tool Eval (TP=1 bit300)"
         }
       ],
-      "notes": "Measured 2026-11-30 across 2x NVIDIA DGX Spark (GB10, 256 GB total) with Tessera (v0.4.15, EXLR8 3.00-bit bit300, TP=2, FP8 KV, DFlash2 block=8, 30 dedicated 262K slots = 7,864,320 KV tokens). Official RealMark C=1/2/4 at 81K-103K context: 77.2 / 125.6 / 199.9 tok/s decode; shallow prompt decode hits 156.1 tok/s C=1 and 368.0 tok/s C=4 aggregate (390.4 peak)."
+      "notes": "Measured 2026-12-02 across 2x NVIDIA DGX Spark (GB10, 256 GB total, 200 GbE RoCE) with the upcoming Tessera release candidate (EXLR8 bit300, bit300-tuned DFlash2 drafter, FP8 KV, 1,048,576 max context, 7,864,320 pooled KV tokens across 30 slots, --shape fast_qsa:fp8_score=1). gr8 bench/bench.py (3 runs, 0 failures): 11/12 wins vs gr8 v1.2.0; cold prefill 4,031 / 4,337 / 4,133 tok/s (8K/32K/128K, cached TTFT 111-257 ms); decode at 128K context 71.6 tok/s (1.93x vs gr8); boot 53.6s cold / 47.9s warm. Draft update awaiting the upcoming Tessera release once remaining Qwen 3.8 PRs merge."
     }
   ]
 }

@@ -3,7 +3,7 @@ name = "hy4-flash-gb10x2"
 about = "Hy4-flash EXLR8 k4 (MXFP8, BF16 compute) for 2x DGX Spark TP=2 with 11M pooled INT4 KV (11 slots) and BatchDfly over ARX RoCEv2"
 
 [weights]
-hf = "kindlingai/Hy4-flash-exlr8-k2-k3-k4@e423a8517d2ea804d40bece8ec4929e6ff7f73b9"
+hf = "kindlingai/Hy4-flash-exlr8-k2-k3-k4@af09847afc180bef5394a763b49e130388eb2de3"
 
 [lower]
 compute = "bf16"

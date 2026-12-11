@@ -5,3 +5,4 @@
 - All 37 `[lower].shape` overrides are chip-scoped with `,chip=sm_121` and verified at `0/0 B` register spills via `tesserax check-kernels --arch sm_121a --ptxas ... --max-spills 0`.
 - Uses `~73–77 / 123 GiB` unified RAM (`46–50 GiB` available for OS + mmap PLE n-gram page cache); keep the checkpoint on local NVMe.
 - Separate from the EXLR8 k4 recipe in `../exlr8-tessera/` — this recipe serves directly from the official unmodified BF16 checkpoint via load-time MXFP8 repacking.
+- For long multi-turn or hard reasoning sessions, pass per-request `"presence_penalty": 1.5` and `"chat_template_kwargs": {"preserve_thinking": false}` to cut overthinking spirals and prevent multi-turn `<think>` prompt bloat (Qwen4's upstream template defaults to `preserve_thinking=true`, and Tessera does not yet expose these as recipe defaults).

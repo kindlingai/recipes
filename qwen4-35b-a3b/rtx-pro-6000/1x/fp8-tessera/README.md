@@ -76,6 +76,8 @@ tesserax --recipe . --profile kv65m serve --host 0.0.0.0 --port 8100
 | `--guided` | enabled | Native FSM guided decoding alongside DFlash2 |
 | `--sampling-defaults` | `model` | Applies `T=0.7`, `think_temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0.05` from `[config."generation_config.json"]` |
 
+> **Multi-turn & anti-spiral client tip:** Qwen4's upstream chat template defaults to `preserve_thinking=true` (keeping every prior turn's `<think>` block in context), and Tessera does not yet expose `presence_penalty` or `preserve_thinking` as recipe defaults. For long multi-turn or hard reasoning sessions, pass `"presence_penalty": 1.5` and `"chat_template_kwargs": {"preserve_thinking": false}` in your API request to reduce overthinking spirals and prevent multi-turn `<think>` prompt bloat.
+
 ## RealMark agentic load
 
 ![RealMark C=1, 2, 4 on 1× RTX PRO 6000 Blackwell (FP8→MXFP8 + DFlash2, tesserax v0.7.0)](docs/realmark.png)

@@ -83,6 +83,8 @@ tesserax --recipe . --profile kv85m-small serve --host 0.0.0.0 --port 8100
 | `--guided` | enabled | Enables Tessera's native FSM guided decoding alongside DFlash2 |
 | `--sampling-defaults` | `model` | Applies `T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05` from `[config."generation_config.json"]` (`1.0000` composite on `sampling-sweep.py`) |
 
+> **Multi-turn & anti-spiral client tip:** Qwen4's upstream chat template defaults to `preserve_thinking=true` (keeping every prior turn's `<think>` block in context), and Tessera does not yet expose `presence_penalty` or `preserve_thinking` as recipe defaults. For long multi-turn or hard reasoning sessions, pass `"presence_penalty": 1.5` and `"chat_template_kwargs": {"preserve_thinking": false}` in your API request to reduce overthinking spirals and prevent multi-turn `<think>` prompt bloat.
+
 ## Host RAM options (Full vs Small PLE)
 
 Qwen4-35B-A3B stores its Layer-1 Per-Layer Embedding (PLE) n-gram table in host RAM / NVMe (outside GPU VRAM). Two pinned revisions of `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4` trade host RAM and disk footprint against a small KL delta with `0 B` GPU VRAM change:

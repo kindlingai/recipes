@@ -36,12 +36,14 @@ no_host_embed = true
 reuse_prefix = true
 sampling_defaults = "model"
 
-# Qwen4 thinking-mode values from the pinned checkpoint generation_config.json; min_p 0.0 (no floor).
+# Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.4).
+# Split think_temperature=1.0 + temperature=0.7 + min_p=0.05 keeps thinking exploratory while cutting long-context overthinking spirals.
 [config."generation_config.json"]
-temperature = 1.0
+temperature = 0.7
+think_temperature = 1.0
 top_p = 0.95
 top_k = 20
-min_p = 0.0
+min_p = 0.05
 
 [profile.full]
 about = "Full 40.96 GB BF16 PLE (@161790ba) auto-selected on >=96 GB Macs (1M BF16 KV, 8 slots)"

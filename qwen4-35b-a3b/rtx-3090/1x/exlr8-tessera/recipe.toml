@@ -1,7 +1,7 @@
-# Qwen4-35B-A3B EXLR8 k3 (BF16 dense, BF16 compute, INT4 head, 256K FP8 KV, prefix reuse, Vision) for 1x 24 GB RTX GPU (RTX 3090 / 4090).
+# Qwen4-35B-A3B EXLR8 bit250 + native MTP-2 (BF16 dense, BF16 compute, INT4 head, 256K FP8 KV, 4 slots, Vision) for 1x 24 GB RTX GPU (RTX 3090 / 4090).
 # Auto-selects Full 40.96 GB BF16 PLE (@161790ba) when host RAM >= 56 GiB, or Small 10.56 GB nf4_row PLE (@1466d791) on 16-48 GB hosts.
 name = "qwen4-35b-a3b-exlr8-rtx3090"
-about = "Qwen4-35B-A3B EXLR8 k3 (BF16 dense, INT4 head, FP8 KV) for 1x 24 GB RTX GPU (RTX 3090 / 4090) with 256K pooled FP8 KV (4 slots), auto host-RAM PLE selection, and prefix reuse"
+about = "Qwen4-35B-A3B EXLR8 bit250 (BF16 dense, INT4 head, FP8 KV) for 1x 24 GB RTX GPU (RTX 3090 / 4090) with native MTP-2 adaptive speculative decoding, 256K pooled FP8 KV (4 slots), auto host-RAM PLE selection, and prefix reuse"
 default_profile = "small"
 
 [weights]
@@ -13,13 +13,15 @@ compute = "bf16"
 [serve]
 task = "generate"
 served_model_name = "qwen4-35b-a3b"
-manifest = "k3"
+manifest = "bit250"
 head_dtype = "int4_g32"
 kv_dtype = "fp8"
 max_model_len = 262144
 kv_cache_tokens = 262144
 slots = 4
 max_batch_rows = 1024
+mtp = 2
+spec_adaptive = true
 reuse_prefix = true
 sampling_defaults = "model"
 
@@ -42,3 +44,23 @@ about = "Small host PLE (10.56 GB nf4_row, @1466d791) default for 16-48 GB host 
 
 [profile.small.weights]
 hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+
+[profile.k3]
+about = "EXLR8 k3 without MTP (256K FP8 KV, 4 slots, 21.38 GiB live VRAM) with Full host PLE (@161790ba)"
+unset = ["mtp", "spec_adaptive"]
+
+[profile.k3.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+
+[profile.k3.serve]
+manifest = "k3"
+
+[profile.k3-small]
+about = "EXLR8 k3 without MTP (256K FP8 KV, 4 slots) with Small host PLE (@1466d791)"
+unset = ["mtp", "spec_adaptive"]
+
+[profile.k3-small.weights]
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+
+[profile.k3-small.serve]
+manifest = "k3"

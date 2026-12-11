@@ -1,4 +1,4 @@
-# Qwen4-35B-A3B EXLR8 k3 on 1× RTX 3090 (24 GB)
+# Qwen4-35B-A3B EXLR8 bit250 + MTP-2 on 1× RTX 3090 (24 GB)
 
 ![Recipe Card](docs/card.png)
 
@@ -8,8 +8,8 @@ Native single-GPU CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated Del
 
 Measured `2026-12-04` live on 1× NVIDIA GeForce RTX 3090 (`24,576 MiB` VRAM, Ampere `sm_86`, PCIe 4.0 x16, local NVMe, warm host PLE page cache) with Tessera `main` (including PRs `#1929`, `#1932`, `#1942`, `#1943`) on the historical `2026-12-04` snapshot of `kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4`, `--kv-dtype fp8 --head-dtype int4_g32 --dtype :operand=bf16 --max-batch-rows 1024`, greedy `temperature=0` (`17*23=391` parity PASS across all 4 configs):
 
-- **Default (`k3`, non-MTP, `256K` FP8 KV / `4` slots + `--reuse-prefix`):** **`126.3 tok/s`** code (`126.4` peak), **`126.4 tok/s`** prose (`126.5` peak), **`202.9 tok/s`** `C=4` aggregate, **`3,883 / 4,498 tok/s`** prefill (2K/32K), **`129.4 / 90.1 tok/s`** decode at 2K/32K. Live VRAM: **`21,190 MiB`** idle / **`21,376 MiB`** post-32K (**`+3.12 GiB`** free; `tesserax v0.5.7 size`: `21.80 GB` / `20.30 GiB` discrete).
-- **Flagship 256K MTP-2 (`bit250`, `2.50 bpw`, `256K` FP8 KV / `4` slots + `--mtp 2`):** **`199.6 tok/s`** code (`201.0` peak), **`181.3 tok/s`** prose (`183.1` peak), **`178.3 tok/s`** `C=4` aggregate, **`3,798 / 4,242 tok/s`** prefill (2K/32K), **`123.4 tok/s`** decode at 32K. Live VRAM: **`22,128 MiB`** idle / **`22,566 MiB`** post-32K (**`+1.96 GiB`** free; `tesserax v0.5.7 size`: `22.78 GB` / `21.21 GiB` discrete).
+- **Default 256K MTP-2 (`bit250`, `2.50 bpw`, `256K` FP8 KV / `4` slots + `--mtp 2 --spec-adaptive`):** **`199.6 tok/s`** code (`201.0` peak), **`181.3 tok/s`** prose (`183.1` peak), **`178.3 tok/s`** `C=4` aggregate, **`3,798 / 4,242 tok/s`** prefill (2K/32K), **`123.4 tok/s`** decode at 32K. Live VRAM: **`22,128 MiB`** idle / **`22,566 MiB`** post-32K (**`+1.96 GiB`** free; `tesserax v0.5.7 size`: `22.78 GB` / `21.21 GiB` discrete).
+- **Optional `k3` (`--profile k3` / `--profile k3-small`, non-MTP, `256K` FP8 KV / `4` slots + `--reuse-prefix`):** **`126.3 tok/s`** code (`126.4` peak), **`126.4 tok/s`** prose (`126.5` peak), **`202.9 tok/s`** `C=4` aggregate, **`3,883 / 4,498 tok/s`** prefill (2K/32K), **`129.4 / 90.1 tok/s`** decode at 2K/32K. Live VRAM: **`21,190 MiB`** idle / **`21,376 MiB`** post-32K (**`+3.12 GiB`** free; `tesserax v0.5.7 size`: `21.80 GB` / `20.30 GiB` discrete).
 - **Pure `k3` + `--mtp 2` (`128K` FP8 KV / `4` slots):** **`194.1 tok/s`** code (`198.7` peak), **`184.3 tok/s`** prose (`184.8` peak), **`165.4 tok/s`** `C=4` aggregate. Live VRAM: **`22,460 MiB`** idle / **`22,612 MiB`** post-32K (**`+1.92 GiB`** free; `tesserax v0.5.7 size`: `23.13 GB` / `21.54 GiB` discrete).
 - **High-headroom `k2` + `--mtp 2` (`256K` FP8 KV / `4` slots):** **`200.6 tok/s`** code, **`155.4 tok/s`** prose (`156.5` peak), **`180.1 tok/s`** `C=4` aggregate, **`3,819 / 4,321 tok/s`** prefill (2K/32K), **`220.0 / 127.7 tok/s`** decode at 2K/32K. Live VRAM: **`20,206 MiB`** idle / **`20,652 MiB`** post-32K (**`+3.83 GiB`** free; `tesserax v0.5.7 size`: `20.76 GB` / `19.34 GiB` discrete).
 - **Paired full-vocab BF16 KL (`64` rows, `102,291` pos, `V = 248,320`; historical `2026-12-04` baseline KL):**
@@ -20,8 +20,8 @@ Measured `2026-12-04` live on 1× NVIDIA GeForce RTX 3090 (`24,576 MiB` VRAM, Am
 
 | Config | Manifest | Context / KV / Slots | Live VRAM (post-32K / free) | Code C=1 (med / pk) | Prose C=1 (med / pk) | Prefill 2K / 32K (tok/s) | C=4 agg (tok/s) |
 |---|---|---|---:|---:|---:|---:|---:|
-| `k3-i4head-256k-fp8` (default) | `k3` | 256K / 256K / 4 | 21,376 MiB (+3.12 GiB) | **126.3** / 126.4 | 126.4 / 126.5 | 3,883 / **4,498** | **202.9** |
-| `bit250-i4head-mtp2-256k-s4` (`--mtp 2`) | `bit250` | 256K / 256K / 4 | 22,566 MiB (+1.96 GiB) | **199.6** / 201.0 | 181.3 / 183.1 | 3,798 / 4,242 | 178.3 |
+| `bit250-i4head-mtp2-256k-s4` (default) | `bit250` | 256K / 256K / 4 | 22,566 MiB (+1.96 GiB) | **199.6** / 201.0 | 181.3 / 183.1 | 3,798 / 4,242 | 178.3 |
+| `k3-i4head-256k-fp8` (`--profile k3`) | `k3` | 256K / 256K / 4 | 21,376 MiB (+3.12 GiB) | 126.3 / 126.4 | 126.4 / 126.5 | 3,883 / **4,498** | **202.9** |
 | `k3-i4head-mtp2-128k-s4` (`--mtp 2`) | `k3` | 128K / 128K / 4 | 22,612 MiB (+1.92 GiB) | **194.1** / 198.7 | 184.3 / 184.8 | – | 165.4 |
 | `k2-i4head-mtp2-256k-s4` (`--mtp 2`) | `k2` | 256K / 256K / 4 | 20,652 MiB (+3.83 GiB) | **200.6** / 200.6 | 155.4 / 156.5 | 3,819 / 4,321 | 180.1 |
 
@@ -92,15 +92,16 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 
 | Flag | Value | Purpose |
 |---|---|---|
-| `--manifest` | `k3` | Selects 3 bpw `mul1` routed experts (`12.08 GB`); switch to `--manifest bit250` (`2.50 bpw`) or `--manifest k2` (`2.00 bpw`) for `256K` + `--mtp 2` |
+| `--manifest` | `bit250` | Default 2.50 bpw `mul1` routed experts that fit `256K` + `--mtp 2` on 24 GB; switch to `--profile k3` (`--manifest k3` without MTP) or `--manifest k2` for extra headroom |
 | `--head-dtype` | `int4_g32` | Group-32 INT4 `lm_head` (`0.29 GB` vs `1.02 GB` BF16), faster and smaller than `mxfp8` on `sm_86` |
 | `--dtype` | `:operand=bf16` | BF16 Tensor Core activations (`[lower] compute = "bf16"` in `recipe.toml`) |
 | `--kv-dtype` | `fp8` | FP8 KV cache across the 10 full-attention layers (`~3.06 GiB` for 256K pooled tokens across 4 slots) |
 | `--max-model-len` | `262144` | Full 256K context per request |
-| `--kv-cache-tokens` | `262144` | Required with `--slots 4` at 256K so all 4 slots share one 256K paged FP8 KV pool (`21,376 MiB` live VRAM) |
+| `--kv-cache-tokens` | `262144` | Required with `--slots 4` at 256K so all 4 slots share one 256K paged FP8 KV pool (`22,566 MiB` live VRAM with MTP-2) |
 | `--slots` | `4` | Up to 4 concurrent continuous-batched streams |
 | `--max-batch-rows` | `1024` | Prefill chunk size |
-| `--reuse-prefix` | enabled | Restores shared prompt prefixes across slots on stateful DeltaNet layers |
+| `--mtp` | `2` | Native 2-step MTP speculative decoding with `--spec-adaptive` (`199.6 tok/s` code, `181.3 tok/s` prose) |
+| `--reuse-prefix` | enabled | Restores shared prompt prefixes across slots |
 
 ## Ampere and Ada flag notes
 

@@ -4,9 +4,9 @@
   "status": "stable",
   "title": "Inkling-2-Mini",
   "variant": "exlr8 bit225, DFlash, FP8 KV (1M / 2.62M pool)",
-  "summary": "Inkling-2-Mini on one DGX Spark (GB10, 128 GB) at TP=1 with gr8 v1.7.1 and bundled DFlash speculative decoding: bit225 default (14.7 GB standalone pack, 0.036584 KL, 93.10% on 1,362 tasks, 109.3 code / 83.3 prose / 208.4 structured tok/s, 200.6 C=4 / 308.6 C=8 / 412.3 C=24 tok/s, 3,328 / 4,019 / 3,422 tok/s cold prefill, 0.21 / 0.26 / 0.40 s cached TTFT, 128K / 512K / 1M needle PASS verbatim, 24 sessions x 1M native context sharing a 2.62M FP8 KV pool + 16 GB RAM prefix store, 8.91 GiB MemAvailable floor at 1M), plus optional int4a 4.19M max-KV mode and bit325 / k4 BF16 KV tiers.",
+  "summary": "Inkling-2-Mini on one DGX Spark (GB10, 128 GB) at TP=1 with gr8 v1.7.1 and bundled DFlash speculative decoding: bit225 default (14.7 GB standalone pack, 0.031172 KL on rev 98e823b4; 93.10% on 1,362 tasks and speed/needle/memory measured on rev 13a7cf93, 109.3 code / 83.3 prose / 208.4 structured tok/s, 200.6 C=4 / 308.6 C=8 / 412.3 C=24 tok/s, 3,328 / 4,019 / 3,422 tok/s cold prefill, 0.21 / 0.26 / 0.40 s cached TTFT, 128K / 512K / 1M needle PASS verbatim, 24 sessions x 1M native context sharing a 2.62M FP8 KV pool + 16 GB RAM prefix store, 8.91 GiB MemAvailable floor at 1M), plus optional int4a 4.19M max-KV mode and bit325 / k4 BF16 KV tiers.",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
-  "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+  "weights_commit": "98e823b483cd0edaf7ed964300615d1625388f9b",
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "gr8",
@@ -134,11 +134,11 @@
       "quality": [
         {
           "name": "40x2K FP64 KL vs BF16 (bit225)",
-          "value": "0.036584 mean / 0.009977 med · 93.24% top-1"
+          "value": "0.031172 mean / 0.008419 med · 93.65% top-1 (rev 98e823b4)"
         },
         {
           "name": "1,362-task eval (bit225)",
-          "value": "93.10% (1,268/1,362) · 92.68% HE+ · 97.20% MATH-500 · 97.00% GSM8K · 73.23% GPQA"
+          "value": "93.10% (1,268/1,362, measured on rev 13a7cf93) · 92.68% HE+ · 97.20% MATH-500 · 97.00% GSM8K · 73.23% GPQA"
         },
         {
           "name": "Long-context needle recall (FP8 KV)",

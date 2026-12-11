@@ -4,9 +4,9 @@
   "status": "stable",
   "title": "Inkling-2-Mini",
   "variant": "Tessera Metal · EXLR8 bit225, DFlash, Vision",
-  "summary": "Inkling-2-Mini (26.4B-A3.4B looped MoE, 48 virtual layers, multimodal ViT) EXLR8 bit225 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal, 262K FP8 paged context, 4 concurrent slots, and bundled 279 MB DFlash: 35.2 tok/s code, 26.2 tok/s prose, 30.8 tok/s structured, 36.5 tok/s math, 40.9 tok/s 4-stream aggregate, 194.2 tok/s 4K prefill, 1080p vision on 262K KV (17.38 s), and 10/10 known-answer QA (0.036584 KL vs BF16).",
+  "summary": "Inkling-2-Mini (26.4B-A3.4B looped MoE, 48 virtual layers, multimodal ViT) EXLR8 bit225 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal, 262K FP8 paged context, 4 concurrent slots, and bundled 279 MB DFlash: 35.2 tok/s code, 26.2 tok/s prose, 30.8 tok/s structured, 36.5 tok/s math, 40.9 tok/s 4-stream aggregate, 194.2 tok/s 4K prefill, 1080p vision on 262K KV (17.38 s), and 10/10 known-answer QA (0.031172 KL on rev 98e823b4; speed/needle/memory measured on rev 13a7cf93).",
   "model": "kindlingai/inkling-2-mini-exlr8-bit225",
-  "weights_commit": "13a7cf934dfa21be1c3bc897c76a3bc967bee98f",
+  "weights_commit": "98e823b483cd0edaf7ed964300615d1625388f9b",
   "tessera": {
     "backend": "metal",
     "bytes": 18759762432,
@@ -84,7 +84,7 @@
         },
         {
           "name": "Quantization vs BF16",
-          "value": "KL 0.036584 · 93.10% (1,362-task eval)"
+          "value": "KL 0.031172 (rev 98e823b4) · 93.10% (1,362-task eval, measured on rev 13a7cf93)"
         },
         {
           "name": "Dialect & Tool Calling",

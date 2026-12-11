@@ -6,7 +6,7 @@ Native single-binary inference for **Inkling-2-Mini (EXLR8 bit225)** on **one NV
 
 ## Results
 
-Benchmarked `2026-12-09` PT on 1× NVIDIA GeForce RTX 5090 (32 GB) with official `tesserax v0.6.6` (`ea686aa`), booted from this `recipe.toml` with `tesserax --recipe <dir> serve` and no extra flags.
+SparkDash numbers below were benchmarked `2026-12-09` PT on 1× NVIDIA GeForce RTX 5090 (32 GB) with official `tesserax v0.6.6` (`ea686aa`) on revision `13a7cf93`, booted from this `recipe.toml` with `tesserax --recipe <dir> serve` and no extra flags. Pinned revision `98e823b4` (`0.031172` KL vs BF16, `+0 B` VRAM) passed live RTX 5090 `tesserax v0.7.0` (`99820fc1d`) verification (`31.22 GB` `tesserax size`, `fits: true`, `1.77 GiB` headroom, `507.2` code / `498.1` structured tok/s with adaptive DFlash, reasoning toggle & prefix cache `2,207` cached tokens PASS).
 
 - **SparkDash decode (`C=1`):** **`368.8 tok/s`** structured · **`363.8 tok/s`** code · `186.3 tok/s` JSON · `167.7 tok/s` prose (`0.051 s` p50 TTFT); `135.7 tok/s` structured at `32K` context.
 - **Concurrency (structured aggregate):** **`539.5 tok/s`** at `C=2` (`280.6` per stream) · **`554.4 tok/s`** at `C=4` (`176.7` per stream). Code `387.9 / 417.3`, prose `254.0 / 360.5` tok/s at `C=2 / C=4`.
@@ -76,7 +76,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.6` (official `v0.6.6`, `ea686aa`)
-- Weights: [kindlingai/inkling-2-mini-exlr8-bit225](https://huggingface.co/kindlingai/inkling-2-mini-exlr8-bit225) (`13a7cf934dfa21be1c3bc897c76a3bc967bee98f`)
+- Weights: [kindlingai/inkling-2-mini-exlr8-bit225](https://huggingface.co/kindlingai/inkling-2-mini-exlr8-bit225) (`98e823b483cd0edaf7ed964300615d1625388f9b`)
 
 ## License
 

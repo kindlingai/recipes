@@ -27,7 +27,7 @@ curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/instal
 
 ```bash
 hf download kindlingai/Hy4-flash-exlr8-k2-k3-k4 \
-  --revision e423a8517d2ea804d40bece8ec4929e6ff7f73b9 \
+  --revision af09847afc180bef5394a763b49e130388eb2de3 \
   --local-dir ./Hy4-flash-exlr8
 ```
 
@@ -79,7 +79,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `main` (`a3bbeebd988e7890d106cd37e9a40e9684524509` / `v0.5.1+`, includes PRs [#1741](https://github.com/kindlingai/tessera/pull/1741), [#1742](https://github.com/kindlingai/tessera/pull/1742), [#1743](https://github.com/kindlingai/tessera/pull/1743), [#1612](https://github.com/kindlingai/tessera/pull/1612), [#1694](https://github.com/kindlingai/tessera/pull/1694))
-- Weights: [kindlingai/Hy4-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Hy4-flash-exlr8-k2-k3-k4) (`e423a8517d2ea804d40bece8ec4929e6ff7f73b9`)
+- Weights: [kindlingai/Hy4-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Hy4-flash-exlr8-k2-k3-k4) (`af09847afc180bef5394a763b49e130388eb2de3`)
 
 ## License
 

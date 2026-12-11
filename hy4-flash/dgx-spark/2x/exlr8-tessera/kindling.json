@@ -6,7 +6,7 @@
   "variant": "Tessera \u00b7 TP=2 EXLR8 k4, 11M INT4 KV, BatchDfly",
   "summary": "Hy4-flash (220B-A12B, 63.5B Engram + ViT + DFly2) EXLR8 all-K4 (MXFP8 weights, BF16 compute) tensor-parallel (TP=2) across 2x NVIDIA DGX Sparks (256 GB total) over dual-lane 400GbE ARX RoCEv2 with Tessera: 11x1M pooled INT4 KV (11,534,336 tokens, 12x1M silicon-proven), 71.7 tok/s code, 32.4 tok/s prose, 92.7 tok/s structured, 102.9 tok/s counting decode via continuous-batched DFly2 (k=5), 122.5 tok/s aggregate at C=8 (1.15 s p90 TTFT), flat 1,154 / 1,508 / 1,525 tok/s prefill (8K/32K/128K), and 128K needle PASS with zero env vars.",
   "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
-  "weights_commit": "e423a8517d2ea804d40bece8ec4929e6ff7f73b9",
+  "weights_commit": "af09847afc180bef5394a763b49e130388eb2de3",
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "Tessera",

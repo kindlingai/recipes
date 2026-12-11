@@ -1,6 +1,6 @@
-# Qwen4-35B-A3B BF16 -> MXFP8 + DFlash2 (MXFP8 dense, 3D MoE, and MXFP8 head, BF16 compute, 4.0M FP8 KV, 16 slots, prefix reuse, Vision) for 1x RTX PRO 6000 Blackwell (96 GB).
+# Qwen4-35B-A3B BF16 -> MXFP8 + DFlash2 (MXFP8 dense, 3D MoE, and MXFP8 head, BF16 compute, 4.0M FP8 KV, 16 slots, max_batch_rows=4096, prefix reuse, Vision) for 1x RTX PRO 6000 Blackwell (96 GB).
 name = "qwen4-35b-a3b-pro6000"
-about = "Qwen4-35B-A3B from official BF16 weights with load-time MXFP8 dense/3D-MoE/head repacking, DFlash2 speculative decoding, 4.0M pooled FP8 KV (16 slots), optional 6.5M NVFP4 KV profile, 12 sm_120 launch knobs, model sampling defaults, guided FSM, and prefix reuse on 1x RTX PRO 6000 Blackwell (96 GB)"
+about = "Qwen4-35B-A3B from official BF16 weights with load-time MXFP8 dense/3D-MoE/head repacking, DFlash2 speculative decoding, 4.0M pooled FP8 KV (16 slots), optional 6.5M NVFP4 KV profile, max_batch_rows=4096, spec:suffix_max=128, model sampling defaults, guided FSM, and prefix reuse on 1x RTX PRO 6000 Blackwell (96 GB, tesserax >=0.7.0)"
 
 [weights]
 hf = "Qwen/Qwen4-35B-A3B@c06f0c19d9411aba77f8d5948f69ae825c7161cb"
@@ -9,18 +9,7 @@ extra = { draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a
 [lower]
 compute = "bf16"
 shape = [
-  ["cuda_mxfp8_verify:min_groups,rows=2..16,chip=sm_120", 384],
-  ["cuda_mxfp8_verify:target_groups,rows=2..16,chip=sm_120", 564],
-  ["cuda_picked_bf16:max_rows,chip=sm_120", 128],
-  ["cuda_mxfp8_decode:narrow_max_n,rows=1..1,chip=sm_120", 256],
-  ["fast_gemv_mxfp8:narrow_max_n,rows=1..1,chip=sm_120", 16],
-  ["fast_mm_mxfp8:wide_rows,rows=2..16,chip=sm_120", 8],
-  ["hc_post:norm_inj_min_blocks,chip=sm_120", 3],
-  ["mxfp8_k32:str_min,chip=sm_120", 8],
-  ["norm_gate:w1_min_groups,chip=sm_120", 8],
-  ["norm_gate:w4_min_groups,chip=sm_120", 4],
-  ["shared_mlp:min_groups,chip=sm_120", 8],
-  ["shared_mlp:down_add_blk,chip=sm_120", 4],
+  ["spec:suffix_max", 128],
 ]
 
 [serve]
@@ -32,7 +21,7 @@ kv_dtype = "fp8"
 max_model_len = 1048576
 kv_cache_tokens = 4194304
 slots = 16
-max_batch_rows = 2048
+max_batch_rows = 4096
 reuse_prefix = true
 guided = true
 sampling_defaults = "model"
@@ -45,7 +34,7 @@ top_p = 0.95
 top_k = 20
 min_p = 0.05
 
-# Optional 6.5M NVFP4 KV profile (+62.5% KV pool capacity across 16 slots, 892.0 tok/s C=16, RealMark 3,105.3 B-).
+# Optional 6.5M NVFP4 KV profile (+62.5% KV pool capacity across 16 slots).
 [profile.kv65m]
 about = "6.5M pooled NVFP4 KV across 16 slots (+62.5% KV pool capacity)"
 
@@ -53,4 +42,4 @@ about = "6.5M pooled NVFP4 KV across 16 slots (+62.5% KV pool capacity)"
 kv_dtype = "nvfp4"
 kv_cache_tokens = 6815744
 slots = 16
-max_batch_rows = 2048
+max_batch_rows = 4096

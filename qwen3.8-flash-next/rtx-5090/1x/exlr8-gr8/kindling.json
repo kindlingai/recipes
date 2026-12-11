@@ -6,6 +6,7 @@
   "variant": "exlr8 K3 bit300, hybrid GPU + host RAM, MTP=4",
   "summary": "Qwen3.8-Flash-Next K3 (bit300, 3.00 bpw) on one Blackwell GPU with gr8: hot routed experts in VRAM, cold experts in pinned host RAM run on AVX-512 CPU threads and the GPU, FP8 dense weights and an INT4 MTP=4 drafter, under a 22.9 GiB VRAM ceiling.",
   "model": "kindlingai/Qwen3.8-Flash-Next-exlr8",
+  "weights_commit": "0734c70fe395f663812b8d6ca1d18bf1855eb125",
   "stack": [
     "gr8",
     "exlr8",

@@ -6,9 +6,11 @@ Native Apple Silicon Metal inference for **Inkling-2-Mini (EXLR8 bit225)** on an
 
 ## Results
 
+Decode throughput and 1,362-task eval numbers below were measured on revision `13a7cf93`; pinned revision `98e823b4` keeps the same `+0 B` footprint and improves KL to `0.031172`.
+
 - **Single-Stream Decode (C=1):** **`34.3 tok/s`** (`0.49s` TTFT, 380 tokens in `11.54s`).
 - **4 Concurrent Streams (C=4):** **`61.6 tok/s`** aggregate (`15.4 tok/s` per stream, `0.82s` TTFT, 1,360 tokens in `22.07s`).
-- **Quality:** `93.10%` pooled on 1,362-task eval (`0.036584` KL vs BF16).
+- **Quality:** `0.031172` KL vs BF16 (`98e823b4`); `93.10%` pooled on 1,362-task eval (measured on revision `13a7cf93`).
 
 ### Live 1× Real-Time Captures
 
@@ -23,7 +25,7 @@ Native Apple Silicon Metal inference for **Inkling-2-Mini (EXLR8 bit225)** on an
 
 ```bash
 huggingface-cli download kindlingai/inkling-2-mini-exlr8-bit225 \
-  --revision 13a7cf934dfa21be1c3bc897c76a3bc967bee98f \
+  --revision 98e823b483cd0edaf7ed964300615d1625388f9b \
   --local-dir ./inkling-2-mini-exlr8-bit225
 ```
 
@@ -64,7 +66,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) (`v0.4.15`, Metal backend)
-- Weights: [kindlingai/inkling-2-mini-exlr8-bit225](https://huggingface.co/kindlingai/inkling-2-mini-exlr8-bit225) (`13a7cf934dfa21be1c3bc897c76a3bc967bee98f`)
+- Weights: [kindlingai/inkling-2-mini-exlr8-bit225](https://huggingface.co/kindlingai/inkling-2-mini-exlr8-bit225) (`98e823b483cd0edaf7ed964300615d1625388f9b`)
 
 ## License
 

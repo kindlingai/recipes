@@ -25,7 +25,7 @@ prefix cache):
 
 ```bash
 hf download kindlingai/inkling-2-mini-exlr8-bit225 \
-  --revision 13a7cf934dfa21be1c3bc897c76a3bc967bee98f \
+  --revision 98e823b483cd0edaf7ed964300615d1625388f9b \
   --local-dir ./models/inkling-2-mini-exlr8-bit225
 ```
 

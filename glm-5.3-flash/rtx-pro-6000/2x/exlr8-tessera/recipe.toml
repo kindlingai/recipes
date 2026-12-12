@@ -1,13 +1,8 @@
-# GLM-5.3-Flash EXLR8 k4-k6sh (MXFP8 dense + K6 shared + 4.00 bpw routed, fp8_g128 head, BF16 compute/wire, 1M FP8 KV, adaptive DFlash2, Vision) on 2x NVIDIA RTX PRO 6000 Blackwell (192 GB, TP=2 over GPU P2P).
-# - Default profile uses the new weights (`k4-k6sh`) fully resident with zero env vars, zero weight streaming, 1M (1,048,576) per-chat context, 1M (1,048,576) pooled FP8 KV, 16 slots, Blackwell sm_120 MoE/DSA/MLA prefill + decode/verify shapes, and exact 0-TV Tessera v0.7.0 suffix/Gumbel speculative decoding.
-# - Profile `bit349` switches to the 3.49 bpw manifest (`bit349`) with a 2M (2,097,152) pooled FP8 KV cache (~5.73 GiB min free VRAM post-SparkDash, C=16 699.6 tok/s).
-# - Profile `int4-kv` keeps `k4-k6sh` weights and expands the resident KV pool to 1.5M (1,572,864) INT4 KV tokens (~3.32 GiB min free VRAM post-SparkDash) with zero env vars.
-# - Profile `fast` quantizes DFlash2 drafter linears to INT4_G32 (lossless target output; saves ~566 MiB total VRAM).
 name = "glm53f-pro6000x2"
-about = "GLM-5.3-Flash EXLR8 k4-k6sh (MXFP8 dense, K6 shared, fp8_g128 head, BF16 compute/wire) across 2x RTX PRO 6000 Blackwell TP=2 (192 GB, P2P) on Tessera v0.7.0+ with 1M context, 1M FP8 KV, 16 slots, sm_120 prefill/decode tuning, 0-TV suffix/Gumbel adaptive DFlash2, and Vision"
+about = "GLM-5.3-Flash EXLR8 bit349 (new weights, MXFP8 dense, K6 shared, fp8_g128 head, BF16 compute/wire) across 2x RTX PRO 6000 Blackwell TP=2 (192 GB, P2P) on Tessera v0.7.1+ with 1M context, 2M FP8 KV, 16 slots, sm_120 prefill/decode tuning, 0-TV suffix/Gumbel adaptive DFlash2, and Vision"
 
 [weights]
-hf = "kindlingai/glm-5.3-flash-exlr8-mxfp8d-k6sh@d1eff3a8d2b9a819f162c3b2826892c76594b26a"
+hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7"
 extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc" }
 
 [lower]
@@ -62,12 +57,12 @@ activations = "bf16"
 [serve]
 task = "generate"
 served_model_name = "glm-5.3-flash"
-manifest = "k4-k6sh"
+manifest = "bit349"
 head_dtype = "fp8_g128"
 dtype = ":operand=bf16"
 kv_dtype = "fp8"
 max_model_len = 1048576
-kv_cache_tokens = 1048576
+kv_cache_tokens = 2097152
 slots = 16
 spec_adaptive = true
 reuse_prefix = true
@@ -83,20 +78,12 @@ top_p = 0.95
 top_k = 20
 min_p = 0.1
 
-[profile.bit349]
-about = "3.49 bpw new weights (`bit349`) with 2M (2,097,152) pooled FP8 KV cache (1M per-chat context, 16 slots, zero env vars)"
-
-[profile.bit349.serve]
-manifest = "bit349"
-kv_dtype = "fp8"
-kv_cache_tokens = 2097152
-
 [profile.int4-kv]
-about = "High-capacity 1.5M (1,572,864) pooled INT4 KV cache on k4-k6sh weights (1M per-chat context, 16 slots, zero env vars)"
+about = "High-capacity 3M (3,145,728) pooled INT4 KV cache on bit349 new weights (1M per-chat context, 16 slots, zero env vars)"
 
 [profile.int4-kv.serve]
 kv_dtype = "int4"
-kv_cache_tokens = 1572864
+kv_cache_tokens = 3145728
 
 [profile.fast]
 about = "INT4_G32 DFlash2 drafter linears (lossless target output; saves ~566 MiB total VRAM)"

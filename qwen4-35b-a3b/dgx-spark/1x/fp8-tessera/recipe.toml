@@ -27,7 +27,7 @@ guided = true
 sampling_defaults = "model"
 
 # Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.4).
-# Verified 1.0000 composite (100% pass, 100% JSON, 0% loops) on MXFP8 head via sampling-sweep.py (qwen4 preset).
+# Non-thinking T=0.7, top_p=0.95, top_k=20, min_p=0.15 scored 1.0000 composite (n=24: 100% pass, 100% JSON, 0% loops) on MXFP8 head via sampling-sweep.py (qwen4 preset); think_temperature=1.0 is not separately swept by sampling-sweep.py.
 [config."generation_config.json"]
 temperature = 0.7
 think_temperature = 1.0

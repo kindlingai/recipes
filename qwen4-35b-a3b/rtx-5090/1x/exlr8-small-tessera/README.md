@@ -117,7 +117,7 @@ Measured on the locked 1-click recipe (`tesserax v0.6.6`, `@1466d791` Small PLE,
 
 ## Other sizes
 
-- **32 GB RTX 5090 (64 GB+ RAM / auto-select Full vs Small PLE):** [1x RTX 5090 (32 GB) EXLR8 `k4`](../exlr8-tessera/README.md) (`22.75 GB` VRAM, auto-selects `40.96 GB` BF16 PLE on `>= 64 GB` RAM or `10.56 GB` Small PLE on `16-48 GB` RAM)
+- **32 GB RTX 5090 (64 GB+ RAM / auto-select Full vs Small PLE):** [1x RTX 5090 (32 GB) EXLR8 `k4`](../exlr8-tessera/README.md) (`23.48 GB` VRAM with `160K` FP8 KV, auto-selects `40.96 GB` BF16 PLE on `>= 64 GB` RAM or `10.56 GB` Small PLE on `16-48 GB` RAM)
 - **16 GB RTX GPU (`k2`):** [1x RTX 4080 (16 GB) EXLR8 `k2`](../../../rtx-4080/1x/exlr8-tessera/README.md) (`15.91 GB` / `14.82 GiB`, 128K FP8 KV)
 - **24 GB RTX GPU (`k3` / `bit250` / `k2`):** [1x RTX 3090 (24 GB) EXLR8 `k3`](../../../rtx-3090/1x/exlr8-tessera/README.md) (`256K` FP8 KV)
 - **96 GB RTX PRO 6000 (BF16):** [1x RTX PRO 6000 BF16 Tessera recipe](../../../rtx-pro-6000/1x/bf16-tessera/README.md)

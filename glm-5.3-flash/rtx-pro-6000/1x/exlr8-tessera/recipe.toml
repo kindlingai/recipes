@@ -1,30 +1,35 @@
-# GLM-5.3-Flash on 1x RTX PRO 6000 (96 GB).
-# - Default bit201-k4sh fits fully resident with 1M per-chat context and 1,310,720 (1.31M) pooled INT4 KV tokens.
-# - FP8 KV halves pool capacity (thrashing above ~256K active multi-stream context).
-# - Higher-bpw manifests (bit248-opt, k3-k4sh) or >=2M KV pools require allow_weight_streaming = true over host RAM.
-# - Profile `fast` quantizes the DFlash2 drafter linears to INT4_G32 (lossless target output; saves ~594 MB VRAM for extra headroom).
+# GLM-5.3-Flash on 1x NVIDIA RTX PRO 6000 Blackwell (96 GB).
+# - EXLR8 bit201 (2.01 bpw routed + K4 shared, fp8_g128 head, BF16 compute/operand) fits fully resident
+#   with 1M per-chat context, 1M (1,048,576) pooled INT4 KV tokens, 8 concurrent slots, adaptive INT4_G32
+#   DFlash2 speculative decoding (lossless target output), guided decoding, and Vision (glm53v).
 name = "glm53f-pro6000"
-about = "GLM-5.3-Flash exlr8 bit201-k4sh with 1M context, 1.31M INT4 KV, MXFP8 head, and DFlash2 for 1x RTX PRO 6000 (96 GB)"
+about = "GLM-5.3-Flash exlr8 bit201 (fp8_g128 head, BF16 compute/operand) with 1M context, 1M INT4 KV, 8 slots, adaptive DFlash2, guided decoding, and Vision for 1x RTX PRO 6000 (96 GB)"
 
 [weights]
-hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@ed2df048741ed387a9be5d43723057c843a3bcfd"
+hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@a9a923e51e1e028c65eae1180dfcb2778d6cba9f"
 extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc" }
 
 [lower]
 compute = "bf16"
+shape = [
+  ["fast_group_index:pool_min_blocks", 8],
+]
 
 [lower.pins]
 activations = "bf16"
 
 [serve]
 task = "generate"
-manifest = "bit201-k4sh"
-head_dtype = "mxfp8"
+served_model_name = "glm-5.3-flash"
+manifest = "bit201"
+head_dtype = "fp8_g128"
+dtype = ":operand=bf16"
 kv_dtype = "int4"
 max_model_len = 1048576
-kv_cache_tokens = 1310720
-slots = 4
+kv_cache_tokens = 1048576
+slots = 8
 spec_adaptive = true
+guided = true
 reuse_prefix = true
 default_reasoning_effort = "low"
 sampling_defaults = "model"
@@ -32,11 +37,8 @@ sampling_defaults = "model"
 [config."generation_config.json"]
 temperature = 0.8
 top_p = 0.95
-top_k = 20
-min_p = 0.0
+top_k = 40
+min_p = 0.05
 
-[profile.fast]
-about = "INT4_G32 DFlash2 drafter linears (lossless target output; saves ~594 MB VRAM on 96 GB)"
-
-[profile.fast.config."draft/config.json".dflash_config]
+[config."draft/config.json".dflash_config]
 quant = "int4_all"

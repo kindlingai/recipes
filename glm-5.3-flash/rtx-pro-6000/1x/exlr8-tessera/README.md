@@ -1,58 +1,55 @@
-# GLM-5.3-Flash on 1× RTX PRO 6000 Blackwell (Tessera · EXLR8 bit201-k4sh)
+# GLM-5.3-Flash on 1× RTX PRO 6000 Blackwell (Tessera · EXLR8 bit201)
 
 ![Recipe Card](docs/card.png)
 
-Native single-GPU CUDA inference for **Z.ai GLM-5.3-Flash (320B-A18B MoE)** — EXLR8 `bit201-k4sh` (2.01 bpw routed experts + K4 shared experts, MXFP8 head, BF16 compute/activations) on **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** with **full `1M` (`1,048,576`) per-chat context**, **`1.31M` (`1,310,720`) pooled INT4 NoPE MLA KV fully resident** (`4` concurrent slots, zero weight streaming), landmark prefix caching, and adaptive **DFlash2** speculative decoding using [Tessera](https://github.com/kindlingai/tessera) (**zero env vars required**).
+Native single-GPU CUDA inference for **Z.ai GLM-5.3-Flash (320B-A18B MoE, Vision)** — EXLR8 `bit201` new weights (2.01 bpw routed experts + K4 shared experts, `fp8_g128` LM head, BF16 compute/operand/activations) on **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** with **full `1M` (`1,048,576`) per-chat context**, **`1M` (`1,048,576`) pooled INT4 NoPE MLA KV fully resident across `8` concurrent slots** (zero weight streaming), landmark prefix caching, guided decoding, Vision (`glm53v`), and lossless `INT4_G32` adaptive **DFlash2** speculative decoding using [Tessera](https://github.com/kindlingai/tessera) `v0.7.0+` (**zero env vars required**).
 
 ## Results
 
-Measured 2026-12-04 on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, `sm_120`, 275 W TDP) on `kindlingai/tessera` `main` (`723f6c7`) using `bench.py --effort low`:
+Measured 2026-12-11 on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, `sm_120`, 300 W stock TDP) on official `tesserax v0.7.0` (`99820fc1`) using `bench.py --effort low`:
 
-- **Decode (`C=1`, adaptive DFlash2):** **`187.0 tok/s`** code (`2.59×` vs `72.2` without draft), **`81.3 tok/s`** prose (`1.15×` vs `70.4`), **`231.2 tok/s`** structured (`3.33×` vs `69.5`), **`237.8 tok/s`** counting (`3.45×` vs `69.0`).
-- **Continuous-Batched Concurrency:** **`113.6 tok/s`** (`C=1`), **`158.3 tok/s`** (`C=2`), **`187.5 tok/s`** (`C=4`), **`219.8 tok/s`** (`C=8`).
-- **Cold Prefill & Prefix Cache:** **`2,879 tok/s`** at 8K (`2.83 s` cold / **`0.11 s`** cached), **`3,425 tok/s`** at 32K (`9.56 s` cold / **`0.12 s`** cached), **`3,313 tok/s`** at 128K (`39.52 s` cold / **`0.21 s`** cached for `130,842` cached tokens).
-- **Memory & Headroom:** **`90,876 MiB`** post-boot (`6,375 MiB` free), **`94,604 MiB`** peak (`2.6 GiB` free headroom) with full **`1M` per-chat context** and **`1.31M` (`1,310,720`) INT4 KV** + DFlash2 fully resident (zero warm warnings, zero weight streaming).
-- **Quality & Correctness:** **`1M` Needle PASS (`1,000,501` tok, exact recall)**, **128K Needle PASS (`131,016` tok)**, **Agent tools PASS (`10/10`, `0` refused, `0` bad args)**, **Prefix cache PASS (`421/422` cached)**, **Count-200 PASS (`3/3`)**, **GSM8K `97.2%` (`243/250`)**, **HumanEval `93.9%` (`154/164`)**, **`0` suspect**, verified anti-loop sampling defaults (`T=0.8, top_p=0.95, top_k=20, min_p=0.0`: `0.0%` loops vs `8.3%` upstream/greedy on 18-arm sweep).
-- **Full-Vocab KL vs. Native BF16 (`65,504` held-out positions, `ce110c73` vs `zai-org/GLM-5.3-Flash-BF16@f9fed3bb`):** **`0.2864`** overall / **`0.1305`** in-mix (`82.96%` top-1, `97.47%` top-5); INT4 vs FP8 KV adds only `+0.0041` KL (`-0.19%` top-1) while doubling resident KV capacity; `mxfp8` vs native `fp8_g128` head adds `+0.0031` KL.
-- **Official RealMark (RIPAL, `C=1,2,4`):** **`2,349.8` (`C`)** (`C=1`: `2,111.5` at `102.7 t/s` decode / `95K` ctx / `70.1% C-`, `C=2`: `2,435.1` at `138.8 t/s` agg / `165K` ctx / `73.6% C`, `C=4`: `2,523.4` at `167.3 t/s` agg / `306K` ctx / `78.4% C+`; `48/48` tasks completed, `0` errors, `0` loops, `96.57%` prefix cache, `3,875 t/s` `C=1` prefill floor, `62.8%` DFlash2 accept / `2.40 tok/step`, `91.4 GiB` peak VRAM on `tesserax v0.6.6` `ea686aa6` at `300 W` stock TDP).
-- **Optional `--profile fast` (INT4 DFlash2 drafter, Tessera PR #2285 / `ce110c73+`):** Quantizes DFlash2 body linears to `INT4_G32`, reclaiming **`~594 MB` VRAM** (`~3.2 GiB` peak headroom) with 100% lossless target verification (`KL=0.0`).
+- **Decode (`C=1`, adaptive `INT4_G32` DFlash2):** **`240.2 tok/s`** code (`+28.4%` vs `v0.6.2` `187.0`), **`123.3 tok/s`** prose (`+51.7%` vs `81.3`), **`291.2 tok/s`** structured (`+26.0%` vs `231.2`), **`296.4 tok/s`** counting (`+24.6%` vs `237.8`).
+- **Continuous-Batched Concurrency (`8` slots):** **`162.2 tok/s`** (`C=1`, `0.11 s` TTFT), **`232.5 tok/s`** (`C=2`, `0.36 s` TTFT), **`274.6 tok/s`** (`C=4`, `0.64 s` TTFT), **`362.6 tok/s`** (`C=8`, **`0.45 s`** TTFT p50 vs `5.24 s` previously, **`+65.0%`** aggregate tok/s).
+- **Cold Prefill & Prefix Cache:** **`2,922 tok/s`** at 4K (`0.09 s` cached), **`3,785 tok/s`** at 8K (`2.17 s` cold / **`0.09 s`** cached), **`3,758 tok/s`** at 32K (`8.74 s` cold / **`0.08 s`** cached), **`3,726 tok/s`** at 128K (`35.23 s` cold / **`0.09 s`** cached for `131,200` cached tokens), **`3,085 tok/s`** at 256K (`85.14 s` cold / **`0.12 s`** cached for `262,555` cached tokens).
+- **Memory & Headroom:** **`90,638 MiB`** post-boot (`6,613 MiB` free), **`95,238 MiB`** post-SparkDash (`2,013 MiB` free), **`96,814 MiB`** post-RealMark (`437 MiB` free), **`96,960 MiB`** post-Vision (`291 MiB` free), and **`97,044 MiB`** post-1M 6-needle (`207 MiB` free) with full **`1M` per-chat context**, **`1M` resident INT4 KV (`8` slots)**, Vision, and `INT4_G32` DFlash2 fully resident (zero weight streaming, `215/215` kernels OK with `0` spills on `sm_120`).
+- **Quality & Correctness:**
+  - **Full-Vocab KL vs. Native BF16 (`32×2048`):** **`0.25288`** (`-10.6%` vs previous `0.28282` weights).
+  - **Official RealMark (`C=1,2,4`):** **`2,645.4` (`B+`)** (`+295.6 pts` / `+12.6%` vs `2,349.8 C`; `C=4` hits **`3,010.3` / `93.6% Grade A`**).
+  - **Long Context & Multimodal:** **`1M` 6-Needle Recall PASS (`6/6` exact JSON at `1,002,249` prompt tokens)**, **`128K` Needle PASS (`130,994` tok)**, **Vision Parity (`glm53v`) PASS (`3/3`: OCR, geometry, chart in `0.54–0.84 s`)**, **Smoke PASS (`14/14`)**, **Prefix cache PASS (`419/420`)**, **Count-200 PASS (`3/3`)**, **`0` suspect**, and **Core 6 coding-agent matrix `110/110` (`100%`) tasks OK** (`raw:all 33/33`, `pi:all 33/33`, `claude-code 11/11` PASS).
+  - **Sampling & Cold Pull:** 66-arm `sampling-sweep.py` (without guided decoding) hit `95.8%` pass, `0.0%` repetition loops, `0.0%` truncation, and `0.0%` unclosed `<think>` (tied best composite `0.9146`; unguided JSON rate `83.3%` vs `95%` sweep gate) at `T=0.8, top_p=0.95, top_k=40, min_p=0.05`; cold anonymous HF pull passed (`zero HF_TOKEN`, `1,339 s` download + boot ready, `90,638 MiB` boot VRAM, `guided` JSON `HTTP 200`).
 
 ### Official RealMark (`C=1, 2, 4`)
 
 ![Official RealMark C=1,2,4 Card](docs/realmark.png)
 
-Measured 2026-12-09 with official [RealMark](https://github.com/kindlingai/realmark) (`957f600d`, `--lanes 1 2 4 --probe`, `temperature server default`, `tool choice auto`, recipe default `default_reasoning_effort = "low"`) on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, `300 W` stock TDP) running `tesserax v0.6.6` (`ea686aa6`):
+Measured 2026-12-11 with official [RealMark](https://github.com/kindlingai/realmark) (`957f600d`, `--lanes 1 2 4 --probe`, `temperature server default`, `tool choice auto`, recipe default `default_reasoning_effort = "low"`) on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, `300 W` stock TDP) running `tesserax v0.7.0` (`99820fc1`):
 
 | Concurrency | RIPAL Score | Aggregate Decode | Prefill | Context | Done | Match | Prefix Cache | DFlash2 Accept |
 |---|---|---|---|---|---|---|---|---|
-| `C=1` | **`2,111.5`** | `102.7 t/s` (`102.7` / lane) | `1,689 t/s` | `95K` (`95K` / lane) | `16/16` | `70.1%` (`C-`) | `98.06%` | `58.1%` (`2.55 tok/step`) |
-| `C=2` | **`2,435.1`** | `138.8 t/s` (`69.4` / lane) | `2,101 t/s` | `165K` (`82K` / lane) | `16/16` | `73.6%` (`C`) | `96.83%` | `67.0%` (`2.36 tok/step`) |
-| `C=4` | **`2,523.4`** | `167.3 t/s` (`41.8` / lane) | `1,993.2 t/s` | `306K` (`76K` / lane) | `16/16` | `78.4%` (`C+`) | `95.33%` | `63.1%` (`2.35 tok/step`) |
-| **Overall** | **`2,349.8` (`C`)** | — | **`3,875 t/s` floor (`+0.24 s`)** | `306K` peak | **`48/48`** | `0` errors · `0` loops | **`96.57%`** | **`62.8%` (`2.40 tok/step`)** |
-
-![KL Divergence vs VRAM](docs/kl-curve.png)
+| `C=1` | **`2,332.6`** | `109.9 t/s` (`109.9` / lane) | `2,024 t/s` | `96K` (`96K` / lane) | `16/16` | `81.4%` (`B-`) | `99.61%` | `54.4%` (`2.42 tok/step`) |
+| `C=2` | **`2,636.6`** | `155.4 t/s` (`77.7` / lane) | `2,870 t/s` | `166K` (`83K` / lane) | `16/16` | `88.0%` (`B+`) | `99.53%` | `59.9%` (`2.26 tok/step`) |
+| `C=4` | **`3,010.3`** | `219.8 t/s` (`55.0` / lane) | `2,513.3 t/s` | `310K` (`78K` / lane) | `16/16` | **`93.6%` (`A`)** | `99.54%` | `65.2%` (`2.24 tok/step`) |
+| **Overall** | **`2,645.4` (`B+`)** | — | **`4,006 t/s` floor (`+0.09 s`)** | `310K` peak | **`48/48`** | `0` errors · `0` loops | **`99.56%`** | **`59.6%` (`2.30 tok/step`)** |
 
 ## Quickstart
 
-1. Install **Tessera** (`kindlingai/tessera` `main` `723f6c7+` / `v0.5.11+`):
+1. Install **Tessera** (`tesserax v0.7.0+`):
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
 ```
 
-2. Run directly with the pinned recipe (downloads `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4` + `incoai/GLM-5.3-Flash-DFlash2` automatically):
+2. Run directly with the pinned recipe (downloads `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@a9a923e51e1e028c65eae1180dfcb2778d6cba9f` + `incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc` automatically, zero `HF_TOKEN` required):
 
 ```bash
-tesserax --recipe recipe.toml serve --host 0.0.0.0 --port 8100 --served-model-name glm-5.3-flash
-# Optional: INT4_G32 DFlash2 drafter (-594 MB VRAM, lossless target output, requires ce110c73+):
-tesserax --recipe recipe.toml --profile fast serve --host 0.0.0.0 --port 8100 --served-model-name glm-5.3-flash
+tesserax --recipe recipe.toml serve --host 0.0.0.0 --port 8100
 ```
 
-Or download the pinned weights manually and launch with flags:
+Or download the pinned weights manually and launch with flags (using `tesserax --recipe recipe.toml` above is recommended so `[lower]` BF16 settings, `generation_config.json` defaults, and `dflash_config.quant = "int4_all"` are applied automatically):
 
 ```bash
 hf download kindlingai/glm-5.3-flash-exlr8-k2-k3-k4 \
-  --revision ed2df048741ed387a9be5d43723057c843a3bcfd \
+  --revision a9a923e51e1e028c65eae1180dfcb2778d6cba9f \
   --local-dir ./glm-5.3-flash-exlr8
 hf download incoai/GLM-5.3-Flash-DFlash2 \
   --revision 6cc6c481eee930a5139619ed919f78726371adbc \
@@ -60,41 +57,49 @@ hf download incoai/GLM-5.3-Flash-DFlash2 \
 
 tesserax --model ./glm-5.3-flash-exlr8 serve \
   --host 0.0.0.0 --port 8100 \
-  --manifest bit201-k4sh \
+  --manifest bit201 \
   --draft ./glm-5.3-flash-dflash2 \
   --spec-adaptive \
-  --head-dtype mxfp8 \
+  --head-dtype fp8_g128 \
+  --dtype :operand=bf16 \
   --kv-dtype int4 \
   --max-model-len 1048576 \
-  --kv-cache-tokens 1310720 \
-  --slots 4 \
+  --kv-cache-tokens 1048576 \
+  --slots 8 \
+  --shape fast_group_index:pool_min_blocks=8 \
+  --guided \
   --reuse-prefix \
+  --default-reasoning-effort low \
+  --sampling-defaults model \
   --served-model-name glm-5.3-flash
 ```
 
 ## What you need
 
-- **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** (`sm_120`)
-- **~95 GB** free NVMe for `bit201-k4sh` (`dense/` + `index` + `k2` + required `k3`/`k4` files) + DFlash2 (~2 GB), or ~361 GB for the full K2/K3/K4 pack
-- **Tessera** (`kindlingai/tessera` `main` `723f6c7+` / `v0.5.11+`)
+- **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** (`sm_120`, 300 W stock TDP)
+- **~335 GB** free NVMe for the full multi-manifest `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4` HF cache pulled by `tesserax --recipe` + DFlash2 (`~87.8 GB` weights resident in VRAM for `bit201` + `INT4_G32` DFlash2; `94.77 GB` total `tesserax size` need including `1M` INT4 KV and scratch)
+- **Tessera** (`tesserax >= 0.7.0`, verified on `99820fc1`)
 
 ## Settings
 
 | Flag | Value | Purpose |
 |---|---|---|
-| `--manifest` | `bit201-k4sh` | 2.01 bpw routed experts (K2 + 124 tool-call K3 experts) + K4 shared experts |
-| `--head-dtype` | `mxfp8` | MXFP8 LM head to fit fully resident inside 96 GB VRAM |
-| `--kv-dtype` | `int4` | `int4_512` compressed NoPE MLA KV (`~3.68 GB` per 1M tokens across 11 DSA layers) |
-| `--max-model-len` | `1048576` | Full native `1M` per-chat context (verified with `1,000,501`-token needle) |
-| `--kv-cache-tokens` | `1310720` | Largest fully resident pool (`1.31M`, `1.25×1M`) at full `2048`-row prefill speed |
-| `--slots` | `4` | 4 concurrent continuous-batched slots |
-| `--spec-adaptive` | `true` | Adaptive `DFlash2` speculative decoding (`2.59×–3.45×` decode speedup; `--profile fast` enables lossless `int4_all` drafter) |
-| `--reuse-prefix` | `true` | Host-backed landmark prefix cache reuse (`0.11–0.21 s` cached TTFT up to 128K) |
-| `--sampling-defaults` | `model` | Applies verified anti-loop defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`) automatically when omitted |
+| `--manifest` | `bit201` | New 2.01 bpw EXLR8 weights (`0.25288` KL vs BF16, `-10.6%` vs previous) |
+| `--head-dtype` | `fp8_g128` | Native FP8 LM head (`+4.5%` C1 / `+5.1%` prose decode vs `mxfp8`) |
+| `--dtype` | `:operand=bf16` | Keeps intermediate matmul operands in BF16 alongside BF16 compute/activations |
+| `--kv-dtype` | `int4` | `int4_512` compressed NoPE MLA KV (`1M` resident fits inside 96 GB; `1M` FP8 KV exceeds 96 GB) |
+| `--max-model-len` | `1048576` | Full native `1M` per-chat context (verified with `6/6` needles at `1,002,249` tok) |
+| `--kv-cache-tokens` | `1048576` | `1M` resident INT4 KV pool with headroom for 8 slots, Vision (`glm53v`), and `1M` prefill |
+| `--slots` | `8` | 8 concurrent continuous-batched slots (`362.6 tok/s` at `C=8`, `0.45 s` TTFT p50) |
+| `--shape` | `fast_group_index:pool_min_blocks=8` | `sm_120`-tuned DSA GroupIndex pool floor |
+| `--spec-adaptive` | `true` | Adaptive `INT4_G32` `DFlash2` speculative decoding (lossless target output, `-568 MiB` VRAM vs BF16 draft) |
+| `--guided` | `true` | Enables JSON schema / `response_format` guided decoding for coding-agent harnesses |
+| `--reuse-prefix` | `true` | Host-backed landmark prefix cache reuse (`0.08–0.12 s` cached TTFT up to 256K; `99.56%` RealMark cache hit) |
+| `--sampling-defaults` | `model` | Applies anti-loop defaults (`T=0.8`, `top_p=0.95`, `top_k=40`, `min_p=0.05`; `0.0%` loops across 66-arm sweep) when omitted |
 
 ## Other sizes
 
-- Running on DGX Spark / GB10? See the [1× DGX Spark](../../../dgx-spark/1x/exlr8-gr8/README.md), [2× DGX Spark](../../../dgx-spark/2x/exlr8-gr8/README.md), or [4× DGX Spark](../../../dgx-spark/4x/exlr8-gr8/README.md) recipes.
+- Running on 2× RTX PRO 6000 or DGX Spark? See the [2× RTX PRO 6000](../../2x/exlr8-tessera/README.md), [1× DGX Spark](../../../dgx-spark/1x/exlr8-tessera/README.md), [2× DGX Spark](../../../dgx-spark/2x/exlr8-gr8/README.md), or [4× DGX Spark](../../../dgx-spark/4x/exlr8-vllm/README.md) recipes.
 
 ## Help
 
@@ -102,8 +107,8 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `main` (`723f6c7` / `v0.5.11+`, includes PRs [#1682](https://github.com/kindlingai/tessera/pull/1682), [#1683](https://github.com/kindlingai/tessera/pull/1683), [#1684](https://github.com/kindlingai/tessera/pull/1684), [#1686](https://github.com/kindlingai/tessera/pull/1686), [#1687](https://github.com/kindlingai/tessera/pull/1687), [#1688](https://github.com/kindlingai/tessera/pull/1688), [#1691](https://github.com/kindlingai/tessera/pull/1691))
-- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4) (`ed2df048741ed387a9be5d43723057c843a3bcfd`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.7.0` (`99820fc1d6023d37583233867133bd13edbd7eb5`)
+- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4) (`a9a923e51e1e028c65eae1180dfcb2778d6cba9f`, `bit201`)
 - Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
 
 ## License

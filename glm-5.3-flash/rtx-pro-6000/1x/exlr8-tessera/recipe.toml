@@ -6,13 +6,41 @@ name = "glm53f-pro6000"
 about = "GLM-5.3-Flash exlr8 bit201 (fp8_g128 head, BF16 compute/operand) with 1M context, 1M INT4 KV, 8 slots, adaptive DFlash2, guided decoding, and Vision for 1x RTX PRO 6000 (96 GB)"
 
 [weights]
-hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@a9a923e51e1e028c65eae1180dfcb2778d6cba9f"
+hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7"
 extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc" }
 
 [lower]
 compute = "bf16"
 shape = [
   ["fast_group_index:pool_min_blocks", 8],
+  ["fast_group_index:score_batch,rows=128..65536", 256],
+  ["fast_group_index:tile_groups,rows=128..65536", 256],
+  ["batch:rows", 2048],
+  ["batch:tail_fold", 0],
+  ["fast_mla_attend:kv_l1,rows=128..65536", 1],
+  ["picked_trellis:pre_bm", 64],
+  ["picked_trellis_moe_prefill:min_rows_per_expert", 2],
+  ["picked_trellis_moe_prefill:fused_cast", 1],
+  ["picked_trellis_moe_prefill:down_swizzle", 4],
+  ["picked_trellis_moe_prefill:down_pipe_w", 1],
+  ["picked_trellis_moe_prefill:down_btab_l1", 1],
+  ["cuda_mxfp8_decode:narrow_max_n", 768],
+  ["cuda_mxfp8_decode:narrow8_max_n", 1536],
+  ["cuda_mxfp8_decode:evict", 1],
+  ["picked_trellis_decode:max_rows", 32],
+  ["picked_trellis_decode:max_rows_per_expert", 2],
+  ["picked_trellis_decode:group_min_rows", 2],
+  ["picked_trellis_decode:fc1_split_k_wide", 4],
+  ["cuda_mxfp8_verify:min_groups", 192],
+  ["cuda_mxfp8_verify:target_groups", 512],
+  ["cuda_mxfp8_verify:m8_min_blocks", 4],
+  ["cuda_mxfp8_verify:m16_min_blocks", 4],
+  ["cuda_mxfp8_verify:sk_m8_min_blocks", 4],
+  ["cuda_mxfp8_verify:sk_m16_min_blocks", 4],
+  ["cuda_mm_mxfp8_prefill:min_groups_128", 192],
+  ["cuda_mm_mxfp8_prefill:target_sk_groups", 376],
+  ["spec:gumbel_coupled", 1],
+  ["spec:draft_temp_cap", 400],
 ]
 
 [lower.pins]

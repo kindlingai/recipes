@@ -4,20 +4,36 @@
 
 Low-RAM native single-GPU CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, BF16 vision tower) on **1x NVIDIA RTX 5090 (32 GB, Blackwell `sm_120`)** with official [Tessera](https://github.com/kindlingai/tessera) `>=0.6.6`. This dedicated sibling pins the **Small `10.56 GB` `nf4_row` host PLE table (`@1466d791`)**, cutting host RAM and NVMe footprint by **`30.40 GB` (`-74.2%`)** vs the Full `40.96 GB` BF16 PLE table with **`0 B` GPU VRAM change** and statistically equivalent Quality v2 (`96.6%` vs `96.8%`).
 
-Full `4.00 bpw` EXLR8 `k4` routed experts, Blackwell **MXFP8** dense linears and **MXFP8 `lm_head`**, **DFlash2** speculative decoding (`@ec4c13c2`), and **160K pooled NVFP4 KV** across 4 slots size at **`22.75 GB` (`21.185 GiB`)** VRAM (`22,016 MiB` boot / `24,062 MiB` peak) and compile **`172/172` `sm_120a` kernels with `0` register spills**. For `>= 64 GB` RAM hosts (or automatic RAM-based selection between Full and Small PLE), see [exlr8-tessera](../exlr8-tessera/README.md).
+Full `4.00 bpw` EXLR8 `k4` routed experts, Blackwell **MXFP8** dense linears and **MXFP8 `lm_head`**, **DFlash2** speculative decoding (`@ec4c13c2`), and **160K pooled FP8 KV** across 4 slots size at **`23.48 GB` (`21.869 GiB`)** VRAM on `tesserax v0.7.2` (`22,865 MiB` boot / `24,125 MiB` peak) and compile **`172/172` `sm_120a` kernels with `0` register spills**. For `>= 64 GB` RAM hosts (or automatic RAM-based selection between Full and Small PLE), see [exlr8-tessera](../exlr8-tessera/README.md).
 
 ## Results
 
 Benchmarked and verified `2026-12-08` on 1x NVIDIA GeForce RTX 5090 (32 GB, `sm_120`) with official released `tesserax v0.6.6` (`ea686aa67400fc4b26d9cf547b2e05e7946ea582`) booted strictly via `tesserax --recipe <local dir> serve` (zero ad-hoc flags, pinning `@1466d791` Small PLE + DFlash2 `@ec4c13c2`):
 
-- **Default `160K` NVFP4 KV + DFlash2 (`k4-small-mxfp8-dflash2-160k-nvfp4`, 4 slots, `guided = true`, unmodified SparkDash, `--decode-temperature 0.0`, `thinking=true`, `400 max_tokens`):** **`853.7 tok/s`** structured, **`668.2 tok/s`** code, **`398.1 tok/s`** JSON, **`362.0 tok/s`** prose (`C=1`), **`287.6 tok/s`** at `32K` context (`C=1`, **`597.8 tok/s`** `C=2`), **`1,114.9 tok/s`** structured (`611.4` code / `600.5` JSON / `486.8` prose) at `C=2`, **`1,891.1 tok/s`** structured (`944.7` code / `863.2` JSON / `735.5` prose) at `C=4`, and **`18,273 / 13,667 / 13,225 / 11,893 tok/s`** cold prefill (`2K / 8K / 32K / 128K`, `cachedTokens=0`). Across the full SparkDash run, aggregate `/metrics` deltas recorded `1,112,352` accepted / `1,636,042` drafted tokens (`68.0%`, `5.26 tok/step` across `260,824` verify steps). Ready in `39 s` at **`22,016 MiB` boot / `24,062 MiB` peak VRAM** of `32,607 MiB`.
+- **Before the FP8 KV switch: `160K` NVFP4 KV + DFlash2 (`k4-small-mxfp8-dflash2-160k-nvfp4`, 4 slots, `guided = true`, unmodified SparkDash, `--decode-temperature 0.0`, `thinking=true`, `400 max_tokens`):** **`853.7 tok/s`** structured, **`668.2 tok/s`** code, **`398.1 tok/s`** JSON, **`362.0 tok/s`** prose (`C=1`), **`287.6 tok/s`** at `32K` context (`C=1`, **`597.8 tok/s`** `C=2`), **`1,114.9 tok/s`** structured (`611.4` code / `600.5` JSON / `486.8` prose) at `C=2`, **`1,891.1 tok/s`** structured (`944.7` code / `863.2` JSON / `735.5` prose) at `C=4`, and **`18,273 / 13,667 / 13,225 / 11,893 tok/s`** cold prefill (`2K / 8K / 32K / 128K`, `cachedTokens=0`). Across the full SparkDash run, aggregate `/metrics` deltas recorded `1,112,352` accepted / `1,636,042` drafted tokens (`68.0%`, `5.26 tok/step` across `260,824` verify steps). Ready in `39 s` at **`22,016 MiB` boot / `24,062 MiB` peak VRAM** of `32,607 MiB`.
 - **Quality, Tool Eval, Guided FSM, Prefix Reuse & Needle (`v0.6.6`, locked recipe server):** Unmodified SparkDash Quality v2 (`T=0` greedy harness default, `1,238` items, `C=4`) scored **`96.6%`** overall `[95.6, 97.5]` (`QA 96.7%`, `Reason 99.5%`, `Arith 99.0%`, `Track 96.4%`, `GSM8K 99.5%`, `MMLU-Pro 88.5%`, `0` errors). Unmodified SparkDash Tool Eval (`T=0` greedy harness default, `regular`, `69` scenarios, `C=4`) scored **`91/100` (Excellent)** (`59` pass, `8` partial, `2` fail; `90` deployability, `88` responsiveness). **135K Needle-in-a-Haystack** (`135,396` prompt tokens) **PASS** in `11.09 s`. Smoke probes verified 1-click DFlash2, `--reuse-prefix` (`2,507/2,571 = 97.51%` cached on Q2), `guided = true` strict `json_schema` output (`{"status": "ok", "count": 42}`), and 12-trial server-default sampling (`12/12` PASS).
 - **RealMark RIPAL (`kindlingai/realmark`, `C=1, 2, 4 --probe`, server-default temperature, `enable_thinking: false`):** **`1,952.6` Grade `B`** (`C=1: 2,840.3` at `209.3 t/s` decode / `16/16` / `72.8% C-`, `C=2: 2,076.3` at `365.1 t/s` / `14/16` / `87.6% B+`, `C=4: 1,262.4` at `303.0 t/s` / `16/16` / `89.4% B+`; `0` API errors, `0` compactions, `13,142 t/s` C=1 prefill floor, `1,373,815 t/s` cached restore). At `C=2` (`171K` active context) and `C=4` (`320K`), active context exceeds the `160K` pooled KV cap and triggers prefix re-prefill; pass `--profile ctx256k` (`21.890 GiB` sized) on dedicated 32 GB GPUs to fit `C=2` without eviction.
 - **Sizing, anonymous HF reachability & compiler check (`tesserax v0.6.6`):** `tesserax --recipe <local dir> size` reports **`22.75 GB` (`21.185 GiB`)** discrete VRAM need (`19.008 GiB` weights, `1.521 GiB` KV, `0.657 GiB` scratch; `fits=true`), and `--profile ctx256k` sizes at **`23.50 GB` (`21.890 GiB`, `fits=true`)**. Anonymous zero-token HTTP `200` reachability was verified for both pinned HF repos. Offline `check-kernels --arch sm_120a --max-spills 0` (`nvrtc 13.1`, `ptxas 13.1`) passed **`172/172` kernels (`0` failed, `0` spilling)**.
 
 | Config | Engine build | Code / Prose / Structured / JSON (tok/s, C=1) | Prefill 2K / 8K / 32K / 128K (tok/s) | C=2 / C=4 agg (tok/s) | Live VRAM / `tesserax size` |
 |---|---|---:|---:|---:|---:|
-| `k4-small-mxfp8-dflash2-160k-nvfp4` (default, Small PLE, `DFlash2`, `160K` NVFP4 KV) | `v0.6.6` (`ea686aa`) | **668.2** / **362.0** / **853.7** / **398.1** | **18,273** / **13,667** / **13,225** / **11,893** | **1,114.9** / **1,891.1** | 22,016 boot (24,062 peak) MiB / 22.75 GB (21.185 GiB) |
+| `k4-small-mxfp8-dflash2-160k-nvfp4` (before the FP8 KV switch, Small PLE, `DFlash2`, `160K` NVFP4 KV) | `v0.6.6` (`ea686aa`) | **668.2** / **362.0** / **853.7** / **398.1** | **18,273** / **13,667** / **13,225** / **11,893** | **1,114.9** / **1,891.1** | 22,016 boot (24,062 peak) MiB / 22.75 GB (21.185 GiB) |
+
+
+### FP8 KV switch (2026-12-12, `tesserax v0.7.2`)
+
+The default KV cache is now **FP8** (was NVFP4), and server-default sampling is now `temperature=1.0, top_p=0.95, top_k=20, min_p=0.0` (was `temperature=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05`). A paired 3-arm KV A/B on Qwen4-35B-A3B (stock `v0.7.2`) found FP8 KV at `93/100` Tool Eval and `48/48` loop-free vs NVFP4 KV at `92/100` with `2/48` loops and broken structured JSON on 2 scenarios.
+
+Re-verified on 1x RTX 5090 (32 GB) with official `tesserax v0.7.2` (`e798c2714c015e7439565c445de73d67eaf764f3`), booted with `tesserax --recipe <local dir> serve` (no extra flags), Small PLE `@1466d791` (PLE is host-resident, so GPU VRAM is the same for the Full PLE):
+
+| Profile | `tesserax size` need | KV | Live VRAM boot / peak | Decode C=1 / C=4 (tok/s, greedy) | 16K TTFT |
+|---|---|---|---|---|---|
+| default `160K` FP8 KV | `23.48 GB` (`21.869 GiB`) | `2.367 GB` | `22,865` / `24,125` MiB | `369.1`-`377.7` / `609.3`-`645.1` | `0.88`-`0.881 s` |
+| `ctx256k` `256K` FP8 KV | `24.68 GB` (`22.983 GiB`) | `3.564 GB` | `24,005` / `25,101` MiB | `324.0` / `703.8` | `0.881`-`0.887 s` |
+
+Decode ranges are two separate boots (3 reps each, `256` tokens). The 256K profile fits with `7.3 GiB` of the `32,607 MiB` card unused at peak.
+
+Loop sweep (`sampling-sweep.py`, `T=1.0, top_p=0.95, top_k=20, min_p=0.0`, `2048` max tokens): pass `44/48` and `181/192`, loop flags `1/48 (first run) and 1/192 (second run)`. Every flagged item ended with `finish_reason=stop`. A 64-sample re-run of the flagged `code_lru` prompt with full text kept showed the flags come from `# ... ------` comment rulers in the generated code: `0/64` real loops on FP8 KV (`0/64` on the old NVFP4 KV as well) once rule lines are removed, and `64/64` valid answers. The remaining failures are prose answers that reach the `2048`-token cap while thinking (same rate on NVFP4 KV).
 
 ## Quickstart
 
@@ -35,7 +51,7 @@ npx @kindlingai/recipe qwen4-35b-a3b-exlr8-small-tessera-1x-rtx5090 && cd qwen4-
 tesserax --recipe . serve --host 0.0.0.0 --port 8100
 ```
 
-3. Send a test chat completion (omitted sampling parameters automatically inherit `temperature=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05` via `sampling_defaults = "model"`):
+3. Send a test chat completion (omitted sampling parameters automatically inherit `temperature=1.0, top_p=0.95, top_k=20, min_p=0.0` via `sampling_defaults = "model"`):
 
 ```bash
 curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -d '{
@@ -45,7 +61,7 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 }'
 ```
 
-To run with the `256K` NVFP4 KV pool on a dedicated 32 GB RTX 5090 (`23.50 GB` / `21.890 GiB` sized):
+To run with the `256K` FP8 KV pool on a dedicated 32 GB RTX 5090 (`24.68 GB` / `22.983 GiB` sized on `v0.7.2`):
 
 ```bash
 tesserax --recipe . --profile ctx256k serve --host 0.0.0.0 --port 8100
@@ -53,7 +69,7 @@ tesserax --recipe . --profile ctx256k serve --host 0.0.0.0 --port 8100
 
 ## What you need
 
-- **1x NVIDIA RTX 5090 (32 GB, Blackwell `sm_120`)**: `>= 21.185 GiB` free VRAM for default `160K` NVFP4 KV (`24,062 MiB` live peak), or `>= 21.890 GiB` free VRAM for `--profile ctx256k`
+- **1x NVIDIA RTX 5090 (32 GB, Blackwell `sm_120`)**: `>= 21.869 GiB` free VRAM for default `160K` FP8 KV (`24,125 MiB` live peak on `v0.7.2`), or `>= 22.983 GiB` free VRAM for `--profile ctx256k`
 - **16-48 GB host RAM**: `10.56 GB` (`9.83 GiB`) `nf4_row` PLE table in host RAM
 - **~36 GB** free local NVMe for `k4` + `dense/` + `ple/` (`@1466d791`) + DFlash2 drafter
 - **Tessera** `>=0.6.6` (`ea686aa67400fc4b26d9cf547b2e05e7946ea582` or later)
@@ -68,14 +84,14 @@ tesserax --recipe . --profile ctx256k serve --host 0.0.0.0 --port 8100
 | `--weight-dtype` | `mxfp8` | Load-time MXFP8 repacking of 2D dense linears for Blackwell (`sm_120`) |
 | `--head-dtype` | `mxfp8` | Blackwell MXFP8 `lm_head` |
 | `[lower].compute` | `bf16` | BF16 Tensor Core compute (`172/172` `sm_120a` kernels with `0` spills) |
-| `--kv-dtype` | `nvfp4` | NVFP4 KV cache across the 10 full-attention layers (`1.521 GiB` for `160K` tokens; `2.225 GiB` for `256K`) |
+| `--kv-dtype` | `fp8` | FP8 KV cache across the 10 full-attention layers (`2.204 GiB` for `160K` tokens; `3.319 GiB` for `256K`) |
 | `--max-model-len` | `163840` | `160K` max context per request (optional `262144` via `--profile ctx256k`) |
-| `--kv-cache-tokens` | `163840` | `160K` pooled NVFP4 KV across 4 slots (`22.75 GB` / `21.185 GiB` VRAM need; `22,016 MiB` boot / `24,062 MiB` peak) |
+| `--kv-cache-tokens` | `163840` | `160K` pooled FP8 KV across 4 slots (`23.48 GB` / `21.869 GiB` VRAM need; `22,865 MiB` boot / `24,125 MiB` peak on `v0.7.2`) |
 | `--slots` | `4` | Up to 4 concurrent continuous-batched requests |
 | `--max-batch-rows` | `1024` | Prefill chunk size |
 | `--reuse-prefix` | enabled | Restores shared prompt prefixes across slots on stateful DeltaNet layers (`97.51%` cached hit verified) |
 | `--guided` | enabled | Enables Tessera's guided FSM path (`json_schema` strict output verified alongside DFlash2) |
-| `--sampling-defaults` | `model` | Applies `T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05` from `[config."generation_config.json"]` when requests omit sampling params |
+| `--sampling-defaults` | `model` | Applies `T=1.0, top_p=0.95, top_k=20, min_p=0.0` from `[config."generation_config.json"]` when requests omit sampling params |
 
 ## Host RAM options (Full vs Small PLE)
 

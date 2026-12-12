@@ -2,22 +2,23 @@
 
 ![Recipe Card](docs/card.png)
 
-Native tensor-parallel (`TP=4`) CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, auto host-RAM PLE n-gram table, BF16 vision tower, and native MTP drafter) in calibrated **EXLR8** (`mul1` codebook) across **four 32 GB NVIDIA Tesla V100-SXM2s** (`sm_70`, NVLink P2P), with [Tessera](https://github.com/kindlingai/tessera). The 4 bpw **`k4`** manifest fits an **`8K` (`8192`)** FP8 KV pool across `2` slots at **`9.4 GiB`** per rank with **MTP-1**, and the 40.96 GB BF16 PLE stays in host RAM (auto-selected on `>=56 GiB` hosts; Small `10.56 GB` `nf4_row` PLE on 16-48 GB hosts).
+Native tensor-parallel (`TP=4`) CUDA inference for **Qwen4-35B-A3B** (35B-A3B hybrid Gated DeltaNet + Qwen Sparse Attention MoE, 256 routed + 1 shared expert, auto host-RAM PLE n-gram table, BF16 vision tower, and native MTP drafter) in calibrated **EXLR8** (`mul1` codebook) across **four 32 GB NVIDIA Tesla V100-SXM2s** (`sm_70`, NVLink P2P), with [Tessera](https://github.com/kindlingai/tessera). The 4 bpw **`k4`** manifest fits a **`256K` (`262144`)** FP8 KV pool across `2` slots at **`15.58 GiB`** per rank with **MTP-1**, and the 40.96 GB BF16 PLE stays in host RAM (auto-selected on `>=56 GiB` hosts; Small `10.56 GB` `nf4_row` PLE on 16-48 GB hosts).
 
 ## Results
 
-Measured `2026-12-07` live on a 4× NVIDIA Tesla V100-SXM2-32GB node (`32,768 MiB` each, `sm_70`, NVLink P2P `25.00 GB/s`, `300 W` power limit) with Tessera `6c26fe26` (branch build `feat/qwen4-mtp-tp-shard`, parent `3e6f077e`) on the local `qwen4-35b-a3b-exlr8-k4` snapshot (Full `40.96 GB` BF16 PLE in host RAM), `--manifest k4 --kv-dtype fp8 --max-model-len 8192 --slots 2`, four ranks (`--rank 0..3 --peers 127.0.0.1:9200..9203`), all-reduce over GPU P2P, single stream, temp `0`, streaming, warm runs (second run onward):
+Measured `2026-12-11` live on a 4× NVIDIA Tesla V100-SXM2-32GB node (`32,768 MiB` each, `sm_70`, NVLink P2P `25.00 GB/s`) with Tessera build `6a1a055ab` (upstream `d0316a400` plus the sm_70 `fast_gemv` selection fix, which does not change these numbers) on the local `qwen4-35b-a3b-exlr8-k4` snapshot (Full `40.96 GB` BF16 PLE in host RAM), `--manifest k4 --kv-dtype fp8 --max-model-len 262144 --slots 2 --mtp 1` and `[lower] compute = "bf16"` from this recipe, four ranks (`--rank 0..3 --peers 127.0.0.1:9200..9203`), all-reduce over GPU P2P, single stream, temp `0`, streaming, warm runs (second run onward):
 
-- **Default (`k4`, MTP-1, `8K` FP8 KV / `2` slots):** **`2,823.7 tok/s`** prefill at `3,030` prompt tokens, **`2,511.5 tok/s`** at `7,030`; **`123.2 tok/s`** decode on a `59`-token structured answer (primes), **`106.0 tok/s`** on a `512`-token essay, **`105.0 tok/s`** on a `512`-token counting answer. MTP-1 costs ~`41%` prefill vs no-MTP and buys **`+44%`** `TG 59` / **`+24%`** `TG 512` essay. Speculative stats: primes `26` steps / `46` drafted / `33` accepted; essay `292 / 304 / 218`.
-- **No MTP (`k4`, `8K` FP8 KV / `2` slots):** **`4,526.9 tok/s`** prefill at `3,030`, **`4,549.0 tok/s`** at `7,030`; **`85.9 tok/s`** decode on the `59`-token primes answer, **`85.7 tok/s`** on the `512`-token essay, **`82.3 tok/s`** on counting.
-- **Correctness:** `List the first five prime numbers, comma separated. Then say DONE.` → `2, 3, 5, 7, 11\n\nDONE`, byte-identical to the V100 TP=2 and 3090 TP=2 results; speculative stats identical across platforms (`26 / 46 / 33`).
-- **Live VRAM (`2026-12-09`, `8K` ctx, MTP-1):** **`9.9 GiB`** (rank 0) + **`9.1 GiB`** (ranks 1-3).
-- **Sizing (`tesserax size`, V100-SXM2-32GB, TP=4):** `10,043,280,896 B` (`10.04 GB` / `9.36 GiB`) per rank (`weights 8,630,141,952 B` + `KV 269,634,048 B` + `scratch 1,143,504,896 B`), fits with `21.5 GiB` headroom.
-- **Validation (`2026-12-09`):** this recipe booted via `tesserax --recipe . serve` on the same node (four ranks, all GPUs visible, NVRTC container): health after `60 s` on the warm kernel cache, `sums over direct GPU P2P` (`25.00 GB/s`), `/v1/models` reports `qwen4-35b-a3b` / `max_model_len 8192`; the primes smoke `2, 3, 5, 7, 11 DONE` PASS (spec `28 / 46 / 31`).
+- **Default (`k4`, BF16 compute, MTP-1, `256K` FP8 KV / `2` slots):** **`3,527.4 tok/s`** prefill at `3,030` prompt tokens; **`127.3 tok/s`** decode on a `59`-token structured answer (primes), **`109.3 tok/s`** on a `512`-token essay. Speculative stats: primes `28` steps / `46` drafted / `31` accepted; essay `296 / 305 / 214`.
+- **Without `compute = "bf16"` (default `Exact` operand mode):** the same card falls back to the generic elementwise path: **`216 tok/s`** prefill at `3,030` and **`18.3 tok/s`** essay decode at TP=4. The `k4` `pmul1x-f16` experts need the trellis kernels, and those require `compute = "bf16"` on `sm_70`.
+- **Correctness:** `List the first five prime numbers, comma separated. Then say DONE.` → `2, 3, 5, 7, 11\n\nDONE`; speculative stats `28 / 46 / 31`.
+- **Context cost:** `max_model_len` does not change decode speed at short contexts: `8192` and `262144` measured identical (primes `126.9`/`127.1 tok/s`, essay `101.8`/`102.1 tok/s`).
+- **Live VRAM (`2026-12-11`, `256K` ctx, MTP-4):** **`15.4 GiB`** per GPU.
+- **Sizing (`tesserax size`, V100-SXM2-32GB, TP=4, `256K`):** `16,725,132,704 B` (`16.73 GB` / `15.58 GiB`) per rank (`weights 8,510,014,464 B` + `KV 7,069,516,192 B` + `scratch 1,145,602,048 B`), fits with `17.02 GiB` headroom. The `2` KV heads do not divide by `TP=4`, so every rank holds the full FP8 pool.
+- **Validation (`2026-12-11`):** this recipe booted via `tesserax --recipe . serve` on a 4× V100-SXM2-32GB node (four ranks, all GPUs visible): health after `29 s` on the warm kernel cache, `/v1/models` reports `qwen4` / `max_model_len 262144`; the primes smoke `2, 3, 5, 7, 11 DONE` PASS (spec `28 / 46 / 31`).
 
 ## Quickstart
 
-1. Install **Tessera** `v0.6.7` or later on the box (`>=0.6.7` required for the sm_70 kernels and the MTP TP shard — unreleased at recipe publication; this recipe was measured with the `6c26fe26` branch build):
+1. Install **Tessera** `v0.6.7` or later on the box (`>=0.6.7` required for the sm_70 kernels and the MTP TP shard — unreleased at recipe publication; this recipe was measured with build `6a1a055ab` on `2026-12-11`):
 
 ```bash
 curl -LsSf https://tessera.kindlingai.dev/install | sh
@@ -64,14 +65,15 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 | `manifest` | `k4` | EXLR8 `4.00 bpw` routed experts |
 | `head_dtype` | model default (`int4_g32`) | INT4 group-32 language-model head |
 | `kv_dtype` | `fp8` | FP8 KV pool |
-| `max_model_len` | `8192` | `8K` context per request |
+| `max_model_len` | `262144` | `256K` context per request |
+| `compute` | `bf16` | `[lower] compute`: selects the trellis kernels for the `pmul1x-f16` experts; the default `Exact` operand mode falls back to the generic elementwise path on `sm_70` |
 | `slots` | `2` | Two concurrent requests sharing the KV pool |
 | `mtp` | `1` | Native MTP-1 speculative decoding (measured default) |
 | `sampling_defaults` | `model` | Model sampling defaults when a request omits them (`T=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0.0`) |
 | `[profile.full]` | `min_host_gib = 56.0` | Auto-selects Full `40.96 GB` BF16 PLE `@161790ba` on `>=56 GiB` hosts |
 | `[profile.small]` | `--profile small` | Small `10.56 GB` `nf4_row` PLE `@1466d791` |
 
-To run without the drafter (prefill-only workload), pass `--mtp` `auto`→omitted on all ranks (see `k4-nomtp-8k`).
+To run without the drafter (prefill-only workload), pass `--mtp` `auto`→omitted on all ranks (see `k4-nomtp-256k`).
 
 ## Host RAM options (Full vs Small PLE)
 
@@ -96,7 +98,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.7` (required for the sm_70 attention/linear kernels and the MTP TP shard; `tessera.bytes` sized on a V100-SXM2-32GB; measured with the `6c26fe26` branch build, `2026-12-07`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.7` (required for the sm_70 attention/linear kernels and the MTP TP shard; `tessera.bytes` sized on a V100-SXM2-32GB; measured with build `6a1a055ab`, `2026-12-11`)
 - Weights: [kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4) (`161790ba2d977a2e954fbef3b63a50f693418761` auto-selected Full BF16 PLE on `>=56 GiB` host RAM; `1466d79114ed2ba5f14226b1fa79220a3531eaf7` auto-selected Small `nf4_row` PLE on 16-48 GB host RAM; upstream [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) `c06f0c19d9411aba77f8d5948f69ae825c7161cb`)
 
 ## License

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "qwen4-35b-a3b-exlr8-tessera-2x-v100",
+  "status": "experimental",
+  "title": "Qwen4-35B-A3B",
+  "variant": "Tessera · EXLR8 k4, INT4 head, FP8 KV, BF16 compute, MTP-1, 256K ctx (2× 32 GB V100)",
+  "summary": "Qwen4-35B-A3B EXLR8 k4 (INT4 head, FP8 KV, BF16 compute) across 2× V100-SXM2-32GB (sm_70, NVLink P2P) at TP=2 with Tessera (>=0.6.7): 2,330.8 tok/s prefill at 3K, 118.2 tok/s MTP-1 decode on a 59-token structured answer, 105.9 tok/s MTP-1 essay decode; auto-selected Full 40.96 GB BF16 PLE in host RAM (>=56 GiB), 256K context across 2 slots. BF16 compute is required on sm_70: the k4 `pmul1x-f16` experts use the trellis kernels under `compute = \"bf16\"`, and fall back to the generic elementwise path under the default `Exact` operand mode.",
+  "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
+  "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 18575812096,
+    "tesserax": ">=0.6.7"
+  },
+  "default_config": "k4-mtp1-256k",
+  "configs": [
+    {
+      "id": "k4-mtp1-256k",
+      "label": "TP=2 · EXLR8 k4 · BF16 compute · MTP-1 · 256K ctx · 2 slots",
+      "nodes": 2,
+      "decode": {
+        "prose": 105.9
+      },
+      "decode_extra": {
+        "primes_59": 118.2
+      },
+      "prefill": [
+        {
+          "context": 3030,
+          "tps": 2330.8
+        }
+      ],
+      "max_context": 262144,
+      "kv_pool_tokens": 262144,
+      "max_concurrent": 2,
+      "quality": [
+        {
+          "name": "Correctness (2026-12-11)",
+          "value": "primes `2, 3, 5, 7, 11 DONE`; speculative stats 28 steps / 46 drafted / 31 accepted"
+        },
+        {
+          "name": "Live VRAM (2026-12-11, 256K ctx, MTP-1)",
+          "value": "16.99 GiB (rank 0) + 16.16 GiB (rank 1)"
+        },
+        {
+          "name": "Sizing (tesserax size, V100-SXM2-32GB, TP=2, 256K)",
+          "value": "18,575,812,096 B (18.58 GB / 17.30 GiB) per rank: weights 13,266,183,168 B + KV 4,166,124,032 B + scratch 1,143,504,896 B; fits with 14.13 GiB headroom"
+        },
+        {
+          "name": "Validation (tesserax, 2026-12-11)",
+          "value": "recipe booted via `tesserax --recipe . serve` on a 2× V100-SXM2-32GB node (two ranks): health after 30 s on the warm kernel cache, `/v1/models` reports `qwen4` / `max_model_len 262144`; primes smoke PASS (spec 28 / 46 / 31)"
+        }
+      ],
+      "notes": "Measured 2026-12-11 on a 4× NVIDIA Tesla V100-SXM2-32GB node with two ranks (`TESSERA_DEVICE=0,1`, `--rank 0..1 --peers 127.0.0.1:9200..9201`), Tessera build `6a1a055ab` (upstream `d0316a400` plus the sm_70 `fast_gemv` selection fix, which does not change these numbers) on the local `qwen4-35b-a3b-exlr8-k4` snapshot (Full 40.96 GB BF16 PLE in host RAM), `[lower] compute = \"bf16\"` from the recipe, all-reduce over GPU P2P. Bench: single stream, temp 0, streaming, warm runs (second run onward), PP 3030 prompt tokens, TG 59 tokens (primes) / 512 tokens (essay). Spec stats: primes 28 / 46 / 31; essay 290 / 299 / 221."
+    }
+  ]
+}

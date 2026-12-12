@@ -1,0 +1,50 @@
+name = "glm53f-mac-studio"
+about = "GLM-5.3-Flash EXLR8 dual-tier Metal 4 recipe for 1x Mac Studio: bit248 (128 GB default, 1M INT4 KV) and auto-selected bit429 (256/512 GB flagship, 2M BF16 KV), 8 slots, adaptive DFlash2, guided decoding, and Vision"
+default_profile = "bit248"
+
+[weights]
+hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7"
+extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc" }
+
+[lower]
+compute = "bf16"
+barred = ["lanes_bf16"]
+
+[serve]
+task = "generate"
+served_model_name = "glm-5.3-flash"
+manifest = "bit248"
+head_dtype = "fp8_g128"
+kv_dtype = "int4"
+max_model_len = 1048576
+kv_cache_tokens = 1048576
+slots = 8
+max_batch_rows = 2048
+spec_adaptive = true
+guided = true
+reuse_prefix = true
+default_reasoning_effort = "low"
+sampling_defaults = "model"
+
+[config."generation_config.json"]
+temperature = 0.8
+top_p = 0.95
+top_k = 40
+min_p = 0.05
+
+# Explicit 128 GB tier (inherits base [serve] defaults; fallback on < 200 GiB Macs or via --profile bit248).
+[profile.bit248]
+about = "128 GB Mac Studio tier: EXLR8 bit248 (MXFP8 dense + K6 shared, KL 0.16505), 1M context, 1M INT4 KV, 8 slots, adaptive DFlash2"
+
+# Auto-selected flagship tier on >= 256 GB Mac Studio (`min_host_gib = 200.0`, or via --profile bit429).
+[profile.bit429]
+about = "256/512 GB Mac Studio flagship tier: EXLR8 bit429 (BF16 dense + 4.29 bpw routed, KL 0.04313), 1M context, 2M BF16 KV, 8 slots, adaptive DFlash2"
+
+[profile.bit429.filter]
+min_host_gib = 200.0
+
+[profile.bit429.serve]
+manifest = "bit429"
+kv_dtype = "bf16"
+kv_cache_tokens = 2097152
+max_batch_rows = 4096

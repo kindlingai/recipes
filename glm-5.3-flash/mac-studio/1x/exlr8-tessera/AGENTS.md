@@ -1,0 +1,11 @@
+# Agent Notes
+- Native Tessera (`tesserax`) Metal 4 dual-tier recipe for 1× Mac Studio (Apple Silicon, verified on Apple M5 Ultra 80-core Metal 4, 256 GB unified RAM / 240 GiB Metal working set, macOS 27.2) built on `kindlingai/tessera` `main` `8b8a52423` (`>=0.7.2`, includes Metal 4 PRs #3042 mHC fusion, #3043 MLA tx prefill, #3044 half-width `k4p5` trellis, #3057 `mul1_f16` Metal 4 tensor ops, #3059 `BatchDFlash` KV pool grow fix, and #3062 `mxfp8_tx` + `m8_v3`).
+- Both profiles pin the single unified new-weights repository `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7` (branch `v0.3-mul1`) + drafter `incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc` (native MXFP8, no `int4_all` override).
+- Auto-selection via `tesserax --recipe recipe.toml serve`:
+  - `>= 200 GiB` host RAM (256/512 GB Mac Studio): auto-selects `[profile.bit429]` (BF16 dense + 4.29 bpw routed, `2M` BF16 KV, `8` slots, `max_batch_rows = 4096`, `tesserax size` `need = 212.92 GB` / `198.29 GiB`).
+  - `< 200 GiB` host RAM (128 GB Mac Studio, or `--profile bit248`): selects default `bit248` (MXFP8 dense + K6 shared + 2.48 bpw routed, `1M` INT4 KV, `8` slots, `max_batch_rows = 2048`, `tesserax size` `need = 116.83 GB` / `108.81 GiB`; sized for 128 GB Mac Studio via `tesserax size`, benchmarked on 256 GB hardware with `--profile bit248`).
+- Always run `ulimit -n 65536` on macOS before launching `tesserax` so shard/cache file descriptors never hit the default soft limit.
+- Keep native MXFP8 DFlash2 (do not set `dflash_config.quant = "int4_all"` on Mac Studio) so the drafter uses the PR #3062 MXFP8 Metal 4 path.
+- Keep the default `spec:suffix_max` with adaptive DFlash2 (do not override to `128`).
+- Keep `[lower] compute = "bf16"`, `barred = ["lanes_bf16"]`, `head_dtype = "fp8_g128"`, `spec_adaptive = true`, `guided = true`, `reuse_prefix = true`, `default_reasoning_effort = "low"`, `sampling_defaults = "model"`, and `[config."generation_config.json"]` (`T=0.8, top_p=0.95, top_k=40, min_p=0.05`) synchronized across `recipe.toml`, `kindling.json`, and `README.md`, and keep weight/drafter revisions synchronized in `.env.example`.
+- Readiness check: `curl -sf http://127.0.0.1:8100/v1/models` returns `id: "glm-5.3-flash"`, `max_model_len: 1048576`, `vision: true`, `vision_model: "glm53v"`.

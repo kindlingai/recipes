@@ -20,7 +20,7 @@ Verified `2026-12-06` on physical **Apple M4 Mac mini** (`applegpu_g16g`, 10-cor
   - `--profile vision`: **`11.29 GB` (`10.52 GiB`)** (`16K` FP8 KV, `1` slot, full BF16 ViT vision enabled, **`+0.16 GB`** Metal headroom).
   - `--profile full`: Full `40.96 GB` BF16 PLE (`@161790ba`, NVMe-streamed, `+30.40 GB` SSD vs the `10.56 GB` Small PLE default; same `11.06 GB` Metal need).
 - **M2 & M4 compatibility:** No `msl_bfloat` required. Live-verified on both **Apple M4 (`applegpu_g16g`)** and **Apple M2 Max (`applegpu_g14s`, `msl_bfloat = false`)** with `0` fallback sites, plus lowering-verified for base M2 (`applegpu_g14g`).
-- **Sampling & quality:** `sampling-sweep.py --preset qwen4` passed at `T=0.8, top_p=0.95, top_k=20, min_p=0.0` (`0.9354` composite, `91.7%` pass, **`100.0%` JSON validity**, **`0.0%` loop rate**, **`0.0%` think errors**). Base `k2` paired BF16 KL: `mw-KL 0.2394` (`87.89%` top-1, WikiText-2 PPL `7.412`).
+- **Sampling & quality:** `sampling-sweep.py --preset qwen4` passed at the previous defaults (`T=0.8, top_p=0.95, top_k=20, min_p=0.0`; `0.9354` composite, `91.7%` pass, **`100.0%` JSON validity**, **`0.0%` loop rate**, **`0.0%` think errors**; current defaults use split `T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05`). Base `k2` paired BF16 KL: `mw-KL 0.2394` (`87.89%` top-1, WikiText-2 PPL `7.412`).
 - **Cross-chip knob tuning:** Live ABBA sweeps on M4 and M2 Max showed `metal_replay:first_chunk = 128` regressed both M4 (`-1.5%`) and M2 Max (`-5.6%`); the final portable `[lower].shape` (`block_metal:small_n = 8192`, `picked_trellis_metal:dec_split_goal = 256`, `metal_replay:first_chunk = 80`) wins across M4 (`+1.8%` paired vs `22416233`), M2 Max (`+6.8%` paired vs `22416233`), and M5 Ultra.
 
 ## Quickstart
@@ -109,7 +109,9 @@ tesserax --model ./Qwen4-35B-A3B-exlr8-k2-k3-k4 serve \
 | `--slots` / `--max-batch-rows` | `2` / `256` | Up to 2 concurrent streams while keeping Metal scratch at `75 MB` |
 | `--reuse-prefix` | enabled | Restores shared prompt prefixes across multi-turn conversations (`0.13–0.14 s` TTFT on cached 8K–32K prompts) |
 | `[lower].shape` | `block_metal:small_n=8192`, `picked_trellis_metal:dec_split_goal=256`, `metal_replay:first_chunk=80` | M2-hillclimbed portable Metal decode tuning (`+4.5%` ABBA on Apple M2 Max, zero prefill regression) |
-| `--sampling-defaults` | `model` | Applies `T=0.8, top_p=0.95, top_k=20, min_p=0.0` from `[config."generation_config.json"]` |
+| `--sampling-defaults` | `model` | Applies `T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05` from `[config."generation_config.json"]` when requests omit sampling params |
+
+> **Multi-turn & anti-spiral client tip:** Qwen4's upstream chat template defaults to `preserve_thinking=true` (retaining every prior turn's `<think>` block in context), and Tessera does not yet expose `preserve_thinking` or `presence_penalty` as recipe defaults. For long multi-turn sessions, pass `"chat_template_kwargs": {"preserve_thinking": false}` to avoid multi-turn `<think>` prompt bloat. For `presence_penalty`, upstream Qwen4 recommends `0.0` in thinking mode and `1.5` in non-thinking mode; if you hit endless repetition or overthinking spirals, raise `"presence_penalty"` (in `0–2`) per request, noting upstream's caveat that higher values can occasionally cause language mixing or a slight quality drop.
 
 ## Apple Silicon RAM tiers and how 16 GB fit works
 

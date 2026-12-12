@@ -14,12 +14,12 @@ Measured `2026-12-06` on **1× Mac Studio (Apple M5 Ultra, `applegpu_g17d`, 80-c
 | **`--profile mtp` (MTP-3, `1M` BF16 KV)** | `39.7 s` | `137.1 / 114.9 / 147.6 / 148.7 tok/s` | `133.6 / 182.6 / 237.6 / 214.6 tok/s` | `3,583 / 3,580 / 3,555 tok/s` | `0.09 / 0.11 / 0.21 s` | `103.25 GB` |
 
 - **Post-prefill decode:** `69.6 tok/s` @ 8K, `67.8 tok/s` @ 32K, `62.8 tok/s` @ 128K (`90.2 / 91.5 / 61.4 tok/s` with MTP-3).
-- **Correctness & verification (`bench.py` + E2E):** 128K needle-in-a-haystack (`131,152` / `131,205` tokens) **PASS**, count-to-200 **PASS (3/3)**, stateful prefix reuse **PASS (442/443 & 445/446 cached; 130,703/130,767 @ 128K)**, Vision E2E **PASS**, model sampling defaults verified at the previous values (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`; current defaults `t=1.0, top_p=0.95, top_k=20, min_p=0.0`), 0 suspect replies.
+- **Correctness & verification (`bench.py` + E2E):** 128K needle-in-a-haystack (`131,152` / `131,205` tokens) **PASS**, count-to-200 **PASS (3/3)**, stateful prefix reuse **PASS (442/443 & 445/446 cached; 130,703/130,767 @ 128K)**, Vision E2E **PASS**, model sampling defaults verified at the previous values (`t=0.8, top_p=0.95, top_k=20, min_p=0.1`; current defaults `t=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05`), 0 suspect replies.
 - **RealMark RIPAL (`kindlingai/realmark` `957f600d`, `C=1, 2, 4 --probe`, `tesserax v0.6.6` `ea686aa6`, server-default temperature, `enable_thinking: false`):** **`2,112.6` Grade `B`** (`16/16` completed on all 3 lanes, `0` API errors, `96.03%` prefix cache hit rate across 207 completions, `3,933 t/s` `C=1` prefill floor): `C=1` **`1,665.8`** (`66.2 t/s` decode, `2,392 t/s` prefill, `100K` ctx, `75.4% C`), `C=2` **`2,136.7`** (`108.9 t/s` agg, `3,305 t/s` prefill, `174K` ctx, `85.9% B`), `C=4` **`2,649.0`** (`186.2 t/s` agg, `4,398 t/s` prefill, `323K` ctx, `91.5% A-`).
 
 ## Quickstart
 
-1. Install **Tessera** (`tesserax-darwin-arm64`, built from `main` `02d8bcd5+` or `>=v0.6.2`):
+1. Install **Tessera** (`tesserax-darwin-arm64`, `>=v0.6.4` required for `think_temperature`):
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
@@ -66,7 +66,9 @@ curl -s localhost:8100/v1/chat/completions -H 'Content-Type: application/json' -
 | `--max-model-len` / `--kv-cache-tokens` | `1048576` / `1048576` | Full native 1M context window (`8` concurrent slots, `301.4 tok/s` @ C=8) |
 | `--max-batch-rows` / `--no-host-embed` | `2048` / enabled | Metal 4 prefill chunk size + GPU-resident embeddings eliminating per-step host copy |
 | `--reuse-prefix` | enabled | Restores shared prompt prefixes (`0.09–0.17 s` warm TTFT up to 128K) |
-| `--sampling-defaults` | `model` | Applies `[config."generation_config.json"]` (`t=1.0, top_p=0.95, top_k=20, min_p=0.0`) when requests omit sampling params |
+| `--sampling-defaults` | `model` | Applies `[config."generation_config.json"]` (`T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05`) when requests omit sampling params |
+
+> **Multi-turn & anti-spiral client tip:** Qwen4's upstream chat template defaults to `preserve_thinking=true` (retaining every prior turn's `<think>` block in context), and Tessera does not yet expose `preserve_thinking` or `presence_penalty` as recipe defaults. For long multi-turn sessions, pass `"chat_template_kwargs": {"preserve_thinking": false}` to avoid multi-turn `<think>` prompt bloat. For `presence_penalty`, upstream Qwen4 recommends `0.0` in thinking mode and `1.5` in non-thinking mode; if you hit endless repetition or overthinking spirals, raise `"presence_penalty"` (in `0–2`) per request, noting upstream's caveat that higher values can occasionally cause language mixing or a slight quality drop.
 
 ## Built-in `--profile mtp`
 

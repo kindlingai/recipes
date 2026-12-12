@@ -2289,214 +2289,242 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-10T20:49:01Z",
+      "updated_at": "2026-12-12T15:26:29Z",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-exlr8-tessera-1x-spark",
         "status": "stable",
         "title": "GLM-5.3-Flash",
-        "variant": "Tessera · EXLR8 bit248-opt, 1M ctx / 1.31M INT4 KV, 8 slots, DFlash2 (fast: bit201-k4sh, 2M FP8 KV)",
-        "summary": "GLM-5.3-Flash (320B-A18B MoE) EXLR8 on a single NVIDIA DGX Spark (GB10, 128 GB unified) with Tessera. Default bit248-opt (2.48 bpw routed experts, K4 shared, MXFP8 head, BF16 compute): full 1M (1,048,576) per-chat context, 1.31M INT4 KV fully resident (8 slots, +8.7 GiB headroom, zero env vars), 54.4 tok/s code / 28.0 prose / 72.8 structured / 71.1 counting via DFlash2, 89.8 tok/s at C=8, 94.5% HumanEval, 95.6% GSM8K, 128K needle PASS, full-vocab KL vs BF16 0.2053 (-27.3% vs bit201-k4sh). Profile `fast` (bit201-k4sh, 2M FP8 KV): 62.4 tok/s code, 99.8 tok/s at C=8, 1,147 tok/s 128K prefill, 1M needle PASS. Verified model sampling defaults (T=0.8, top_p=0.95, top_k=20, min_p=0.0).",
+        "variant": "Tessera v0.7.2 · EXLR8 bit248 · 512K FP8 KV · 8 slots · DFlash2 · Vision (fast: bit201, 2M FP8 KV)",
+        "summary": "GLM-5.3-Flash (320B-A18B MoE) new weights EXLR8 `bit248` (2.48 bpw routed + K4 shared, INT4_G32 LM head, BF16 compute/activations) from the unified `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4` repo on 1× NVIDIA DGX Spark (GB10, 128 GB unified) with Tessera v0.7.2: 512K (524,288) pure FP8 KV (8 slots, +8.99 GB / +8.37 GiB sizing headroom, 0 MiB swap delta across SparkDash, +2.6–3.7 GiB swap under sustained RealMark/harness/soak with 0 errors, zero env vars), adaptive INT4_G32 DFlash2 (74.66% accept), guided decoding, Vision (`glm53v` 3/3 PASS), 53.2 code / 28.8 prose / 67.3 structured / 68.1 counting decode, 38.0 / 54.9 / 68.1 / 89.6 tok/s at C=1/2/4/8, 1,120 / 1,353 / 1,411 tok/s cold prefill (8K/32K/128K; +28.0% / +23.9% at 8K/32K, 0.28–0.31 s cached TTFT), RealMark RIPAL 1,275.0 Grade B (+130.0 pts, C=4 1,581.1 / 91.5% A-, 96.42% prefix cache), and 0.1720 overall / 0.0809 in-mix weights-bundle KL vs BF16 (native fp8_g128 head; 87.35% top-1). Profile `fast` (`bit201`, 1M ctx, 2M FP8 KV): 65.6 code / 34.5 prose / 76.6 structured / 79.6 counting, 111.9 tok/s at C=8 (+12.1%), 1,167 / 1,400 / 1,465 tok/s prefill, 9.95 GiB min free RAM.",
         "model": "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4",
-        "weights_commit": "ed2df048741ed387a9be5d43723057c843a3bcfd",
+        "weights_commit": "8e1c3b7d817f294734cdd9cc013f5a8b118f27b7",
         "tessera": {
           "backend": "cuda",
-          "bytes": 115220000000,
-          "tesserax": ">=0.6.2"
+          "bytes": 115855325216,
+          "tesserax": ">=0.7.2"
         },
         "hardware": "DGX Spark (GB10)",
         "stack": [
           "Tessera",
           "exlr8",
-          "DFlash2",
           "FP8 KV",
-          "MXFP8"
+          "DFlash2",
+          "Vision"
         ],
-        "default_config": "bit248-opt-131m-int4",
+        "default_config": "bit248-512k-fp8",
         "configs": [
           {
-            "id": "bit248-opt-131m-int4",
-            "label": "Default · EXLR8 bit248-opt (2.48 bpw) · 1M ctx · 1.31M INT4 KV · 8 slots · DFlash2",
+            "id": "bit248-512k-fp8",
+            "label": "Default · EXLR8 bit248 (2.48 bpw) · 512K FP8 KV · 8 slots · DFlash2 · Vision",
             "nodes": 1,
             "decode": {
-              "code": 54.4,
-              "prose": 28.0,
-              "structured": 72.8
+              "code": 53.2,
+              "prose": 28.8,
+              "structured": 67.3
             },
             "decode_extra": {
-              "counting": 71.1
+              "counting": 68.1
             },
+            "decode_ci95": {
+              "code": [
+                49.3,
+                59.5
+              ],
+              "prose": [
+                27.1,
+                30.2
+              ],
+              "structured": [
+                59.1,
+                73.9
+              ]
+            },
+            "decode_prompt_tokens": [
+              46,
+              54
+            ],
             "prefill": [
               {
                 "context": 8192,
-                "tps": 875
+                "tps": 1120
               },
               {
                 "context": 32768,
-                "tps": 1092
-              }
-            ],
-            "concurrency": [
-              {
-                "streams": 1,
-                "aggregate_tps": 38.3,
-                "per_stream_tps": 42.7,
-                "ttft_p50_s": 0.42
-              },
-              {
-                "streams": 2,
-                "aggregate_tps": 51.4,
-                "per_stream_tps": 39.7,
-                "ttft_p50_s": 1.52
-              },
-              {
-                "streams": 4,
-                "aggregate_tps": 64.2,
-                "per_stream_tps": 22.5,
-                "ttft_p50_s": 1.3
-              },
-              {
-                "streams": 8,
-                "aggregate_tps": 89.8,
-                "per_stream_tps": 17.1,
-                "ttft_p50_s": 2.11
-              }
-            ],
-            "max_context": 1048576,
-            "kv_pool_tokens": 1310720,
-            "max_concurrent": 8,
-            "lowest_mem_available_gib": 8.7,
-            "quality": [
-              {
-                "name": "HumanEval (164 problems)",
-                "value": "94.5% (155/164)"
-              },
-              {
-                "name": "GSM8K (250 problems)",
-                "value": "95.6% (239/250)"
-              },
-              {
-                "name": "128K needle-in-a-haystack (131,160 tok)",
-                "value": "PASS (exact recall, 0 suspect)"
-              },
-              {
-                "name": "Count-to-200 stability",
-                "value": "PASS (3/3 clean)"
-              },
-              {
-                "name": "Prefix cache reuse",
-                "value": "PASS (440/441 cached; 0.34s TTFT at 8K/32K)"
-              },
-              {
-                "name": "Full-vocab KL vs native BF16 (65,504 pos)",
-                "value": "0.2053 overall / 0.1006 in-mix (85.84% top-1, -27.3% KL vs bit201-k4sh)"
-              },
-              {
-                "name": "RealMark RIPAL (C=1, 2, 4, server-default T, effort=low)",
-                "value": "1,145.0 Grade B- (C=1 935.9, C=2 1,205.7, C=4 1,330.5; 16/16 all lanes, 93.14% prefix cache, 1,102 t/s prefill floor)"
-              }
-            ],
-            "notes": "Measured 2026-12-06 on 1x NVIDIA DGX Spark (GB10) with kindlingai/tessera main ecae3430 as the recipe default (EXLR8 bit248-opt: 2.48 bpw, top-5,700 KL-sensitive routed experts at K3 + all 43 shared experts at K4, 1.31M INT4 KV, 8 slots, DFlash2). Sizing on ce110c73: weights 104.99 GB, KV 6.32 GB, unified need 115.22 GB (107.31 GiB), headroom +9.39 GB (+8.74 GiB), fits=true. Lifts HumanEval to 94.5% (155/164) and cuts full-vocab KL vs BF16 by 27.3% vs bit201-k4sh while staying 100% resident. Decode, concurrency and prefill rows are one run each; the 1M needle was measured on profile `fast` (bit201-k4sh), not on bit248-opt. Official RealMark (2026-12-08, tesserax v0.6.5 77396b67, kindlingai/realmark 957f600d, --lanes 1 2 4 --probe, server-default T, recipe default_reasoning_effort=low): RIPAL 1,145.0 Grade B- (C=1 935.9 at 28.4 t/s decode / 541.9 t/s prefill / 100K ctx / 84% B, C=2 1,205.7 at 40.9 t/s agg / 622.9 t/s prefill / 165K ctx / 75.5% C, C=4 1,330.5 at 51.5 t/s agg / 754.4 t/s prefill / 308K ctx / 84.6% B; 48/48 tasks done, 0 API errors, 93.14% prefix cache hits [16,588,254/17,810,824 prompt tok across 281 completions], 1,102 t/s C=1 prefill floor, 63.9% DFlash2 accept [31,252/48,887, 2.41 tok/step], idle TTFT 0.36s, min MemAvailable 0.38 GiB over 478 samples, peak 72.0 W)."
-          },
-          {
-            "id": "bit201-k4sh-2m-fp8",
-            "label": "Profile `fast` · EXLR8 bit201-k4sh (2.01 bpw) · 1M ctx · 2M FP8 KV · 8 slots · DFlash2",
-            "nodes": 1,
-            "decode": {
-              "code": 62.4,
-              "prose": 30.3,
-              "structured": 74.8
-            },
-            "decode_extra": {
-              "counting": 76.9
-            },
-            "prefill": [
-              {
-                "context": 8192,
-                "tps": 800
-              },
-              {
-                "context": 32768,
-                "tps": 1158
+                "tps": 1353
               },
               {
                 "context": 131072,
-                "tps": 1147
+                "tps": 1411
               }
             ],
             "concurrency": [
               {
                 "streams": 1,
-                "aggregate_tps": 41.2,
-                "per_stream_tps": 44.5,
-                "ttft_p50_s": 0.38
+                "aggregate_tps": 38.0,
+                "per_stream_tps": 41.3,
+                "ttft_p50_s": 0.41
               },
               {
                 "streams": 2,
-                "aggregate_tps": 59.8,
-                "per_stream_tps": 40.4,
-                "ttft_p50_s": 1.47
+                "aggregate_tps": 54.9,
+                "per_stream_tps": 41.6,
+                "ttft_p50_s": 1.35
               },
               {
                 "streams": 4,
-                "aggregate_tps": 69.3,
-                "per_stream_tps": 26.7,
-                "ttft_p50_s": 1.31
+                "aggregate_tps": 68.1,
+                "per_stream_tps": 24.6,
+                "ttft_p50_s": 1.61
               },
               {
                 "streams": 8,
-                "aggregate_tps": 99.8,
-                "per_stream_tps": 21.1,
-                "ttft_p50_s": 2.35
+                "aggregate_tps": 89.6,
+                "per_stream_tps": 18.7,
+                "ttft_p50_s": 1.91
               }
+            ],
+            "concurrency_prompt_tokens": [
+              48,
+              55
+            ],
+            "max_context": 524288,
+            "kv_pool_tokens": 524288,
+            "max_concurrent": 8,
+            "lowest_mem_available_gib": 0.44,
+            "quality": [
+              {
+                "name": "Needle recall",
+                "value": "found at 128K (131,128 tok, 0 suspect)"
+              },
+              {
+                "name": "RealMark RIPAL (C=1, 2, 4, server-default T, effort=low)",
+                "value": "1,275.0 Grade B (C=1 988.6, C=2 1,326.1, C=4 1,581.1 / 91.5% A-; 48/48 done, 0 API errors, 96.42% prefix cache, 1,467 t/s prefill floor)"
+              },
+              {
+                "name": "Full-vocab KL vs native BF16 (65,504 pos, weights bundle, native fp8_g128 head)",
+                "value": "0.1720 overall / 0.0809 in-mix (mw-KL 0.1673, 87.35% top-1, 98.75% top-5; shipped int4_g32 head ~+0.0044 from prior-weights study -> ~0.176)"
+              },
+              {
+                "name": "Vision parity (glm53v)",
+                "value": "PASS (3/3: OCR badge, color geometry, chart read)"
+              },
+              {
+                "name": "Prefix cache reuse",
+                "value": "PASS (428/429 cached; 0.31s/0.28s/0.28s cached TTFT at 8K/32K/128K)"
+              },
+              {
+                "name": "Count-to-200 & Guided JSON",
+                "value": "PASS (3/3 Count-200 clean; strict json_schema HTTP 200; unguided sweep failed json_rate gate at 66.7% with 0.0% loops)"
+              },
+              {
+                "name": "Coding-agent wire matrix (raw:all + 5/6 Core 6)",
+                "value": "110/110 tasks OK, 0 server/engine wire errors (raw:all 33/33 PASS, claude-code 11/11 PASS, pi 32/33 + 1 self-corrected schema; matrix FAIL on client telemetry egress)"
+              },
+              {
+                "name": "5-min C=2 stability soak",
+                "value": "PASS (313.6s, 37 reqs, 13,796 tok, 44.0 tok/s agg, 0 errors)"
+              }
+            ],
+            "notes": "Measured 2026-12-12 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with a binary built from stock kindlingai/tessera main 1217fb227 (ancestor of released v0.7.2 e798c2714) on the locked default recipe (EXLR8 bit248 new weights @8e1c3b7d, int4_g32 head, BF16 compute/operand, 512K [524,288] pure FP8 KV, 8 slots, adaptive INT4_G32 DFlash2, guided=true, reuse_prefix=true, batch:rows=4096, barred=[tiled_32x32_w16_mxfp8, bf16_64x64_mxfp8], zero env vars). Sizing (tesserax size): weights 106.87 GB, KV 4.85 GB, scratch 3.09 GB, load_copy 1.05 GB, unified need 115.86 GB (107.90 GiB), headroom +8.99 GB (+8.37 GiB), fits=true; check-kernels --arch sm_121a --max-spills 0: 211/211 PASS (0 spills). Memory/swap timeline: 0 MiB swap delta across SparkDash (6.14 GiB free post-boot -> 1.95 GiB post-T1, swap steady at 197 MiB); under sustained RealMark/Vision/harness/soak loads host swap grew +2.6–3.7 GiB (197 -> 3,387 MiB post-RealMark with 0.99 GiB free, 3,952 MiB post-Vision with 0.90 GiB free; fresh Phase 5b boot 6.21 GiB free -> 0.44 GiB [453 MiB] post-Tier-4 harness at 2,826 MiB swap -> 0.46 GiB [470 MiB] post-soak at 3,044 MiB swap) with 0 OOMs and 0 API errors. SparkDash (bench.py --effort low --runs 3): 53.2 code / 28.8 prose / 67.3 structured / 68.1 counting tok/s; C1/C2/C4/C8 38.0 / 54.9 / 68.1 / 89.6 tok/s; cold prefill 1,120 / 1,353 / 1,411 tok/s (8K/32K/128K; cached TTFT 0.31s/0.28s/0.28s); DFlash2 accept 74.66% (16,873/22,599; total 17,074/22,984 across 5,226 verify steps = 4.27 tok/step); 128K needle PASS (131,128 tok), Count-200 3/3 PASS, prefix cache 428/429 PASS, 0 suspect. Official RealMark (kindlingai/realmark 957f600d, --lanes 1 2 4 --probe, server-default T, recipe default_reasoning_effort=low): RIPAL 1,275.0 Grade B (C=1 988.6 at 29.1 t/s dec / 752.0 t/s pf / 96K ctx / 77% C+ [mix_valid=False], C=2 1,326.1 at 42.8 t/s agg / 936.9 t/s pf / 166K ctx / 83% B [mix_valid=False], C=4 1,581.1 at 59.1 t/s agg / 729.0 t/s pf / 306K ctx / 91.5% A- [mix_valid=True]; 48/48 done, 0 API errors, 8 major-word-corruption footnotes across 48 tasks, 96.42% prefix cache hits [14,296,769/14,827,971 prompt tok across 196 completions], 1,467 t/s C=1 prefill floor, 1,418 t/s probe fresh, 601,329 t/s cached restore, 63.17% DFlash2 accept [26,678/42,235], idle TTFT 0.41s). Vision (glm53v): 3/3 PASS. Sampling sweep (sampling-sweep.py --preset quick, 10 arms): 0.0% loops, 0.0% truncation, 0.0% unclosed <think> across all arms, but ALL 10 arms FAILED the >=95% unguided json_rate gate (NO PASSING PROFILE FOUND; shipped T=0.8/top_p=0.95/top_k=20/min_p=0.0 scored 0.8292 with 91.7% pass and 66.7% unguided JSON; T=0.8/min_p=0.1 scored 0.9146 with 95.8% pass and 83.3% unguided JSON); strict JSON uses response_format with guided=true (HTTP 200 PASS). Tier 4 recipe-harness-tests (raw:all + pi:all, claude-code, codex, opencode, hermes; dsh absent on macOS test host): 110/110 tasks OK, 0 server/engine wire errors; raw:all 33/33 PASS, claude-code 11/11 PASS, pi:all 32/33 clean + 1 self-corrected model-side invalid_tool_schema on pi:openai_chat; matrix headline FAIL (43/77 protocol clean) due to 33 client-CLI telemetry_egress_attempt hits (133 sandbox-blocked attempts on codex/opencode/hermes). 5-min C=2 soak: 37 reqs, 13,796 tok, 44.0 tok/s agg, 0 errors. Inherited weights-bundle KL vs native BF16 (65,504 pos, fp8 KV, native fp8_g128 head, chunk=256): 0.1720 overall / 0.0809 in-mix / 0.2631 WikiText-103 (mw-KL 0.1673, 87.35% top-1, PPL 3.167 vs 2.925). Head/KV deltas (+0.0044 for int4_g32 vs native fp8_g128, +0.0012 vs mxfp8; -0.0001 fp8 vs bf16 KV; +0.0037 int4 vs fp8 KV) are inherited from the prior-weights study (bit201-k4sh, ce110c73) and were not re-measured on @8e1c3b7d."
+          },
+          {
+            "id": "bit201-2m-fp8",
+            "label": "Profile `fast` · EXLR8 bit201 (2.01 bpw) · 1M ctx · 2M FP8 KV · 8 slots · DFlash2",
+            "nodes": 1,
+            "decode": {
+              "code": 65.6,
+              "prose": 34.5,
+              "structured": 76.6
+            },
+            "decode_extra": {
+              "counting": 79.6
+            },
+            "decode_ci95": {
+              "code": [
+                63.3,
+                69.0
+              ],
+              "prose": [
+                32.3,
+                38.6
+              ],
+              "structured": [
+                67.1,
+                82.6
+              ]
+            },
+            "decode_prompt_tokens": [
+              46,
+              54
+            ],
+            "prefill": [
+              {
+                "context": 8192,
+                "tps": 1167
+              },
+              {
+                "context": 32768,
+                "tps": 1400
+              },
+              {
+                "context": 131072,
+                "tps": 1465
+              }
+            ],
+            "concurrency": [
+              {
+                "streams": 1,
+                "aggregate_tps": 43.6,
+                "per_stream_tps": 47.7,
+                "ttft_p50_s": 0.36
+              },
+              {
+                "streams": 2,
+                "aggregate_tps": 67.1,
+                "per_stream_tps": 44.4,
+                "ttft_p50_s": 1.29
+              },
+              {
+                "streams": 4,
+                "aggregate_tps": 78.5,
+                "per_stream_tps": 29.3,
+                "ttft_p50_s": 1.41
+              },
+              {
+                "streams": 8,
+                "aggregate_tps": 111.9,
+                "per_stream_tps": 23.1,
+                "ttft_p50_s": 2.59
+              }
+            ],
+            "concurrency_prompt_tokens": [
+              48,
+              55
             ],
             "max_context": 1048576,
             "kv_pool_tokens": 2097152,
             "max_concurrent": 8,
-            "lowest_mem_available_gib": 17.7,
+            "lowest_mem_available_gib": 9.95,
             "quality": [
               {
-                "name": "GSM8K (250 problems)",
-                "value": "98.8% (247/250)"
-              },
-              {
-                "name": "HumanEval (164 problems)",
-                "value": "93.3% (153/164)"
-              },
-              {
-                "name": "1M needle-in-a-haystack (1,000,500 tok)",
-                "value": "PASS (exact recall)"
-              },
-              {
-                "name": "128K needle-in-a-haystack (131,244 tok)",
-                "value": "PASS (exact recall, 0 suspect)"
-              },
-              {
-                "name": "Agent tools (10/10)",
-                "value": "PASS (0 refused, 0 bad args)"
-              },
-              {
-                "name": "42K toolcall determinism (C=4)",
-                "value": "PASS (40/40 identical, 0 diverged)"
+                "name": "Needle recall",
+                "value": "found at 128K (131,198 tok, 0 suspect)"
               },
               {
                 "name": "Prefix cache reuse",
-                "value": "PASS (418/419 cached; 0.31s/0.44s TTFT at 32K/128K)"
+                "value": "PASS (423/424 cached; 0.27s/0.25s/0.25s cached TTFT at 8K/32K/128K)"
               },
               {
                 "name": "Count-to-200 stability",
                 "value": "PASS (3/3 clean)"
               },
               {
-                "name": "Anti-loop sampling defaults (18-arm sweep + 6x 4K stress)",
-                "value": "PASS (T=0.8, top_p=0.95, top_k=20, min_p=0.0: 91.7% pass, 100% JSON, 0.0% loops; 6/6 long coding prompts clean)"
-              },
-              {
-                "name": "Full-vocab KL vs native BF16 (65,504 pos)",
-                "value": "0.2823 overall / 0.1259 in-mix (83.15% top-1, 97.45% top-5)"
+                "name": "Full-vocab KL vs native BF16 (65,504 pos, weights bundle, native fp8_g128 head)",
+                "value": "0.2533 overall / 0.1042 in-mix (mw-KL 0.2482, 84.28% top-1, 97.82% top-5; shipped int4_g32 head ~+0.0044 from prior-weights study -> ~0.258)"
               }
             ],
-            "notes": "Profile `fast` (`--profile fast`). Measured 2026-12-06 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with official kindlingai/tessera main ce110c73 (includes merged PRs #2270 active-slot fast_delta_rows, #2274 fp8_g128 repack for MXFP8 target head and INT4_G32 DFlash2 shared head, and #2285 INT4 DFlash2 drafter quantization; 77 rows=1 / 2 rows=2048 lowering fallbacks), zero env vars, zero weight streaming. Sizing (tesserax size): weights 87.30 GB, KV 14.26 GB, scratch 2.55 GB, load_copy 1.36 GB, unified need 105.46 GB (98.22 GiB), headroom +19.00 GB (+17.69 GiB), fits=true. Drafter A/B (no-draft baseline on ce110c73): 20.8 / 20.7 / 20.6 / 20.3 tok/s decode, 20.4 / 29.9 / 41.7 / 59.2 tok/s C1/C2/C4/C8, 960 / 1,080 / 1,050 tok/s prefill (DFlash2 gives 3.00x code / 1.46x prose / 3.63x structured / 3.79x counting and 1.69x C=8). Official bench.py --effort low --runs 3: 62.4 code / 30.3 prose / 74.8 (peak 81.6) structured / 76.9 counting tok/s; C1/C2/C4/C8 41.2 / 59.8 / 69.3 / 99.8 tok/s; cold prefill 800 / 1,158 / 1,147 tok/s (8K/32K/128K; cached TTFT 0.39s/0.31s/0.44s); GSM8K 98.8% (247/250), HumanEval 93.3% (153/164), 128K needle PASS, 10/10 agent tools PASS, 40/40 42K toolcall PASS, Count-200 3/3 PASS, 0 suspect. 1M needle (1,000,500 tok, 15% depth, exact recall) and 18-arm sampling-sweep.py (winning T=0.8, top_p=0.95, top_k=20, min_p=0.0 at 0.0% loops vs 8.3% upstream/greedy) verified on bit201-k4sh + 2M FP8 KV + DFlash2; 6x 4096-token long coding/agentic anti-loop stress test verified 6/6 clean (0 loops) on main ecae3430."
+            "notes": "Profile `fast` (`--profile fast`). Measured 2026-12-12 on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with a binary built from stock kindlingai/tessera main 1217fb227 (ancestor of released v0.7.2 e798c2714) on locked `recipe.toml --profile fast` (EXLR8 bit201 new weights @8e1c3b7d, int4_g32 head, BF16 compute/operand, 1M per-chat context, 2M pure FP8 KV, 8 slots, adaptive INT4_G32 DFlash2, guided=true, reuse_prefix=true, zero env vars). Sizing (tesserax size --profile fast): weights 87.53 GB, KV 14.26 GB, scratch 3.09 GB, load_copy 0.65 GB, unified need 105.53 GB (98.28 GiB), headroom +19.31 GB (+17.98 GiB), fits=true; check-kernels --arch sm_121a --max-spills 0: 215/215 PASS (0 spills). SparkDash (bench.py --effort low --runs 3, 0 MiB swap delta, 14.41 GiB free post-boot -> 9.95 GiB post-T1): 65.6 code / 34.5 prose / 76.6 structured / 79.6 counting tok/s; C1/C2/C4/C8 43.6 / 67.1 / 78.5 / 111.9 tok/s; cold prefill 1,167 / 1,400 / 1,465 tok/s (8K/32K/128K; cached TTFT 0.27s/0.25s/0.25s); DFlash2 accept 75.27% (17,083/22,696; total 17,331/23,113 across 5,037 verify steps = 4.44 tok/step); 128K needle PASS (131,198 tok), Count-200 3/3 PASS, prefix cache 423/424 PASS, 0 suspect. Inherited weights-bundle KL vs native BF16 (65,504 pos, fp8 KV, native fp8_g128 head, chunk=256): 0.2533 overall / 0.1042 in-mix / 0.4025 WikiText-103 (mw-KL 0.2482, 84.28% top-1, PPL 3.366 vs 2.925); int4_g32 head delta (~+0.0044 vs native fp8_g128) is inherited from the prior-weights study (bit201-k4sh, ce110c73) and not re-measured on @8e1c3b7d."
           }
         ]
       }

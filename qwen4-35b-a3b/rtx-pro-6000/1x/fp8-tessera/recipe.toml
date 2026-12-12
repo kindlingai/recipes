@@ -1,6 +1,6 @@
-# Qwen4-35B-A3B Official FP8 -> MXFP8 + DFlash2 (official 56 GB FP8 checkpoint with native 20 GB FP8 PLE + Blackwell MXFP8 MoE/dense/head, BF16 compute, 4.0M FP8 KV, 16 slots, max_batch_rows=4096, prefix reuse, Vision) for 1x RTX PRO 6000 Blackwell (96 GB).
+# Qwen4-35B-A3B Official FP8 -> MXFP8 + DFlash2 (official 56 GB FP8 checkpoint with native 20 GB FP8 PLE + native BF16 dense/attention linears + Blackwell MXFP8 3D MoE experts & lm_head, BF16 compute, 4.0M FP8 KV, 16 slots, max_batch_rows=4096, sm_120 tuned shape, prefix reuse, Vision) for 1x RTX PRO 6000 Blackwell (96 GB).
 name = "qwen4-35b-a3b-fp8-pro6000"
-about = "Qwen4-35B-A3B from official FP8 weights (56 GB download, native 20 GB FP8 PLE) with Blackwell MXFP8 MoE/dense/head repacking, DFlash2 speculative decoding, 4.0M pooled FP8 KV (16 slots), optional 6.5M NVFP4 KV profile, max_batch_rows=4096, spec:suffix_max=128, model sampling defaults, guided FSM, and prefix reuse on 1x RTX PRO 6000 Blackwell (96 GB, tesserax >=0.7.0)"
+about = "Qwen4-35B-A3B from official FP8 weights (56 GB download, native 20 GB FP8 PLE, native BF16 dense/attention linears, Blackwell MXFP8 3D MoE experts & lm_head) with DFlash2 speculative decoding, 4.0M pooled FP8 KV (16 slots), optional 6.0M NVFP4 KV profile, max_batch_rows=4096, sm_120 tuned shape, spec:suffix_max=128, model sampling defaults, guided FSM, and prefix reuse on 1x RTX PRO 6000 Blackwell (96 GB, Tessera main >=ffe47db2c)"
 
 [weights]
 hf = "Qwen/Qwen4-35B-A3B-FP8@96ea0a8503cae69ab63ba4710bce595e50d2998e"
@@ -10,6 +10,32 @@ extra = { draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a
 compute = "bf16"
 shape = [
   ["spec:suffix_max", 128],
+  ["cuda_decode_sunk:max_rows,rows=1..1,chip=sm_120", 1],
+  ["fast_gemv_mxfp8:narrow_warps,rows=1..1,chip=sm_120", 5],
+  ["argmax:chunk_min_width,rows=4..4,chip=sm_120", 16384],
+  ["fast_mm_mxfp8_sk:min_blocks,rows=4..4,chip=sm_120", 4],
+  ["fast_mm_mxfp8:tall_min_groups,rows=8..8,chip=sm_120", 766],
+  # Scoped Blackwell sm_120 3D MXFP8 MoE decode/verify kernels (rows=1..256, 0-spill)
+  ["cuda_picked_bf16:evict,rows=1..1,chip=sm_120", 1],
+  ["cuda_picked_bf16:warps,rows=1..1,chip=sm_120", 6],
+  ["cuda_picked_bf16:max_rows,rows=2..256,chip=sm_120", 512],
+  ["cuda_picked_bf16:evict,rows=2..256,chip=sm_120", 0],
+  ["cuda_picked_bf16:rn,rows=2..256,chip=sm_120", 1],
+  ["cuda_picked_bf16:warps,rows=2..256,chip=sm_120", 4],
+  ["cuda_picked_bf16:min_blocks,rows=2..256,chip=sm_120", 5],
+  ["cuda_picked_bf16:mix_min_blocks,rows=2..256,chip=sm_120", 6],
+  # Native BF16 dense multi-GEMV & GDN decode/verify kernels (rows=1..16, sm_120, 0-spill)
+  ["cuda_bf16_multi:warps,rows=1..1,chip=sm_120", 2],
+  ["cuda_bf16_multi:min_blocks,rows=1..1,chip=sm_120", 4],
+  ["cuda_bf16_multi:narrow_max_n,rows=1..16,chip=sm_120", 32768],
+  ["cuda_bf16_multi:swiglu_narrow_max_n,rows=1..16,chip=sm_120", 262144],
+  ["cuda_bf16_multi:narrow_warps,rows=1..1,chip=sm_120", 12],
+  ["cuda_bf16_multi:narrow_min_k,rows=1..1,chip=sm_120", 4096],
+  ["cuda_bf16_multi:narrow_min_trips,rows=1..1,chip=sm_120", 3],
+  ["cuda_bf16_multi:narrow_warps,rows=2..16,chip=sm_120", 6],
+  ["cuda_bf16_multi:unroll_max_rows,rows=2..16,chip=sm_120", 5],
+  ["cuda_gdn_ab:warps,rows=1..16,chip=sm_120", 8],
+  ["cuda_gdn_ab:min_blocks,rows=1..16,chip=sm_120", 4],
 ]
 
 [serve]
@@ -32,14 +58,14 @@ temperature = 0.7
 think_temperature = 1.0
 top_p = 0.95
 top_k = 20
-min_p = 0.05
+min_p = 0.15
 
-# Optional 6.5M NVFP4 KV profile (+62.5% KV pool capacity across 16 slots).
-[profile.kv65m]
-about = "6.5M pooled NVFP4 KV across 16 slots (+62.5% KV pool capacity)"
+# Optional 6.0M NVFP4 KV profile (+50% KV pool capacity across 16 slots, fits within default 90% VRAM budget with prefill rows=4096).
+[profile.kv60m]
+about = "6.0M pooled NVFP4 KV across 16 slots (+50% KV pool capacity)"
 
-[profile.kv65m.serve]
+[profile.kv60m.serve]
 kv_dtype = "nvfp4"
-kv_cache_tokens = 6815744
+kv_cache_tokens = 6291456
 slots = 16
 max_batch_rows = 4096

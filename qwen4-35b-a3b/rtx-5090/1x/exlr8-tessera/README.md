@@ -24,12 +24,14 @@ Benchmarked and verified `2026-12-08` on 1x NVIDIA GeForce RTX 5090 (32 GB, `sm_
 | `k4-mxfp8-mtp4-262k-fp8` (historical `MTP-4`, `256K` FP8 KV) | `v0.6.4` (`2c2d9771c`) | 315.7 / 358.4 / 600.5 / 434.7 | 17,584 / 14,011 / 13,336 / 10,810 | 778.0 / 1,247.5 | 25,705 boot (28,097 peak) MiB / 26.59 GB (24.77 GiB) |
 | `k4-mxfp8-512k-fp8` (historical non-MTP, `512K` FP8 KV) | `v0.6.0` (`3b4767216`) | 246.7 / 243.9 / 247.0 / 246.1 | 18,830 / 15,110 / 14,136 / n/a | 395.6 / 636.8 | 26,907 MiB / 27.79 GB (25.88 GiB) |
 
+Note: the `v0.7.2` default row was measured with gr8 `bench/bench.py`, and the older rows with SparkDash. The two tools use different prompts and workloads, so do not compare the rows 1:1. The lower C=4 and 8K prefill numbers come from the benchmark tool change, not from FP8 KV. This folder's `v0.7.2` run used `--profile small` (Full PLE files were not on the test host, and GPU weights are the same). Its prefill numbers come from a fresh-boot prefill-only rerun: the first full run had a `9,924` tok/s 128K outlier, and the rerun gave `14,865`.
+
 
 ### FP8 KV switch (2026-12-12, `tesserax v0.7.2`)
 
-The default KV cache is now **FP8** (was NVFP4), and server-default sampling is now `temperature=1.0, top_p=0.95, top_k=20, min_p=0.0` (was `temperature=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05`). A paired 3-arm KV A/B on Qwen4-35B-A3B (stock `v0.7.2`) found FP8 KV at `93/100` Tool Eval and `48/48` loop-free vs NVFP4 KV at `92/100` with `2/48` loops and broken structured JSON on 2 scenarios.
+The default KV cache is now **FP8** (was NVFP4), and server-default sampling is now `temperature=1.0, top_p=0.95, top_k=20, min_p=0.0` (was `temperature=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05`). A paired 3-arm KV A/B on Qwen4-35B-A3B (stock `v0.7.2`) found FP8 KV at `93/100` Tool Eval vs `92/100` for NVFP4 KV, structured output `11/12` vs `9/12` (NVFP4 KV broke JSON on 2 scenarios), `0/48` vs `2/48` truncations, and lower long-context perplexity (`+0.22%` vs `+1.15%` over BF16 KV at 8K-13.2K). The `2/48` NVFP4 KV `sampling-sweep.py` loop flags in that A/B were on `code_lru` and are the same comment-ruler pattern described below, so they are not counted as real loops.
 
-Re-verified on 1x RTX 5090 (32 GB) with official `tesserax v0.7.2` (`e798c2714c015e7439565c445de73d67eaf764f3`), booted with `tesserax --recipe <local dir> serve` (no extra flags), Small PLE `@1466d791` (PLE is host-resident, so GPU VRAM is the same for the Full PLE):
+Re-verified on 1x RTX 5090 (32 GB) with official `tesserax v0.7.2` (`e798c2714c015e7439565c445de73d67eaf764f3`), booted with `tesserax --recipe <local dir> --profile small serve` (`--profile ctx256k-small` for 256K), Small PLE `@1466d791`. The Full PLE files were not on the test host. PLE is host-resident, so GPU VRAM is the same for the Full PLE:
 
 | Profile | `tesserax size` need | KV | Live VRAM boot / peak | Decode C=1 / C=4 (tok/s, greedy) | 16K TTFT |
 |---|---|---|---|---|---|
@@ -38,7 +40,7 @@ Re-verified on 1x RTX 5090 (32 GB) with official `tesserax v0.7.2` (`e798c2714c0
 
 Decode ranges are two separate boots (3 reps each, `256` tokens). The 256K profile fits with `7.3 GiB` of the `32,607 MiB` card unused at peak.
 
-Loop sweep (`sampling-sweep.py`, `T=1.0, top_p=0.95, top_k=20, min_p=0.0`, `2048` max tokens): pass `47/48` and `176/192`, loop flags `0/48 (first run) and 9/192 (second run)`. Every flagged item ended with `finish_reason=stop`. A 64-sample re-run of the flagged `code_lru` prompt with full text kept showed the flags come from `# ... ------` comment rulers in the generated code: `0/64` real loops on FP8 KV (`0/64` on the old NVFP4 KV as well) once rule lines are removed, and `64/64` valid answers. The remaining failures are prose answers that reach the `2048`-token cap while thinking (same rate on NVFP4 KV).
+Loop sweep (`sampling-sweep.py`, `T=1.0, top_p=0.95, top_k=20, min_p=0.0`, `2048` max tokens): pass `47/48` and `176/192`, loop flags `0/48 (first run) and 9/192 (second run)`. The 9 flags were `8` on `code_lru` and `1` on `code_parse_kv`, all with `finish_reason=stop` and a valid answer. The sweep does not keep reply text, so we re-ran `code_lru` 64 times with full text kept (on the Small PLE folder): rule 2 flagged `15/64` on FP8 KV and `22/64` on NVFP4 KV, and every hit was a `# ... ------` comment ruler. With ruler lines removed, there were `0/64` real loops on both, and `64/64` answers were valid. The `code_parse_kv` flag was not re-checked. The other failures are prose answers that reach the `2048`-token cap while thinking: `7/192` here vs `5/192` on NVFP4 KV.
 
 ## Quickstart
 
@@ -108,7 +110,7 @@ Qwen4-35B-A3B stores a large Layer-1 Per-Layer Embedding (PLE) n-gram table in h
 | **Full PLE (BF16)** | `@161790ba` (`main`) | `40.96 GB` (`38.15 GiB`) | baseline | `0 B` | WikiText `0.03335`, H2H `0.06138`, Final `0.10810` | `>=0.6.4` |
 | **Small PLE (`nf4_row`)** | `@1466d791` (`small`) | `10.56 GB` (`9.83 GiB`) | **`-30.40 GB` (`-74.2%`)** | **`0 B`** | WikiText `0.03688` (`+0.00353`), H2H `0.06840` (`+0.00702`), Final `0.11736` (`+0.00926`) | `>=0.6.6` |
 
-(Across `k4` and `k4.5` manifests, Small `nf4_row` PLE adds `+0.00353` to `+0.00407` WikiText KL, `+0.00702` to `+0.00902` H2H KL, and `+0.00926` to `+0.01350` held-out Final KL vs Full BF16 PLE. This RTX 5090 recipe requires `tesserax >=0.6.6` for both profiles due to NVFP4 KV and MXFP8 `lm_head`.)
+(Across `k4` and `k4.5` manifests, Small `nf4_row` PLE adds `+0.00353` to `+0.00407` WikiText KL, `+0.00702` to `+0.00902` H2H KL, and `+0.00926` to `+0.01350` held-out Final KL vs Full BF16 PLE. This RTX 5090 recipe requires `tesserax >=0.6.6` for both profiles due to MXFP8 `lm_head`.)
 
 This recipe auto-selects by host RAM (`min_host_gib = 56.0` in `recipe.toml`): machines with `>= 64 GB` RAM automatically pick **`--profile full`** (`@161790ba`), while `16-48 GB` RAM hosts automatically fall back to **`--profile small`** (`@1466d791`). Override explicitly with `--profile full`, `--profile small`, `--profile ctx256k`, or `--profile ctx256k-small`, or use the standalone low-RAM sibling [exlr8-small-tessera](../exlr8-small-tessera/README.md) (full `v0.6.6` RTX 5090 benchmarks: `853.7` struct / `668.2` code tok/s C=1, `1,891.1` C=4, `96.6%` Quality v2, `91/100` Tool Eval, `1,952.6` Grade B RealMark).
 

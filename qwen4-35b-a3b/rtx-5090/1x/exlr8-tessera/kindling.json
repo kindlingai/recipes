@@ -4,7 +4,7 @@
   "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera \u00b7 EXLR8 k4, MXFP8, DFlash2, 160K FP8 KV (32 GB RTX)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, host-resident PLE n-gram table, ViT) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, Blackwell MXFP8 dense and MXFP8 lm_head, BF16 compute) on 1x NVIDIA RTX 5090 (32 GB, sm_120) with official Tessera, DFlash2 speculative decoding (ec4c13c2), 160K pooled FP8 KV across 4 slots (optional 256K profile at 22.983 GiB), auto host-RAM PLE selection (Full 40.96 GB BF16 PLE >= 64 GB RAM; Small 10.56 GB nf4_row PLE on 16-48 GB hosts), guided=true, reuse_prefix=true, and model sampling defaults (T=1.0, top_p=0.95, top_k=20, min_p=0.0). On tesserax v0.7.2 it sizes at 23.48 GB (21.869 GiB; 22,865 MiB boot / 24,125 MiB peak VRAM) and gr8 bench measures 694.2 code / 357.4 prose / 985.1 structured tok/s C=1, 792.5 C=2 / 972.9 C=4 aggregate, 9,911 / 13,876 / 14,865 tok/s cold prefill (8K-128K), and 128K needle PASS. Historical v0.6.6 NVFP4 KV results (SparkDash, Quality v2, Tool Eval, RealMark) are kept in the older config.",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, host-resident PLE n-gram table, ViT) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, Blackwell MXFP8 dense and MXFP8 lm_head, BF16 compute) on 1x NVIDIA RTX 5090 (32 GB, sm_120) with official Tessera, DFlash2 speculative decoding (ec4c13c2), 160K pooled FP8 KV across 4 slots (optional 256K profile at 22.983 GiB), auto host-RAM PLE selection (Full 40.96 GB BF16 PLE >= 64 GB RAM; Small 10.56 GB nf4_row PLE on 16-48 GB hosts), guided=true, reuse_prefix=true, and model sampling defaults (T=1.0, top_p=0.95, top_k=20, min_p=0.0). On tesserax v0.7.2 it sizes at 23.48 GB (21.869 GiB; 22,865 MiB boot / 24,125 MiB peak VRAM) and gr8 bench (not 1:1 with the older SparkDash configs) measures 694.2 code / 357.4 prose / 985.1 structured tok/s C=1, 792.5 C=2 / 972.9 C=4 aggregate, 9,911 / 13,876 / 14,865 tok/s cold prefill (8K-128K), and 128K needle PASS. Historical v0.6.6 NVFP4 KV results (SparkDash, Quality v2, Tool Eval, RealMark) are kept in the older config.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
   "hardware": "RTX 5090 (32 GB)",
@@ -70,7 +70,7 @@
         },
         {
           "name": "Loop sweep (T=1.0, top_p=0.95, top_k=20, min_p=0.0)",
-          "value": "pass 47/48 and 176/192; loop flags 0/48 (first run) and 9/192 (second run), all from '------' comment rulers (0/64 real loops in a full-text re-check)"
+          "value": "pass 47/48 and 176/192; loop flags 0/48 (first run) and 9/192 (second run: 8 code_lru, 1 code_parse_kv), all finish_reason=stop with a valid answer. A 64-sample full-text code_lru re-check: rule 2 flagged 15/64 FP8 and 22/64 NVFP4, all '# ... ------' comment rulers, 0/64 real loops on both after removing rulers. code_parse_kv not re-checked. Truncations 7/192 (NVFP4 control 5/192)"
         },
         {
           "name": "16K TTFT",

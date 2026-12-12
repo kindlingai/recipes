@@ -19,6 +19,7 @@ Benchmarked and verified `2026-12-08` on 1x NVIDIA GeForce RTX 5090 (32 GB, `sm_
 
 | Config | Engine build | Code / Prose / Structured / JSON (tok/s, C=1) | Prefill 2K / 8K / 32K / 128K (tok/s) | C=2 / C=4 agg (tok/s) | Live VRAM / `tesserax size` |
 |---|---|---:|---:|---:|---:|
+| `k4-mxfp8-dflash2-160k-fp8` (**default**, `DFlash2`, `160K` FP8 KV, gr8 bench) | `v0.7.2` | **694.2** / **357.4** / **985.1** / n/a | n/a / **9,911** / **13,876** / **14,865** | **792.5** / **972.9** | 22,865 boot (24,125 peak) MiB / 23.48 GB (21.869 GiB) |
 | `k4-mxfp8-dflash2-160k-nvfp4` (before the FP8 KV switch, `DFlash2`, `160K` NVFP4 KV) | `v0.6.6` (`ea686aa`) | **410.1** / **327.6** / **604.1** / **475.4** | **17,835** / **14,734** / **13,755** / **12,924** | **1,139.9** / **1,739.2** | 22,016 boot (24,046 peak) MiB / 22.75 GB (21.185 GiB) |
 | `k4-mxfp8-mtp4-262k-fp8` (historical `MTP-4`, `256K` FP8 KV) | `v0.6.4` (`2c2d9771c`) | 315.7 / 358.4 / 600.5 / 434.7 | 17,584 / 14,011 / 13,336 / 10,810 | 778.0 / 1,247.5 | 25,705 boot (28,097 peak) MiB / 26.59 GB (24.77 GiB) |
 | `k4-mxfp8-512k-fp8` (historical non-MTP, `512K` FP8 KV) | `v0.6.0` (`3b4767216`) | 246.7 / 243.9 / 247.0 / 246.1 | 18,830 / 15,110 / 14,136 / n/a | 395.6 / 636.8 | 26,907 MiB / 27.79 GB (25.88 GiB) |

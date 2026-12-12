@@ -17,6 +17,7 @@ Benchmarked and verified `2026-12-08` on 1x NVIDIA GeForce RTX 5090 (32 GB, `sm_
 
 | Config | Engine build | Code / Prose / Structured / JSON (tok/s, C=1) | Prefill 2K / 8K / 32K / 128K (tok/s) | C=2 / C=4 agg (tok/s) | Live VRAM / `tesserax size` |
 |---|---|---:|---:|---:|---:|
+| `k4-small-mxfp8-dflash2-160k-fp8` (**default**, Small PLE, `DFlash2`, `160K` FP8 KV, gr8 bench) | `v0.7.2` | **711.3** / **367.5** / **1,001.6** / n/a | n/a / **9,880** / **13,836** / **14,505** | **827.6** / **958.3** | 22,865 boot (24,125 peak) MiB / 23.48 GB (21.869 GiB) |
 | `k4-small-mxfp8-dflash2-160k-nvfp4` (before the FP8 KV switch, Small PLE, `DFlash2`, `160K` NVFP4 KV) | `v0.6.6` (`ea686aa`) | **668.2** / **362.0** / **853.7** / **398.1** | **18,273** / **13,667** / **13,225** / **11,893** | **1,114.9** / **1,891.1** | 22,016 boot (24,062 peak) MiB / 22.75 GB (21.185 GiB) |
 
 

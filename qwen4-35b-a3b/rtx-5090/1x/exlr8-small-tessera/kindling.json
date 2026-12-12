@@ -3,8 +3,8 @@
   "id": "qwen4-35b-a3b-exlr8-small-tessera-1x-rtx5090",
   "status": "stable",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera \u00b7 EXLR8 k4 Small PLE, MXFP8, DFlash2, 160K KV (32 GB RTX)",
-  "summary": "Low-RAM sibling recipe for Qwen4-35B-A3B on 1x NVIDIA RTX 5090 (32 GB, sm_120) pinning the Small 10.56 GB nf4_row host PLE table (@1466d791, saving 30.40 GB host RAM and NVMe vs Full 40.96 GB BF16 PLE with 0 B GPU VRAM change) in EXLR8 k4 + DFlash2 (ec4c13c2) with Blackwell MXFP8 dense+head, BF16 compute, 160K pooled NVFP4 KV (4 slots; optional 256K profile at 21.89 GiB), guided=true, reuse_prefix=true, and model sampling defaults on official Tessera v0.6.6 (ea686aa). Sizes at 22.75 GB (21.185 GiB; 172/172 sm_120a kernels at 0 spills; 22,016 MiB boot / 24,062 MiB peak VRAM) and reaches 853.7 structured / 668.2 code / 398.1 JSON / 362.0 prose tok/s C=1, 1,114.9 C=2 / 1,891.1 C=4 structured, 18,273 / 13,667 / 13,225 / 11,893 tok/s cold prefill (2K-128K), 96.6% Quality v2, 91/100 Tool Eval, 135K needle PASS, and 1,952.6 Grade B RealMark RIPAL.",
+  "variant": "Tessera \u00b7 EXLR8 k4 Small PLE, MXFP8, DFlash2, 160K FP8 KV (32 GB RTX)",
+  "summary": "Low-RAM sibling recipe for Qwen4-35B-A3B on 1x NVIDIA RTX 5090 (32 GB, sm_120) pinning the Small 10.56 GB nf4_row host PLE table (@1466d791, saving 30.40 GB host RAM and NVMe vs Full 40.96 GB BF16 PLE with 0 B GPU VRAM change) in EXLR8 k4 + DFlash2 (ec4c13c2) with Blackwell MXFP8 dense+head, BF16 compute, 160K pooled FP8 KV (4 slots; optional 256K profile at 22.983 GiB), guided=true, reuse_prefix=true, and model sampling defaults (T=1.0, top_p=0.95, top_k=20, min_p=0.0). On tesserax v0.7.2 it sizes at 23.48 GB (21.869 GiB; 22,865 MiB boot / 24,125 MiB peak VRAM) and gr8 bench (not 1:1 with the older SparkDash configs) measures 711.3 code / 367.5 prose / 1,001.6 structured tok/s C=1, 827.6 C=2 / 958.3 C=4 aggregate, 9,880 / 13,836 / 14,505 tok/s cold prefill (8K-128K), and 128K needle PASS. Historical v0.6.6 NVFP4 KV results (SparkDash, Quality v2, Tool Eval, RealMark) are kept in the older config.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "1466d79114ed2ba5f14226b1fa79220a3531eaf7",
   "hardware": "RTX 5090 (32 GB)",
@@ -14,15 +14,79 @@
     "Small PLE",
     "MXFP8",
     "MXFP8 head",
-    "NVFP4 KV",
+    "FP8 KV",
     "DFlash2",
     "Vision"
   ],
-  "default_config": "k4-small-mxfp8-dflash2-160k-nvfp4",
+  "default_config": "k4-small-mxfp8-dflash2-160k-fp8",
   "configs": [
     {
+      "id": "k4-small-mxfp8-dflash2-160k-fp8",
+      "label": "EXLR8 k4 Small PLE \u00b7 MXFP8 \u00b7 DFlash2 \u00b7 160K FP8 KV",
+      "nodes": 1,
+      "decode": {
+        "code": 711.3,
+        "prose": 367.5,
+        "structured": 1001.6
+      },
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 9880
+        },
+        {
+          "context": 32768,
+          "tps": 13836
+        },
+        {
+          "context": 131072,
+          "tps": 14505
+        }
+      ],
+      "max_context": 163840,
+      "kv_pool_tokens": 163840,
+      "max_concurrent": 4,
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 488.0
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 827.6
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 958.3
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 998.5
+        }
+      ],
+      "quality": [
+        {
+          "name": "Sizing & live VRAM (tesserax v0.7.2, DFlash2 + 160K FP8 KV)",
+          "value": "23.48 GB (21.869 GiB) need (2.367 GB KV); live boot 22,865 MiB, peak 24,125 MiB / 32,607 MiB; ctx256k 24.68 GB (22.983 GiB) need, peak 25,101 MiB"
+        },
+        {
+          "name": "Loop sweep (T=1.0, top_p=0.95, top_k=20, min_p=0.0)",
+          "value": "pass 44/48 and 181/192; loop flags 1/48 and 1/192, both code_lru, finish_reason=stop with a valid answer. A 64-sample full-text code_lru re-check: rule 2 flagged 15/64 FP8 and 22/64 NVFP4, all '# ... ------' comment rulers, 0/64 real loops on both after removing rulers. 1/192 code_merge_intervals syntax error. Truncations 9/192 (NVFP4 control 5/192)"
+        },
+        {
+          "name": "16K TTFT",
+          "value": "0.880-0.881 s"
+        },
+        {
+          "name": "Needle recall",
+          "value": "found at 128K"
+        }
+      ],
+      "notes": "FP8 KV and Qwen4 locked sampling (T=1.0, top_p=0.95, top_k=20, min_p=0.0), verified 2026-12-12 on tesserax v0.7.2. Decode, concurrency, prefill and needle from gr8 bench/bench.py (default level). Not comparable 1:1 with the SparkDash numbers of older configs."
+    },
+    {
       "id": "k4-small-mxfp8-dflash2-160k-nvfp4",
-      "label": "EXLR8 k4 Small PLE \u00b7 MXFP8 \u00b7 DFlash2 \u00b7 160K",
+      "label": "EXLR8 k4 Small PLE \u00b7 MXFP8 \u00b7 DFlash2 \u00b7 160K NVFP4 KV (v0.6.6, before the FP8 KV switch)",
       "nodes": 1,
       "max_context": 163840,
       "kv_pool_tokens": 163840,

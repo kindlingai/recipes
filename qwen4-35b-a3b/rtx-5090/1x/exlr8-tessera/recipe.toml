@@ -1,7 +1,7 @@
-# Qwen4-35B-A3B EXLR8 k4 + DFlash2 (MXFP8 dense, BF16 compute, MXFP8 head, 160K NVFP4 KV, prefix reuse, Vision) for 1x RTX 5090 (32 GB).
+# Qwen4-35B-A3B EXLR8 k4 + DFlash2 (MXFP8 dense, BF16 compute, MXFP8 head, 160K FP8 KV, prefix reuse, Vision) for 1x RTX 5090 (32 GB).
 # Auto-selects Full PLE (40.96 GB BF16, @161790ba) when host RAM >= 56 GiB, or Small PLE (10.56 GB nf4_row, @1466d791) on 16-48 GB hosts.
 name = "qwen4-35b-a3b-exlr8-rtx5090"
-about = "Qwen4-35B-A3B EXLR8 k4 + DFlash2 (MXFP8 dense, BF16 compute, MXFP8 head) for 1x RTX 5090 (32 GB) with 160K pooled NVFP4 KV (4 slots), auto host-RAM PLE selection, model sampling defaults, guided FSM, and prefix reuse"
+about = "Qwen4-35B-A3B EXLR8 k4 + DFlash2 (MXFP8 dense, BF16 compute, MXFP8 head) for 1x RTX 5090 (32 GB) with 160K pooled FP8 KV (4 slots), auto host-RAM PLE selection, model sampling defaults, guided FSM, and prefix reuse"
 default_profile = "small"
 
 [weights]
@@ -17,7 +17,7 @@ served_model_name = "qwen4-35b-a3b"
 manifest = "k4"
 weight_dtype = "mxfp8"
 head_dtype = "mxfp8"
-kv_dtype = "nvfp4"
+kv_dtype = "fp8"
 max_model_len = 163840
 kv_cache_tokens = 163840
 slots = 4
@@ -28,15 +28,14 @@ sampling_defaults = "model"
 
 # Applied automatically when requests omit sampling parameters via sampling_defaults = "model" (tesserax >=0.6.4).
 [config."generation_config.json"]
-temperature = 0.7
-think_temperature = 1.0
+temperature = 1.0
 top_p = 0.95
 top_k = 20
-min_p = 0.05
+min_p = 0.0
 
 # Auto-selected on >= 64 GB host RAM systems (min_host_gib = 56.0): full 40.96 GB BF16 host PLE table.
 [profile.full]
-about = "Full host PLE (40.96 GB BF16, @161790ba) for hosts with >= 64 GB RAM; 160K NVFP4 KV across 4 slots"
+about = "Full host PLE (40.96 GB BF16, @161790ba) for hosts with >= 64 GB RAM; 160K FP8 KV across 4 slots"
 
 [profile.full.filter]
 min_host_gib = 56.0
@@ -46,14 +45,14 @@ hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693
 
 # Default fallback for 16-48 GB host RAM systems (or explicit --profile small): 10.56 GB nf4_row host PLE table.
 [profile.small]
-about = "Small host PLE (10.56 GB nf4_row, @1466d791) for hosts with 16-48 GB RAM; 160K NVFP4 KV across 4 slots"
+about = "Small host PLE (10.56 GB nf4_row, @1466d791) for hosts with 16-48 GB RAM; 160K FP8 KV across 4 slots"
 
 [profile.small.weights]
 hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
 
-# Optional 256K NVFP4 KV profiles (23.50 GB / 21.89 GiB VRAM need; fits dedicated 32 GB RTX 5090 with >8 GiB headroom).
+# Optional 256K FP8 KV profiles (24.68 GB / 22.98 GiB VRAM need on tesserax v0.7.2; 25,101 MiB live peak on a 32 GB RTX 5090).
 [profile.ctx256k]
-about = "Full host PLE (40.96 GB BF16) + 256K pooled NVFP4 KV across 4 slots"
+about = "Full host PLE (40.96 GB BF16) + 256K pooled FP8 KV across 4 slots"
 
 [profile.ctx256k.weights]
 hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
@@ -64,7 +63,7 @@ kv_cache_tokens = 262144
 slots = 4
 
 [profile.ctx256k-small]
-about = "Small host PLE (10.56 GB nf4_row) + 256K pooled NVFP4 KV across 4 slots"
+about = "Small host PLE (10.56 GB nf4_row) + 256K pooled FP8 KV across 4 slots"
 
 [profile.ctx256k-small.weights]
 hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"

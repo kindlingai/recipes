@@ -84,7 +84,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `>=0.6.6` (official `v0.6.6`, `ea686aa`)
-- Weights: [kindlingai/amazon-ergo-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/amazon-ergo-exlr8-k2-k3-k4) (`bea3476608623dd7b089842d7b1eb17557299d22`)
+- Weights: [kindlingai/amazon-ergo-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/amazon-ergo-exlr8-k2-k3-k4) (`a721509ad2bd0180d6727d3f7552eb4549ddaa24`)
 
 ## License
 

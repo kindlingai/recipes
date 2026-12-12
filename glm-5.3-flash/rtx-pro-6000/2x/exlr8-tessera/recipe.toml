@@ -1,10 +1,10 @@
 # GLM-5.3-Flash EXLR8 k4-k6sh (MXFP8 dense + K6 shared + 4.00 bpw routed, fp8_g128 head, BF16 compute/wire, 1M FP8 KV, adaptive DFlash2, Vision) on 2x NVIDIA RTX PRO 6000 Blackwell (192 GB, TP=2 over GPU P2P).
-# - Default profile uses the new weights (`k4-k6sh`) fully resident with zero env vars, zero weight streaming, 1M (1,048,576) per-chat context, 1M (1,048,576) pooled FP8 KV, 16 slots, and exact 0-TV Tessera v0.7.0 suffix/Gumbel speculative decoding.
-# - Profile `bit349` switches to the 3.49 bpw manifest (`bit349`) with a 2M (2,097,152) pooled FP8 KV cache (~6.54 GiB free VRAM/GPU at peak C=16) and higher concurrent throughput.
-# - Profile `int4-kv` keeps `k4-k6sh` weights and expands the resident KV pool to 1.5M (1,572,864) INT4 KV tokens (~4.14 GiB free VRAM/GPU at peak C=16) with zero env vars.
+# - Default profile uses the new weights (`k4-k6sh`) fully resident with zero env vars, zero weight streaming, 1M (1,048,576) per-chat context, 1M (1,048,576) pooled FP8 KV, 16 slots, Blackwell sm_120 MoE/DSA/MLA prefill + decode/verify shapes, and exact 0-TV Tessera v0.7.0 suffix/Gumbel speculative decoding.
+# - Profile `bit349` switches to the 3.49 bpw manifest (`bit349`) with a 2M (2,097,152) pooled FP8 KV cache (~5.73 GiB min free VRAM post-SparkDash, C=16 699.6 tok/s).
+# - Profile `int4-kv` keeps `k4-k6sh` weights and expands the resident KV pool to 1.5M (1,572,864) INT4 KV tokens (~3.32 GiB min free VRAM post-SparkDash) with zero env vars.
 # - Profile `fast` quantizes DFlash2 drafter linears to INT4_G32 (lossless target output; saves ~566 MiB total VRAM).
 name = "glm53f-pro6000x2"
-about = "GLM-5.3-Flash EXLR8 k4-k6sh (MXFP8 dense, K6 shared, fp8_g128 head, BF16 compute/wire) across 2x RTX PRO 6000 Blackwell TP=2 (192 GB, P2P) on Tessera v0.7.0+ with 1M context, 1M FP8 KV, 16 slots, 0-TV suffix/Gumbel adaptive DFlash2, and Vision"
+about = "GLM-5.3-Flash EXLR8 k4-k6sh (MXFP8 dense, K6 shared, fp8_g128 head, BF16 compute/wire) across 2x RTX PRO 6000 Blackwell TP=2 (192 GB, P2P) on Tessera v0.7.0+ with 1M context, 1M FP8 KV, 16 slots, sm_120 prefill/decode tuning, 0-TV suffix/Gumbel adaptive DFlash2, and Vision"
 
 [weights]
 hf = "kindlingai/glm-5.3-flash-exlr8-mxfp8d-k6sh@d1eff3a8d2b9a819f162c3b2826892c76594b26a"
@@ -13,7 +13,7 @@ extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f7872
 [lower]
 compute = "bf16"
 shape = [
-  ["ranks:own_rows", 32],
+  ["ranks:own_rows", 64],
   ["fast_group_index:pool_min_blocks", 8],
   ["p2p_sum:grid", 64],
   ["p2p_sum:collect_grid", 64],
@@ -26,6 +26,34 @@ shape = [
   ["spec:suffix_bypass", 6],
   ["spec:gumbel_coupled", 1],
   ["spec:draft_temp_cap", 400],
+  ["batch:rows", 4096],
+  ["batch:tail_fold", 0],
+  ["picked_trellis_decode:max_rows", 32],
+  ["picked_trellis_decode:max_rows_per_expert", 2],
+  ["picked_trellis_decode:group_min_rows", 2],
+  ["picked_trellis_decode:fc1_split_k_wide", 4],
+  ["cuda_mxfp8_verify:min_groups", 192],
+  ["cuda_mxfp8_verify:target_groups", 512],
+  ["cuda_mxfp8_verify:m8_min_blocks", 4],
+  ["cuda_mxfp8_verify:m16_min_blocks", 4],
+  ["cuda_mxfp8_verify:sk_m8_min_blocks", 4],
+  ["cuda_mxfp8_verify:sk_m16_min_blocks", 4],
+  ["cuda_mm_mxfp8_prefill:min_groups_128", 192],
+  ["cuda_mm_mxfp8_prefill:target_sk_groups", 376],
+  ["picked_trellis:pre_bm", 64],
+  ["picked_trellis_moe_prefill:min_rows_per_expert", 2],
+  ["picked_trellis_moe_prefill:fused_cast", 1],
+  ["picked_trellis_moe_prefill:down_swizzle", 4],
+  ["picked_trellis_moe_prefill:down_pipe_w", 1],
+  ["picked_trellis_moe_prefill:down_btab_l1", 1],
+  ["fast_group_index:score_batch,rows=128..65536", 512],
+  ["fast_group_index:tile_groups,rows=128..65536", 256],
+  ["fast_mla_attend:kv_l1,rows=128..65536", 1],
+  ["fast_mla_attend:fp8_q,rows=128..65536", 1],
+  ["fast_mla_attend:fp8_db_max_rows,rows=128..65536", 1048576],
+  ["trellis_turned:mx8_f16,rows=128..65536", 1],
+  ["trellis_mma:mx8_f16,rows=128..65536", 1],
+  ["picked_trellis_moe_prefill:mx8_f16,rows=128..65536", 1],
 ]
 
 [lower.pins]

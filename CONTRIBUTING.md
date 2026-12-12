@@ -31,6 +31,13 @@
 own repo, `source.repo`; the folder holds a copy of that repo's `kindling.json`, refreshed daily by
 `tools/sync_external.py`, and a pointer README); `retired` (kept, left off the site).
 
+`tessera` (native Tessera recipes): `backend`, `bytes` (`need` from `tesserax --recipe <folder> size`) and `tesserax` (the
+first release that runs it) let `tesserax --recipe kindling:<model>` pick the recipe. A recipe that is only safe on some GPUs sets
+`arch` (e.g. `sm_120`) and a `tesserax` gate at the first release that checks it: older releases ignore `arch` and ask to
+upgrade rather than pick the recipe on the wrong GPU. `"auto_select": false` keeps a sibling that needs the same memory as
+another recipe out of that pick; its folder still runs with `--recipe`. `tools/build_index.py` fails on two auto-selectable
+recipes of one model, backend, count and `bytes` whose `arch`s can both match.
+
 ## The recipe standard
 
 Every recipe looks and runs the same way. [`template/`](template/) is the skeleton: copy it to

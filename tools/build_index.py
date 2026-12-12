@@ -22,6 +22,7 @@ INDEX = ROOT / 'index.json'
 README = ROOT / 'README.md'
 START = '<!-- recipes:index:start -->'
 END = '<!-- recipes:index:end -->'
+WORKLOADS = {'llm', 'embed', 'transcribe', 'diarize', 'image', 'speech'}
 SLUG = re.compile(r'^[a-z0-9][a-z0-9.-]*$')
 COUNT = re.compile(r'^([1-9][0-9]*)x$')
 NOT_RECIPES = {'tools', 'schema', 'cli'}
@@ -118,9 +119,23 @@ def collect():
             entries.append(entry(rel, k, hardware))
     seen = Counter(e['kindling'].get('id') for e in entries if e['kindling'].get('id'))
     problems += [f'id {v!r} is used by {n} recipes' for v, n in seen.items() if n > 1]
+    problems += ties(entries)
+    problems += [f'models.json: {m}: workload {w!r} is not one of {", ".join(sorted(WORKLOADS))}'
+                 for m, v in load_models().items() if (w := v.get('workload')) is not None and w not in WORKLOADS]
     big = 1 << 31
     entries.sort(key=lambda e: ((e['kindling'].get('site') or {}).get('order', big), place(e)))
     return hardware, entries, problems
+
+
+def ties(entries):
+    """Recipes tesserax would refuse to choose between: same model, backend, count and bytes, overlapping archs."""
+    groups = {}
+    for e in entries:
+        t = e['kindling'].get('tessera')
+        if t and t.get('auto_select', True) and e['status'] != 'retired':
+            groups.setdefault((e['model'], t['backend'], e['count'], t['bytes']), []).append((e['path'], t.get('arch')))
+    return [f'{a[0]} and {b[0]} need the same {k[3]} bytes and can both match: set auto_select false on one'
+            for k, g in groups.items() for i, a in enumerate(g) for b in g[i + 1:] if a[1] is None or b[1] is None or a[1] == b[1]]
 
 
 def place(e):

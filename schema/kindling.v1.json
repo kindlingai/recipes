@@ -73,6 +73,16 @@
           "type": "string",
           "pattern": "^>=\\d+\\.\\d+\\.\\d+$",
           "description": "The first tesserax release that runs the recipe"
+        },
+        "arch": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "The GPU architecture the recipe is measured on and runs on, e.g. `sm_120`. Optional: absent means any architecture of the backend. A tesserax that predates this field ignores it, so a recipe that is unsafe on other architectures also sets a `tesserax` gate above that release."
+        },
+        "auto_select": {
+          "type": "boolean",
+          "default": true,
+          "description": "`false` keeps `tesserax --recipe kindling:<model>` from picking this recipe on its own; it still runs when its folder is passed to `--recipe`. Use it on a sibling that needs the same memory as another recipe of the same model and hardware."
         }
       },
       "required": ["backend", "bytes", "tesserax"],

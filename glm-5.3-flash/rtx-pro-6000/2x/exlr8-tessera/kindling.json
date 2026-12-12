@@ -4,7 +4,7 @@
   "status": "stable",
   "title": "GLM-5.3-Flash",
   "variant": "Tessera v0.7.0 · EXLR8 K4-K6SH · 1M FP8 KV · DFlash2 · Vision",
-  "summary": "GLM-5.3-Flash (320B-A18B MoE) new weights EXLR8 `k4-k6sh` (MXFP8 dense + K6 shared + 4.00 bpw routed, native FP8_G128 LM head, BF16 compute and P2P wire) on 2× NVIDIA RTX PRO 6000 Blackwell (192 GB, TP=2 over direct GPU P2P, 300 W stock) with Tessera v0.7.0: full 1M (1,048,576) per-chat context and 1M pooled FP8 KV fully resident (zero env vars beyond device selection), 0.05099 overall / 0.03671 in-mix full-vocab KL vs native BF16 (-12.4% overall / -17.9% in-mix KL vs prior k4, 93.11% top-1), 317.6 tok/s code / 161.3 prose / 388.5 structured / 395.3 counting decode (+5.5% code / +6.4% structured vs prior k4), 405.1 C=4 / 535.9 C=8 / 694.3 tok/s aggregate at C=16 (+11.4% to +14.1% vs prior k4), 7,297 / 7,405 / 6,440 / 6,510 / 6,125 tok/s cold prefill (4K/8K/32K/128K/256K; +18.9% to +105.4% vs prior k4, 0.06–0.07s cached TTFT), RIPAL 2,896.3 B (C=4 3,157.7 / 90.6% A-, C=1 prefill floor 7,088 t/s), 128K needle PASS, 3/3 Vision parity, plus 6/6 1M-needle recall and 60/60 agent harness tasks verified on k4-k6sh v0.7.0. Profile `bit349` unlocks 2M (2,097,152) pooled FP8 KV (5.73 GiB min free post-SparkDash, C=16 699.6 tok/s, 256K prefill 6,148 tok/s); `int4-kv` expands `k4-k6sh` to 1.5M INT4 KV (0.05294 KL, C=16 681.8 tok/s).",
+  "summary": "GLM-5.3-Flash (320B-A18B MoE) new weights EXLR8 `k4-k6sh` (MXFP8 dense + K6 shared + 4.00 bpw routed, native FP8_G128 LM head, BF16 compute and P2P wire) on 2× NVIDIA RTX PRO 6000 Blackwell (192 GB, TP=2 over direct GPU P2P, 300 W stock) with Tessera v0.7.0: full 1M (1,048,576) per-chat context and 1M pooled FP8 KV fully resident (zero env vars beyond device selection), 0.05537 overall / 0.04014 in-mix full-vocab KL vs native BF16 with all 41 shipped shapes (-4.9% overall / -10.3% in-mix vs prior k4, 92.87% top-1; 0.05595 vs 0.05640 0-shape at chunk=512; 0.05099 at 0-shape chunk=256), 317.6 tok/s code / 161.3 prose / 388.5 structured / 395.3 counting decode (+5.5% code / +6.4% structured vs prior k4), 405.1 C=4 / 535.9 C=8 / 694.3 tok/s aggregate at C=16 (+11.4% to +14.1% vs prior k4; mixed C=1 199.5 vs 204.9), 7,297 / 7,405 / 6,440 / 6,510 / 6,125 tok/s cold prefill (4K/8K/32K/128K/256K; +18.9% to +55.6% at 8K–256K vs prior k4, 0.06–0.07s cached TTFT), RIPAL 2,896.3 B (C=4 3,157.7 / 90.6% A-, C=1 prefill floor 7,088 t/s), 128K needle PASS, 3/3 Vision parity, plus 6/6 1M-needle recall and 60/60 agent harness tasks completed (42/60 protocol-clean; TP=2 spec rejects response_format/penalties with HTTP 400) verified on k4-k6sh v0.7.0. Profile `bit349` unlocks 2M (2,097,152) pooled FP8 KV (0.07595 KL, 5.73 GiB min free post-SparkDash, C=16 699.6 tok/s, 256K prefill 6,148 tok/s); `int4-kv` expands `k4-k6sh` to 1.5M INT4 KV (0.06065 KL, C=16 681.8 tok/s).",
   "model": "kindlingai/glm-5.3-flash-exlr8-mxfp8d-k6sh",
   "weights_commit": "d1eff3a8d2b9a819f162c3b2826892c76594b26a",
   "tessera": {
@@ -123,8 +123,8 @@
       "lowest_mem_available_gib": 2.24,
       "quality": [
         {
-          "name": "Full-vocab KL vs native BF16 (65,504 pos)",
-          "value": "0.05099 overall / 0.03671 in-mix (93.11% top-1, 99.72% top-5, PPL 2.949; -12.4% vs prior k4)"
+          "name": "Full-vocab KL vs native BF16 (65,504 pos, 41 shipped shapes)",
+          "value": "0.05537 overall / 0.04014 in-mix (92.87% top-1, 99.71% top-5, PPL 2.958; -4.9% overall / -10.3% in-mix vs prior k4; chunk=512: 0.05595 vs 0.05640 0-shape)"
         },
         {
           "name": "RealMark C=1,2,4 (effort=low)",
@@ -148,7 +148,7 @@
         },
         {
           "name": "Agent harnesses (Core 6 matrix, 60 runs, k4-k6sh v0.7.0)",
-          "value": "60/60 tasks completed (raw:all 18/18, pi:all 18/18, claude-code 6/6 strict PASS)"
+          "value": "tasks 60/60, protocol 42/60 clean (raw:all 18/18, pi:all 18/18, claude-code 6/6 PASS; codex/opencode client telemetry egress only; hermes hit TP=2 spec HTTP 400 on response_format before fallback completion)"
         },
         {
           "name": "Prefix cache & stability",
@@ -159,7 +159,7 @@
           "value": "T=0.6, top_p=0.95, top_k=20, min_p=0.1 (0.0% loops, 0.0% truncation)"
         }
       ],
-      "notes": "Measured 2026-12-11 on 2x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB each / 192 GB total, sm_120, 300 W stock TDP, direct GPU P2P) on official Tessera v0.7.0 (99820fc1), zero weight streaming, zero custom env vars beyond CUDA_VISIBLE_DEVICES/TESSERA_DEVICE rank selection. New weights EXLR8 k4-k6sh (MXFP8 dense + K6 shared + 4.00 bpw routed), --head-dtype fp8_g128, --kv-dtype fp8, --dtype :operand=bf16, BF16 compute/activations, --moe tp --sums p2p --sum-wire bf16, --max-model-len 1048576, --kv-cache-tokens 1048576 (1M pooled FP8 KV), --slots 16, --reuse-prefix, adaptive DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481), sm_120 decode/verify/prefill shapes (batch:rows=4096, batch:tail_fold=0, ranks:own_rows=64, cuda_mxfp8_decode, cuda_mxfp8_verify, cuda_mm_mxfp8_prefill, picked_trellis_decode, picked_trellis_moe_prefill fused_cast/down_swizzle=4/down_pipe_w/down_btab_l1, and prefill-scoped rows=128..65536 fast_group_index score_batch=512/tile_groups=256, fast_mla_attend fp8_q=1/kv_l1=1, and mx8_f16=1 for shared/MoE prefill), plus exact 0-TV v0.7.0 suffix/Gumbel speculative shapes. SparkDash (bench.py --effort low, RESULT: PASS, 0 failed, 0 suspect, 128K needle PASS, 429/430 cached), RealMark (C=1,2,4, RIPAL 2,896.3 B, 16/16 done/level, C=1 prefill floor 7,088 t/s + 0.08s), and Vision (3/3 PASS) ran on a single server boot (7.35/6.30 GiB free post-boot -> 3.29/2.24 GiB free post-SparkDash -> 1.52/0.34 GiB free post-RealMark+Vision, 0 OOMs). 1,002,249-token 6-needle recall (6/6 PASS, 6.87 GiB min free) and Core 6 agent harnesses (60/60 tasks completed) were verified on the same v0.7.0 binary and k4-k6sh weights."
+      "notes": "Measured 2026-12-11 on 2x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB each / 192 GB total, sm_120, 300 W stock TDP, direct GPU P2P) on official Tessera v0.7.0 (99820fc1), zero weight streaming, zero custom env vars beyond CUDA_VISIBLE_DEVICES/TESSERA_DEVICE rank selection. New weights EXLR8 k4-k6sh (MXFP8 dense + K6 shared + 4.00 bpw routed), --head-dtype fp8_g128, --kv-dtype fp8, --dtype :operand=bf16, BF16 compute/activations, --moe tp --sums p2p --sum-wire bf16, --max-model-len 1048576, --kv-cache-tokens 1048576 (1M pooled FP8 KV), --slots 16, --reuse-prefix, adaptive DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481), sm_120 decode/verify/prefill shapes (batch:rows=4096, batch:tail_fold=0, ranks:own_rows=64, cuda_mxfp8_decode, cuda_mxfp8_verify, cuda_mm_mxfp8_prefill, picked_trellis_decode, picked_trellis_moe_prefill fused_cast/down_swizzle=4/down_pipe_w/down_btab_l1, and prefill-scoped rows=128..65536 fast_group_index score_batch=512/tile_groups=256, fast_mla_attend fp8_q=1/kv_l1=1, and mx8_f16=1 for shared/MoE prefill), plus exact 0-TV v0.7.0 suffix/Gumbel speculative shapes. SparkDash (bench.py --effort low, RESULT: PASS, 0 failed, 0 suspect, 128K needle PASS, 429/430 cached), RealMark (C=1,2,4, RIPAL 2,896.3 B, 16/16 done/level, C=1 prefill floor 7,088 t/s + 0.08s), and Vision (3/3 PASS) ran on a single server boot (7.35/6.30 GiB free post-boot -> 3.29/2.24 GiB free post-SparkDash -> 1.52/0.34 GiB free post-RealMark+Vision, 0 OOMs). 1,002,249-token 6-needle recall (6/6 PASS, 6.87 GiB min free) and Core 6 agent harnesses (tasks 60/60, protocol 42/60 clean: raw/pi/claude-code 42/42 PASS; codex/opencode flagged only on client telemetry egress; hermes received TP=2 spec HTTP 400 on response_format — speculative decoding over ranks rejects response_format and presence/frequency/repetition penalties) were verified on the same v0.7.0 binary and k4-k6sh weights."
     },
     {
       "id": "bit349-2m-fp8",
@@ -245,8 +245,8 @@
       "lowest_mem_available_gib": 5.73,
       "quality": [
         {
-          "name": "Full-vocab KL vs native BF16 (65,504 pos)",
-          "value": "0.07010 overall / 0.04834 in-mix (91.82% top-1, 99.57% top-5, PPL 2.976)"
+          "name": "Full-vocab KL vs native BF16 (65,504 pos, 41 shipped shapes)",
+          "value": "0.07595 overall / 0.05406 in-mix (91.58% top-1, 99.51% top-5, PPL 2.972; 0-shape chunk=256: 0.07010)"
         }
       ],
       "notes": "Profile `bit349` (`--profile bit349`): switches to the 3.49 bpw new weights manifest (`bit349`), doubling the resident FP8 KV pool to 2M (2,097,152) tokens across 16 slots with 10.50/9.45 GiB free VRAM post-boot and 6.78/5.73 GiB free post-SparkDash (`--quick`, RESULT: PASS, 0 suspect), delivering 699.6 tok/s aggregate at C=16 and 7,356 / 6,964 / 6,576 / 6,148 tok/s cold prefill at 8K/32K/128K/256K."
@@ -329,11 +329,11 @@
       "lowest_mem_available_gib": 3.32,
       "quality": [
         {
-          "name": "Full-vocab KL vs native BF16 (65,504 pos)",
-          "value": "0.05294 overall / 0.04026 in-mix (92.91% top-1, 99.72% top-5, PPL 2.953; -9.1% vs prior k4 FP8 KV)"
+          "name": "Full-vocab KL vs native BF16 (65,504 pos, 41 shipped shapes)",
+          "value": "0.06065 overall / 0.04469 in-mix (92.35% top-1, 99.66% top-5, PPL 2.965; 0-shape chunk=256: 0.05294)"
         }
       ],
-      "notes": "Profile `int4-kv` (`--profile int4-kv`): keeps `k4-k6sh` weights and expands the resident KV pool to 1.5M (1,572,864) INT4 NoPE MLA KV tokens across 16 slots with 8.04/6.99 GiB free post-boot and 4.37/3.32 GiB free post-SparkDash (`--quick`, RESULT: PASS, 0 suspect), hitting 681.8 tok/s at C=16 and 7,279 / 6,773 / 6,524 / 6,065 tok/s cold prefill (8K/32K/128K/256K) while adding only +0.00195 KL over `k4-k6sh` FP8 KV (-9.1% lower KL than prior `k4` FP8 KV). Optional `--profile fast` quantizes DFlash2 drafter linears to INT4_G32 (lossless target output, saves ~566 MiB total VRAM)."
+      "notes": "Profile `int4-kv` (`--profile int4-kv`): keeps `k4-k6sh` weights and expands the resident KV pool to 1.5M (1,572,864) INT4 NoPE MLA KV tokens across 16 slots with 8.04/6.99 GiB free post-boot and 4.37/3.32 GiB free post-SparkDash (`--quick`, RESULT: PASS, 0 suspect), hitting 681.8 tok/s at C=16 and 7,279 / 6,773 / 6,524 / 6,065 tok/s cold prefill (8K/32K/128K/256K) at 0.06065 overall / 0.04469 in-mix KL with all 41 shipped shapes (+0.00528 over `k4-k6sh` FP8 KV; 0.05294 at 0-shape chunk=256). Optional `--profile fast` quantizes DFlash2 drafter linears to INT4_G32 (lossless target output, saves ~566 MiB total VRAM)."
     }
   ]
 }

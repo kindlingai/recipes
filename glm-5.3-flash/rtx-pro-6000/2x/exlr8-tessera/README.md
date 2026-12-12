@@ -16,20 +16,25 @@ Measured 2026-12-11 on 2× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Editi
 | **Decode — Prose (`C=1`)** | `158.3 tok/s` | **`161.3 tok/s`** (`153.6–170.2`) | **`+1.9%`** |
 | **Decode — Structured (`C=1`)** | `365.3 tok/s` | **`388.5 tok/s`** (`367.3–407.1`) | **`+6.4%`** |
 | **Decode — Counting (`C=1`)** | `377.4 tok/s` | **`395.3 tok/s`** (`390.5–400.1`) | **`+4.7%`** |
-| **Concurrency — `C=2` / `C=4`** | `287.4` / `362.0 tok/s` | **`312.3`** / **`405.1 tok/s`** | **`+8.7%`** / **`+11.9%`** |
+| **Concurrency — `C=1` / `C=2`** | `204.9` / `287.4 tok/s` | **`199.5`** / **`312.3 tok/s`** | `-2.6%` / **`+8.7%`** |
+| **Concurrency — `C=3` / `C=4`** | `341.4` / `362.0 tok/s` | **`351.5`** / **`405.1 tok/s`** | **`+3.0%`** / **`+11.9%`** |
 | **Concurrency — `C=8` / `C=16`** | `469.8` / `623.0 tok/s` | **`535.9`** / **`694.3 tok/s`** | **`+14.1%`** / **`+11.4%`** |
-| **Cold Prefill — `4K` / `8K`** | `3,552` / `5,270 tok/s` | **`7,297`** / **`7,405 tok/s`** | **`+105.4%`** / **`+40.5%`** |
+| **Cold Prefill — `4K`\* / `8K`** | `3,552` / `5,270 tok/s` | **`7,297`** / **`7,405 tok/s`** | **`+105.4%`** / **`+40.5%`** |
 | **Cold Prefill — `32K` / `128K`** | `5,417` / `5,284 tok/s` | **`6,440`** / **`6,510 tok/s`** | **`+18.9%`** / **`+23.2%`** |
 | **Cold Prefill — `256K`** | `3,937 tok/s` | **`6,125 tok/s`** (`42.77 s` cold / `0.07 s` cached) | **`+55.6%`** |
 | **RealMark (`C=1, 2, 4`)** | `2,862.3 B` | **`2,896.3 B`** (`C=1` prefill floor **`7,088 t/s`**) | **`+34.0 pts`** |
-| **2K Full-Vocab KL (Overall / In-mix)** | `0.05824` / `0.04474` | **`0.05099`** / **`0.03671`** (`93.11%` top-1) | **`-12.4%`** / **`-17.9%`** |
+| **2K Full-Vocab KL (Overall / In-mix)**† | `0.05824` / `0.04474` | **`0.05537`** / **`0.04014`** (`92.87%` top-1, all 41 shapes) | **`-4.9%`** / **`-10.3%`** |
+| **Min Free VRAM (post-SparkDash)** | `3.22 GiB` | **`2.24 GiB`** (`5.73 GiB` on `bit349` / `3.32 GiB` on `int4-kv`) | `-0.98 GiB` |
+
+\* Single-chunk `4K` cold prefill is sensitive to warmup/kernel-cache timing (`3,423–7,297 tok/s` across profile runs); `8K–256K` (`+18.9%` to `+55.6%`) reflects steady-state prefill throughput.  
+† Measured with all 41 shipped `[lower].shape` flags (`--chunk 256`, `65,504` positions vs native BF16). On `sm_120`, Tessera's built-in MoE prefill kernel (`min_rows_per_expert=8` default -> `>=288` tokens) is bypassed at `0`-shape `--chunk 256` (`0.05099` overall / `0.03671` in-mix, `-12.4%` vs prior `k4`), whereas our `min_rows_per_expert=2` activates it at `>=72` tokens; apples-to-apples at `--chunk 512` (where both run `sm_120` MoE prefill, matching real `>=288`-token serving prefill), `41 shapes` scores **`0.05595`** vs **`0.05640`** for `0 shapes` (`-0.00045` delta; `92.78%` vs `92.77%` top-1).
 
 ### Full Verification Highlights
 
-- **Full-Vocab KL vs. Native BF16 (`65,504` held-out positions vs `zai-org/GLM-5.3-Flash-BF16@f9fed3bb`):**
-  - Default (`k4-k6sh`, `FP8` KV, `BF16` wire): **`0.05099`** overall / **`0.03671`** in-mix (`93.11%` top-1, `99.72%` top-5, `PPL 2.949` vs teacher `2.925`) — **`-12.4%` overall KL (`-17.9%` in-mix)** vs prior `k4`.
-  - `--profile int4-kv` (`k4-k6sh`, `INT4` KV, `BF16` wire): **`0.05294`** overall / **`0.04026`** in-mix (`92.91%` top-1, `99.72%` top-5, `PPL 2.953`) — still `-9.1%` lower KL than prior `k4` FP8 KV.
-  - `--profile bit349` (`bit349` 3.49 bpw new weights, `2M` `FP8` KV): **`0.07010`** overall / **`0.04834`** in-mix (`91.82%` top-1, `99.57%` top-5, `PPL 2.976`).
+- **Full-Vocab KL vs. Native BF16 (`65,504` held-out positions vs `zai-org/GLM-5.3-Flash-BF16@f9fed3bb`, exact 41 shipped shapes):**
+  - Default (`k4-k6sh`, `FP8` KV, `BF16` wire): **`0.05537`** overall / **`0.04014`** in-mix (`92.87%` top-1, `99.71%` top-5, `PPL 2.958` vs teacher `2.925`) — **`-4.9%` overall KL (`-10.3%` in-mix)** vs prior `k4` (`0.05824` / `0.04474`). Apples-to-apples at `--chunk 512`, `41 shapes` (`0.05595`, `PPL 2.953`) beats `0 shapes` (`0.05640`, `PPL 2.955`) by `-0.00045` (and at `0`-shape `--chunk 256`, `k4-k6sh` scores `0.05099` / `0.03671`).
+  - `--profile int4-kv` (`k4-k6sh`, `INT4` KV, `BF16` wire): **`0.06065`** overall / **`0.04469`** in-mix (`92.35%` top-1, `99.66%` top-5, `PPL 2.965`; `0.05294` / `0.04026` at `0`-shape `--chunk 256`).
+  - `--profile bit349` (`bit349` 3.49 bpw new weights, `2M` `FP8` KV): **`0.07595`** overall / **`0.05406`** in-mix (`91.58%` top-1, `99.51%` top-5, `PPL 2.972`; `0.07010` / `0.04834` at `0`-shape `--chunk 256`).
 - **Decode (`C=1`, adaptive DFlash2 + `sm_120` decode/verify tuning):** **`317.6 tok/s`** code (`95% CI 296.6–342.4`, `82 ms` TTFT) · **`161.3 tok/s`** prose (`78 ms` TTFT) · **`388.5 tok/s`** structured (`60 ms` TTFT) · **`395.3 tok/s`** counting (`59 ms` TTFT).
 - **Exact 0-TV `v0.7.0` Suffix + Gumbel Speculative Decoding (`T=0.6`, mathematically identical target distribution):**
   - `file_edit C=1`: `253.4 → 311.5 tok/s` (**`+22.9%`**) · `file_edit C=4`: `468.5 → 586.8 tok/s` (**`+25.3%`**)
@@ -40,7 +45,7 @@ Measured 2026-12-11 on 2× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Editi
 - **Long-Context, Vision & Agent Verification:**
   - **128K Needle & Stability:** 128K needle (`130,946` tok) **PASS**, smoke `14/14` **PASS**, count-to-200 `3/3` **PASS**, prefix cache `429/430` **PASS**, `0` suspect replies.
   - **Vision Parity (`glm53v` TP=2):** **`3/3` PASS** (OCR badge, color geometry, bar-chart reading).
-  - **`1M` 6-Needle Recall & Core 6 Agent Harnesses (verified on same `v0.7.0` binary + `k4-k6sh` weights):** **`6/6` PASS** at `1,002,249` tokens (`53.8 tok/s` decode at 1M, `6.87 GiB` min free VRAM); **`60/60` (`100%`) tasks completed** across `raw:all` (`18/18` PASS), `pi:all` (`18/18` PASS), `claude-code` (`6/6` PASS), `codex` (`6/6`), `opencode` (`6/6`), and `hermes` (`6/6`).
+  - **`1M` 6-Needle Recall & Core 6 Agent Harnesses (verified on same `v0.7.0` binary + `k4-k6sh` weights):** **`6/6` PASS** at `1,002,249` tokens (`53.8 tok/s` decode at 1M, `6.87 GiB` min free VRAM); **tasks `60/60` (`100%`), protocol `42/60` clean** across `raw:all` (`18/18` PASS), `pi:all` (`18/18` PASS), `claude-code` (`6/6` PASS), `codex` (`6/6` tasks OK; flagged in zero-telemetry sandbox only on client egress), `opencode` (`6/6` tasks OK; client egress only), and `hermes` (`6/6` tasks OK after fallback; hit TP=2 spec HTTP `400` on `response_format` — see Known limitations).
 - **Memory & Headroom:** `89,724 / 90,800 MiB` post-boot (`7.35 / 6.30 GiB` free) → `93,886 / 94,962 MiB` post-SparkDash (`3.29 / 2.24 GiB` free) → `95,692 / 96,904 MiB` (`1.52 / 0.34 GiB` free) after running SparkDash + RealMark (`305K` ctx) + lazy-loaded Vision on a single server boot (zero OOMs, zero weight streaming). For extra VRAM headroom or larger multi-session KV capacity, use `--profile bit349` (`2M` FP8 KV, `5.73 GiB` min free post-SparkDash) or `--profile int4-kv` (`1.5M` INT4 KV, `3.32 GiB` min free post-SparkDash).
 
 ![Performance and KL Overview](docs/performance-overview.png)
@@ -77,7 +82,7 @@ Optional profiles (pass `--profile <name>` to **both** ranks):
 # 2M (2,097,152) pooled FP8 KV cache on 3.49 bpw new weights (5.73 GiB min free post-SparkDash, C=16 699.6 tok/s)
 tesserax --recipe . --profile bit349 serve ...
 
-# 1.5M (1,572,864) pooled INT4 KV cache on k4-k6sh weights (0.05294 KL, 3.32 GiB min free post-SparkDash, C=16 681.8 tok/s)
+# 1.5M (1,572,864) pooled INT4 KV cache on k4-k6sh weights (0.06065 KL, 3.32 GiB min free post-SparkDash, C=16 681.8 tok/s)
 tesserax --recipe . --profile int4-kv serve ...
 
 # INT4_G32 DFlash2 drafter linears (lossless target verification, saves ~566 MiB total VRAM)
@@ -104,7 +109,7 @@ curl -s http://127.0.0.1:8100/v1/chat/completions -H 'Content-Type: application/
 
 | `recipe.toml` key | Value | Purpose |
 |---|---|---|
-| `manifest` | `k4-k6sh` | New weights: MXFP8 dense + K6 shared + 4.00 bpw routed (`0.05099` overall / `0.03671` in-mix KL; `--profile bit349` selects `bit349`) |
+| `manifest` | `k4-k6sh` | New weights: MXFP8 dense + K6 shared + 4.00 bpw routed (`0.05537` overall / `0.04014` in-mix KL with 41 shapes; `--profile bit349` selects `bit349`) |
 | `head_dtype` | `fp8_g128` | Native FP8_G128 LM head (zero extra head quantization loss) |
 | `dtype` / `[lower].compute` / `[lower.pins].activations` | `:operand=bf16` / `bf16` / `bf16` | BF16 compute operands and activations |
 | `moe` / `sums` / `sum_wire` | `tp` / `p2p` / `bf16` | TP=2 over direct GPU P2P with lossless BF16 collective wire |
@@ -122,12 +127,17 @@ curl -s http://127.0.0.1:8100/v1/chat/completions -H 'Content-Type: application/
 
 ## Profiles
 
-| Profile | Manifest & KV Cache | Decode (Code / Prose) | C=4 / C=8 / C=16 Aggregate | Cold Prefill (8K / 32K / 128K / 256K) | 2K Full-Vocab KL (Overall / In-mix) | Post-SparkDash Free VRAM |
+| Profile | Manifest & KV Cache | Decode (Code / Prose) | C=4 / C=8 / C=16 Aggregate | Cold Prefill (8K / 32K / 128K / 256K) | 2K Full-Vocab KL (41 shapes, Overall / In-mix) | Post-SparkDash Free VRAM |
 |---|---|---|---|---|---|---|
-| Default (`fp8` KV) | `k4-k6sh` · `1M` FP8 | **`317.6` / `161.3`** tok/s | `405.1` / **`535.9`** / `694.3` tok/s | **`7,405`** / `6,440` / `6,510` / `6,125` tok/s | **`0.05099` / `0.03671`** (`93.11%` top-1) | `2.24 GiB` |
-| `--profile bit349` | `bit349` · **`2M` FP8** | `293.2` / `160.6` tok/s | **`411.3`** / `532.7` / **`699.6`** tok/s | `7,356` / **`6,964`** / **`6,576`** / **`6,148`** tok/s | `0.07010` / `0.04834` (`91.82%` top-1) | **`5.73 GiB`** |
-| `--profile int4-kv` | `k4-k6sh` · `1.5M` INT4 | `296.9` / `161.0` tok/s | `379.8` / `531.8` / `681.8` tok/s | `7,279` / `6,773` / `6,524` / `6,065` tok/s | **`0.05294` / `0.04026`** (`92.91%` top-1) | `3.32 GiB` |
-| `--profile fast` | `k4-k6sh` · `1M` FP8 + INT4 DFlash2 | — | — | — | Lossless target (`0.05099`, `-566 MiB` VRAM) | `~2.5 GiB` |
+| Default (`fp8` KV) | `k4-k6sh` · `1M` FP8 | **`317.6` / `161.3`** tok/s | `405.1` / **`535.9`** / `694.3` tok/s | **`7,405`** / `6,440` / `6,510` / `6,125` tok/s | **`0.05537` / `0.04014`** (`92.87%` top-1) | `2.24 GiB` |
+| `--profile bit349` | `bit349` · **`2M` FP8** | `293.2` / `160.6` tok/s | **`411.3`** / `532.7` / **`699.6`** tok/s | `7,356` / **`6,964`** / **`6,576`** / **`6,148`** tok/s | `0.07595` / `0.05406` (`91.58%` top-1) | **`5.73 GiB`** |
+| `--profile int4-kv` | `k4-k6sh` · `1.5M` INT4 | `296.9` / `161.0` tok/s | `379.8` / `531.8` / `681.8` tok/s | `7,279` / `6,773` / `6,524` / `6,065` tok/s | `0.06065` / `0.04469` (`92.35%` top-1) | `3.32 GiB` |
+| `--profile fast` | `k4-k6sh` · `1M` FP8 + INT4 DFlash2 | — | — | — | Lossless target (`0.05537`, `-566 MiB` VRAM) | — |
+
+## Known limitations
+
+- **Speculative decoding over ranks (`TP=2` + `DFlash2`):** `tesserax v0.7.0` returns HTTP `400` (`"speculative decoding over ranks does not support formats or penalties"`) when a request sets `response_format` or `presence_penalty` / `frequency_penalty` / `repetition_penalty`. Clients that require grammar-constrained `response_format` or penalties should omit those fields or run without speculative drafting (`DFlash2`).
+- **Zero-telemetry agent harness audit (`tasks 60/60, protocol 42/60 clean`):** `raw:all` (`18/18`), `pi:all` (`18/18`), and `claude-code` (`6/6`) passed with zero protocol errors; `codex` (`6/6`) and `opencode` (`6/6`) completed all tasks and were flagged by the sandbox solely for client-side external telemetry egress (not a server error); `hermes` (`6/6`) hit the `response_format` HTTP `400` limitation above on its structured call before completing via fallback.
 
 ## Other sizes
 

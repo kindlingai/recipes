@@ -609,6 +609,156 @@
       }
     },
     {
+      "id": "embeddinggemma-2-exlr8-tessera-1x-dgx-spark",
+      "path": "embeddinggemma-2/dgx-spark/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/embeddinggemma-2/dgx-spark/1x/exlr8-tessera",
+      "model": "embeddinggemma-2",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-13T17:57:38Z",
+      "kindling": {
+        "version": 1,
+        "id": "embeddinggemma-2-exlr8-tessera-1x-dgx-spark",
+        "status": "experimental",
+        "title": "EmbeddingGemma 2",
+        "variant": "Tessera CUDA · exlr8 K4, 768-dim text embeddings",
+        "summary": "EmbeddingGemma 2 (271M-parameter text encoder, 768-dim, 24 layers) in exlr8 K4 on one DGX Spark (GB10) with native Tessera CUDA: 347.09 MB CUDA need (tesserax size, measured on a real DGX Spark GB10 (aarch64-linux)), /v1/embeddings. No throughput or latency benchmark has been run yet.",
+        "model": "kindlingai/embeddinggemma-2-exlr8-k4",
+        "weights_commit": "89e1767badd6f15cb3b9cad8293e72019daa9d58",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 347092832,
+          "tesserax": ">=0.7.2"
+        },
+        "hardware": "DGX Spark (GB10)",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "exlr8 K4",
+          "/v1/embeddings"
+        ],
+        "default_config": "cuda-k4",
+        "configs": [
+          {
+            "id": "cuda-k4",
+            "label": "CUDA · K4 text embeddings",
+            "nodes": 1,
+            "max_context": 1024,
+            "quality": [
+              {
+                "name": "Retrieval vs BF16 (published, 11 tasks)",
+                "value": "mean Δ +0.0003, top-10 overlap 86-93% (retrieval tasks)"
+              }
+            ],
+            "notes": "No throughput or latency measured. Memory fit: tessera.bytes is `need` from `tesserax --recipe . size` on a real DGX Spark GB10 (aarch64-linux) with tesserax 0.7.2 (commit e798c2714c015e7439565c445de73d67eaf764f3): weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 96, 4 slots, 4,096 tokens. `tesserax --recipe . task embed 'tea and toast'` returned a normalized 768-dimensional vector on a real DGX Spark GB10 (aarch64-linux). max_context 1024 is Tessera's default embedding launch shape (1,024 tokens per text, 16 texts, 4,096 rows; frontend/bundle/bundle/src/family/encoder.rs). Quality: published K4 vs BF16 retrieval table in the weights card at the pinned commit."
+          }
+        ]
+      }
+    },
+    {
+      "id": "embeddinggemma-2-exlr8-tessera-1x-mac-mini-m4",
+      "path": "embeddinggemma-2/mac-mini-m4/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/embeddinggemma-2/mac-mini-m4/1x/exlr8-tessera",
+      "model": "embeddinggemma-2",
+      "hardware": "mac-mini-m4",
+      "hardware_name": "Mac mini (M4)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-13T17:57:38Z",
+      "kindling": {
+        "version": 1,
+        "id": "embeddinggemma-2-exlr8-tessera-1x-mac-mini-m4",
+        "status": "experimental",
+        "title": "EmbeddingGemma 2",
+        "variant": "Tessera Metal · exlr8 K4, 768-dim text embeddings",
+        "summary": "EmbeddingGemma 2 (271M-parameter text encoder, 768-dim, 24 layers) in exlr8 K4 on one Mac mini (M4) with native Tessera Metal: 347.49 MB Metal need (tesserax size, measured on an Apple M2 Max (Metal, 32 GB, not an M4 Mac mini)), /v1/embeddings. No throughput or latency benchmark has been run yet.",
+        "model": "kindlingai/embeddinggemma-2-exlr8-k4",
+        "weights_commit": "89e1767badd6f15cb3b9cad8293e72019daa9d58",
+        "tessera": {
+          "backend": "metal",
+          "bytes": 347485952,
+          "tesserax": ">=0.7.5"
+        },
+        "hardware": "Mac mini (M4)",
+        "stack": [
+          "Tessera",
+          "Metal",
+          "exlr8 K4",
+          "/v1/embeddings"
+        ],
+        "default_config": "metal-k4",
+        "configs": [
+          {
+            "id": "metal-k4",
+            "label": "Metal · K4 text embeddings",
+            "nodes": 1,
+            "max_context": 1024,
+            "quality": [
+              {
+                "name": "Retrieval vs BF16 (published, 11 tasks)",
+                "value": "mean Δ +0.0003, top-10 overlap 86-93% (retrieval tasks)"
+              }
+            ],
+            "notes": "No throughput or latency measured. Memory fit: tessera.bytes is `need` from `tesserax --recipe . size` on an Apple M2 Max (Metal, 32 GB, not an M4 Mac mini) with tesserax 0.7.5 (commit 879528e4ff0d0e6a61e67eeed557fb59d9beab4d): weights 208,549,120 + load copy 138,412,032 + scratch 524,800, no KV, 4 slots, 4,096 tokens. Not re-sized on an M4 Mac mini. `tesserax --recipe . task embed 'tea and toast'` returned a normalized 768-dimensional vector on an Apple M2 Max (Metal, 32 GB, not an M4 Mac mini). max_context 1024 is Tessera's default embedding launch shape (1,024 tokens per text, 16 texts, 4,096 rows; frontend/bundle/bundle/src/family/encoder.rs). Quality: published K4 vs BF16 retrieval table in the weights card at the pinned commit."
+          }
+        ]
+      }
+    },
+    {
+      "id": "embeddinggemma-2-exlr8-tessera-1x-strix-halo",
+      "path": "embeddinggemma-2/strix-halo/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/embeddinggemma-2/strix-halo/1x/exlr8-tessera",
+      "model": "embeddinggemma-2",
+      "hardware": "strix-halo",
+      "hardware_name": "Strix Halo (Ryzen AI Max+ 395)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-13T17:57:38Z",
+      "kindling": {
+        "version": 1,
+        "id": "embeddinggemma-2-exlr8-tessera-1x-strix-halo",
+        "status": "experimental",
+        "title": "EmbeddingGemma 2",
+        "variant": "Tessera ROCm · exlr8 K4, 768-dim text embeddings",
+        "summary": "EmbeddingGemma 2 (271M-parameter text encoder, 768-dim, 24 layers) in exlr8 K4 on one Strix Halo (Ryzen AI Max+ 395) with native Tessera ROCm: 347.09 MB ROCm need (tesserax size, measured on a real AMD Strix Halo (Radeon 8060S Graphics, ROCm, x86_64-linux)), /v1/embeddings. No throughput or latency benchmark has been run yet.",
+        "model": "kindlingai/embeddinggemma-2-exlr8-k4",
+        "weights_commit": "89e1767badd6f15cb3b9cad8293e72019daa9d58",
+        "tessera": {
+          "backend": "rocm",
+          "bytes": 347092800,
+          "tesserax": ">=0.7.2"
+        },
+        "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+        "stack": [
+          "Tessera",
+          "ROCm",
+          "exlr8 K4",
+          "/v1/embeddings"
+        ],
+        "default_config": "rocm-k4",
+        "configs": [
+          {
+            "id": "rocm-k4",
+            "label": "ROCm gfx1151 · K4 text embeddings",
+            "nodes": 1,
+            "max_context": 1024,
+            "quality": [
+              {
+                "name": "Retrieval vs BF16 (published, 11 tasks)",
+                "value": "mean Δ +0.0003, top-10 overlap 86-93% (retrieval tasks)"
+              }
+            ],
+            "notes": "No throughput or latency measured. Memory fit: tessera.bytes is `need` from `tesserax --recipe . size` on a real AMD Strix Halo (Radeon 8060S Graphics, ROCm, x86_64-linux) with tesserax 0.7.2 (commit e798c2714c015e7439565c445de73d67eaf764f3): weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 64, 4 slots, 4,096 tokens. `tesserax --recipe . task embed` and `tesserax --recipe . serve` both ran; two POSTs to `/v1/embeddings` returned 200 with normalized 768-dimensional vectors and the server shut down cleanly. max_context 1024 is Tessera's default embedding launch shape (1,024 tokens per text, 16 texts, 4,096 rows; frontend/bundle/bundle/src/family/encoder.rs). Quality: published K4 vs BF16 retrieval table in the weights card at the pinned commit."
+          }
+        ]
+      }
+    },
+    {
       "id": "glm-5.3-exlr8-2x-spark",
       "path": "glm-5.3/dgx-spark/2x/exlr8-gr8",
       "url": "https://github.com/kindlingai/recipes/tree/main/glm-5.3/dgx-spark/2x/exlr8-gr8",
@@ -6567,6 +6717,174 @@
       }
     },
     {
+      "id": "qwen3-vl-embedding-2b-exlr8-tessera-1x-spark",
+      "path": "qwen3-vl-embedding-2b/dgx-spark/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-vl-embedding-2b/dgx-spark/1x/exlr8-tessera",
+      "model": "qwen3-vl-embedding-2b",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-13T17:57:38Z",
+      "kindling": {
+        "version": 1,
+        "id": "qwen3-vl-embedding-2b-exlr8-tessera-1x-spark",
+        "status": "experimental",
+        "title": "Qwen3-VL-Embedding-2B",
+        "variant": "Tessera CUDA · exlr8 K4, multimodal embeddings",
+        "summary": "Qwen3-VL-Embedding-2B exlr8 K4 text and image embeddings (2048-dim, Matryoshka) on one DGX Spark with native Tessera CUDA, 32K context on /v1/embeddings in 1.56 GB (tesserax size).",
+        "model": "kindlingai/Qwen3-VL-Embedding-2B-exlr8-k4",
+        "weights_commit": "7f98ec7913b7bd4844b8e7da8015f1a77a13ba1f",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 1564347328,
+          "tesserax": ">=0.7.2"
+        },
+        "hardware": "DGX Spark (GB10)",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "exlr8 K4",
+          "DeepStack ViT",
+          "/v1/embeddings"
+        ],
+        "default_config": "cuda-k4",
+        "configs": [
+          {
+            "id": "cuda-k4",
+            "label": "CUDA GB10 · 2B K4",
+            "nodes": 1,
+            "max_context": 32768,
+            "max_concurrent": 4,
+            "notes": "Measured on one DGX Spark (GB10) with tesserax 0.7.2 (e798c2714c015e7439565c445de73d67eaf764f3, aarch64-linux). `tesserax --recipe . size` on a DGX Spark (GB10), tesserax 0.7.2, at 32768 context and 4 slots: need 1,564,347,328 bytes (weights 1,242,704,640, load copy 320,888,832, scratch 753,664, KV 192). tessera.bytes is that need. `tesserax --recipe . task embed 'tea and toast'` ran on CUDA with this recipe and returned a valid normalized 2048-dimensional vector. No speed, image or accuracy benchmark was run.",
+            "quality": [
+              {
+                "name": "Memory fit (tesserax 0.7.2 size, CUDA GB10)",
+                "value": "1.56 GB needed at 32K context, 4 slots (no KV cache to speak of)"
+              },
+              {
+                "name": "Smoke check",
+                "value": "DGX Spark GB10, CUDA: task embed returned a normalized 2048-dim vector"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "qwen3-vl-embedding-2b-exlr8-tessera-1x-mac-mini-m4",
+      "path": "qwen3-vl-embedding-2b/mac-mini-m4/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-vl-embedding-2b/mac-mini-m4/1x/exlr8-tessera",
+      "model": "qwen3-vl-embedding-2b",
+      "hardware": "mac-mini-m4",
+      "hardware_name": "Mac mini (M4)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-13T17:57:38Z",
+      "kindling": {
+        "version": 1,
+        "id": "qwen3-vl-embedding-2b-exlr8-tessera-1x-mac-mini-m4",
+        "status": "experimental",
+        "title": "Qwen3-VL-Embedding-2B",
+        "variant": "Tessera Metal · exlr8 K4, multimodal embeddings",
+        "summary": "Qwen3-VL-Embedding-2B exlr8 K4 text and image embeddings (2048-dim, Matryoshka) on one Mac mini M4 with native Tessera Metal, 32K context on /v1/embeddings; tesserax size 1.56 GB.",
+        "model": "kindlingai/Qwen3-VL-Embedding-2B-exlr8-k4",
+        "weights_commit": "7f98ec7913b7bd4844b8e7da8015f1a77a13ba1f",
+        "tessera": {
+          "backend": "metal",
+          "bytes": 1564478208,
+          "tesserax": ">=0.7.5"
+        },
+        "hardware": "Mac mini (M4)",
+        "stack": [
+          "Tessera",
+          "Metal",
+          "exlr8 K4",
+          "DeepStack ViT",
+          "/v1/embeddings"
+        ],
+        "default_config": "metal-k4",
+        "configs": [
+          {
+            "id": "metal-k4",
+            "label": "Metal · 2B K4",
+            "nodes": 1,
+            "max_context": 32768,
+            "max_concurrent": 4,
+            "quality": [
+              {
+                "name": "Memory fit (tesserax 0.7.5 size, Metal)",
+                "value": "1.56 GB needed at 32K context, 4 slots (no KV)"
+              },
+              {
+                "name": "Smoke check",
+                "value": "Apple M2 Max, Metal: task embed and /v1/embeddings returned 2048-dim vectors; dimensions truncation honored"
+              }
+            ],
+            "notes": "Verified locally on an Apple M2 Max (Metal, tesserax 0.7.5, not an M4): the recipe loaded in 9.0 s, `task embed` returned a vector, and `serve` answered `/v1/embeddings` with the full 2048 dimensions and with `dimensions: 4`. No speed or accuracy figure was measured. tessera.bytes is `need` from `tesserax --recipe . size` (tesserax 0.7.5, Metal, Apple M2 Max) at max_model_len 32768 and 4 slots; it has no KV cache."
+          }
+        ]
+      }
+    },
+    {
+      "id": "qwen3-vl-embedding-2b-exlr8-tessera-1x-strix-halo",
+      "path": "qwen3-vl-embedding-2b/strix-halo/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-vl-embedding-2b/strix-halo/1x/exlr8-tessera",
+      "model": "qwen3-vl-embedding-2b",
+      "hardware": "strix-halo",
+      "hardware_name": "Strix Halo (Ryzen AI Max+ 395)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-13T17:57:38Z",
+      "kindling": {
+        "version": 1,
+        "id": "qwen3-vl-embedding-2b-exlr8-tessera-1x-strix-halo",
+        "status": "experimental",
+        "title": "Qwen3-VL-Embedding-2B",
+        "variant": "Tessera ROCm · exlr8 K4, multimodal embeddings",
+        "summary": "Qwen3-VL-Embedding-2B exlr8 K4 text and image embeddings (2048-dim, Matryoshka) on one AMD Strix Halo with native Tessera ROCm, 32K context on /v1/embeddings in 1.56 GB (tesserax size).",
+        "model": "kindlingai/Qwen3-VL-Embedding-2B-exlr8-k4",
+        "weights_commit": "7f98ec7913b7bd4844b8e7da8015f1a77a13ba1f",
+        "tessera": {
+          "backend": "rocm",
+          "bytes": 1564478528,
+          "tesserax": ">=0.7.2"
+        },
+        "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+        "stack": [
+          "Tessera",
+          "ROCm",
+          "exlr8 K4",
+          "DeepStack ViT",
+          "/v1/embeddings"
+        ],
+        "default_config": "rocm-k4",
+        "configs": [
+          {
+            "id": "rocm-k4",
+            "label": "ROCm gfx1151 · 2B K4",
+            "nodes": 1,
+            "max_context": 32768,
+            "max_concurrent": 4,
+            "notes": "Measured on one AMD Strix Halo (Radeon 8060S Graphics) with tesserax 0.7.2 (e798c2714c015e7439565c445de73d67eaf764f3, x86_64-linux). `tesserax --recipe . size` on an AMD Strix Halo (Radeon 8060S Graphics, ROCm), tesserax 0.7.2, at 32768 context and 4 slots: need 1,564,478,528 bytes (weights 1,242,704,640, load copy 320,888,832, scratch 884,736, KV 320). tessera.bytes is that need. `tesserax --recipe . serve` ran with this recipe on ROCm; two POSTs to /v1/embeddings both returned 200 with normalized 2048-dimensional vectors, and shutdown was clean. On 0.7.2 the one-shot `task embed` returned the correct vector but segfaulted on exit in libamdhip64.so.7.2, so prefer serve. No speed, image or accuracy benchmark was run.",
+            "quality": [
+              {
+                "name": "Memory fit (tesserax 0.7.2 size, ROCm)",
+                "value": "1.56 GB needed at 32K context, 4 slots (no KV cache to speak of)"
+              },
+              {
+                "name": "Smoke check",
+                "value": "Strix Halo, ROCm: serve answered two /v1/embeddings POSTs with 200 and normalized 2048-dim vectors; clean shutdown"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": "qwen3-vl-embedding-8b-exlr8-1x-spark",
       "path": "qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-gr8",
       "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-gr8",
@@ -6654,6 +6972,114 @@
       }
     },
     {
+      "id": "qwen3-vl-embedding-8b-exlr8-tessera-1x-spark",
+      "path": "qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-tessera",
+      "model": "qwen3-vl-embedding-8b",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-13T17:57:38Z",
+      "kindling": {
+        "version": 1,
+        "id": "qwen3-vl-embedding-8b-exlr8-tessera-1x-spark",
+        "status": "experimental",
+        "title": "Qwen3-VL-Embedding-8B",
+        "variant": "Tessera CUDA · exlr8 K4, multimodal embeddings",
+        "summary": "Qwen3-VL-Embedding-8B exlr8 K4 text and image embeddings (4096-dim, Matryoshka) on one DGX Spark with native Tessera CUDA, 32K context on /v1/embeddings in 5.48 GB (tesserax size).",
+        "model": "kindlingai/Qwen3-VL-Embedding-8B-exlr8-k4",
+        "weights_commit": "3028d460328defb90f3a53f336258fed714b4f6e",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 5479491344,
+          "tesserax": ">=0.7.2"
+        },
+        "hardware": "DGX Spark (GB10)",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "exlr8 K4",
+          "DeepStack ViT",
+          "/v1/embeddings"
+        ],
+        "default_config": "cuda-k4",
+        "configs": [
+          {
+            "id": "cuda-k4",
+            "label": "CUDA GB10 · 8B K4",
+            "nodes": 1,
+            "max_context": 32768,
+            "max_concurrent": 4,
+            "notes": "Measured on one DGX Spark (GB10) with tesserax 0.7.2 (e798c2714c015e7439565c445de73d67eaf764f3, aarch64-linux). `tesserax --recipe . size` on a DGX Spark (GB10), tesserax 0.7.2, at 32768 context and 4 slots: need 5,479,491,344 bytes (weights 4,836,763,136, load copy 641,777,664, scratch 950,272, KV 272). tessera.bytes is that need. `tesserax --recipe . task embed 'tea and toast'` ran on CUDA with this recipe and returned a valid normalized 4096-dimensional vector. No speed, image or accuracy benchmark was run.",
+            "quality": [
+              {
+                "name": "Memory fit (tesserax 0.7.2 size, CUDA GB10)",
+                "value": "5.48 GB needed at 32K context, 4 slots (no KV cache to speak of)"
+              },
+              {
+                "name": "Smoke check",
+                "value": "DGX Spark GB10, CUDA: task embed returned a normalized 4096-dim vector"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "qwen3-vl-embedding-8b-exlr8-tessera-1x-mac-mini-m4",
+      "path": "qwen3-vl-embedding-8b/mac-mini-m4/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-vl-embedding-8b/mac-mini-m4/1x/exlr8-tessera",
+      "model": "qwen3-vl-embedding-8b",
+      "hardware": "mac-mini-m4",
+      "hardware_name": "Mac mini (M4)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-13T17:57:38Z",
+      "kindling": {
+        "version": 1,
+        "id": "qwen3-vl-embedding-8b-exlr8-tessera-1x-mac-mini-m4",
+        "status": "experimental",
+        "title": "Qwen3-VL-Embedding-8B",
+        "variant": "Tessera Metal · exlr8 K4, multimodal embeddings",
+        "summary": "Qwen3-VL-Embedding-8B exlr8 K4 text and image embeddings (4096-dim, Matryoshka) on one Mac mini M4 with native Tessera Metal, 32K context on /v1/embeddings; tesserax size 5.48 GB.",
+        "model": "kindlingai/Qwen3-VL-Embedding-8B-exlr8-k4",
+        "weights_commit": "3028d460328defb90f3a53f336258fed714b4f6e",
+        "tessera": {
+          "backend": "metal",
+          "bytes": 5479753216,
+          "tesserax": ">=0.7.5"
+        },
+        "hardware": "Mac mini (M4)",
+        "stack": [
+          "Tessera",
+          "Metal",
+          "exlr8 K4",
+          "DeepStack ViT",
+          "/v1/embeddings"
+        ],
+        "default_config": "metal-k4",
+        "configs": [
+          {
+            "id": "metal-k4",
+            "label": "Metal · 8B K4",
+            "nodes": 1,
+            "max_context": 32768,
+            "max_concurrent": 4,
+            "quality": [
+              {
+                "name": "Memory fit (tesserax 0.7.5 size, Metal)",
+                "value": "5.48 GB needed at 32K context, 4 slots (no KV)"
+              }
+            ],
+            "notes": "On Apple M2 Max (Metal, tesserax 0.7.5), `task embed` returned a normalized 4096-dimensional vector. No speed or accuracy benchmark was run. tessera.bytes is `need` from `tesserax --recipe . size` at max_model_len 32768 and 4 slots, with no KV cache."
+          }
+        ]
+      }
+    },
+    {
       "id": "qwen3-vl-embedding-8b-exlr8-tessera-1x-strix-halo",
       "path": "qwen3-vl-embedding-8b/strix-halo/1x/exlr8-tessera",
       "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-vl-embedding-8b/strix-halo/1x/exlr8-tessera",
@@ -6663,7 +7089,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-03T16:06:20Z",
+      "updated_at": "2026-12-13T12:57:06-05:00",
       "kindling": {
         "version": 1,
         "id": "qwen3-vl-embedding-8b-exlr8-tessera-1x-strix-halo",

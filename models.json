@@ -3,7 +3,8 @@
     "params": "763B"
   },
   "drama-3": {
-    "params": "35.9B-A3.0B"
+    "params": "35.9B-A3.0B",
+    "workload": "speech"
   },
   "glm-5.3": {
     "params": "744B"
@@ -23,12 +24,19 @@
   "nemotron-3.5-bolt": {
     "params": "74B-A9B"
   },
+  "nemotron-3.5-parse": {
+    "params": "630M"
+  },
   "nemotron-3.5-super-vl": {
     "params": "120B-A12B"
   },
   "qwen3-asr-1.7b": {
     "params": "1.7B",
     "workload": "transcribe"
+  },
+  "qwen3-tts-1.7b-base": {
+    "params": "1.7B",
+    "workload": "speech"
   },
   "qwen3-vl-embedding-2b": {
     "params": "2B"

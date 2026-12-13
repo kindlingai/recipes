@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": "embeddinggemma-2-exlr8-tessera-1x-strix-halo",
+  "status": "experimental",
+  "title": "EmbeddingGemma 2",
+  "variant": "Tessera ROCm · exlr8 K4, 768-dim text embeddings",
+  "summary": "EmbeddingGemma 2 (271M-parameter text encoder, 768-dim, 24 layers) in exlr8 K4 on one Strix Halo (Ryzen AI Max+ 395) with native Tessera ROCm: 347.09 MB ROCm need (tesserax size, measured on a real AMD Strix Halo (Radeon 8060S Graphics, ROCm, x86_64-linux)), /v1/embeddings. No throughput or latency benchmark has been run yet.",
+  "model": "kindlingai/embeddinggemma-2-exlr8-k4",
+  "weights_commit": "89e1767badd6f15cb3b9cad8293e72019daa9d58",
+  "tessera": {
+    "backend": "rocm",
+    "bytes": 347092800,
+    "tesserax": ">=0.7.2"
+  },
+  "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+  "stack": [
+    "Tessera",
+    "ROCm",
+    "exlr8 K4",
+    "/v1/embeddings"
+  ],
+  "default_config": "rocm-k4",
+  "configs": [
+    {
+      "id": "rocm-k4",
+      "label": "ROCm gfx1151 · K4 text embeddings",
+      "nodes": 1,
+      "max_context": 1024,
+      "quality": [
+        {
+          "name": "Retrieval vs BF16 (published, 11 tasks)",
+          "value": "mean Δ +0.0003, top-10 overlap 86-93% (retrieval tasks)"
+        }
+      ],
+      "notes": "No throughput or latency measured. Memory fit: tessera.bytes is `need` from `tesserax --recipe . size` on a real AMD Strix Halo (Radeon 8060S Graphics, ROCm, x86_64-linux) with tesserax 0.7.2 (commit e798c2714c015e7439565c445de73d67eaf764f3): weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 64, 4 slots, 4,096 tokens. `tesserax --recipe . task embed` and `tesserax --recipe . serve` both ran; two POSTs to `/v1/embeddings` returned 200 with normalized 768-dimensional vectors and the server shut down cleanly. max_context 1024 is Tessera's default embedding launch shape (1,024 tokens per text, 16 texts, 4,096 rows; frontend/bundle/bundle/src/family/encoder.rs). Quality: published K4 vs BF16 retrieval table in the weights card at the pinned commit."
+    }
+  ]
+}

@@ -62,6 +62,9 @@ curl -s localhost:8100/v1/embeddings -H 'content-type: application/json' \
 ## Other sizes
 
 - On a DGX Spark? See the [1× DGX Spark gr8 recipe](../../../dgx-spark/1x/exlr8-gr8/README.md) (same exlr8 K4 checkpoint, measured quality and throughput).
+- On a DGX Spark with Tessera? See the [1× DGX Spark Tessera CUDA recipe](../../../dgx-spark/1x/exlr8-tessera/README.md) (same checkpoint).
+- On a Mac? See the [1× Mac mini (M4) Tessera Metal recipe](../../../mac-mini-m4/1x/exlr8-tessera/README.md) (same checkpoint).
+- **2B** (smaller and faster, 2048-dim): [Qwen3-VL-Embedding-2B on Strix Halo](../../../../qwen3-vl-embedding-2b/strix-halo/1x/exlr8-tessera/README.md)
 
 ## Help
 

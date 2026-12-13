@@ -261,9 +261,49 @@ def card_rows(doc, c, hardware_label=None, title_split=False):
           for x in c.get('concurrency') or []
           if isinstance(x, dict) and 'streams' in x and isinstance(x.get('aggregate_tps'), (int, float))])
 
-    limits = [f'{name} {num(c[k])}' for k, name in (
+    def is_num(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    imgsz = c.get('image_size')
+    has_imgsz = isinstance(imgsz, int) and not isinstance(imgsz, bool) and imgsz > 0
+    lat_items = [
+        (label, c[k], f'{num(c[k])} ms')
+        for k, label in (
+            ('latency_p50_ms', 'p50 total'),
+            ('latency_p95_ms', 'p95 total'),
+            ('inference_p50_ms', 'p50 infer'),
+        )
+        if is_num(c.get(k))
+    ]
+    bars(f'Latency · ms, {imgsz}px' if has_imgsz else 'Latency · ms, one image', lat_items)
+
+    def detect_conc_text(x):
+        parts = [f"{num(x['aggregate_fps'])} img/s"]
+        if is_num(x.get('latency_p50_ms')):
+            parts.append(f"p50 {num(x['latency_p50_ms'])} ms")
+        if is_num(x.get('latency_p95_ms')):
+            parts.append(f"p95 {num(x['latency_p95_ms'])} ms")
+        return '  '.join(parts)
+
+    det_conc = [
+        x for x in (c.get('detect_concurrency') or [])
+        if isinstance(x, dict)
+        and isinstance(x.get('streams'), int) and not isinstance(x.get('streams'), bool)
+        and is_num(x.get('aggregate_fps'))
+    ]
+    tp_items = [
+        (f"{x['streams']} stream{'s' if x['streams'] != 1 else ''}", x['aggregate_fps'], detect_conc_text(x))
+        for x in det_conc
+    ]
+    fps_single = c.get('throughput_fps')
+    if is_num(fps_single) and not any(x['streams'] == 1 for x in det_conc):
+        tp_items.insert(0, ('1 stream', fps_single, f'{num(fps_single)} img/s'))
+    bars('Throughput · img/s', tp_items)
+
+    limits = [f'image size {imgsz}px'] if has_imgsz else []
+    limits.extend(f'{name} {num(c[k])}' for k, name in (
         ('max_context', 'max context'), ('kv_pool_tokens', 'KV pool'), ('max_concurrent', 'max concurrent'))
-        if isinstance(c.get(k), (int, float))]
+        if is_num(c.get(k)))
     per_chat = [f"{x['chats']} {'chat' if x['chats'] == 1 else 'chats'} {num(x['tokens'])}"
                 + (f" ({x['source']})" if x.get('source') else '')
                 for x in c.get('max_tokens_per_chat') or []

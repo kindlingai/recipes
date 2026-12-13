@@ -22,7 +22,7 @@ INDEX = ROOT / 'index.json'
 README = ROOT / 'README.md'
 START = '<!-- recipes:index:start -->'
 END = '<!-- recipes:index:end -->'
-WORKLOADS = {'llm', 'embed', 'transcribe', 'diarize', 'image', 'speech'}
+WORKLOADS = {'llm', 'embed', 'transcribe', 'diarize', 'image', 'speech', 'detect'}
 SLUG = re.compile(r'^[a-z0-9][a-z0-9.-]*$')
 COUNT = re.compile(r'^([1-9][0-9]*)x$')
 NOT_RECIPES = {'tools', 'schema', 'cli'}
@@ -184,6 +184,14 @@ def fmt_c1(e, c):
     if c1:
         val = fmt_tps(c1.get('per_stream_tps') or c1.get('aggregate_tps'))
         return f'{val} (embed)' if 'embedding' in e['model'] else val
+    fps = c.get('throughput_fps')
+    lat = c.get('latency_p50_ms')
+    if isinstance(fps, (int, float)) and not isinstance(fps, bool):
+        if isinstance(lat, (int, float)) and not isinstance(lat, bool):
+            return f'{fmt_tps(fps)} img/s ({fmt_tps(lat)} ms)'
+        return f'{fmt_tps(fps)} img/s'
+    if isinstance(lat, (int, float)) and not isinstance(lat, bool):
+        return f'{fmt_tps(lat)} ms'
     return '–'
 
 
@@ -203,6 +211,19 @@ def fmt_c4(e, c):
         agg = fmt_tps(pick.get('aggregate_tps'))
         tag = f'C{pick["streams"]} embed' if is_embed else f'C{pick["streams"]}'
         return f'{agg} ({tag})'
+    dconc = c.get('detect_concurrency') or []
+    d4 = next((x for x in dconc if x.get('streams') == 4), None)
+    if d4:
+        agg = fmt_tps(d4.get('aggregate_fps'))
+        p50 = d4.get('latency_p50_ms')
+        if isinstance(p50, (int, float)) and not isinstance(p50, bool):
+            return f'{agg} img/s ({fmt_tps(p50)} ms)'
+        return f'{agg} img/s'
+    dmulti = [x for x in dconc if (x.get('streams') or 0) > 1]
+    if dmulti:
+        pick = min(dmulti, key=lambda x: abs(x['streams'] - 4))
+        agg = fmt_tps(pick.get('aggregate_fps'))
+        return f'{agg} img/s (C{pick["streams"]})'
     return '–'
 
 

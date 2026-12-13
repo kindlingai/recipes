@@ -26,13 +26,33 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 REQUIRED = ('README.md', 'AGENTS.md', 'kindling.json', 'compose.yaml', '.env.example', 'docs/card.png', '.gitignore')
+REQUIRED_TESSERA = ('README.md', 'AGENTS.md', 'kindling.json', 'recipe.toml', '.env.example', 'docs/card.png', '.gitignore')
 H2_ORDER = ('Results', 'Quickstart', 'What you need', 'Settings', 'Other sizes', 'Help', 'Engine pin', 'License')
 STD_DECODE = ('code', 'prose', 'structured')
 STD_PREFILL = (8192, 32768, 131072)
 STD_CONCURRENCY = (1, 2, 4, 8)
 NEEDLE_MIN_CONTEXT = 131072 + 1000
+DETECT_KEYS = ('image_size', 'latency_p50_ms', 'latency_p95_ms', 'inference_p50_ms', 'throughput_fps', 'detect_concurrency')
 DIGEST = re.compile(r'@sha256:[0-9a-f]{40,}')
 VAR = re.compile(r'\$(?!\$)\{([A-Za-z_][A-Za-z0-9_]*)(?::?[-=+?][^}]*)?\}')
+
+
+def _is_pos_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+
+
+def _is_pos_int(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+
+
+def _load_models():
+    path = ROOT / 'models.json'
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
 
 
 def _default_config(kindling):
@@ -43,13 +63,51 @@ def _default_config(kindling):
     return configs[0] if configs and isinstance(configs[0], dict) else None
 
 
-def _check_benchmarks(kindling, add):
+def _workload(rel, kindling, models):
+    model = rel.split('/')[0]
+    w = (models.get(model) or {}).get('workload')
+    if w:
+        return w
+    cfg = _default_config(kindling) or {}
+    if any(cfg.get(k) is not None for k in DETECT_KEYS):
+        return 'detect'
+    return 'llm'
+
+
+def _check_detect_benchmarks(cfg, cid, add):
+    if not _is_pos_int(cfg.get('image_size')):
+        add('kindling.json', f'default config `{cid}` is missing positive integer `image_size` (e.g. 640)')
+    if not _is_pos_num(cfg.get('latency_p50_ms')):
+        add('kindling.json', f'default config `{cid}` is missing positive `latency_p50_ms`')
+    if not _is_pos_num(cfg.get('throughput_fps')):
+        add('kindling.json', f'default config `{cid}` is missing positive `throughput_fps`')
+    for opt in ('latency_p95_ms', 'inference_p50_ms'):
+        if opt in cfg and not _is_pos_num(cfg[opt]):
+            add('kindling.json', f'default config `{cid}` `{opt}` must be a positive number')
+    if 'detect_concurrency' in cfg:
+        dc = cfg['detect_concurrency']
+        if not isinstance(dc, list) or not dc:
+            add('kindling.json', f'default config `{cid}` `detect_concurrency` must be a non-empty list')
+        else:
+            for item in dc:
+                if not isinstance(item, dict) or not _is_pos_int(item.get('streams')) or not _is_pos_num(item.get('aggregate_fps')):
+                    add('kindling.json', f'default config `{cid}` `detect_concurrency` entries need positive `streams` and `aggregate_fps`')
+                    break
+    qual = [q for q in (cfg.get('quality') or []) if isinstance(q, dict) and q.get('name') and q.get('value')]
+    if not qual:
+        add('kindling.json', f'default config `{cid}` quality has no accuracy or parity entry (e.g. COCO mAP / Ultralytics parity)')
+
+
+def _check_benchmarks(rel, kindling, models, add):
     if kindling.get('status') in ('external', 'retired'):
         return
     cfg = _default_config(kindling)
     if not cfg:
         return
     cid = cfg.get('id', '(default)')
+    if _workload(rel, kindling, models) == 'detect':
+        _check_detect_benchmarks(cfg, cid, add)
+        return
 
     decode = cfg.get('decode') if isinstance(cfg.get('decode'), dict) else {}
     missing_decode = [k for k in STD_DECODE if k not in decode]
@@ -85,16 +143,13 @@ def _check_benchmarks(kindling, add):
                                  '(bench/bench.py default level runs 128K needle)')
 
 
-def findings_for(rel):
+def findings_for(rel, models=None):
     """All findings for the recipe folder rel, as (file, message) pairs; empty when it meets the standard."""
     d = ROOT / rel
     out = []
     add = lambda f, m: out.append((f, m))
-
-    for name in REQUIRED:
-        f = d / name
-        if not f.is_file() or (name == 'docs/card.png' and f.stat().st_size == 0):
-            add(name, 'missing (the standard files are listed in template/)')
+    if models is None:
+        models = _load_models()
 
     kindling = {}
     if (d / 'kindling.json').is_file():
@@ -102,9 +157,16 @@ def findings_for(rel):
             kindling = json.loads((d / 'kindling.json').read_text())
         except (OSError, json.JSONDecodeError) as e:
             add('kindling.json', f'does not parse: {e}')
+
+    required = REQUIRED_TESSERA if isinstance(kindling.get('tessera'), dict) else REQUIRED
+    for name in required:
+        f = d / name
+        if not f.is_file() or (name == 'docs/card.png' and f.stat().st_size == 0):
+            add(name, 'missing (the standard files are listed in template/)')
+
     if kindling.get('build') is not None:
         add('kindling.json', 'has a "build" object; the standard runs the published engine image, no local build')
-    _check_benchmarks(kindling, add)
+    _check_benchmarks(rel, kindling, models, add)
 
     readme = (d / 'README.md')
     if readme.is_file():
@@ -183,6 +245,7 @@ def main():
     if not dirs:
         dirs = sorted(recipes())
 
+    models = _load_models()
     total = 0
     hard_errors = 0
     for rel in dirs:
@@ -196,7 +259,7 @@ def main():
         if status in ('external', 'retired'):
             print(f'lint: {rel}: skipped ({status})')
             continue
-        found = findings_for(rel)
+        found = findings_for(rel, models=models)
         total += len(found)
         for f, msg in found:
             is_hard = Path(f).name.startswith('Dockerfile')

@@ -16,6 +16,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import managed
+
 ROOT = Path(__file__).resolve().parent.parent
 REPO = 'kindlingai/recipes'
 INDEX = ROOT / 'index.json'
@@ -78,6 +80,7 @@ def check_recipe(rel, k, hardware, validator):
     if k['status'] != 'external':
         if variant.endswith('-gr8') and 'engine' not in k:
             bad.append('a gr8 recipe needs an engine pin')
+    bad += managed.arch_problems(k.get('tessera'))
     return bad
 
 
@@ -120,6 +123,7 @@ def collect():
     seen = Counter(e['kindling'].get('id') for e in entries if e['kindling'].get('id'))
     problems += [f'id {v!r} is used by {n} recipes' for v, n in seen.items() if n > 1]
     problems += ties(entries)
+    problems += [f'managed.json: {m}' for m in managed.problems(ROOT)]
     problems += [f'models.json: {m}: workload {w!r} is not one of {", ".join(sorted(WORKLOADS))}'
                  for m, v in load_models().items() if (w := v.get('workload')) is not None and w not in WORKLOADS]
     big = 1 << 31

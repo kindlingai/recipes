@@ -11,7 +11,7 @@ npx @kindlingai/recipe glm-5.3-exlr8-3x-spark    # writes ./glm-5.3-exlr8-3x-spa
 npx @kindlingai/recipe --list                     # every recipe id
 ```
 
-Then follow the recipe's own README (usually: edit `.env`, `docker compose up -d`). `--history` also brings the
+Then follow the recipe's own README (usually: edit `.env`, `docker compose up -d`). A native Tessera recipe may hold only `recipe.toml` and `kindling.json`; run it with `tesserax --recipe <dir>`. `--history` also brings the
 recipe's git history (the folder's commits only); `npx @kindlingai/recipe --help` has the rest.
 
 Without Node, a sparse clone fetches one folder:
@@ -125,6 +125,7 @@ Root files:
 |---|---|
 | [`index.json`](index.json) | generated: every recipe's `kindling.json` with its path, id, hardware, status and last-change date. The site reads it. |
 | [`hardware.json`](hardware.json) | hardware slugs and their display names |
+| [`managed.json`](managed.json) | the folders Kindling generates; only the release bot changes them ([CONTRIBUTING](CONTRIBUTING.md#managed-recipes)) |
 | [`models.json`](models.json) | model slugs and their parameter sizes for the scoreboard |
 | [`schema/`](schema/) | `kindling.v1.json` (a recipe) and `index.v1.json` |
 | [`tools/`](tools/) | the index builder, the pin checker, the recipe linter, the card drawer, the repo adopter |
@@ -134,7 +135,8 @@ Root files:
 
 Add a folder at its path with a `kindling.json` ([schema](schema/kindling.v1.json)) and open a pull request. CI
 validates it and shows the tables it would produce; after the merge a bot commit updates `index.json` and the tables
-above, and the site shows the card within about ten minutes. Nothing else changes: no site PR, no new repo.
+above, and the site shows the card within about ten minutes. Nothing else changes: no site PR, no new repo. Folders
+listed in `managed.json` are generated and are not edited by hand.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the details (pins, tags, adopting an existing repo).
 
 ## License

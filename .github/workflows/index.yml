@@ -3,7 +3,9 @@
 # (drawn by tools/card.py from kindling.json).
 #   pull_request  validate every recipe, check that every card renders, and show the tables the merge would produce in
 #                 the job summary. Pull requests never carry the generated index files, so two recipe PRs never conflict
-#                 on them.
+#                 on them. The same `validate` job holds the folders listed in managed.json to the release bot
+#                 (tools/guard_managed.py, always the copy on the base branch) and runs the tools' tests; the main
+#                 ruleset requires it.
 #   push to main  validate, redraw any changed docs/card.png, regenerate the index, and commit when anything changed.
 #   schedule      also refresh external recipes' kindling.json from their own repos first (tools/sync_external.py).
 # The commit is pushed as kindling-release-bot (a GitHub App token from the RELEASE_PLEASE_APP_ID and
@@ -37,7 +39,29 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
+      - name: Managed recipes change only through release pull requests
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          # The guard is read from the base branch: a pull request cannot rewrite the rules it is judged by. Only the
+          # change that first adds the guard has no base copy and runs its own.
+          trusted="$RUNNER_TEMP/trusted"
+          mkdir -p "$trusted"
+          if git cat-file -e "origin/$BASE_REF:tools/guard_managed.py" 2> /dev/null; then
+            git archive "origin/$BASE_REF" tools | tar -x -C "$trusted"
+          else
+            echo "::notice::the base branch has no guard yet; running the copy in this change"
+            cp -r tools "$trusted/"
+          fi
+          python3 "$trusted/tools/guard_managed.py" --base "origin/$BASE_REF" --head HEAD \
+            --author "$AUTHOR" --head-repo "$HEAD_REPO" --base-repo "$BASE_REPO" --head-ref "$HEAD_REF"
       - run: pip install -r tools/requirements.txt
+      - name: The tools' tests
+        run: python3 -m unittest discover -s tools
       - name: Every recipe is valid; the tables and cards this would produce
         run: |
           echo "## Recipe index after this change" >> "$GITHUB_STEP_SUMMARY"
@@ -61,8 +85,8 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
-          echo "name=$SLUG[bot]" >> "$GITHUB_OUTPUT"
-          echo "email=$(gh api "/users/$SLUG%5Bbot%5D" --jq .id)+$SLUG[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+          echo "name=${SLUG}[bot]" >> "$GITHUB_OUTPUT"
+          echo "email=$(gh api "/users/$SLUG%5Bbot%5D" --jq .id)+${SLUG}[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # build_index.py dates each recipe by the last commit touching it

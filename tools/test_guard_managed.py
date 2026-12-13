@@ -1,0 +1,219 @@
+"""python3 -m unittest discover -s tools: the guard against a throwaway git repo, and the arch pin rule."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guard_managed as g  # noqa: E402
+import managed  # noqa: E402
+
+REL = 'demo/rtx-5090/1x/exlr8-tessera'
+OTHER = 'demo/dgx-spark/1x/exlr8-tessera'
+OLD, NEW = 'a' * 64, 'b' * 64
+HF = 'kindlingai/Demo@' + '1' * 40
+BOT = dict(author=g.BOT, head_repo='o/r', base_repo='o/r')
+
+
+def kindling(**tessera):
+    t = {'backend': 'cuda', 'bytes': 100, 'tesserax': '>=0.7.4', 'arch': 'sm_120', **tessera}
+    return json.dumps({'version': 1, 'id': 'demo-1', 'status': 'stable', 'title': 'Demo', 'tessera': t,
+                       'configs': [{'id': 'a', 'nodes': 1}, {'id': 'b', 'nodes': 1}]}, indent=1) + '\n'
+
+
+def toml(extra='[profile.full]\nabout = "x"\n[profile.small]\nabout = "y"\n'):
+    return f'name = "demo"\ndefault_profile = "small"\n[weights]\nhf = "{HF}"\n{extra}'
+
+
+def managed_json(**paths):
+    return json.dumps({'version': 1, 'paths': paths}) + '\n'
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.sh('init', '-q', '-b', 'main')
+        self.write('managed.json', managed_json(**{REL: OLD}))
+        self.write(f'{REL}/kindling.json', kindling())
+        self.write(f'{REL}/recipe.toml', toml())
+        self.write('models.json', '{"demo": {"params": "1B"}, "other": {}}\n')
+        self.write('hardware.json', '{"rtx-5090": {"name": "RTX 5090"}, "dgx-spark": {"name": "Spark"}}\n')
+        self.write(f'{OTHER}/kindling.json', kindling())
+        self.write(f'{OTHER}/recipe.toml', toml())
+        self.write('README.md', 'hi\n')
+        self.commit('base')
+        self.sh('branch', 'base')
+        self.sh('checkout', '-q', '-b', 'pr')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sh(self, *args):
+        subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *args], cwd=self.root, check=True,
+                       capture_output=True)
+
+    def write(self, rel, text):
+        p = self.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+    def commit(self, msg='pr'):
+        self.sh('add', '-A')
+        self.sh('commit', '-q', '-m', msg)
+
+    def run_guard(self, **ctx):
+        self.commit()
+        return g.guard(g.Repo(self.root), 'base', 'HEAD', **ctx)
+
+    def release(self, **kw):
+        return self.run_guard(head_ref=f'mirror/{NEW}', **{**BOT, **kw})
+
+    def assertBad(self, problems, text):
+        self.assertTrue(any(text in p for p in problems), problems)
+
+    # humans and unmanaged folders
+    def test_unmanaged_edit_by_human_passes(self):
+        self.write(f'{OTHER}/recipe.toml', toml('[profile.x]\nabout = "z"\n'))
+        self.write('hardware.json', '{"rtx-5090": {"name": "RTX 5090"}, "dgx-spark": {"name": "Spark"}, "new": {}}\n')
+        self.assertEqual(self.run_guard(author='human'), [])
+
+    def test_human_cannot_edit_a_managed_folder(self):
+        self.write(f'{REL}/recipe.toml', toml() + '# hand edit\n')
+        self.assertBad(self.run_guard(author='human'), f'{REL} is generated')
+
+    def test_human_cannot_delete_or_add_files_in_a_managed_folder(self):
+        (self.root / REL / 'recipe.toml').unlink()
+        self.write(f'{REL}/extra.txt', 'x')
+        self.assertBad(self.run_guard(author='human'), 'is generated')
+
+    def test_human_cannot_change_managed_json_or_used_registry_entries(self):
+        self.write('managed.json', managed_json(**{REL: OLD, OTHER: OLD}))
+        self.write('models.json', '{"demo": {"params": "2B"}, "other": {}}\n')
+        bad = self.run_guard(author='human')
+        self.assertBad(bad, 'managed.json is changed only by a release')
+        self.assertBad(bad, "models.json: 'demo' belongs to a managed recipe")
+
+    def test_look_alike_release_is_not_a_release(self):
+        self.write(f'{REL}/recipe.toml', toml() + '# x\n')
+        self.commit()
+        for ctx in ({**BOT, 'head_ref': 'mirror/' + 'g' * 64}, {**BOT, 'head_ref': f'mirror/{NEW}', 'head_repo': 'fork/r'},
+                    {**BOT, 'head_ref': f'mirror/{NEW}', 'author': 'someone'}):
+            self.assertBad(g.guard(g.Repo(self.root), 'base', 'HEAD', **ctx), 'is generated')
+
+    # releases
+    def test_release_updates_a_managed_folder(self):
+        self.write('managed.json', managed_json(**{REL: NEW}))
+        self.write(f'{REL}/recipe.toml', toml('[profile.full]\nabout = "x"\n[profile.small]\nabout = "z"\n'))
+        self.write(f'{REL}/kindling.json', kindling(bytes=200))
+        self.write(f'{REL}/docs/bench.png', 'png')
+        self.assertEqual(self.release(), [])
+
+    def test_owner_only_release_changes_managed_json_alone(self):
+        self.write('managed.json', managed_json(**{REL: NEW}))
+        self.assertEqual(self.release(), [])
+
+    def test_release_adds_a_folder_and_registry_keys(self):
+        new = 'fresh/rtx-5090/1x/exlr8-tessera'
+        self.write('managed.json', managed_json(**{REL: OLD, new: NEW}))
+        self.write(f'{new}/kindling.json', kindling())
+        self.write(f'{new}/recipe.toml', toml())
+        self.write('models.json', '{"demo": {"params": "1B"}, "other": {}, "fresh": {}}\n')
+        self.assertEqual(self.release(), [])
+
+    def test_release_cannot_touch_unlisted_paths_or_index_files(self):
+        self.write('managed.json', managed_json(**{REL: NEW}))
+        for path in ('README.md', 'index.json', f'{REL}/README.md', f'{REL}/docs/card.png', f'{OTHER}/recipe.toml',
+                     '.github/workflows/index.yml', 'tools/guard_managed.py'):
+            self.write(path, 'x' + path)
+        bad = self.release()
+        for path in ('README.md', 'index.json', f'{REL}/README.md', f'{REL}/docs/card.png', f'{OTHER}/recipe.toml',
+                     '.github/workflows/index.yml', 'tools/guard_managed.py'):
+            self.assertBad(bad, f'{path}: ')
+
+    def test_release_cannot_delete_or_remove_a_key(self):
+        self.write('managed.json', managed_json())
+        (self.root / REL / 'recipe.toml').unlink()
+        bad = self.release()
+        self.assertBad(bad, 'never deletes')
+        self.assertBad(bad, 'was removed')
+
+    def test_release_cannot_change_a_folder_it_does_not_own(self):
+        self.write(f'{REL}/recipe.toml', toml() + '# x\n')  # managed.json still says OLD
+        self.assertBad(self.release(), 'does not assign it to release')
+
+    def test_release_cannot_adopt_external_or_compose_recipes(self):
+        ext = 'ext/dgx-spark/1x/q4-tessera'
+        self.write(f'{ext}/kindling.json', json.dumps({'status': 'external', 'tessera': {'backend': 'cuda'}}))
+        self.sh('add', '-A'), self.sh('commit', '-q', '-m', 'ext'), self.sh('branch', '-f', 'base')
+        self.write('managed.json', managed_json(**{REL: OLD, ext: NEW}))
+        self.write(f'{ext}/kindling.json', kindling())
+        self.write(f'{ext}/recipe.toml', toml())
+        self.assertBad(self.release(), 'stays unmanaged')
+
+    def test_release_keeps_ids_configs_profiles_and_selectors(self):
+        self.write('managed.json', managed_json(**{REL: NEW}))
+        self.write(f'{REL}/recipe.toml', toml('[profile.full]\nabout = "x"\n'))
+        k = json.loads(kindling(arch='sm_90', auto_select=False))
+        k['id'] = 'renamed'
+        k['configs'] = [{'id': 'a', 'nodes': 1}]
+        self.write(f'{REL}/kindling.json', json.dumps(k))
+        bad = self.release()
+        for text in ('ids are permanent', "configs ['b'] were dropped", "profiles ['small'] were dropped",
+                     'tessera.arch', 'tessera.auto_select'):
+            self.assertBad(bad, text)
+
+    def test_release_requires_pinned_weights_and_the_arch_gate(self):
+        self.write('managed.json', managed_json(**{REL: NEW}))
+        self.write(f'{REL}/recipe.toml', toml().replace(HF, 'kindlingai/Demo@main'))
+        self.assertBad(self.release(), '40 hex commit')
+
+    def test_retire_instead_of_delete(self):
+        self.write('managed.json', managed_json(**{REL: NEW}))
+        k = json.loads(kindling())
+        k['status'] = 'retired'
+        self.write(f'{REL}/kindling.json', json.dumps(k))
+        self.assertEqual(self.release(), [])
+
+    def test_release_cannot_alter_existing_registry_entries(self):
+        self.write('managed.json', managed_json(**{REL: NEW}))
+        self.write('hardware.json', '{"rtx-5090": {"name": "Other"}, "dgx-spark": {"name": "Spark"}}\n')
+        self.assertBad(self.release(), 'belongs to a managed recipe')
+
+
+class OnDisk(unittest.TestCase):
+    def test_problems_reads_the_tree(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.assertEqual(managed.problems(root), [])
+            (root / 'managed.json').write_text(managed_json(**{REL: OLD}))
+            self.assertTrue(any('kindling.json is missing' in p for p in managed.problems(root)))
+            (root / REL).mkdir(parents=True)
+            (root / REL / 'kindling.json').write_text(kindling())
+            (root / REL / 'recipe.toml').write_text(toml())
+            self.assertEqual(managed.problems(root), [])
+            (root / REL / 'kindling.json').write_text(json.dumps({'status': 'external'}))
+            self.assertTrue(any('stays unmanaged' in p for p in managed.problems(root)))
+
+
+class Pins(unittest.TestCase):
+    def test_arch_needs_the_release_that_reads_it(self):
+        self.assertEqual(managed.arch_problems({'arch': 'sm_120', 'tesserax': '>=0.7.4'}), [])
+        self.assertEqual(managed.arch_problems({'arch': 'sm_120', 'tesserax': '>=0.8.0'}), [])
+        self.assertEqual(managed.arch_problems({'tesserax': '>=0.6.6'}), [])
+        self.assertTrue(managed.arch_problems({'arch': 'sm_120', 'tesserax': '>=0.7.3'}))
+        self.assertTrue(managed.arch_problems({'arch': 'sm_120', 'tesserax': '>=0.7'}))
+
+    def test_managed_json_shape(self):
+        self.assertEqual(managed.parse(managed_json(**{REL: OLD})), {REL: OLD})
+        for text in ('[]', '{"version": 2, "paths": {}}', '{"version": 1, "paths": {}, "x": 1}',
+                     managed_json(**{REL: 'A' * 64}), managed_json(**{'tools/a/1x/b-c': OLD}),
+                     managed_json(**{'a/b/c': OLD})):
+            with self.assertRaises(managed.ManagedError):
+                managed.parse(text)
+
+
+if __name__ == '__main__':
+    unittest.main()

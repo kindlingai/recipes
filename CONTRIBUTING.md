@@ -1,6 +1,29 @@
 # Contributing
 
+## Managed recipes
+
+`managed.json` lists the recipe folders that Kindling generates from its own release process
+(`{"version": 1, "paths": {"<model>/<hardware>/<n>x/<variant>": "<release id>"}}`). Each listed folder holds a
+`recipe.toml` and `kindling.json`, plus any benchmark images under `docs/`, and nothing else is written by hand.
+
+- Do not edit a listed folder, `managed.json`, or the `models.json` and `hardware.json` entries those folders use in a
+  pull request. The `validate` check in the Index workflow fails the pull request. Report the problem in an issue, or ask
+  the recipe's owner to change it in Kindling's release process. The release bot sends the update as a pull request
+  from a `mirror/<release id>` branch, and a merged release shows up here as a normal commit.
+- A release only adds files and registry keys. A recipe that goes away becomes `status: "retired"` and keeps its folder,
+  `id` and config ids, so `npx @kindlingai/recipe <id>` and `tesserax --recipe kindling:<model>` keep resolving. A
+  release changes `tessera.backend`, `tessera.arch` or `tessera.auto_select` only in a new variant folder, and keeps every
+  named `[profile.*]` of `recipe.toml`.
+- The Index workflow writes `index.json`, the README tables and `docs/card.png` after the merge, for managed folders
+  too. Pull requests never carry them.
+- Everything not listed in `managed.json` is unmanaged and follows the rest of this page: compose recipes, external
+  recipes and tessera recipes written by hand. A folder missing from `managed.json` is never removed or changed because
+  of that. Compose and external recipes cannot be listed.
+
 ## Adding a recipe
+
+This section is for unmanaged recipes. A model or hardware tier that Kindling generates is added in Kindling's release
+process instead.
 
 1. Pick the folder: `<model>/<hardware>/<count>x/<variant>/` ([README](README.md#layout)). `count` is the box or GPU
    count of the default config; `variant` is `<quant>[-<tag>]-<engine>`. A new hardware slug goes in
@@ -21,6 +44,7 @@
    python3 tools/build_index.py --check    # validates every recipe; "out of date" is expected, do not commit the result
    python3 tools/check_pin.py <path>
    python3 tools/lint_recipe.py <path>     # the recipe standard; warn-only until the #2 conversions land
+   python3 -m unittest discover -s tools   # the tools' own tests, including the managed.json guard
    ```
 
 5. Open a pull request. Do not commit `index.json` or the README tables: the Index workflow shows the tables your change
@@ -33,8 +57,9 @@ own repo, `source.repo`; the folder holds a copy of that repo's `kindling.json`,
 
 `tessera` (native Tessera recipes): `backend`, `bytes` (`need` from `tesserax --recipe <folder> size`) and `tesserax` (the
 first release that runs it) let `tesserax --recipe kindling:<model>` pick the recipe. A recipe that is only safe on some GPUs sets
-`arch` (e.g. `sm_120`) and a `tesserax` gate at the first release that checks it: older releases ignore `arch` and ask to
-upgrade rather than pick the recipe on the wrong GPU. `"auto_select": false` keeps a sibling that needs the same memory as
+`arch` (e.g. `sm_120`) and a `tesserax` gate of at least `>=0.7.4`, the first release that reads `arch` (0.7.3 and older
+ignore it): an older release then asks to upgrade rather than pick the recipe on the wrong GPU. `tools/build_index.py` fails
+a recipe that sets `arch` with a lower gate. `"auto_select": false` keeps a sibling that needs the same memory as
 another recipe out of that pick; its folder still runs with `--recipe`. `tools/build_index.py` fails on two auto-selectable
 recipes of one model, backend, count and `bytes` whose `arch`s can both match.
 

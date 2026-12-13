@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "qwen3-vl-embedding-2b-exlr8-tessera-1x-mac-mini-m4",
+  "status": "experimental",
+  "title": "Qwen3-VL-Embedding-2B",
+  "variant": "Tessera Metal · exlr8 K4, multimodal embeddings",
+  "summary": "Qwen3-VL-Embedding-2B exlr8 K4 text and image embeddings (2048-dim, Matryoshka) on one Mac mini M4 with native Tessera Metal, 32K context on /v1/embeddings; tesserax size 1.56 GB.",
+  "model": "kindlingai/Qwen3-VL-Embedding-2B-exlr8-k4",
+  "weights_commit": "7f98ec7913b7bd4844b8e7da8015f1a77a13ba1f",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 1564478208,
+    "tesserax": ">=0.7.5"
+  },
+  "hardware": "Mac mini (M4)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "exlr8 K4",
+    "DeepStack ViT",
+    "/v1/embeddings"
+  ],
+  "default_config": "metal-k4",
+  "configs": [
+    {
+      "id": "metal-k4",
+      "label": "Metal · 2B K4",
+      "nodes": 1,
+      "max_context": 32768,
+      "max_concurrent": 4,
+      "quality": [
+        {
+          "name": "Memory fit (tesserax 0.7.5 size, Metal)",
+          "value": "1.56 GB needed at 32K context, 4 slots (no KV)"
+        },
+        {
+          "name": "Smoke check",
+          "value": "Apple M2 Max, Metal: task embed and /v1/embeddings returned 2048-dim vectors; dimensions truncation honored"
+        }
+      ],
+      "notes": "Verified locally on an Apple M2 Max (Metal, tesserax 0.7.5, not an M4): the recipe loaded in 9.0 s, `task embed` returned a vector, and `serve` answered `/v1/embeddings` with the full 2048 dimensions and with `dimensions: 4`. No speed or accuracy figure was measured. tessera.bytes is `need` from `tesserax --recipe . size` (tesserax 0.7.5, Metal, Apple M2 Max) at max_model_len 32768 and 4 slots; it has no KV cache."
+    }
+  ]
+}

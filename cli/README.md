@@ -7,7 +7,8 @@ npx @kindlingai/recipe glm-5.3-exlr8-3x-spark      # ./glm-5.3-exlr8-3x-spark, w
 npx @kindlingai/recipe --list                       # every recipe: id, hardware, status, path
 ```
 
-Then follow the recipe's README: usually edit `.env`, then `docker compose up -d`.
+Then follow the recipe's README: usually edit `.env`, then `docker compose up -d`. A native Tessera recipe may be only
+`recipe.toml` and `kindling.json`; run it with `tesserax --recipe <dir>`.
 
 | Option | |
 |---|---|

@@ -220,11 +220,11 @@ function main(argv) {
       `  cd ${rel}`,
     ];
     if (madeEnv) out.push("  $EDITOR .env               # .env is a copy of .env.example: set it for your boxes");
-    out.push(
-      `  less README.md             # the quickstart: what you need, then the commands`,
-      "",
-      `Browse it at ${recipe.url}`,
-    );
+    // A generated tessera recipe is recipe.toml and kindling.json alone: no README to read, no compose file to start.
+    if (fs.existsSync(path.join(dest, "README.md")))
+      out.push(`  less README.md             # the quickstart: what you need, then the commands`);
+    if (fs.existsSync(path.join(dest, "recipe.toml"))) out.push(`  tesserax --recipe .        # run it with tesserax`);
+    out.push("", `Browse it at ${recipe.url}`);
     process.stdout.write(`${out.join("\n")}\n`);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

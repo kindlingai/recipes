@@ -9,6 +9,8 @@ findings print as `::warning` annotations and exit 0; --strict prints `::error` 
 
 Checks:
   required files   README.md, AGENTS.md, kindling.json, compose.yaml, .env.example, docs/card.png, .gitignore
+                   (a folder listed in managed.json is generated: kindling.json and recipe.toml only; the Index
+                   workflow draws its card after the merge)
   README           title line and card first; H2 order Results, Quickstart, What you need, Settings, Other sizes,
                    Help, Engine pin, License; extra H2 sections only between Settings and Other sizes
   compose          one service on the host network running a published engine image pinned by digest, the OpenAI API
@@ -23,10 +25,13 @@ import re
 import sys
 from pathlib import Path
 
+import managed
+
 ROOT = Path(__file__).resolve().parent.parent
 
 REQUIRED = ('README.md', 'AGENTS.md', 'kindling.json', 'compose.yaml', '.env.example', 'docs/card.png', '.gitignore')
 REQUIRED_TESSERA = ('README.md', 'AGENTS.md', 'kindling.json', 'recipe.toml', '.env.example', 'docs/card.png', '.gitignore')
+REQUIRED_MANAGED = ('kindling.json', 'recipe.toml')
 H2_ORDER = ('Results', 'Quickstart', 'What you need', 'Settings', 'Other sizes', 'Help', 'Engine pin', 'License')
 STD_DECODE = ('code', 'prose', 'structured')
 STD_PREFILL = (8192, 32768, 131072)
@@ -143,6 +148,11 @@ def _check_benchmarks(rel, kindling, models, add):
                                  '(bench/bench.py default level runs 128K needle)')
 
 
+def _managed():
+    path = ROOT / 'managed.json'
+    return managed.parse(path.read_text()) if path.exists() else {}
+
+
 def findings_for(rel, models=None):
     """All findings for the recipe folder rel, as (file, message) pairs; empty when it meets the standard."""
     d = ROOT / rel
@@ -159,6 +169,8 @@ def findings_for(rel, models=None):
             add('kindling.json', f'does not parse: {e}')
 
     required = REQUIRED_TESSERA if isinstance(kindling.get('tessera'), dict) else REQUIRED
+    if rel in _managed():
+        required = REQUIRED_MANAGED
     for name in required:
         f = d / name
         if not f.is_file() or (name == 'docs/card.png' and f.stat().st_size == 0):

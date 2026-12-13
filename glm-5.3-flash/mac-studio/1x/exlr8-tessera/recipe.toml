@@ -1,5 +1,5 @@
 name = "glm53f-mac-studio"
-about = "GLM-5.3-Flash EXLR8 dual-tier Metal 4 recipe for 1x Mac Studio: bit248 (128 GB default, 1M INT4 KV) and auto-selected bit429 (256/512 GB flagship, 2M BF16 KV), 8 slots, adaptive DFlash2, guided decoding, and Vision"
+about = "GLM-5.3-Flash EXLR8 three-tier Metal 4 recipe for 1x Mac Studio: bit248 (128 GB default, 1M INT4 KV), auto-selected bit349 (256 GB flagship, 2M BF16 KV), and auto-selected bit429 (512 GB flagship, 2M BF16 KV), 8 slots, adaptive DFlash2, guided decoding, and Vision"
 default_profile = "bit248"
 
 [weights]
@@ -36,12 +36,26 @@ min_p = 0.05
 [profile.bit248]
 about = "128 GB Mac Studio tier: EXLR8 bit248 (MXFP8 dense + K6 shared, KL 0.16505), 1M context, 1M INT4 KV, 8 slots, adaptive DFlash2"
 
-# Auto-selected flagship tier on >= 256 GB Mac Studio (`min_host_gib = 200.0`, or via --profile bit429).
+# Auto-selected 256 GB flagship tier on 256 GB Macs (`min_host_gib = 200.0`, `min_vram_gib = 180.0`, or via --profile bit349).
+[profile.bit349]
+about = "256 GB Mac Studio flagship tier: EXLR8 bit349 (MXFP8 dense + K6 shared + 3.49 bpw routed, KL 0.06992), 1M context, 2M BF16 KV, 8 slots, adaptive DFlash2"
+
+[profile.bit349.filter]
+min_host_gib = 200.0
+min_vram_gib = 180.0
+
+[profile.bit349.serve]
+manifest = "bit349"
+kv_dtype = "bf16"
+kv_cache_tokens = 2097152
+
+# Auto-selected 512 GB flagship tier on >= 512 GB Macs (`min_host_gib = 384.0`, `min_vram_gib = 320.0`, or via --profile bit429).
 [profile.bit429]
-about = "256/512 GB Mac Studio flagship tier: EXLR8 bit429 (BF16 dense + 4.29 bpw routed, KL 0.04313), 1M context, 2M BF16 KV, 8 slots, adaptive DFlash2"
+about = "512 GB Mac Studio flagship tier: EXLR8 bit429 (BF16 dense + 4.29 bpw routed, KL 0.04313), 1M context, 2M BF16 KV, 8 slots, adaptive DFlash2"
 
 [profile.bit429.filter]
-min_host_gib = 200.0
+min_host_gib = 384.0
+min_vram_gib = 320.0
 
 [profile.bit429.serve]
 manifest = "bit429"

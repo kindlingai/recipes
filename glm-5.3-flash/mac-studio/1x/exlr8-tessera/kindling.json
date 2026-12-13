@@ -3,14 +3,14 @@
   "id": "glm-5.3-flash-exlr8-tessera-1x-mac-studio",
   "status": "stable",
   "title": "GLM-5.3-Flash",
-  "variant": "Tessera Metal 4 · EXLR8 bit429 (256 GB) & bit248 (128 GB), 1M ctx, DFlash2, Vision",
-  "summary": "Dual-tier native Metal 4 recipe for Z.ai GLM-5.3-Flash (320B-A18B MoE, Vision) from the single unified new-weights repo kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d on 1x Mac Studio (Apple Silicon, verified on M5 Ultra 256 GB). Auto-selects flagship bit429 on >=200 GiB Macs (BF16 dense + 4.29 bpw routed, KL 0.04394 32r / 0.04313 64r, 1M ctx / 2M BF16 KV, 8 slots, native MXFP8 DFlash2, 212.92 GB need): 100.8 code / 56.0 prose / 123.6 structured / 118.1 counting tok/s decode, 126.6 tok/s aggregate at C=8, 932 / 776 / 742 tok/s cold prefill (8K/32K/128K; 0.27-0.38s cached TTFT), Official RealMark RIPAL 1,617.9 C+ (C=4 1,722.6 / 87.6% B+, 48/48 done, 96.48% prefix cache), 128K needle PASS, 3/3 Vision PASS, 110/110 (100%) coding-agent harness tasks OK, and 5-min C=2 soak PASS. Defaults to bit248 on 128 GB Mac Studio (MXFP8 dense + K6 shared + 2.48 bpw routed, KL 0.16886 32r / 0.16505 64r, 1M ctx / 1M INT4 KV, 8 slots, 116.83 GB / 108.81 GiB need): 95.0 code / 57.2 prose / 120.8 structured / 121.7 counting tok/s, 123.7 tok/s at C=8, 1,059 / 1,008 / 954 tok/s cold prefill (8K/32K/128K), RealMark 1,570.8 B (C=4 91.3% A-), 128K needle PASS, 3/3 Vision PASS, and 33/33 raw:all PASS.",
+  "variant": "Tessera Metal 4 · EXLR8 bit349 (256 GB), bit248 (128 GB) & bit429 (512 GB), 1M ctx, DFlash2, Vision",
+  "summary": "Three-tier native Metal 4 recipe for Z.ai GLM-5.3-Flash (320B-A18B MoE, Vision) from the single unified new-weights repo kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d on 1x Mac Studio (Apple Silicon, verified on M5 Ultra 256 GB, Tessera main f6989493c with Metal 4 PRs #3101-#3120). Auto-selects flagship bit349 on 256 GB Macs (MXFP8 dense + K6 shared + 3.49 bpw routed, KL 0.06992 32r, 1M ctx / 2M BF16 KV, 8 slots, native MXFP8 DFlash2, 177.42 GB need / +80.28 GB headroom): 98.8 code / 54.9 prose / 122.9 structured / 128.2 counting tok/s decode, 111.8 tok/s at C=4 and 138.3 tok/s aggregate at C=8, 1,133 / 1,120 / 1,014 tok/s cold prefill (8K/32K/128K; 0.24-0.27s cached TTFT), Official RealMark RIPAL 1,633.0 B (C=4 1,829.2 / 88.7% B+, 48/48 done, 0 API errors, 96.45% prefix cache), 128K needle PASS, 3/3 Vision PASS, 110/110 (100%) coding-agent harness tasks OK, and 5-min C=2 soak PASS. Defaults to bit248 on 128 GB Mac Studio (KL 0.16886 32r / 0.16505 64r, 1M INT4 KV, 116.83 GB need): 101.3 code / 58.0 prose / 126.9 structured / 126.9 counting tok/s, 136.4 tok/s at C=8, 1,118 / 1,155 / 1,062 tok/s cold prefill, RealMark 1,640.7 B (C=4 1,823.7), 128K needle PASS, 3/3 Vision PASS, and 33/33 raw:all PASS. Auto-selects bit429 on 512 GB Mac Studio (BF16 dense + 4.29 bpw routed, KL 0.04394 32r / 0.04313 64r, 2M BF16 KV, 212.92 GB need).",
   "model": "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4",
   "weights_commit": "8e1c3b7d817f294734cdd9cc013f5a8b118f27b7",
   "tessera": {
     "backend": "metal",
     "bytes": 116830779424,
-    "tesserax": ">=0.7.2"
+    "tesserax": ">=0.7.4"
   },
   "hardware": "Mac Studio (Apple Silicon)",
   "stack": [
@@ -22,11 +22,237 @@
     "DFlash2",
     "Vision"
   ],
-  "default_config": "bit429-2m-bf16",
+  "default_config": "bit349-2m-bf16",
   "configs": [
     {
+      "id": "bit349-2m-bf16",
+      "label": "256 GB Auto · EXLR8 bit349 · 2M BF16 KV · 8 slots · DFlash2",
+      "nodes": 1,
+      "decode": {
+        "code": 98.8,
+        "prose": 54.9,
+        "structured": 122.9
+      },
+      "decode_ci95": {
+        "code": [
+          91.8,
+          108.6
+        ],
+        "prose": [
+          52.8,
+          56.8
+        ],
+        "structured": [
+          116.8,
+          128.7
+        ]
+      },
+      "decode_extra": {
+        "counting": 128.2
+      },
+      "decode_prompt_tokens": [
+        46,
+        54
+      ],
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 1133
+        },
+        {
+          "context": 32768,
+          "tps": 1120
+        },
+        {
+          "context": 131072,
+          "tps": 1014
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 74.1,
+          "per_stream_tps": 79.3,
+          "ttft_p50_s": 0.3
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 95.6,
+          "per_stream_tps": 65.7,
+          "ttft_p50_s": 0.578
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 111.8,
+          "per_stream_tps": 37.1,
+          "ttft_p50_s": 0.799
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 138.3,
+          "per_stream_tps": 26.9,
+          "ttft_p50_s": 1.214
+        }
+      ],
+      "concurrency_prompt_tokens": [
+        48,
+        55
+      ],
+      "max_context": 1048576,
+      "kv_pool_tokens": 2097152,
+      "max_concurrent": 8,
+      "quality": [
+        {
+          "name": "Official RealMark (RIPAL, C=1,2,4)",
+          "value": "1,633.0 B (C=1 1,461.1 at 54.4 t/s / 95K / 79% C+; C=2 1,629.3 at 66.6 t/s agg / 166K / 87.5% B+; C=4 1,829.2 at 77.9 t/s agg / 305K / 88.7% B+; 48/48 done, 0 API errors, 96.45% prefix cache, 1,139 t/s prefill floor +0.21s, 67.5% DFlash2 accept)"
+        },
+        {
+          "name": "Full-vocab KL vs native BF16 (inherited bundle)",
+          "value": "0.06992 (32x2048 inherited FP8-KV reference; BF16 KV not separately measured)"
+        },
+        {
+          "name": "Needle recall (128K, 131,301 tok)",
+          "value": "PASS (found at 128K, 0 suspect)"
+        },
+        {
+          "name": "Vision parity (glm53v, 3 cases)",
+          "value": "PASS (3/3: OCR, geometry, chart)"
+        },
+        {
+          "name": "Prefix cache reuse",
+          "value": "PASS (429/430 cached in 0.08s; 0.24-0.27s cached TTFT up to 128K)"
+        },
+        {
+          "name": "Count-to-200 stability",
+          "value": "PASS (3/3 clean)"
+        },
+        {
+          "name": "Coding-agent harness matrix (raw + Core 5)",
+          "value": "110/110 (100%) tasks OK (raw:all 33/33 PASS, pi:all 33/33 PASS, claude-code 11/11 PASS, codex/opencode/hermes 11/11 tasks OK under macos-sandbox-exec; dsh not installed)"
+        },
+        {
+          "name": "Stability soak (5 min, C=2)",
+          "value": "PASS (80/80 turns, 20,464 tok, 0 errors, 0 loops, 0 new swap, RSS delta -3,336.2 MiB)"
+        }
+      ],
+      "notes": "Measured 2026-12-12 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, Metal 4, 256 GB unified RAM / 240 GiB Metal working set, macOS 27.2) with kindlingai/tessera main f6989493c (included in v0.7.4; contains merged Metal 4 PRs #3101 trellis 8-sg/ALU4/TG LUT, #3103 mxfp8 small-M/split-K, #3106 KDA chunk-16 & MLA BK=32 prefill, #3117 small-M dense trellis BM=16/32, and #3120 BF16 matmul2d input cast). Auto-selected profile bit349 (min_host_gib = 200.0, min_vram_gib = 180.0) from unified repo kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7 (MXFP8 dense + K6 shared + 3.49 bpw routed, inherited weights-bundle KL 0.06992 32x2048 FP8-KV reference vs native BF16; BF16 KV not separately measured), native MXFP8 DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc), --head-dtype fp8_g128, --kv-dtype bf16, --max-model-len 1048576, --kv-cache-tokens 2097152 (2M BF16 KV), --slots 8, --max-batch-rows 2048, --spec-adaptive, --guided, --reuse-prefix, --default-reasoning-effort low, --sampling-defaults model (T=0.8, top_p=0.95, top_k=40, min_p=0.05). Official tesserax size: weights=146,452,818,944 B, kv=27,144,433,664 B, scratch=2,617,540,608 B, load_copy=1,206,915,616 B, need=177,421,708,832 B (177.42 GB / 165.24 GiB, fits=true, headroom=80.28 GB / 74.76 GiB inside 240 GiB Metal working set). Official bench.py (67af3f4, --effort low): 98.8 code / 54.9 prose / 122.9 structured / 128.2 counting tok/s; C1/C2/C4/C8 74.1 / 95.6 / 111.8 / 138.3 tok/s (0 failed); cold prefill 1,133 / 1,120 / 1,014 tok/s (8K/32K/128K; 0.24/0.25/0.27s cached TTFT); 128K needle PASS (131,301 tok), Count-200 3/3 PASS, prefix cache 429/430 (0.08s), 0 suspect, 77.5% /metrics spec accept (20,732/26,735). Official RealMark (kindlingai/realmark 957f600d, --lanes 1 2 4 --probe, server-default T, tool choice auto, reasoning_effort=low): RIPAL 1,633.0 B (C=1 1,461.1 / 54.4 t/s / 79% C+; C=2 1,629.3 / 66.6 t/s / 87.5% B+; C=4 1,829.2 / 77.9 t/s / 88.7% B+; 48/48 done, 0 API errors, 96.45% prefix cache [14,461,699/14,994,488], 67.5% spec accept [28,051/41,586], 1,139 t/s + 0.21s C=1 prefill floor). Sampling sweep (quick preset, 11 arms, unguided): 0.0% loops, 0.0% trunc, 0.0% think err, 0.0% garbage across all 11 arms, but all 11 arms failed the 95% unguided JSON sweep gate (locked upstream_generation_config T=0.8/top_p=0.95/top_k=40/min_p=0.05: 87.5% pass, 50.0% unguided JSON, composite 0.7437; guided JSON response_format smoke PASS). Vision parity (glm53v): 3/3 PASS. Harness matrix under macos-sandbox-exec (5/6 Core 6 installed, dsh absent): 110/110 (100%) tasks OK (raw:all 33/33 PASS, pi:all 33/33 PASS, claude-code 11/11 PASS; codex/opencode/hermes 11/11 tasks OK with client-side telemetry_egress_attempt blocked by OS sandbox; 1 model-side missing pattern arg on hermes/parallel_inspect turn 1 recovered cleanly). 5-min C=2 soak PASS (304.6s, 80/80 turns, 20,464 tok, 0 errors, 0 loops, 0 new swap). Anonymous HTTP 200, anonymous tesserax fetch, and cold empty-HOME tesserax size verified with zero HF_TOKEN. Note: top-level tessera.bytes (116,830,779,424 B) reflects the default 128 GB bit248 tier so tesserax matches 128 GB, 256 GB, and 512 GB Macs and auto-selects bit349 on 256 GB or bit429 on 512 GB hosts."
+    },
+    {
+      "id": "bit248-1m-int4",
+      "label": "128 GB Default · EXLR8 bit248 · 1M INT4 KV · 8 slots · DFlash2",
+      "nodes": 1,
+      "decode": {
+        "code": 101.3,
+        "prose": 58.0,
+        "structured": 126.9
+      },
+      "decode_ci95": {
+        "code": [
+          93.2,
+          111.7
+        ],
+        "prose": [
+          55.6,
+          60.4
+        ],
+        "structured": [
+          122.5,
+          131.0
+        ]
+      },
+      "decode_extra": {
+        "counting": 126.9
+      },
+      "decode_prompt_tokens": [
+        46,
+        54
+      ],
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 1118
+        },
+        {
+          "context": 32768,
+          "tps": 1155
+        },
+        {
+          "context": 131072,
+          "tps": 1062
+        }
+      ],
+      "concurrency": [
+        {
+          "streams": 1,
+          "aggregate_tps": 73.2,
+          "per_stream_tps": 79.7,
+          "ttft_p50_s": 0.291
+        },
+        {
+          "streams": 2,
+          "aggregate_tps": 96.1,
+          "per_stream_tps": 69.2,
+          "ttft_p50_s": 0.531
+        },
+        {
+          "streams": 4,
+          "aggregate_tps": 104.3,
+          "per_stream_tps": 34.9,
+          "ttft_p50_s": 0.873
+        },
+        {
+          "streams": 8,
+          "aggregate_tps": 136.4,
+          "per_stream_tps": 24.1,
+          "ttft_p50_s": 1.201
+        }
+      ],
+      "concurrency_prompt_tokens": [
+        48,
+        55
+      ],
+      "max_context": 1048576,
+      "kv_pool_tokens": 1048576,
+      "max_concurrent": 8,
+      "quality": [
+        {
+          "name": "Official RealMark (RIPAL, C=1,2,4)",
+          "value": "1,640.7 B (C=1 1,504.4 at 53.8 t/s / 98K / 85.3% B; C=2 1,609.7 at 60.4 t/s agg / 166K / 89.7% B+; C=4 1,823.7 at 76.6 t/s agg / 307K / 84.5% B; 48/48 done, 0 API errors, 96.46% prefix cache, 1,132 t/s prefill floor +0.21s, 67.5% DFlash2 accept)"
+        },
+        {
+          "name": "Full-vocab KL vs native BF16 (inherited bundle)",
+          "value": "0.16886 (32x2048) / 0.16505 (64x2048)"
+        },
+        {
+          "name": "Needle recall (128K, 131,200 tok)",
+          "value": "PASS (found at 128K, 0 suspect)"
+        },
+        {
+          "name": "Vision parity (glm53v, 3 cases)",
+          "value": "PASS (3/3: OCR, geometry, chart)"
+        },
+        {
+          "name": "Prefix cache reuse",
+          "value": "PASS (437/438 cached in 0.08s; 0.23-0.33s cached TTFT up to 128K)"
+        },
+        {
+          "name": "Count-to-200 stability",
+          "value": "PASS (3/3 clean)"
+        },
+        {
+          "name": "Wire harness baseline (raw:all)",
+          "value": "PASS (33/33 clean, 0 hard errors, 33/33 tasks OK, 0 blocked egress)"
+        },
+        {
+          "name": "Anti-loop sampling defaults",
+          "value": "T=0.8, top_p=0.95, top_k=40, min_p=0.05 (0.0% loops, 0.0% trunc, 0.0% think err, 95.8% pass, 83.3% unguided JSON vs 95% gate on 8b8a52423 bit248 11-arm sweep)"
+        }
+      ],
+      "notes": "Measured 2026-12-12 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, Metal 4, 256 GB unified RAM) with --profile bit248 on kindlingai/tessera main f6989493c (included in v0.7.4; contains merged Metal 4 PRs #3101-#3120). Default fallback profile on 128 GB Mac Studio (<200 GiB host RAM): EXLR8 bit248 (MXFP8 dense + K6 shared + 2.48 bpw routed, inherited weights-bundle KL 0.16886 32x2048 / 0.16505 64x2048 vs native BF16) from unified repo kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7, native MXFP8 DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc), --head-dtype fp8_g128, --kv-dtype int4, --max-model-len 1048576, --kv-cache-tokens 1048576 (1M INT4 KV), --slots 8, --max-batch-rows 2048. Official tesserax size: weights=107,760,350,720 B, kv=5,401,161,728 B, scratch=2,617,540,608 B, load_copy=1,051,726,368 B, need=116,830,779,424 B (116.83 GB / 108.81 GiB; sized via tesserax size to fit inside a 128 GB Mac Studio's ~112 GiB default Metal working set, benchmarked on a 256 GB Mac Studio via --profile bit248). Official bench.py (67af3f4, --effort low): 101.3 code / 58.0 prose / 126.9 structured / 126.9 counting tok/s; C1/C2/C4/C8 73.2 / 96.1 / 104.3 / 136.4 tok/s (0 failed); cold prefill 1,118 / 1,155 / 1,062 tok/s (8K/32K/128K; 0.23/0.24/0.33s cached TTFT); 128K needle PASS (131,200 tok), Count-200 3/3 PASS, prefix cache 437/438 (0.078s), 0 suspect, 78.8% /metrics spec accept (20,821/26,423). Official RealMark (kindlingai/realmark 957f600d, --lanes 1 2 4 --probe, server-default T, reasoning_effort=low): RIPAL 1,640.7 B (C=1 1,504.4 / 53.8 t/s / 85.3% B; C=2 1,609.7 / 60.4 t/s / 89.7% B+; C=4 1,823.7 / 76.6 t/s / 84.5% B; 48/48 done, 0 API errors, 96.46% prefix cache [14,624,208/15,161,148], 67.5% spec accept [30,166/44,713], 1,132 t/s + 0.21s C=1 prefill floor). Vision parity (glm53v): 3/3 PASS. Harness raw:all: 33/33 PASS (0 hard errors)."
+    },
+    {
       "id": "bit429-2m-bf16",
-      "label": "256/512 GB Auto · EXLR8 bit429 · 2M BF16 KV · 8 slots · DFlash2",
+      "label": "512 GB Auto · EXLR8 bit429 · 2M BF16 KV · 8 slots · DFlash2",
       "nodes": 1,
       "decode": {
         "code": 100.8,
@@ -104,7 +330,7 @@
       "quality": [
         {
           "name": "Official RealMark (RIPAL, C=1,2,4)",
-          "value": "1,617.9 C+ (C=1 1,462.3 at 55.0 t/s / 95K / 76.6% C; C=2 1,681.3 at 64.9 t/s agg / 164K / 75.1% C; C=4 1,722.6 at 74.6 t/s agg / 306K / 87.6% B+; 48/48 done, 0 API errors, 96.48% prefix cache, 1,115 t/s prefill floor +0.22s, 69.8% DFlash2 accept)"
+          "value": "1,617.9 C+ (C=1 1,462.3 at 55.0 t/s / 95K / 76.6% C; C=2 1,681.3 at 64.9 t/s agg / 164K / 75.1% C; C=4 1,722.6 at 74.6 t/s agg / 306K / 87.6% B+; 48/48 done, 0 API errors, 96.48% prefix cache, 1,115 t/s prefill floor +0.22s, 69.8% DFlash2 accept; measured on Tessera 8b8a52423)"
         },
         {
           "name": "Full-vocab KL vs native BF16 (inherited bundle)",
@@ -135,120 +361,7 @@
           "value": "PASS (76/76 turns, 19,456 tok, 0 errors, 0 loops, 0 new swap)"
         }
       ],
-      "notes": "Measured 2026-12-12 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, Metal 4, 256 GB unified RAM / 240 GiB Metal working set, macOS 27.2) with kindlingai/tessera main 8b8a52423 (post-v0.7.1, includes merged PRs #3042 mHC fusion, #3043 MLA tx prefill, #3044 half-width k4p5 trellis, #3057 mul1_f16 Metal 4 tensor ops, #3059 BatchDFlash KV pool grow fix, and #3062 mxfp8_tx + m8_v3). Auto-selected profile bit429 (min_host_gib = 200.0) from unified repo kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7 (BF16 dense + 4.29 bpw routed, inherited weights-bundle KL 0.04394 32x2048 / 0.04313 64x2048 vs native BF16), native MXFP8 DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc), --head-dtype fp8_g128, --kv-dtype bf16, --max-model-len 1048576, --kv-cache-tokens 2097152 (2M BF16 KV), --slots 8, --max-batch-rows 4096, --spec-adaptive, --guided, --reuse-prefix, --default-reasoning-effort low, --sampling-defaults model (T=0.8, top_p=0.95, top_k=40, min_p=0.05). Official tesserax size: weights=179,178,635,776 B, kv=27,144,433,664 B, scratch=5,234,786,304 B, load_copy=1,358,954,512 B, need=212,916,810,256 B (212.92 GB / 198.29 GiB, fits=true, headroom=44.78 GB / 41.71 GiB inside 240 GiB Metal working set). Official bench.py (67af3f4, --effort low): 100.8 code / 56.0 prose / 123.6 structured / 118.1 counting tok/s; C1/C2/C4/C8 73.6 / 88.2 / 92.9 / 126.6 tok/s (0 failed); cold prefill 932 / 776 / 742 tok/s (8K/32K/128K; 0.27/0.35/0.38s cached TTFT); 128K needle PASS (130,952 tok), Count-200 3/3 PASS, prefix cache 426/427, 0 suspect, 78.5% /metrics spec accept (20,739/26,405). Official RealMark (kindlingai/realmark 957f600d, --lanes 1 2 4 --probe, server-default T, tool choice auto, reasoning_effort=low): RIPAL 1,617.9 C+ (C=1 1,462.3 / 55.0 t/s / 76.6% C; C=2 1,681.3 / 64.9 t/s / 75.1% C; C=4 1,722.6 / 74.6 t/s / 87.6% B+; 48/48 done, 0 API errors, 96.48% prefix cache [14,567,424/15,099,157], 69.8% spec accept [27,355/39,174], 1,115 t/s + 0.22s C=1 prefill floor). Vision parity (glm53v): 3/3 PASS. Harness matrix under macos-sandbox-exec: 110/110 (100%) tasks OK (raw:all 33/33 PASS, pi:all 33/33 PASS, claude-code 11/11 PASS; codex/opencode/hermes 11/11 tasks OK with client-side telemetry_egress_attempt blocked by OS sandbox; 1 model-side missing pattern arg on hermes/parallel_inspect turn 1 recovered cleanly). 5-min C=2 soak PASS (302.5s, 76/76 turns, 19,456 tok, 0 errors, 0 loops, 0 new swap). Anonymous HTTP 200 and empty-HOME tesserax fetch verified with zero HF_TOKEN. Note: top-level tessera.bytes (116,830,779,424 B) reflects the default 128 GB bit248 tier so tesserax matches both 128 GB and 256/512 GB Macs and auto-selects bit429 on >=200 GiB hosts."
-    },
-    {
-      "id": "bit248-1m-int4",
-      "label": "128 GB Default · EXLR8 bit248 · 1M INT4 KV · 8 slots · DFlash2",
-      "nodes": 1,
-      "decode": {
-        "code": 95.0,
-        "prose": 57.2,
-        "structured": 120.8
-      },
-      "decode_ci95": {
-        "code": [
-          86.9,
-          107.0
-        ],
-        "prose": [
-          55.1,
-          59.7
-        ],
-        "structured": [
-          117.4,
-          124.6
-        ]
-      },
-      "decode_extra": {
-        "counting": 121.7
-      },
-      "decode_prompt_tokens": [
-        46,
-        54
-      ],
-      "prefill": [
-        {
-          "context": 8192,
-          "tps": 1059
-        },
-        {
-          "context": 32768,
-          "tps": 1008
-        },
-        {
-          "context": 131072,
-          "tps": 954
-        }
-      ],
-      "concurrency": [
-        {
-          "streams": 1,
-          "aggregate_tps": 74.2,
-          "per_stream_tps": 77.9,
-          "ttft_p50_s": 0.329
-        },
-        {
-          "streams": 2,
-          "aggregate_tps": 91.6,
-          "per_stream_tps": 62.8,
-          "ttft_p50_s": 0.79
-        },
-        {
-          "streams": 4,
-          "aggregate_tps": 99.0,
-          "per_stream_tps": 32.8,
-          "ttft_p50_s": 0.932
-        },
-        {
-          "streams": 8,
-          "aggregate_tps": 123.7,
-          "per_stream_tps": 23.3,
-          "ttft_p50_s": 1.39
-        }
-      ],
-      "concurrency_prompt_tokens": [
-        48,
-        55
-      ],
-      "max_context": 1048576,
-      "kv_pool_tokens": 1048576,
-      "max_concurrent": 8,
-      "quality": [
-        {
-          "name": "Official RealMark (RIPAL, C=1,2,4)",
-          "value": "1,570.8 B (C=1 1,388.2 at 50.4 t/s / 96K / 79.9% C+; C=2 1,690.3 at 65.0 t/s agg / 167K / 87.9% B+; C=4 1,651.7 at 66.5 t/s agg / 305K / 91.3% A-; 48/48 done, 0 API errors, 96.39% prefix cache, 1,026 t/s prefill floor +0.23s, 67.9% DFlash2 accept)"
-        },
-        {
-          "name": "Full-vocab KL vs native BF16 (inherited bundle)",
-          "value": "0.16886 (32x2048) / 0.16505 (64x2048)"
-        },
-        {
-          "name": "Needle recall (128K, 131,294 tok)",
-          "value": "PASS (found at 128K, 0 suspect)"
-        },
-        {
-          "name": "Vision parity (glm53v, 3 cases)",
-          "value": "PASS (3/3: OCR, geometry, chart)"
-        },
-        {
-          "name": "Prefix cache reuse",
-          "value": "PASS (426/427 cached; 0.27-0.45s cached TTFT up to 128K)"
-        },
-        {
-          "name": "Count-to-200 stability",
-          "value": "PASS (3/3 clean)"
-        },
-        {
-          "name": "Wire harness baseline (raw:all)",
-          "value": "PASS (33/33 clean, 0 hard errors, 33/33 tasks OK, 0 blocked egress)"
-        },
-        {
-          "name": "Anti-loop sampling defaults",
-          "value": "T=0.8, top_p=0.95, top_k=40, min_p=0.05 (0.0% loops, 0.0% trunc, 0.0% think err, 95.8% pass across 11-arm unguided sweep; tied best composite 0.9146)"
-        }
-      ],
-      "notes": "Measured 2026-12-12 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, Metal 4, 256 GB unified RAM) with --profile bit248 on kindlingai/tessera main 8b8a52423. Default fallback profile on 128 GB Mac Studio (<200 GiB host RAM): EXLR8 bit248 (MXFP8 dense + K6 shared + 2.48 bpw routed, inherited weights-bundle KL 0.16886 32x2048 / 0.16505 64x2048 vs native BF16) from unified repo kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7, native MXFP8 DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc), --head-dtype fp8_g128, --kv-dtype int4, --max-model-len 1048576, --kv-cache-tokens 1048576 (1M INT4 KV), --slots 8, --max-batch-rows 2048. Official tesserax size: weights=107,760,350,720 B, kv=5,401,161,728 B, scratch=2,617,540,608 B, load_copy=1,051,726,368 B, need=116,830,779,424 B (116.83 GB / 108.81 GiB; sized via tesserax size to fit inside a 128 GB Mac Studio's ~112 GiB default Metal working set, benchmarked on a 256 GB Mac Studio via --profile bit248). Official bench.py (67af3f4, --effort low): 95.0 code / 57.2 prose / 120.8 structured / 121.7 counting tok/s; C1/C2/C4/C8 74.2 / 91.6 / 99.0 / 123.7 tok/s (0 failed); cold prefill 1,059 / 1,008 / 954 tok/s (8K/32K/128K; 0.27/0.29/0.45s cached TTFT); 128K needle PASS (131,294 tok), Count-200 3/3 PASS, prefix cache 426/427, 0 suspect, 78.9% /metrics spec accept (20,955/26,569). Official RealMark (kindlingai/realmark 957f600d, --lanes 1 2 4 --probe, server-default T, reasoning_effort=low): RIPAL 1,570.8 B (C=1 1,388.2 / 50.4 t/s / 79.9% C+; C=2 1,690.3 / 65.0 t/s / 87.9% B+; C=4 1,651.7 / 66.5 t/s / 91.3% A-; 48/48 done, 0 API errors, 96.39% prefix cache [14,221,306/14,753,987], 67.9% spec accept [27,854/41,010], 1,026 t/s + 0.23s C=1 prefill floor). Sampling sweep (quick preset, 11 arms, unguided): 0.0% loops, 0.0% trunc, 0.0% think err, 95.8% pass (83.3% unguided JSON vs 95% sweep gate, tied best composite 0.9146) at locked T=0.8, top_p=0.95, top_k=40, min_p=0.05. Vision parity (glm53v): 3/3 PASS. Harness raw:all: 33/33 PASS (0 hard errors)."
+      "notes": "Auto-selected 512 GB Mac Studio flagship profile (min_host_gib = 384.0, min_vram_gib = 320.0): BF16 dense + 4.29 bpw routed (inherited weights-bundle KL 0.04394 32x2048 / 0.04313 64x2048 vs native BF16), 2M BF16 KV, 8 slots, max_batch_rows = 4096, native MXFP8 DFlash2. Official tesserax size: weights=179,178,635,776 B, kv=27,144,433,664 B, scratch=5,234,786,304 B, load_copy=1,358,954,512 B, need=212,916,810,256 B (212.92 GB / 198.29 GiB). Retains verified baseline measurements collected 2026-12-12 on 1x Mac Studio M5 Ultra (256 GB) with kindlingai/tessera main 8b8a52423 (prior to Metal 4 PRs #3101-#3120; moved to >=384 GiB auto-selection so 256 GB desktop Macs auto-select bit349 with +80.28 GB headroom)."
     }
   ]
 }

@@ -3,121 +3,154 @@
   "id": "qwen4-35b-a3b-exlr8-tessera-2x-spark",
   "status": "stable",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera · TP=2 EXLR8 k4, MXFP8 dense, 4M FP8 KV, MTP-3",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, MXFP8 dense, INT4 head, BF16 operand compute) tensor-parallel (TP=2) across 2x NVIDIA DGX Sparks (256 GB unified total, dual-rail 200GbE ConnectX-7 RoCEv2, --moe tp --sums arx --sum-wire fp8) with stock Tessera v0.6.4 (2c2d9771c), sm_121-scoped C=8 DeltaNet knob, native MTP-3, and phase-aware model sampling defaults (T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Default 1M ctx / 4M FP8 KV (8 slots) + MTP-3 sizes at 46.82 GB (43.61 GiB) per rank (+72.13 GiB estimated headroom), reaches 253.4 code / 204.6 structured / 182.9 JSON / 150.6 prose tok/s C=1 (166.6 at 32K ctx), 343.6 C=2, 561.7 C=4, 670.3 C=8 structured (552.5 code / 589.7 JSON / 452.2 prose), 4,688 / 4,326 / 4,257 / 3,991 tok/s cold prefill (2K-128K), 97.0% SparkDash Quality v2 (1,219/1,238 scored items, greedy T=0.0), 100% 32K+128K long needle recall (96/96 keys), 92.0/100 Tool Eval (greedy T=0.0), and 2,505.8 B RealMark (C=1, 2, 4, server-default T=0.7).",
+  "variant": "Tessera · TP=2 EXLR8 k4, Q8_0 dense, DFlash2, 6M FP8 KV",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, native Q8_0 dense and LM head, BF16 compute/activations, 0.03168 full-vocab KL vs BF16 = -40.0% KL vs previous build) across 2x NVIDIA DGX Sparks (TP=2, 256 GB unified, dual-rail 200GbE ConnectX-7 RoCEv2) on stock Tessera v0.7.4 (da7e82991f) with adaptive DFlash2 0-TV Gumbel/suffix speculation, sm_121-scoped launch knobs, 6M pooled FP8 KV (+50% KV) across 16 concurrent slots (2x slots), and phase-aware model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 58.38 GB/rank (+67.38 GB headroom, fits=true, >=52.66 GiB live MemAvailable, +0 MiB swap, 199/199 0/0 B spills): 230.7 code (+29.5%) / 108.7 prose (-9.9%) / 331.9 structured (+72.0%) / 318.7 counting (+65.6%) tok/s C=1, 156.6 / 229.8 / 268.1 / 354.4 / 482.4 tok/s C=1..16, 1,887 / 4,426 / 5,195 / 5,969 tok/s cold prefill (+50% to +75%, 0.06 s cached TTFT), 2,256.9 B RealMark (6,485 t/s prefill floor [+72.2%], 85.9% mean match across C=1/2/4 [87.6% / 82.7% / 87.4% vs 84.9% previous], 96.49% prefix cache, 48/48 done), 128K needle PASS, 3/3 Vision PASS, 5-min C=2 soak PASS, plus --profile small (10.56 GB nf4_row PLE, 0.03425 KL).",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
+  "weights_commit": "73fae1d0c5861237fa3f8b046edf25f8b27bdb4f",
   "tessera": {
     "backend": "cuda",
-    "bytes": 46822332160,
-    "tesserax": ">=0.6.4"
+    "arch": "sm_121",
+    "bytes": 58378886784,
+    "tesserax": ">=0.7.4"
   },
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "Tessera",
-    "exlr8",
-    "MXFP8",
-    "INT4 head",
+    "EXLR8",
+    "Q8_0",
+    "BF16",
     "TP=2",
     "ARX RoCEv2",
     "FP8 KV",
-    "MTP",
+    "DFlash2",
+    "Prefix Reuse",
     "Vision"
   ],
-  "default_config": "k4-mxfp8-mtp3-4m-fp8-tp2",
+  "default_config": "k4-q8-dflash2-6m-fp8-tp2",
   "configs": [
     {
-      "id": "k4-mxfp8-mtp3-4m-fp8-tp2",
-      "label": "TP=2 · EXLR8 k4 · MXFP8 dense · MTP-3 · 4M FP8 KV · 8 slots",
+      "id": "k4-q8-dflash2-6m-fp8-tp2",
+      "label": "TP=2 · EXLR8 k4 · Native Q8_0 · DFlash2 · 6M FP8 KV · 16 slots",
       "nodes": 2,
       "max_context": 1048576,
-      "kv_pool_tokens": 4194304,
-      "max_concurrent": 8,
-      "lowest_mem_available_gib": 64.8,
+      "kv_pool_tokens": 6291456,
+      "max_concurrent": 16,
+      "lowest_mem_available_gib": 52.66,
       "decode": {
-        "code": 253.4,
-        "prose": 150.6,
-        "structured": 204.6
+        "code": 230.7,
+        "prose": 108.7,
+        "structured": 331.9
+      },
+      "decode_ci95": {
+        "code": [
+          214.5,
+          252.1
+        ],
+        "prose": [
+          104.7,
+          113.0
+        ],
+        "structured": [
+          320.1,
+          341.1
+        ]
       },
       "decode_extra": {
-        "json": 182.9,
-        "structured_32k": 166.6
+        "counting": 318.7,
+        "code_small_ple": 245.7,
+        "prose_small_ple": 106.0,
+        "structured_small_ple": 334.1,
+        "counting_small_ple": 316.9
       },
+      "decode_prompt_tokens": [
+        65,
+        74
+      ],
       "prefill": [
         {
           "context": 2048,
-          "tps": 4688
+          "tps": 1887
         },
         {
           "context": 8192,
-          "tps": 4326
+          "tps": 4426
         },
         {
           "context": 32768,
-          "tps": 4257
+          "tps": 5195
         },
         {
           "context": 131072,
-          "tps": 3991
+          "tps": 5969
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 204.6,
-          "per_stream_tps": 204.6,
-          "ttft_p50_s": 0.02
-        },
-        {
-          "streams": 2,
-          "aggregate_tps": 343.6,
-          "per_stream_tps": 177.3,
+          "aggregate_tps": 156.6,
+          "per_stream_tps": 176.7,
           "ttft_p50_s": 0.09
         },
         {
+          "streams": 2,
+          "aggregate_tps": 229.8,
+          "per_stream_tps": 149.8,
+          "ttft_p50_s": 0.57
+        },
+        {
           "streams": 4,
-          "aggregate_tps": 561.7,
-          "per_stream_tps": 146.4,
-          "ttft_p50_s": 0.1
+          "aggregate_tps": 268.1,
+          "per_stream_tps": 97.3,
+          "ttft_p50_s": 0.41
         },
         {
           "streams": 8,
-          "aggregate_tps": 670.3,
-          "per_stream_tps": 97.9,
-          "ttft_p50_s": 0.24
+          "aggregate_tps": 354.4,
+          "per_stream_tps": 64.7,
+          "ttft_p50_s": 0.27
+        },
+        {
+          "streams": 16,
+          "aggregate_tps": 482.4,
+          "per_stream_tps": 43.6,
+          "ttft_p50_s": 0.62
         }
+      ],
+      "concurrency_prompt_tokens": [
+        66,
+        76
       ],
       "quality": [
         {
-          "name": "RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7)",
-          "value": "2,505.8 B (C=1 2,130.7 at 107.5 t/s / 100K ctx / 75.9% C, C=2 2,544.8 at 160.1 t/s agg / 174K ctx / 82.8% B-, C=4 2,901.8 at 205.0 t/s agg / 322K ctx / 93.6% A; 48/48 done, 0 API errors)"
+          "name": "Needle recall (128K) & SparkDash correctness",
+          "value": "PASS (128K needle found at 131,092 tokens; Count-200 3/3 clean; prompt cache 444/445 cached; 0 suspect replies; T=0 hash 5d7523fbc33a)"
         },
         {
-          "name": "SparkDash Quality v2 (greedy T=0.0 harness, C=8, 1,238 attempted / 1,219 scored)",
-          "value": "97.0% reported score over scored items (95% CI 96.1-97.8%; 19 budget truncations: 4 Track, 15 MMLU-Pro; 0 API errors; QA 98.0%, Reason 99.5%, Arith 99.5%, Track 99.0%, GSM8K 99.5%, MMLU-Pro 86.3%)"
+          "name": "RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.8)",
+          "value": "2,256.9 B (C=1 1,928.0 at 81.4 t/s / 3,321 pf / 103K ctx / 87.6% B+, C=2 2,227.1 at 119.0 t/s agg / 4,415 pf / 174K ctx / 82.7% B-, C=4 2,677.2 at 170.7 t/s agg / 5,852 pf / 328K ctx / 87.4% B+; 85.9% mean match; C=1 prefill floor 6,485 t/s + 0.11 s; 96.49% cached; 48/48 done, 0 API errors)"
         },
         {
-          "name": "SparkDash Tool Eval (greedy T=0.0 harness, 69 scenarios, regular preset)",
-          "value": "92.0 / 100 (Excellent, deployability 85.0, 59 pass / 9 partial / 1 fail)"
+          "name": "Full-vocab KL vs BF16 (248,320-way FP64, 32x1024 WikiText-103 OOD + Code)",
+          "value": "0.03168 all-KL / 0.01959 mw-KL / 93.93% top-1 / 99.79% top-5 (0.04653 wiki / 0.01684 code; -40.0% KL vs previous build 0.05277 / 90.86% top-1); --profile small (@d3642c14): 0.03425 all-KL / 0.02137 mw-KL / 93.66% top-1 (-19.2% KL vs Unsloth UD-IQ4_XS 0.04237)"
         },
         {
-          "name": "Needle recall (32K + 128K long quality) & Vision / Prefix cache",
-          "value": "PASS 100% (6/6 items, 96/96 keys found & grade correct, 0 errors, 0 stale); 8K+ prefix cache PASS (99.45% hit, 11,633/11,697 tok, 3,026 ms -> 74 ms); 16x16 vision probe PASS ('red')"
+          "name": "Sampling sweep (sampling-sweep.py, 17 profiles; pre-lock 8M KV prior to Gumbel cap)",
+          "value": "9/17 pass on same v0.7.4 binary and @73fae1d0 + DFlash2 weights; winner T=0.8, top_p=0.95, top_k=20, min_p=0.05 (1.0000 composite, 100.0% pass/JSON, 0.0% loops/trunc/think errors; paired with think_temperature=1.0)"
         },
         {
-          "name": "Weight-artifact 4-suite full-vocab KL vs BF16 (pinned HF model card, EXLR8-k4 pmul1x-f16)",
-          "value": "H2H 0.06138 (92.47% top-1), WikiText 0.03335, Held-out Final 0.10810, Long 32K 0.02977 (92.56% top-1)"
+          "name": "Coding-agent harness matrix (recipe-harness-tests; pre-lock 8M KV prior to Gumbel cap)",
+          "value": "raw:all 33/33 PASS (0 err); Core 6 on same v0.7.4 binary/weights: pi:all 33/33 PASS, claude-code 11/11 PASS, codex 11/11 tasks OK, opencode 10/11 tasks OK (long_context_tool miss), hermes 11/11 tasks OK (10 expected TP=2+spec response_format HTTP 400 + 1 post-task timeout); 0 wire/SSE/tool-JSON/parser/loop errors across 110 scenarios"
         },
         {
-          "name": "Memory fit & kernels (tesserax v0.6.4 size + offline single-rank check-kernels)",
-          "value": "46.82 GB (43.61 GiB) unified need/rank, +72.13 GiB estimated headroom (fits=true; live min MemAvailable 64.82 GiB rank 0 / 66.67 GiB rank 1); 164/164 sm_121a kernels OK, 0 spilling (offline single-rank check-kernels without --rank/--peers)"
+          "name": "Vision (3/3) & 5-min C=2 Stability Soak",
+          "value": "Vision 3/3 PASS (OCR SPARK-429 1.10 s, color geometry 0.71 s, bar chart 0.91 s); 5-min C=2 soak PASS (128 reqs, 48,077 tokens, 158.3 agg tok/s, 0 errors, 0 loops, +0 MiB swap)"
         },
         {
-          "name": "Server-default sampling battery (locked TP=2 recipe, zero sampling overrides, 12 prompts, two requests per prompt per mode, no seed supplied)",
-          "value": "47/48 (97.9%) combined, 12/12 (100%) JSON, 0 loops, 0 garbage (thinking ON: 23/24 [95.8%], 1 length truncation at max_tokens=2048, 24/24 returned nonempty reasoning and answer content; thinking OFF: 24/24 [100.0%], 0 truncations, 0/24 reasoning; MTP-3 active 9,991/16,844 = 59.3%). Separate explicit-override sweep (18 configs x 12 unique prompts x 2 seeds) topped at T=0.6/min_p=0.1 (24/24) and scored 23/24 (1 truncation) on T=0.7/min_p=0.05; shipped recipe retains cross-recipe recipes#83 phase-aware profile (T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05)."
+          "name": "Memory fit & kernels (tesserax v0.7.4 size + check-kernels sm_121a)",
+          "value": "58.38 GB (58,378,886,784 B) need/rank, +67.38 GB headroom (fits=true; min MemAvailable 52.66/52.67 GiB, +0 MiB swap across 83 15s samples); 199/199 sm_121a kernels OK, 0/0 B spills on default and --profile small"
         }
       ],
-      "notes": "Verified 2026-12-07 on 2x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified each, 256 GB total) linked over dual-rail 200GbE ConnectX-7 RoCEv2 (--moe tp --sums arx --sum-wire fp8) with stock released Tessera v0.6.4 (2c2d9771ce6d298d34c3fbbe3187a43de88754a0) and locked recipe.toml (re-pinned 2026-12-08 to kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761, weight-identical to the measured 2026-12-07 v4 snapshot; EXLR8 k4, 4.00 bpw pmul1x-f16, 62 GiB / ~67 GB on disk; 315/315 k4+dense+PLE+common files SHA256-verified against HF SHA256SUMS, 0 mismatches). Provenance: Step 6 official SparkDash and RealMark suites booted via tesserax --recipe with --model pointed at the SHA256-verified local staged v4 tree plus --kernel-cache and prewarmed PLE on both ranks (zero ad-hoc serving/model overrides beyond recipe.toml). Separately, anonymous fetch and local-recipe serve checks ran without HF_TOKEN: anonymous tesserax --recipe size passed (need=46,822,332,160 B, fits=true); anonymous tesserax --recipe fetch resolved the measured v4 snapshot and downloaded 100% of dense/ (7.8 GiB), experts/*.k4.safetensors (16 GiB), manifests/, tokenizer/configs, and 2.8 GiB of ple/exlr8-ple-L001.bin before a ~1.7 MB/s WAN throttle, after which the byte-identical 40.96 GB PLE blob was LAN-seeded from the SHA256-verified local v4 snapshot and synced to rank 0 (partial anonymous WAN fetch + LAN-seeded cache completion, not a full cold WAN download on either node); local-recipe warm-cache tesserax --recipe serve (no --model, no ad-hoc flags) reached HTTP 200 /health on both ranks and passed both live smoke (17*23=391, 11/17 accepted across 5 steps) and the 48-trial zero-sampling-override battery (12 prompts, two requests per prompt per thinking mode, no seed supplied; 47/48 pass: thinking ON 23/24 [95.8%, 1 length truncation at max_tokens=2048, 6/6 JSON, 0 loops, 24/24 nonempty reasoning and answer content], thinking OFF 24/24 [100.0%, 6/6 JSON, 0 loops, 0 truncations, 0/24 reasoning], MTP-3 active 9,991/16,844 = 59.3%). Sizing per rank (tesserax v0.6.4 size, exact recipe.toml with mtp=3, 4M FP8 KV / 8 slots): weights 11.54 GiB (12,392,895,488 B), KV 30.58 GiB (32,831,111,936 B), scratch 0.54 GiB (581,206,016 B), load_copy 0.95 GiB (1,017,118,720 B), total need 46,822,332,160 B (46.82 GB / 43.61 GiB), fits=true, +72.13 GiB estimated headroom (77,444,933,888 B). Live MemAvailable stayed >= 64.82 GiB on rank 0 and >= 66.67 GiB on rank 1 across 43 15s samples during Step 6. Offline single-rank tesserax --recipe check-kernels --arch sm_121 --max-spills 0 (without --rank/--peers) passed 164/164 OK with 0 spilling kernels. Single sm_121-scoped C=8 DeltaNet knob (cuda_delta_rows:wy_min_rows=65,rows=17..64,chip=sm_121) was evaluated in a single-run isolation comparison (C1) vs two stock v0.6.4 + MTP-3 baseline runs (A1/A2) following a 4-knob ABBA: +14.35% C=8 code (523.59 vs 461.05/454.73), +11.26% C=8 prose (440.59 vs 413.11/378.87), and -2.0% C=1 code (210.19 vs 214.21/214.71; single-run comparison, not paired ABBA). Official SparkDash DecodeBench (greedy T=0.0 harness, thinking=false, 400 max_tokens): C=1 253.41 code / 204.60 structured / 182.87 JSON / 150.55 prose tok/s (32K ctx structured: 166.61 C=1, 290.71 C=2), C=2 343.61 structured / 304.81 JSON / 297.39 code / 235.84 prose, C=4 561.72 structured (100.83 ms p50 / 118.39 ms mean TTFT) / 424.21 code / 422.04 JSON / 349.30 prose, C=8 670.30 structured (239.98 ms p50 / 251.03 ms mean TTFT) / 589.65 JSON / 552.52 code / 452.24 prose (0 failed streams; cumulative MTP accept across all SparkDash suites combined [decode, prefill, long quality, tool eval]: 70.98% / 3.314 tok/step). Official SparkDash cold prefill (cachedTokens=0): 4,687.57 (2K), 4,325.73 (8K), 4,256.67 (32K), 3,991.41 (128K) tok/s. Official SparkDash Long Needle (32K + 128K): 100% (6/6 pass, 96/96 keys, 0 errors). Official SparkDash Tool Eval (greedy T=0.0, 69 scenarios, regular preset): 92.0/100 (Excellent, deployability 85.0, 59 pass / 9 partial / 1 fail). Official SparkDash Quality v2 (greedy T=0.0, C=8, 1,238 attempted / 1,219 scored, 19 budget truncations [4 Track, 15 MMLU-Pro], 0 API errors): 97.0% reported score over scored items (95% CI 96.1-97.8%; QA 98.0%, Reason 99.5%, Arith 99.5%, Track 99.0%, GSM8K 99.5%, MMLU-Pro 86.3%). Official RealMark C=1, 2, 4 (--probe, thinking OFF, server-default T=0.7): RIPAL 2,505.8 B (C=1 2,130.7 at 107.5 t/s decode / 100K ctx / 75.9% C, C=2 2,544.8 at 160.1 t/s agg / 174K ctx / 82.8% B-, C=4 2,901.8 at 205.0 t/s agg / 322K ctx / 93.6% A; 48/48 tasks done, 0 API errors). KL figures in quality[] are quantized weight-artifact evaluations from the pinned HF model card (not measured in this TP=2 run)."
+      "notes": "Measured 2026-12-13 on 2x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified each, dual-rail 200GbE ConnectX-7 RoCEv2, --moe tp --sums arx --sum-wire fp8) with stock Tessera v0.7.4 (da7e82991f8dc15494a5ca7209ef753680c6743f) and locked recipe.toml (@73fae1d0 default Full BF16 PLE, @d3642c14 --profile small nf4_row PLE, DFlash2 @ec4c13c2). Single-boot certification ran T0 (tesserax size: weights 11,346,449,920 B, kv 45,017,139,328 B, scratch 1,745,125,376 B, load_copy 270,172,160 B, need 58,378,886,784 B, headroom 67,384,238,464 B; check-kernels sm_121a 199/199 0/0 B spills), T1 (bench.py --runs 6 --streams 1,2,4,8,16 --prefill-sizes 2048,8192,32768,131072 --effort off; 0.06 s cached TTFT across 2K-128K; decode after prefill 56.1/59.0/58.2/52.4 tok/s; /metrics spec delta 75.02% accept [35,510/47,334] = 3.54 tok/step [50,262/14,199]), T2 (realmark 957f600d --lanes 1 2 4 --probe, enable_thinking=false, server-default T=0.8; 16,015,023/16,597,127 = 96.49% cached over 206 records; probe 0.07 s + fresh 5,839 t/s; idle TTFT 0.09/0.08 s; /metrics spec delta 44.33% drafter accept [17,409/39,269, avg_k=1.55] + 13,670 suffix over 2,107 steps = 2.29 tok/step [61,052/26,684], 13.77 ms verify, 2.50 ms draft), T5a (3/3 Vision + 5-min C=2 soak), and T5b (--profile small live TP=2 decode runs=3: 245.7/106.0/334.1/316.9, 0 suspect). Same-cluster head-to-head baseline on Previous build (tesserax v0.6.4 2c2d9771c, @161790ba MXFP8/INT4 head, MTP-3, 4M FP8 KV / 8 slots, server-default T=0.7): bench.py 178.2/120.6/193.0/192.5, C=1..8 144.7/203.4/288.8/379.8, cold prefill 1,078/2,681/3,462/3,555 (decode after 128K 79.6), RealMark 2,358.0 B (C=1 1,967.0 / 73.5% C, C=2 2,330.6 / 88.4% B+, C=4 2,860.0 / 92.8% A-; 84.9% mean match; prefill floor 3,766 t/s + 0.19 s; 96.22% cached). Complementary gates ran on the same v0.7.4 binary and @73fae1d0 + @ec4c13c2 weights at 8M KV before locking 6M KV and the Gumbel cap: sampling-sweep.py (17 profiles, 9 pass), recipe-harness-tests (zero-telemetry sandbox, 118 blocked client CLI egress attempts), and cold anonymous HF resolve/download (empty HOME, no HF_TOKEN: anonymous metadata resolve OK on @73fae1d0 and @d3642c14 + @ec4c13c2; full anonymous fetch OK on --profile small + DFlash2, 31 GiB [~33.3 GB] on disk, exit 0). Full-vocab KL measured vs Qwen/Qwen4-35B-A3B@c06f0c19 BF16 reference logits (V=248,320, 32x1024 WikiText-103 OOD + Code)."
     }
   ]
 }

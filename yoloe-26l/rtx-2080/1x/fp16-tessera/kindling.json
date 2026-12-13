@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "yoloe-26l-fp16-tessera-1x-rtx2080",
+  "status": "stable",
+  "title": "YOLOE-26L",
+  "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
+  "summary": "YOLOE-26L (25M+63M, open-vocabulary object detection with MobileCLIP2-B text prompts) in FP16 weights and FP16 activations on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with native Tessera CUDA on /v1/detect (640px): 12.3 ms inference, 16.88 ms HTTP p50 (58.9 img/s at C=1), 88.8 img/s aggregate at C=4, 328 MiB GPU memory (545.8 MiB memory budget).",
+  "model": "kindlingai/yoloe-26 (yoloe-26l-seg.pt)",
+  "weights_commit": "94f650b12c648dc8e438a69db337ece92f90d31e",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 572296192,
+    "tesserax": ">=0.7.6"
+  },
+  "hardware": "RTX 2080",
+  "stack": [
+    "Tessera",
+    "CUDA sm_75",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "default_config": "cuda-sm75-fp16",
+  "configs": [
+    {
+      "id": "cuda-sm75-fp16",
+      "label": "CUDA sm_75 · FP16 · 640px",
+      "nodes": 1,
+      "image_size": 640,
+      "latency_p50_ms": 16.88,
+      "latency_p95_ms": 17.86,
+      "inference_p50_ms": 12.3,
+      "throughput_fps": 58.9,
+      "detect_concurrency": [
+        {
+          "streams": 1,
+          "aggregate_fps": 58.9,
+          "latency_p50_ms": 16.88,
+          "latency_p95_ms": 17.86
+        },
+        {
+          "streams": 4,
+          "aggregate_fps": 88.8,
+          "latency_p50_ms": 43.1
+        }
+      ],
+      "max_concurrent": 4,
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "7/7 open-vocab detections on bus.jpg (bus 0.938, 4 person, glasses 0.805)"
+        },
+        {
+          "name": "Model reference",
+          "value": "Open-vocabulary (14 default labels, dynamic per-request prompts)"
+        }
+      ],
+      "notes": "Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 12.3 ms; HTTP /v1/detect C=1: 16.88 ms p50 / 17.86 ms p95 (58.9 img/s); HTTP C=4 dynamic micro-batching: 88.8 img/s (43.1 ms p50). GPU memory: 328 MiB (nvidia-smi); size --boot peak_device_used: 226,492,416 bytes (216.0 MiB); serve RSS: 740 MiB; tessera.bytes (572,296,192 bytes) uses the conservative unified-memory tesserax size need (includes load_copy headroom; discrete GPUs have copy=0); load time: 1.79 s."
+    }
+  ]
+}

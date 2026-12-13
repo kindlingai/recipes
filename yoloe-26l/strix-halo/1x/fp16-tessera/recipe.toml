@@ -1,0 +1,34 @@
+name = "yoloe-26l-strix-halo"
+about = "YOLOE-26L (F16, 640px) open-vocabulary object detection with MobileCLIP2-B text prompts on strix-halo"
+
+[weights]
+hf = "kindlingai/yoloe-26@94f650b12c648dc8e438a69db337ece92f90d31e"
+file = "yoloe-26l-seg.pt"
+
+[weights.extra]
+clip = "kindlingai/mobileclip2-b-text@b71eaaba4eb2b77c83a3ef4d7bb2d808b10bb458"
+
+[serve]
+task = "detect"
+served_model_name = "yoloe-26l"
+image_size = 640
+weight_dtype = "f16"
+classes = [
+  "person",
+  "car",
+  "truck",
+  "bicycle",
+  "motorcycle",
+  "dog",
+  "cat",
+  "bird",
+  "package",
+  "paper bag",
+  "wheelie bin",
+  "backpack",
+  "ball",
+  "toy",
+]
+
+[lower.pins]
+activations = "f16"

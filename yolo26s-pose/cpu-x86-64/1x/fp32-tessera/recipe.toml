@@ -1,0 +1,12 @@
+name = "yolo26s-pose-cpu-x86-64"
+about = "YOLO26s-Pose (F32, 640px) 17-keypoint human pose estimation (COCO-Pose) on cpu-x86-64"
+
+[weights]
+hf = "Ultralytics/YOLO26@070ac3c51435984d992ba92eb3f234daf4e4500d"
+file = "yolo26s-pose.pt"
+
+[serve]
+task = "detect"
+served_model_name = "yolo26s-pose"
+image_size = 640
+weight_dtype = "f32"

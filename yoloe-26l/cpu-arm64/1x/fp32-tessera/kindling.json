@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "id": "yoloe-26l-fp32-tessera-1x-cpu-arm64",
+  "status": "stable",
+  "title": "YOLOE-26L",
+  "variant": "Tessera CPU ARM64 · FP32, 640px",
+  "summary": "YOLOE-26L (25M+63M, open-vocabulary object detection with MobileCLIP2-B text prompts) on an ARM64 CPU (SVE2 or Apple Silicon NEON) with native Tessera host CPU SIMD on /v1/detect (640px): 490.85 ms inference, 496.69 ms HTTP p50 (2.0 img/s at C=1, 2.0 img/s at C=2), 665 MiB RSS (576.9 MiB tesserax size), bit-exact FP32 parity.",
+  "model": "kindlingai/yoloe-26 (yoloe-26l-seg.pt)",
+  "weights_commit": "94f650b12c648dc8e438a69db337ece92f90d31e",
+  "tessera": {
+    "backend": "host",
+    "arch": "aarch64",
+    "bytes": 604897024,
+    "tesserax": ">=0.7.6"
+  },
+  "hardware": "ARM64 CPU (NEON)",
+  "stack": [
+    "Tessera",
+    "CPU ARM64 (SVE2 / NEON)",
+    "FP32",
+    "/v1/detect"
+  ],
+  "default_config": "cpu-arm64-sve2",
+  "configs": [
+    {
+      "id": "cpu-arm64-sve2",
+      "label": "ARM64 20c SVE2 · FP32 · 640px",
+      "nodes": 1,
+      "image_size": 640,
+      "latency_p50_ms": 496.69,
+      "latency_p95_ms": 503.76,
+      "inference_p50_ms": 490.85,
+      "throughput_fps": 2.0,
+      "detect_concurrency": [
+        {
+          "streams": 1,
+          "aggregate_fps": 2.0,
+          "latency_p50_ms": 496.69,
+          "latency_p95_ms": 503.76
+        },
+        {
+          "streams": 2,
+          "aggregate_fps": 2.0,
+          "latency_p50_ms": 979.1
+        }
+      ],
+      "max_concurrent": 2,
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "4/4 + 7/7 open-vocab exact on bus.jpg"
+        },
+        {
+          "name": "Model reference",
+          "value": "Open-vocabulary (14 default labels, dynamic per-request prompts)"
+        }
+      ],
+      "notes": "Measured 2026-12-13 on ARM64 20-core SVE2 CPU (Grace GB10 host) with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=f32. Forward pass: 490.85 ms; HTTP C=1: 496.69 ms p50 / 503.76 ms p95 (2.0 img/s); HTTP C=2: 2.0 img/s (979.1 ms p50). Serve RSS: 665 MiB; tesserax size need: 604,897,024 bytes; load time: 1.03 s."
+    },
+    {
+      "id": "cpu-arm64-apple-neon",
+      "label": "Apple M2 Max 12c NEON · BF16 · 640px",
+      "nodes": 1,
+      "image_size": 640,
+      "latency_p50_ms": 339.1,
+      "latency_p95_ms": 414.1,
+      "inference_p50_ms": 301.79,
+      "throughput_fps": 2.97,
+      "detect_concurrency": [
+        {
+          "streams": 1,
+          "aggregate_fps": 2.97,
+          "latency_p50_ms": 339.1,
+          "latency_p95_ms": 414.1
+        },
+        {
+          "streams": 2,
+          "aggregate_fps": 2.73,
+          "latency_p50_ms": 666.9
+        }
+      ],
+      "max_concurrent": 2,
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "7/7 open-vocab on bus.jpg (bf16)"
+        },
+        {
+          "name": "Model reference",
+          "value": "Open-vocabulary (14 default labels, dynamic per-request prompts)"
+        }
+      ],
+      "notes": "Measured 2026-12-13 on Apple M2 Max 12-core ARM64 NEON CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=bf16 (ARMv8.6). Forward pass: 301.79 ms; HTTP C=1: 339.1 ms p50 / 414.1 ms p95 (2.97 img/s); HTTP C=2: 2.73 img/s (666.9 ms p50). Serve RSS: 894 MiB; size --boot peak_rss: 926,171,136 bytes (883.3 MiB); load time: 0.7 s."
+    }
+  ]
+}

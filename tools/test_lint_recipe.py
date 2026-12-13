@@ -123,17 +123,39 @@ class LintRecipeSafetyTests(unittest.TestCase):
     def test_rejects_unsafe_serve_keys(self):
         for key, val in (
             ('trust_chat_template', 'true'),
+            ('trust-chat-template', 'true'),
             ('tune', 'true'),
             ('host', '"0.0.0.0"'),
             ('script', '"run.js"'),
+            ('port_file', '"/tmp/p"'),
+            ('port-file', '"/tmp/p"'),
+            ('overlay', '"local:x"'),
+            ('lora', '"local:x"'),
+            ('kernel_cache', '"/tmp/k"'),
+            ('api_key_file', '"/etc/key"'),
+            ('vision_path', '"/etc/v"'),
+            ('draft', '"/etc/d"'),
+            ('kv_store', '"@/etc/passwd"'),
+            ('kv_store', '"ssd:/tmp,size=1G"'),
+            ('kv_store', '"remote:1.2.3.4:9,size=1G"'),
         ):
-            with self.subTest(key=key):
+            with self.subTest(key=key, val=val):
                 self.write(f'{REL}/recipe.toml', _base_toml(serve=f'{key} = {val}\n'))
                 self.assertTrue(any(f'serve.{key}' in m for _, m in self.hard_findings()))
 
-            with self.subTest(profile_key=key):
+            with self.subTest(profile_key=key, val=val):
                 self.write(f'{REL}/recipe.toml', _base_toml(tail=f'\n[profile.alt.serve]\n{key} = {val}\n'))
                 self.assertTrue(any(f'profile.alt.serve.{key}' in m for _, m in self.hard_findings()))
+
+    def test_allows_safe_mode_and_ram_kv_store_serve_keys(self):
+        self.write(
+            f'{REL}/recipe.toml',
+            _base_toml(
+                serve='slots = 4\ndraft = "auto"\nvision_path = "off"\nkv_store = "off"\n',
+                tail='\n[profile.alt.serve]\nkv_store = "ram:,size=4G"\nvision_path = "auto"\n',
+            ),
+        )
+        self.assertEqual(self.hard_findings(), [])
 
     def test_rejects_recipe_toml_file_argument_in_docs(self):
         defaults = {
@@ -152,6 +174,35 @@ class LintRecipeSafetyTests(unittest.TestCase):
                 self.write(f'{REL}/{doc}', bad)
                 hard = self.hard_findings()
                 self.assertIn((doc, lr.RECIPE_FILE_ARG_MSG), hard)
+
+        # Negated prose outside code fences must not false-positive.
+        self.write(f'{REL}/README.md', _base_readme() + '\nDo not pass `--recipe recipe.toml`; use `--recipe .`.\n')
+        self.write(f'{REL}/AGENTS.md', 'Never run `--recipe recipe.toml` (use `--recipe .`, not `--recipe recipe.toml`).\n')
+        self.write(f'{REL}/.env.example', '# pins\n')
+        self.assertEqual(self.hard_findings(), [])
+
+        # Unrelated "not" earlier in the line must NOT suppress a real --recipe *.toml instruction.
+        self.write(f'{REL}/AGENTS.md', 'Docker is not required; run `tesserax --recipe recipe.toml serve`.\n')
+        self.assertIn(('AGENTS.md', lr.RECIPE_FILE_ARG_MSG), self.hard_findings())
+
+        # Tilde fences are treated as code fences too.
+        self.write(f'{REL}/AGENTS.md', '~~~bash\n# do not skip this\ntesserax --recipe recipe.toml serve\n~~~\n')
+        self.assertIn(('AGENTS.md', lr.RECIPE_FILE_ARG_MSG), self.hard_findings())
+
+    def test_rejects_mismatched_readme_cd_path(self):
+        self.write(f'{REL}/README.md', _base_readme(f'cd {REL}\n'))
+        self.assertEqual(self.hard_findings(), [])
+
+        self.write(f'{REL}/README.md', _base_readme('cd other-model/rtx-pro-6000/1x/exlr8-tessera\n'))
+        hard = self.hard_findings()
+        self.assertTrue(any(f == 'README.md' and 'does not match' in m for f, m in hard))
+
+        # Tilde fences also catch mismatched cd paths.
+        tilde_readme = _base_readme().replace('```bash\n', '~~~bash\n').replace('```\n', '~~~\n')
+        tilde_readme = tilde_readme.replace('tesserax --recipe .', 'cd other/rtx-pro-6000/1x/exlr8-tessera\ntesserax --recipe .')
+        self.write(f'{REL}/README.md', tilde_readme)
+        hard = self.hard_findings()
+        self.assertTrue(any(f == 'README.md' and 'does not match' in m for f, m in hard))
 
 
 if __name__ == '__main__':

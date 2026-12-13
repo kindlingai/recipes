@@ -1,14 +1,17 @@
 # Checks for the recipes a change touches (tools/changed_recipes.py picks them):
-#   check  every touched recipe's pins agree (tools/check_pin.py), its compose.yaml parses with .env.example, the
-#          engine image it pins exists, and it meets the recipe standard (tools/lint_recipe.py; any Dockerfile is a
-#          hard error, other findings are warn-only until the conversions of #2 land). A change to tools/, schema/,
-#          template/, hardware.json or this workflow checks every recipe.
+#   check  every touched recipe's pins agree (tools/check_pin.py), its compose.yaml parses with .env.example,
+#          its recipe.toml parses cleanly with pinned tesserax (tools/check_tesserax.py), its pinned HF repos and
+#          manifests are reachable anonymously (tools/check_hf_pins.py), its pinned Docker engine image exists, and it
+#          meets the recipe standard (tools/lint_recipe.py). A change to tools/, schema/, template/, hardware.json or
+#          this workflow checks every recipe, and a nightly schedule sweeps all recipes.
 name: Recipes
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '23 7 * * *'
   workflow_dispatch:
     inputs:
       recipe:
@@ -40,6 +43,7 @@ jobs:
               if [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
                 args=(--all)
               else args=(--base "$BEFORE"); fi ;;
+            schedule:*) args=(--all) ;;
             workflow_dispatch:*) if [ "$RECIPE" = all ]; then args=(--all); else args=(--id "$RECIPE"); fi ;;
           esac
           python3 tools/changed_recipes.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
@@ -65,10 +69,36 @@ jobs:
             echo "$d: compose ok"
           done
       - name: Lint against the recipe standard
-        # Hard-fails on any Dockerfile; other findings are warn-only until every conversion of #2 lands, then add --strict here (the last checkbox of #3).
+        # Hard-fails on Dockerfiles, unsafe/unpinned recipe.toml, --recipe *.toml in docs, and mismatched README cd paths.
         env:
           DIRS: ${{ needs.select.outputs.check }}
         run: jq -r '.[]' <<< "$DIRS" | xargs python3 tools/lint_recipe.py
+      - name: recipe.toml validates with pinned tesserax
+        env:
+          DIRS: ${{ needs.select.outputs.check }}
+          TESSERA_CI_VERSION: v0.7.7
+          TESSERA_CI_SHA256: 5d8a405773b046a809ecb313b7659462715466e3b291f294eb781e2e6426f978
+        run: |
+          has_toml=false
+          for d in $(jq -r '.[]' <<< "$DIRS"); do
+            if [ -f "$d/recipe.toml" ]; then has_toml=true; break; fi
+          done
+          if [ "$has_toml" = false ]; then
+            echo "no Tessera recipes in selection"
+            exit 0
+          fi
+          bin="$RUNNER_TEMP/tesserax"
+          curl -fsSL --retry 3 "https://github.com/kindlingai/tessera/releases/download/${TESSERA_CI_VERSION}/tesserax-linux-x64" -o "$bin"
+          echo "${TESSERA_CI_SHA256}  ${bin}" | sha256sum -c -
+          chmod +x "$bin"
+          jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$bin"
+      - name: Pinned Hugging Face weights and manifests exist anonymously
+        env:
+          DIRS: ${{ needs.select.outputs.check }}
+        run: |
+          empty_home="$RUNNER_TEMP/empty-home"
+          mkdir -p "$empty_home"
+          jq -r '.[]' <<< "$DIRS" | xargs env -u HF_TOKEN -u HUGGING_FACE_HUB_TOKEN HOME="$empty_home" python3 tools/check_hf_pins.py
       - name: The engine image each recipe pins exists
         env:
           DIRS: ${{ needs.select.outputs.check }}

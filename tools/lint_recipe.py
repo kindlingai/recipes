@@ -4,10 +4,10 @@
   python3 tools/lint_recipe.py [DIR ...] [--strict]
 
 Without DIRs, every non-external, non-retired recipe. Any Dockerfile, any unsafe/unpinned recipe.toml entry (module,
-script, names, weights.path, serve.trust_chat_template/tune/host, or unpinned HF refs), and any `--recipe <file>.toml`
-CLI invocation in README.md/AGENTS.md/.env.example are always hard errors (`::error`, exit 1). Without --strict (the
-mode CI runs until issue #2's conversions land), other findings print as `::warning` annotations and exit 0; --strict
-prints `::error` annotations and exits 1.
+script, names, weights.path, disallowed [serve] flags, or unpinned HF refs), any `--recipe <file>.toml`
+CLI invocation in README.md/AGENTS.md/.env.example, and any mismatched 4-segment `cd` path in README.md are always
+hard errors (`::error`, exit 1). Without --strict (the mode CI runs until issue #2's conversions land), other findings
+print as `::warning` annotations and exit 0; --strict prints `::error` annotations and exits 1.
 
 Checks:
   required files   README.md, AGENTS.md, kindling.json, compose.yaml, .env.example, docs/card.png, .gitignore
@@ -46,10 +46,71 @@ NEEDLE_MIN_CONTEXT = 131072 + 1000
 DETECT_KEYS = ('image_size', 'latency_p50_ms', 'latency_p95_ms', 'inference_p50_ms', 'throughput_fps', 'detect_concurrency')
 DIGEST = re.compile(r'@sha256:[0-9a-f]{40,}')
 VAR = re.compile(r'\$(?!\$)\{([A-Za-z_][A-Za-z0-9_]*)(?::?[-=+?][^}]*)?\}')
-RECIPE_FILE_ARG = re.compile(r'--recipe(?:=|\s+)\S+\.toml\b')
+RECIPE_FILE_ARG = re.compile(r'--recipe(?:=|[ \t]+)\S+\.toml\b')
+RECIPE_FILE_NEGATION = re.compile(
+    r'\b(?:do\s+not|don\'t|never|avoid|instead\s+of|rather\s+than)\b'
+    r'|\bnot(?:\s+(?:to\s+)?(?:pass|use|run|invoke))?[\s`\'"]*(?:tesserax\s+)?$',
+    re.I,
+)
+FENCE_OPEN = re.compile(r'^(`{3,}|~{3,})')
+README_CD_PATH = re.compile(r'^\s*cd[ \t]+(?:recipes/)?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/?(?:[ \t]|$)')
 FORBIDDEN_RECIPE_KEYS = ('module', 'script', 'names')
-FORBIDDEN_SERVE_KEYS = ('trust_chat_template', 'tune', 'host', 'script')
-RECIPE_FILE_ARG_MSG = 'passes a .toml file to `--recipe` (`--recipe` expects a recipe directory such as `--recipe .`)'
+# Mirrors tessera_recipe::REMOTE_ALLOW (+ value-checked draft, kv_store, vision_path).
+ALLOWED_SERVE_KEYS = frozenset({
+    'allow_weight_streaming',
+    'attic',
+    'classes',
+    'default_reasoning_effort',
+    'default_thinking_budget',
+    'diarizer_manifest',
+    'draft_shape',
+    'dtype',
+    'explain_lowering',
+    'guided',
+    'head_dtype',
+    'image_size',
+    'kv_cache_tokens',
+    'kv_dtype',
+    'kv_keep',
+    'kv_system_after',
+    'layers',
+    'loop_guard',
+    'manifest',
+    'max_batch_rows',
+    'max_connections',
+    'max_model_len',
+    'moe',
+    'mtp',
+    'no_host_embed',
+    'parts',
+    'prefix_marks',
+    'priority',
+    'read_threads',
+    'reads',
+    'reject_unknown_fields',
+    'require_fast_path',
+    'require_favored',
+    'reuse_prefix',
+    'sampling_defaults',
+    'served_model_name',
+    'shape',
+    'slots',
+    'spec_adaptive',
+    'spec_len',
+    'stage_weights',
+    'sum_wire',
+    'sums',
+    'swap_quantum',
+    'task',
+    'voc_strides',
+    'weight_dtype',
+})
+SAFE_MODE_VALUES = frozenset({'auto', 'off', 'none'})
+RECIPE_FILE_ARG_MSG = (
+    'passes a .toml file to `--recipe` (use a recipe directory such as `--recipe .` '
+    'so it works on all tesserax versions)'
+)
+WRONG_CD_PREFIX = 'Quickstart `cd '
 
 
 def _is_pos_num(v):
@@ -158,6 +219,86 @@ def _check_benchmarks(rel, kindling, models, add):
                                  '(bench/bench.py default level runs 128K needle)')
 
 
+def _safe_mode_val(val):
+    return val is False or (isinstance(val, str) and val in SAFE_MODE_VALUES)
+
+
+def _safe_kv_store_item(raw):
+    if not isinstance(raw, str):
+        return False
+    t = raw.strip()
+    if not t or t.startswith('@'):
+        return False
+    if t in ('off', 'none'):
+        return True
+    for part in t.split(';'):
+        p = part.strip()
+        if not p:
+            continue
+        if p in ('off', 'none'):
+            continue
+        if p.startswith('ram:') and '/' not in p and '\\' not in p:
+            continue
+        return False
+    return True
+
+
+def _safe_kv_store_val(val):
+    if val is False:
+        return True
+    if isinstance(val, str):
+        return _safe_kv_store_item(val)
+    if isinstance(val, list):
+        return all(_safe_kv_store_item(item) for item in val)
+    return False
+
+
+def _update_fence(fence, stripped):
+    if fence is None:
+        m = FENCE_OPEN.match(stripped)
+        if m:
+            tok = m.group(1)
+            # CommonMark: backtick info strings cannot contain backticks.
+            if tok[0] == '`' and '`' in stripped[len(tok):]:
+                return None, False
+            return (tok[0], len(tok)), True
+        return None, False
+    ch, n = fence
+    if stripped.startswith(ch * n) and stripped.rstrip().strip(ch) == '':
+        return None, True
+    return fence, False
+
+
+def _has_recipe_file_arg(text, doc_name):
+    fence = None
+    is_md = doc_name.endswith('.md')
+    for line in text.splitlines():
+        if is_md:
+            fence, toggled = _update_fence(fence, line.lstrip())
+            if toggled:
+                continue
+        for m in RECIPE_FILE_ARG.finditer(line):
+            if not is_md or fence is not None:
+                return True
+            clause = re.split(r'[.!?;](?:\s|$)', line[:m.start()])[-1]
+            if not RECIPE_FILE_NEGATION.search(clause):
+                return True
+    return False
+
+
+def _check_readme_cd(rel, text, add):
+    fence = None
+    for line in text.splitlines():
+        fence, toggled = _update_fence(fence, line.lstrip())
+        if toggled:
+            continue
+        if fence is None:
+            continue
+        m = README_CD_PATH.match(line)
+        if m and m.group(1) != rel:
+            add('README.md', f'{WRONG_CD_PREFIX}{m.group(1)}` does not match this recipe folder `{rel}`')
+
+
 def _check_recipe_table(table, prefix, add):
     if not isinstance(table, dict):
         return
@@ -173,9 +314,16 @@ def _check_recipe_table(table, prefix, add):
                 add('recipe.toml', f'`{where}` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
     serve = table.get('serve')
     if isinstance(serve, dict):
-        for key in FORBIDDEN_SERVE_KEYS:
-            if key in serve:
-                add('recipe.toml', f'sets `{prefix}serve.{key}`; leave `{key}` to explicit CLI flags')
+        for key, val in serve.items():
+            norm = key.replace('-', '_')
+            if norm in ('draft', 'vision_path'):
+                if not _safe_mode_val(val):
+                    add('recipe.toml', f'sets `{prefix}serve.{key}` to non-keyword value {val!r}; use `auto`, `off`, or `none` (pin extra repos under `[weights].extra`)')
+            elif norm == 'kv_store':
+                if not _safe_kv_store_val(val):
+                    add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; published recipes only allow `off`, `none`, or `ram:...` tiers')
+            elif norm not in ALLOWED_SERVE_KEYS:
+                add('recipe.toml', f'sets disallowed `{prefix}serve.{key}`; leave host/path/network/code flags to explicit CLI flags')
 
 
 def _check_recipe_toml(d, add):
@@ -201,6 +349,8 @@ def is_hard_finding(file, msg):
     if file == 'recipe.toml' and not msg.startswith('missing ('):
         return True
     if msg == RECIPE_FILE_ARG_MSG:
+        return True
+    if file == 'README.md' and msg.startswith(WRONG_CD_PREFIX):
         return True
     return False
 
@@ -285,9 +435,11 @@ def findings_for(rel, models=None):
                     add('.env.example', f'documents nothing about `{var}`, which compose.yaml references')
 
     _check_recipe_toml(d, add)
+    if readme.is_file():
+        _check_readme_cd(rel, readme.read_text(), add)
     for doc_name in ('README.md', 'AGENTS.md', '.env.example'):
         doc_path = d / doc_name
-        if doc_path.is_file() and RECIPE_FILE_ARG.search(doc_path.read_text()):
+        if doc_path.is_file() and _has_recipe_file_arg(doc_path.read_text(), doc_name):
             add(doc_name, RECIPE_FILE_ARG_MSG)
 
     for df in sorted(p for p in d.rglob('Dockerfile*') if p.is_file()):

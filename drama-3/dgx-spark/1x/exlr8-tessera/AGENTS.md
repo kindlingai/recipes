@@ -1,0 +1,7 @@
+# Agent Notes
+- Native Tessera CUDA recipe for one NVIDIA DGX Spark (GB10); requires `tesserax >=0.7.1`. No Docker image is needed. The sibling `../exlr8-gr8` recipe is the gr8 engine build of the same weights and stays as it is.
+- Licensing: the weights use the Fish Audio Community License v1.0. It grants no right to offer a Hosted Service. Do not wire this recipe into a public API, a paid product or a shared service without a written license from Fish Audio or confirmation that the use is outside the license's definition of a Hosted Service. Keep "Built with Fish Audio" in the README and keep the weights repository's `LICENSE` and `Notice` files with any redistributed copy.
+- `recipe.toml` pins the weights to `95b21251662a72d6d0b10864c536d9bd4d627982` and selects `manifest = "bit300"`. Keep `task = "speech"`, `slots = 8` and `max_model_len = 4096` together with `kindling.json` (`max_context`, `max_concurrent`).
+- `tessera.bytes` is `20 GiB` (`21474836480`), a budget set by the maintainers. `tesserax size` cannot size this recipe offline. Replace the value with `need` from `tesserax --recipe . size` on a GB10 once available.
+- Uploaded voices live in the directory named by `TESSERA_VOICES_DIR`. Set it when voices must survive a cache wipe.
+- The only verification is a smoke check on a GB10 with Tessera `0.7.1`: streamed PCM and WAV output were both transcribed back by an ASR model. There are no benchmark numbers, so do not add any without a run.

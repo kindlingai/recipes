@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "yoloe-26l-fp16-tessera-1x-spark",
+  "status": "stable",
+  "title": "YOLOE-26L",
+  "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
+  "summary": "YOLOE-26L (25M+63M, open-vocabulary object detection with MobileCLIP2-B text prompts) in FP16 weights and FP16 activations on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with native Tessera CUDA on /v1/detect (640px): 7.7 ms inference, 19.04 ms HTTP p50 (51.3 img/s at C=1), 132.4 img/s aggregate at C=4, 400 MiB GPU memory (545.8 MiB tesserax size).",
+  "model": "kindlingai/yoloe-26 (yoloe-26l-seg.pt)",
+  "weights_commit": "94f650b12c648dc8e438a69db337ece92f90d31e",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 572296192,
+    "tesserax": ">=0.7.6",
+    "arch": "sm_121"
+  },
+  "hardware": "DGX Spark (GB10)",
+  "stack": [
+    "Tessera",
+    "CUDA sm_121",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "default_config": "cuda-sm121-fp16",
+  "configs": [
+    {
+      "id": "cuda-sm121-fp16",
+      "label": "CUDA GB10 · FP16 · 640px",
+      "nodes": 1,
+      "image_size": 640,
+      "latency_p50_ms": 19.04,
+      "latency_p95_ms": 20.95,
+      "inference_p50_ms": 7.7,
+      "throughput_fps": 51.3,
+      "detect_concurrency": [
+        {
+          "streams": 1,
+          "aggregate_fps": 51.3,
+          "latency_p50_ms": 19.04,
+          "latency_p95_ms": 20.95
+        },
+        {
+          "streams": 4,
+          "aggregate_fps": 132.4,
+          "latency_p50_ms": 25.4
+        }
+      ],
+      "max_concurrent": 4,
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "4/4 + 7/7 open-vocab on bus.jpg (max conf delta 0.0004, 0.11 px vs f32)"
+        },
+        {
+          "name": "Model reference",
+          "value": "Open-vocabulary (14 default labels, dynamic per-request prompts)"
+        }
+      ],
+      "notes": "Measured 2026-12-13 on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 7.7 ms; HTTP /v1/detect C=1: 19.04 ms p50 / 20.95 ms p95 (51.3 img/s); HTTP C=4 dynamic micro-batching: 132.4 img/s (25.4 ms p50). GPU memory: 400 MiB; serve RSS: 583 MiB; tesserax size need: 572,296,192 bytes; load time: 1.11 s."
+    }
+  ]
+}

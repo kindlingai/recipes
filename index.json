@@ -3683,7 +3683,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-12T20:27:55-08:00",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-exlr8-tessera-1x-mac-studio",
@@ -4062,7 +4062,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-12T20:56:56-08:00",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-exlr8-tessera-1x-rtx-pro-6000",
@@ -4219,7 +4219,7 @@
       "count": 2,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T07:32:56Z",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000",
@@ -4391,7 +4391,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-11T09:00:19-08:00",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "hy4-flash-exlr8-tessera-1x-spark",
@@ -4723,7 +4723,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-11T09:00:19-08:00",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "hy4-flash-exlr8-tessera-1x-rtx-pro-6000",
@@ -5375,7 +5375,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-11T22:16:03Z",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "inkling-2-mini-exlr8-tessera-1x-mac-mini-m4",
@@ -7167,7 +7167,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-07T02:10:47Z",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "qwen3.8-27b-exlr8-tessera-1x-mac-mini-m4",
@@ -8082,7 +8082,7 @@
       "count": 4,
       "variant": "exlr8-tessera",
       "status": "experimental",
-      "updated_at": "2026-12-10T16:44:13-05:00",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "qwen3.8-flash-next-exlr8-tessera-4x-v100",
@@ -9995,7 +9995,7 @@
       "count": 2,
       "variant": "exlr8-tessera",
       "status": "experimental",
-      "updated_at": "2026-12-10T20:53:32Z",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-exlr8-tessera-2x-rtx3090",
@@ -11435,7 +11435,7 @@
       "count": 1,
       "variant": "fp8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-12T12:57:09Z",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-fp8-tessera-1x-rtx-pro-6000",
@@ -11641,7 +11641,7 @@
       "count": 4,
       "variant": "exlr8-tessera",
       "status": "experimental",
-      "updated_at": "2026-12-10T20:53:32Z",
+      "updated_at": "2026-12-13T11:07:30-08:00",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-exlr8-tessera-4x-v100",

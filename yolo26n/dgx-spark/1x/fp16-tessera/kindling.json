@@ -4,14 +4,15 @@
   "status": "stable",
   "title": "YOLO26n",
   "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26n (2.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with native Tessera CUDA on /v1/detect (640px): 2.24 ms inference, 8.44 ms HTTP p50 (116.5 img/s at C=1), 229.3 img/s aggregate at C=4, 293 MiB GPU memory (101.2 MiB tesserax size).",
+  "summary": "YOLO26n (2.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with native Tessera CUDA on /v1/detect (640px): 2.24 ms inference, 8.44 ms HTTP p50 (116.5 img/s at C=1), 229.3 img/s aggregate at C=4, 293 MiB GPU memory (101.2 MiB memory budget).",
   "model": "Ultralytics/YOLO26 (yolo26n.pt)",
   "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
   "tessera": {
     "backend": "cuda",
     "bytes": 106115584,
     "tesserax": ">=0.7.6",
-    "arch": "sm_121"
+    "arch": "sm_121",
+    "auto_select": false
   },
   "hardware": "DGX Spark (GB10)",
   "stack": [

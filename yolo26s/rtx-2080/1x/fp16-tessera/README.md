@@ -14,11 +14,9 @@ Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera (`a
 | HTTP C=1 latency (p50 / p95) | **11.2 ms / 12.08 ms** (88.2 img/s) |
 | HTTP C=4 aggregate throughput | **127.9 img/s** (30.0 ms p50) |
 | GPU memory / process RSS | **300 MiB** / 226 MiB |
-| `tesserax size` need | `189,193,472` bytes (180.4 MiB) |
+| Memory budget (`tessera.bytes`) | `189,193,472` bytes (180.4 MiB, conservative unified budget; discrete `peak_device_used` `192,937,984` bytes) |
 | Model load time | 0.36 s |
 | Parity (`bus.jpg`) | 5/5 on bus.jpg (matches f32 reference) |
-
-
 
 ## Quickstart
 
@@ -44,7 +42,7 @@ curl -s http://127.0.0.1:8100/v1/detect \
 
 ## What you need
 
-- one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with at least **1 GiB** free memory
+- One NVIDIA RTX 2080 (or other CUDA GPU with Turing sm_75+) with at least **1 GiB** free memory
 - NVIDIA driver with CUDA 13 support
 - About **20 MB** free disk for the pinned weights
 - **Tessera** `>=0.7.6`

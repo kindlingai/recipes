@@ -14,11 +14,9 @@ Measured 2026-12-13 on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB u
 | HTTP C=1 latency (p50 / p95) | **43.54 ms / 43.92 ms** (22.9 img/s) |
 | HTTP C=4 aggregate throughput | **26.1 img/s** (150.9 ms p50) |
 | GPU memory / process RSS | **395 MiB** / 821 MiB |
-| `tesserax size` need | `424,235,520` bytes (404.6 MiB) |
+| Memory budget (`tessera.bytes`) | `424,235,520` bytes (404.6 MiB) |
 | Model load time | 0.18 s |
 | Parity (`bus.jpg`) | 5/5 on bus.jpg (matches CUDA f16 reference) |
-
-
 
 ## Quickstart
 
@@ -44,7 +42,7 @@ curl -s http://127.0.0.1:8100/v1/detect \
 
 ## What you need
 
-- one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with at least **1 GiB** free memory
+- One Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with at least **1 GiB** free memory
 - macOS on Apple Silicon (Metal)
 - About **120 MB** free disk for the pinned weights
 - **Tessera** `>=0.7.6`

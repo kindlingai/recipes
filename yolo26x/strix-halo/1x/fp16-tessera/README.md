@@ -14,11 +14,9 @@ Measured 2026-12-13 on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1
 | HTTP C=1 latency (p50 / p95) | **21.18 ms / 23.23 ms** (46.3 img/s) |
 | HTTP C=4 aggregate throughput | **62.1 img/s** (63.4 ms p50) |
 | GPU memory / process RSS | **538 MiB** / 337 MiB |
-| `tesserax size` need | `424,235,520` bytes (404.6 MiB) |
+| Memory budget (`tessera.bytes`) | `424,235,520` bytes (404.6 MiB) |
 | Model load time | 0.54 s |
 | Parity (`bus.jpg`) | 5/5 on bus.jpg (max conf delta 0.0005, 0.09 px vs f32) |
-
-
 
 ## Quickstart
 
@@ -44,7 +42,7 @@ curl -s http://127.0.0.1:8100/v1/detect \
 
 ## What you need
 
-- one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with at least **1 GiB** free memory
+- One AMD Strix Halo (or other ROCm-supported AMD GPU) with at least **1 GiB** free memory
 - AMD ROCm 7.2+ driver and /dev/kfd access
 - About **120 MB** free disk for the pinned weights
 - **Tessera** `>=0.7.6`

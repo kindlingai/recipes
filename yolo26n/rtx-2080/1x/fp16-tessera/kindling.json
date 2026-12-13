@@ -4,14 +4,13 @@
   "status": "stable",
   "title": "YOLO26n",
   "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26n (2.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with native Tessera CUDA on /v1/detect (640px): 4.89 ms inference, 10.83 ms HTTP p50 (90.7 img/s at C=1), 150.9 img/s aggregate at C=4, 222 MiB GPU memory (101.2 MiB tesserax size).",
+  "summary": "YOLO26n (2.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with native Tessera CUDA on /v1/detect (640px): 4.89 ms inference, 10.83 ms HTTP p50 (90.7 img/s at C=1), 150.9 img/s aggregate at C=4, 222 MiB GPU memory (101.2 MiB memory budget).",
   "model": "Ultralytics/YOLO26 (yolo26n.pt)",
   "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
   "tessera": {
     "backend": "cuda",
     "bytes": 106115584,
-    "tesserax": ">=0.7.6",
-    "arch": "sm_75"
+    "tesserax": ">=0.7.6"
   },
   "hardware": "RTX 2080",
   "stack": [
@@ -55,7 +54,7 @@
           "value": "40.9 mAP50-95 (COCO val2017, upstream e2e)"
         }
       ],
-      "notes": "Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 4.89 ms; HTTP /v1/detect C=1: 10.83 ms p50 / 12.89 ms p95 (90.7 img/s); HTTP C=4 dynamic micro-batching: 150.9 img/s (25.3 ms p50). GPU memory: 222 MiB; serve RSS: 211 MiB; tesserax size need: 106,115,584 bytes; load time: 0.25 s."
+      "notes": "Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 4.89 ms; HTTP /v1/detect C=1: 10.83 ms p50 / 12.89 ms p95 (90.7 img/s); HTTP C=4 dynamic micro-batching: 150.9 img/s (25.3 ms p50). GPU memory: 222 MiB (nvidia-smi); size --boot peak_device_used: 111,149,056 bytes (106.0 MiB); serve RSS: 211 MiB; tessera.bytes (106,115,584 bytes) uses the conservative unified-memory tesserax size need (includes load_copy headroom; discrete GPUs have copy=0); load time: 0.25 s."
     }
   ]
 }

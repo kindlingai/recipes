@@ -13,7 +13,7 @@ Measured 2026-12-13 with Tessera (`aa5fd17e3`, shipping in `>=0.7.6`), `TESSERA_
 | **AMD Ryzen AI Max+ 395 32-thread AVX-512 CPU** (`f32`) | **27.29 ms** | **31.25 / 37.21 ms** | **31.5 img/s** | **35.8 img/s** (55.9 ms) | 220 MiB | 0.16 s |
 | **Intel Core i9-9900K 16-thread AVX2 CPU** (`weight_dtype=f32`) | **83.83 ms** | **87.61 / 91.22 ms** | **11.4 img/s** | **12.2 img/s** (162.5 ms) | 225 MiB | 0.32 s |
 
-- **`tesserax size` need:** `126,592,768` bytes (120.7 MiB)
+- **`tesserax size` need (`f32`):** `126,592,768` bytes (120.7 MiB)
 - **Parity (`bus.jpg`):** 5/5 exact on bus.jpg (bit-exact f32)
 
 ## Quickstart

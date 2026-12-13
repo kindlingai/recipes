@@ -4,14 +4,13 @@
   "status": "stable",
   "title": "YOLO26m",
   "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26m (20.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 7.4 ms inference, 13.12 ms HTTP p50 (76.1 img/s at C=1), 141.3 img/s aggregate at C=4, 342 MiB GPU memory (203.5 MiB tesserax size).",
+  "summary": "YOLO26m (20.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 7.4 ms inference, 13.12 ms HTTP p50 (76.1 img/s at C=1), 141.3 img/s aggregate at C=4, 342 MiB GPU memory (203.5 MiB memory budget).",
   "model": "Ultralytics/YOLO26 (yolo26m.pt)",
   "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
   "tessera": {
     "backend": "rocm",
     "bytes": 213410048,
-    "tesserax": ">=0.7.6",
-    "arch": "gfx1151"
+    "tesserax": ">=0.7.6"
   },
   "hardware": "Strix Halo (Ryzen AI Max+ 395)",
   "stack": [

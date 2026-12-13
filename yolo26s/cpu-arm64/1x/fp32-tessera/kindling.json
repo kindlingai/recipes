@@ -90,7 +90,7 @@
           "value": "48.6 mAP50-95 (COCO val2017, upstream e2e)"
         }
       ],
-      "notes": "Measured 2026-12-13 on Apple M2 Max 12-core ARM64 NEON CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=bf16 (ARMv8.6). Forward pass: 62.53 ms; HTTP C=1: 111.0 ms p50 / 173.8 ms p95 (8.47 img/s); HTTP C=2: 8.17 img/s (230.3 ms p50). Serve RSS: 231 MiB; tesserax size need: 126,592,768 bytes; load time: 0.11 s."
+      "notes": "Measured 2026-12-13 on Apple M2 Max 12-core ARM64 NEON CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=bf16 (ARMv8.6). Forward pass: 62.53 ms; HTTP C=1: 111.0 ms p50 / 173.8 ms p95 (8.47 img/s); HTTP C=2: 8.17 img/s (230.3 ms p50). Serve RSS: 231 MiB; size --boot peak_rss: 229,031,936 bytes (218.4 MiB); load time: 0.11 s."
     }
   ]
 }

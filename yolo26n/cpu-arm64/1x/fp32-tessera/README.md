@@ -13,7 +13,7 @@ Measured 2026-12-13 with Tessera (`aa5fd17e3`, shipping in `>=0.7.6`), `TESSERA_
 | **ARM64 20-core SVE2 CPU (Grace GB10 host)** (`f32`) | **57.95 ms** | **68.3 / 73.17 ms** | **14.7 img/s** | **16.6 img/s** (118.4 ms) | 136 MiB | 0.15 s |
 | **Apple M2 Max 12-core ARM64 NEON CPU** (`weight_dtype=f32 (ARMv8.6)`) | **30.37 ms** | **30.62 / 76.2 ms** | **28.0 img/s** | **21.0 img/s** (93.5 ms) | 141 MiB | 0.09 s |
 
-- **`tesserax size` need:** `61,156,608` bytes (58.3 MiB)
+- **`tesserax size` need (`f32`):** `61,156,608` bytes (58.3 MiB)
 - **Parity (`bus.jpg`):** 5/5 exact on bus.jpg (bit-exact f32)
 
 ## Quickstart

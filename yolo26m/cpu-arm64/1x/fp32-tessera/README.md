@@ -13,8 +13,9 @@ Measured 2026-12-13 with Tessera (`aa5fd17e3`, shipping in `>=0.7.6`), `TESSERA_
 | **ARM64 20-core SVE2 CPU (Grace GB10 host)** (`f32`) | **383.43 ms** | **393.33 / 414.08 ms** | **2.5 img/s** | **2.6 img/s** (767.1 ms) | 345 MiB | 0.26 s |
 | **Apple M2 Max 12-core ARM64 NEON CPU** (`weight_dtype=bf16 (ARMv8.6)`) | **257.55 ms** | **257.6 / 305.4 ms** | **3.82 img/s** | **3.62 img/s** (527.6 ms) | 376 MiB | 0.13 s |
 
-- **`tesserax size` need:** `242,078,720` bytes (230.9 MiB)
+- **`tesserax size` need (`f32`):** `242,078,720` bytes (230.9 MiB)
 - **Parity (`bus.jpg`):** 5/5 exact on bus.jpg (bit-exact f32)
+- **Note on Apple Silicon:** `recipe.toml` defaults to `weight_dtype = "f32"` for universal bit-exact ARM64 execution; the Apple M2 Max row above was measured with `weight_dtype = "bf16"` on ARMv8.6 (`size --boot` `peak_rss` `391,954,432` bytes).
 
 ## Quickstart
 

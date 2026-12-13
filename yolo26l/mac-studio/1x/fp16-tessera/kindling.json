@@ -4,7 +4,7 @@
   "status": "stable",
   "title": "YOLO26l",
   "variant": "Tessera Metal · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26l (24.8M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 22.33 ms inference, 24.86 ms HTTP p50 (40.2 img/s at C=1), 51.2 img/s aggregate at C=4, 336 MiB GPU memory (211.9 MiB tesserax size).",
+  "summary": "YOLO26l (24.8M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 22.33 ms inference, 24.86 ms HTTP p50 (40.2 img/s at C=1), 51.2 img/s aggregate at C=4, 336 MiB GPU memory (211.9 MiB memory budget).",
   "model": "Ultralytics/YOLO26 (yolo26l.pt)",
   "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
   "tessera": {

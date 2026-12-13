@@ -25,17 +25,12 @@ Measured `2026-12-12` on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edi
 
 ## Quickstart
 
-1. Build **Tessera** from `main` at **`ffe47db2c`** or later (post-`v0.7.1`; requires Rust toolchain + CUDA 13 toolkit until the next tagged release ships these changes):
+1. Install official **Tessera** (`tesserax >= 0.7.2`, which includes `ffe47db2c` and later):
 
 ```bash
-git clone https://github.com/kindlingai/tessera && cd tessera
-git checkout ffe47db2cb4f150f374ba16f2dc998ebffc243e1
-cargo build --release -p tessera-cli --bin tesserax --features cuda
-install -Dm755 target/release/tesserax "$HOME/.local/bin/tesserax"
+curl -LsSf https://tessera.kindlingai.dev/install | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
-
-*(Once a tagged Tessera release containing `ffe47db2c` is published, `curl -LsSf https://tessera.kindlingai.dev/install | sh` will install it directly.)*
 
 2. Fetch and start this recipe directly (downloads pinned official `Qwen/Qwen4-35B-A3B-FP8@96ea0a85` weights + `DFlash2` drafter `@ec4c13c2` automatically with zero Hugging Face token required):
 
@@ -62,7 +57,7 @@ tesserax --recipe . --profile kv60m serve --host 0.0.0.0 --port 8100
 
 ## What you need
 
-- **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** (`sm_120a`): `>= 86.64 GiB` free VRAM for default `4.0M` FP8 KV (`93.03 GB` sized need, `+7.79 GiB` headroom on an idle 96 GB card)
+- **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** (`sm_120a`) with NVIDIA driver + **CUDA Toolkit** (`libnvrtc.so` for runtime kernel compilation): `>= 86.64 GiB` free VRAM for default `4.0M` FP8 KV (`93.03 GB` sized need, `+7.79 GiB` headroom on an idle 96 GB card)
 - **~32–64 GB** host RAM + local NVMe (the native `20 GB` FP8 PLE n-gram table is half the size of the `41 GB` BF16 PLE table, fitting comfortably in 32–64 GB RAM machines)
 - **~60 GB** free local NVMe for the official FP8 checkpoint (`56 GB`) + DFlash2 drafter (`~2.4 GB`)
 - **Tessera** `main` at **`ffe47db2cb4f150f374ba16f2dc998ebffc243e1`** or later (`v0.7.1-48-gffe47db2c`)

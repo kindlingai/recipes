@@ -39,19 +39,22 @@ Measured 2026-12-12 with official [RealMark](https://github.com/kindlingai/realm
 
 ## Quickstart
 
-1. Install **Tessera** (`tesserax v0.7.3+`):
+1. Install **Tessera** (`tesserax v0.7.3+`) and clone this recipe:
 
 ```bash
 curl -LsSf https://tessera.kindlingai.dev/install | TESSERA_VERSION=0.7.3 sh
+export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/kindlingai/recipes
+cd recipes/glm-5.3-flash/rtx-pro-6000/1x/exlr8-tessera
 ```
 
 2. Run directly with the pinned recipe (downloads `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7` + `incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc` automatically, zero `HF_TOKEN` required):
 
 ```bash
-tesserax --recipe recipe.toml serve --host 0.0.0.0 --port 8100
+tesserax --recipe . serve --host 0.0.0.0 --port 8100
 ```
 
-Or download the pinned weights manually and launch with `--recipe recipe.toml` (note: `--recipe recipe.toml` is required to apply the `[lower].shape` `sm_120` kernel knobs, BF16 pins, `generation_config.json` defaults, and `dflash_config.quant = "int4_all"` — running plain CLI flags alone will omit `[lower].shape` and `dflash_config.quant`):
+Or download the pinned weights manually and launch with `--recipe .` (note: `--recipe .` is required to apply the `[lower].shape` `sm_120` kernel knobs, BF16 pins, `generation_config.json` defaults, and `dflash_config.quant = "int4_all"` — running plain CLI flags alone will omit `[lower].shape` and `dflash_config.quant`):
 
 ```bash
 hf download kindlingai/glm-5.3-flash-exlr8-k2-k3-k4 \
@@ -61,7 +64,7 @@ hf download incoai/GLM-5.3-Flash-DFlash2 \
   --revision 6cc6c481eee930a5139619ed919f78726371adbc \
   --local-dir ./glm-5.3-flash-dflash2
 
-tesserax --recipe recipe.toml --model ./glm-5.3-flash-exlr8 serve \
+tesserax --recipe . --model ./glm-5.3-flash-exlr8 serve \
   --host 0.0.0.0 --port 8100 \
   --manifest bit201 \
   --draft ./glm-5.3-flash-dflash2 \
@@ -81,7 +84,7 @@ tesserax --recipe recipe.toml --model ./glm-5.3-flash-exlr8 serve \
 
 ## What you need
 
-- **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** (`sm_120`, 300 W stock TDP)
+- **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** (`sm_120`, 300 W stock TDP) with NVIDIA driver + **CUDA Toolkit** (`libnvrtc.so` for runtime kernel compilation)
 - **~335 GB** free NVMe for the full multi-manifest `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4` HF cache pulled by `tesserax --recipe` + DFlash2 (`~87.8 GB` weights resident in VRAM for `bit201` + `INT4_G32` DFlash2; `94.77 GB` total `tesserax size` need including `1M` INT4 KV and scratch)
 - **Tessera** (`tesserax >= 0.7.3`, verified on `f06c54f9af`)
 

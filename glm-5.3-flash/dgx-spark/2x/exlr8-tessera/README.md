@@ -4,7 +4,7 @@
 
 Native tensor-parallel (`TP=2`) CUDA inference for **Z.ai GLM-5.3-Flash (320B-A18B MoE, native `glm53v` vision encoder, native 1M context)** across **2× NVIDIA DGX Spark (GB10, 256 GB unified total)** linked over dual-rail 200GbE ConnectX-7 RoCEv2 using stock [Tessera](https://github.com/kindlingai/tessera) (**zero env vars required**).
 
-The default profile serves the unified **EXLR8 `bit429`** new weights (`4.29 bpw` K4/K4.5 24L routed experts + K6 shared experts + **BF16 dense layers**, native `fp8_g128` LM head, BF16 compute/activations, BF16 ARX all-reduce wire) from [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4) (`@8e1c3b7d`) with **full `1M` (`1,048,576`) per-chat context**, **`2M` (`2,097,152`) pure FP8 KV** across `8` concurrent slots (`111.27 GB` / `103.63 GiB` per Spark, `+12.98 GB` sizing headroom, **`240/240` `0`-spill kernels**), **adaptive `INT4_G32` DFlash2** speculative decoding with exact 0-TV Gumbel coupling, landmark prefix caching, native **Vision (`glm53v`)**, and model sampling defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`).
+The default profile serves the unified **EXLR8 `bit429`** new weights (`4.29 bpw` K4/K4.5 24L routed experts + K6 shared experts + **BF16 dense layers**, native `fp8_g128` LM head, BF16 compute/activations, BF16 ARX all-reduce wire) from [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`@8e1c3b7d`) with **full `1M` (`1,048,576`) per-chat context**, **`2M` (`2,097,152`) pure FP8 KV** across `8` concurrent slots (`111.27 GB` / `103.63 GiB` per Spark, `+12.98 GB` sizing headroom, **`240/240` `0`-spill kernels**), **adaptive `INT4_G32` DFlash2** speculative decoding with exact 0-TV Gumbel coupling, landmark prefix caching, native **Vision (`glm53v`)**, and model sampling defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`).
 
 Three built-in profiles require zero manual flag changes:
 - **`--profile fast` (`bit349`, 3.49 bpw, 2M FP8 KV):** faster single-stream decode (**`86.3` code / `45.6` prose / `103.8` structured / `109.3` counting tok/s**), **`129.3 tok/s` at `C=8`**, and **`2,626 / 2,541 / 2,530 tok/s`** cold prefill (`8K/32K/128K`, `+29.42 GB` headroom/Spark, `22.11 GiB` free post-SparkDash) at `0.06992` inherited weights-bundle KL.
@@ -41,12 +41,16 @@ Measured 2026-12-12 on 2× NVIDIA DGX Spark (GB10 `sm_121a`, 128 GB unified each
 - **`--profile bf16-kv` (`bit429`, 1M lossless BF16 KV):** **`73.7`** code / **`38.6`** prose / **`87.2`** structured / **`89.8`** counting tok/s (`75.12%` accept, `4.28 tok/step`); `C=1/2/4/8` **`49.1 / 71.9 / 82.9 / 110.1 tok/s`**; cold prefill **`2,233 / 2,171 / 2,117 tok/s`** (`0.27 / 0.27 / 0.25 s` cached); `128K` needle PASS (`130,655` tok), Count-200 `3/3`, cache `427/428`; **`111.44 GB` (`103.79 GiB`)**/Spark (`+12.78 GB` headroom, `6.63 GiB` free post-T1, `0 MiB` swap delta, **`239/239` `0` spills**).
 - **`--profile int4-kv` (`bit429`, 4M INT4 MLA KV):** **`72.7`** code / **`38.6`** prose / **`88.7`** structured / **`90.4`** counting tok/s (`76.60%` accept, `4.23 tok/step`); `C=1/2/4/8` **`50.0 / 68.6 / 82.1 / 108.5 tok/s`**; cold prefill **`2,290 / 2,236 / 2,256 tok/s`** (`0.28 / 0.26 / 0.26 s` cached); `128K` needle PASS (`131,054` tok), Count-200 `3/3`, cache `423/424`; **`113.49 GB` (`105.69 GiB`)**/Spark (`+10.70 GB` headroom, `4.54 GiB` free post-T1, `0 MiB` swap delta, **`240/240` `0` spills**).
 
+### Quantization Quality (Full-Vocab KL)
+
+![GLM-5.3-Flash 84–186 GB Quantization Comparison (Full-Vocab KL, Top-1 Match, Perplexity Delta, and Per-Domain Breakdown)](docs/kl.png)
+
 ## Quickstart
 
 1. Install **Tessera** (`v0.7.3+`, required for `#3091` `bm=128` / `down_acc=2` prefill knobs) on **both** DGX Sparks:
 
 ```bash
-curl -LsSf https://tessera.kindlingai.dev/install | sh
+curl -LsSf https://tessera.kindlingai.dev/install | TESSERA_VERSION=0.7.3 sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -154,7 +158,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) (`v0.7.3+`; released `v0.7.3` `f06c54f9af836a3db6ce72f171008b6a52236af3` verified for `recipe`/`size`/`check-kernels`/TP=2 smoke; full Tiers 0–5 benchmarks measured on `main` `2f56e4bbd0acb4a452af450ae56b212691953215`, `v0.7.2-5-g2f56e4bbd`)
-- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`)
+- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`)
 - Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
 
 ## License

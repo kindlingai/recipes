@@ -77,7 +77,7 @@
         "arch": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
-          "description": "The GPU architecture the recipe is measured on and runs on, e.g. `sm_120`. Optional: absent means any architecture of the backend. A tesserax that predates this field ignores it, so a recipe that is unsafe on other architectures also sets a `tesserax` gate above that release."
+          "description": "The device or CPU architecture the recipe is measured on and runs on, e.g. `sm_120`, `gfx1151`, `x86_64`, or `aarch64`. Optional: absent means any architecture of the backend. A tesserax that predates this field ignores it, so a recipe that is unsafe on other architectures also sets a `tesserax` gate above that release."
         },
         "auto_select": {
           "type": "boolean",
@@ -160,7 +160,46 @@
           },
           "max_context": { "type": "integer", "description": "Longest request, in tokens" },
           "kv_pool_tokens": { "type": "integer" },
-          "max_concurrent": { "type": "integer", "description": "Requests decoding at once" },
+          "max_concurrent": { "type": "integer", "description": "Requests running at once" },
+          "image_size": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Detection input resolution in pixels (square side length, e.g. 640)"
+          },
+          "latency_p50_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Single-image end-to-end p50 latency in milliseconds (decode, preprocess, inference, and postprocess)"
+          },
+          "latency_p95_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Single-image end-to-end p95 latency in milliseconds"
+          },
+          "inference_p50_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Single-image model forward-pass p50 latency in milliseconds"
+          },
+          "throughput_fps": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Single-stream detection throughput in images per second"
+          },
+          "detect_concurrency": {
+            "type": "array",
+            "description": "Aggregate detection throughput in images per second across concurrent request streams.",
+            "items": {
+              "type": "object",
+              "required": ["streams", "aggregate_fps"],
+              "properties": {
+                "streams": { "type": "integer", "minimum": 1 },
+                "aggregate_fps": { "type": "number", "exclusiveMinimum": 0 },
+                "latency_p50_ms": { "type": "number", "exclusiveMinimum": 0 },
+                "latency_p95_ms": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            }
+          },
           "max_tokens_per_chat": {
             "type": "array",
             "items": {
@@ -176,7 +215,7 @@
           "lowest_mem_available_gib": { "type": "number" },
           "quality": {
             "type": "array",
-            "description": "Correctness and quality checks shown on the card. Standard default-config line from bench/bench.py: {\"name\": \"Needle recall\", \"value\": \"found at 128K\"} (when max_context allows). Complementary checks such as RealMark (RIPAL) or GSM8K/HumanEval also live here.",
+            "description": "Correctness and quality checks shown on the card. For LLMs, bench/bench.py writes {\"name\": \"Needle recall\", \"value\": \"found at 128K\"} (when max_context allows) and RealMark (RIPAL) or GSM8K/HumanEval also live here. For detection models, record COCO mAP/OKS or parity checks against the reference runtime.",
             "items": {
               "type": "object", "required": ["name", "value"],
               "properties": { "name": { "type": "string" }, "value": { "type": "string" } }

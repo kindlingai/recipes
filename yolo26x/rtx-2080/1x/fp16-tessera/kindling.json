@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "yolo26x-fp16-tessera-1x-rtx2080",
+  "status": "stable",
+  "title": "YOLO26x",
+  "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
+  "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with native Tessera CUDA on /v1/detect (640px): 22.53 ms inference, 28.08 ms HTTP p50 (35.4 img/s at C=1), 47.6 img/s aggregate at C=4, 516 MiB GPU memory (404.6 MiB memory budget).",
+  "model": "Ultralytics/YOLO26 (yolo26x.pt)",
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 424235520,
+    "tesserax": ">=0.7.6"
+  },
+  "hardware": "RTX 2080",
+  "stack": [
+    "Tessera",
+    "CUDA sm_75",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "default_config": "cuda-sm75-fp16",
+  "configs": [
+    {
+      "id": "cuda-sm75-fp16",
+      "label": "CUDA sm_75 · FP16 · 640px",
+      "nodes": 1,
+      "image_size": 640,
+      "latency_p50_ms": 28.08,
+      "latency_p95_ms": 29.21,
+      "inference_p50_ms": 22.53,
+      "throughput_fps": 35.4,
+      "detect_concurrency": [
+        {
+          "streams": 1,
+          "aggregate_fps": 35.4,
+          "latency_p50_ms": 28.08,
+          "latency_p95_ms": 29.21
+        },
+        {
+          "streams": 4,
+          "aggregate_fps": 47.6,
+          "latency_p50_ms": 81.3
+        }
+      ],
+      "max_concurrent": 4,
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "5/5 on bus.jpg (matches f32 reference)"
+        },
+        {
+          "name": "Model reference",
+          "value": "57.5 mAP50-95 (COCO val2017, upstream e2e)"
+        }
+      ],
+      "notes": "Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 22.53 ms; HTTP /v1/detect C=1: 28.08 ms p50 / 29.21 ms p95 (35.4 img/s); HTTP C=4 dynamic micro-batching: 47.6 img/s (81.3 ms p50). GPU memory: 516 MiB (nvidia-smi); size --boot peak_device_used: 423,624,704 bytes (404.0 MiB); serve RSS: 444 MiB; tessera.bytes (424,235,520 bytes) uses the conservative unified-memory tesserax size need (includes load_copy headroom; discrete GPUs have copy=0); load time: 1.04 s."
+    }
+  ]
+}

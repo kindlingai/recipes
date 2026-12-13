@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "yolo26s-fp16-tessera-1x-mac-studio",
+  "status": "stable",
+  "title": "YOLO26s",
+  "variant": "Tessera Metal · FP16 weights + FP16 activations, 640px",
+  "summary": "YOLO26s (9.5M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 8.08 ms inference, 10.43 ms HTTP p50 (94.9 img/s at C=1), 131.4 img/s aggregate at C=4, 178 MiB GPU memory (180.4 MiB memory budget).",
+  "model": "Ultralytics/YOLO26 (yolo26s.pt)",
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 189193472,
+    "tesserax": ">=0.7.6"
+  },
+  "hardware": "Mac Studio (Apple Silicon)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "default_config": "metal-fp16",
+  "configs": [
+    {
+      "id": "metal-fp16",
+      "label": "Metal · FP16 · 640px",
+      "nodes": 1,
+      "image_size": 640,
+      "latency_p50_ms": 10.43,
+      "latency_p95_ms": 10.97,
+      "inference_p50_ms": 8.08,
+      "throughput_fps": 94.9,
+      "detect_concurrency": [
+        {
+          "streams": 1,
+          "aggregate_fps": 94.9,
+          "latency_p50_ms": 10.43,
+          "latency_p95_ms": 10.97
+        },
+        {
+          "streams": 4,
+          "aggregate_fps": 131.4,
+          "latency_p50_ms": 27.6
+        }
+      ],
+      "max_concurrent": 4,
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "5/5 on bus.jpg (matches CUDA f16 reference)"
+        },
+        {
+          "name": "Model reference",
+          "value": "48.6 mAP50-95 (COCO val2017, upstream e2e)"
+        }
+      ],
+      "notes": "Measured 2026-12-13 on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 8.08 ms; HTTP /v1/detect C=1: 10.43 ms p50 / 10.97 ms p95 (94.9 img/s); HTTP C=4 dynamic micro-batching: 131.4 img/s (27.6 ms p50). GPU memory: 178 MiB; serve RSS: 350 MiB; tesserax size need: 189,193,472 bytes; load time: 0.07 s."
+    }
+  ]
+}

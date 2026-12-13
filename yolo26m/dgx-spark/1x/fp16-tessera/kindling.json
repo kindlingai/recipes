@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "yolo26m-fp16-tessera-1x-spark",
+  "status": "stable",
+  "title": "YOLO26m",
+  "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
+  "summary": "YOLO26m (20.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with native Tessera CUDA on /v1/detect (640px): 5.13 ms inference, 11.84 ms HTTP p50 (83.8 img/s at C=1), 154.6 img/s aggregate at C=4, 392 MiB GPU memory (203.5 MiB memory budget).",
+  "model": "Ultralytics/YOLO26 (yolo26m.pt)",
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 213410048,
+    "tesserax": ">=0.7.6",
+    "arch": "sm_121",
+    "auto_select": false
+  },
+  "hardware": "DGX Spark (GB10)",
+  "stack": [
+    "Tessera",
+    "CUDA sm_121",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "default_config": "cuda-sm121-fp16",
+  "configs": [
+    {
+      "id": "cuda-sm121-fp16",
+      "label": "CUDA GB10 · FP16 · 640px",
+      "nodes": 1,
+      "image_size": 640,
+      "latency_p50_ms": 11.84,
+      "latency_p95_ms": 12.78,
+      "inference_p50_ms": 5.13,
+      "throughput_fps": 83.8,
+      "detect_concurrency": [
+        {
+          "streams": 1,
+          "aggregate_fps": 83.8,
+          "latency_p50_ms": 11.84,
+          "latency_p95_ms": 12.78
+        },
+        {
+          "streams": 4,
+          "aggregate_fps": 154.6,
+          "latency_p50_ms": 21.8
+        }
+      ],
+      "max_concurrent": 4,
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "5/5 on bus.jpg (max conf delta 0.0003, 0.07 px vs f32)"
+        },
+        {
+          "name": "Model reference",
+          "value": "53.1 mAP50-95 (COCO val2017, upstream e2e)"
+        }
+      ],
+      "notes": "Measured 2026-12-13 on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 5.13 ms; HTTP /v1/detect C=1: 11.84 ms p50 / 12.78 ms p95 (83.8 img/s); HTTP C=4 dynamic micro-batching: 154.6 img/s (21.8 ms p50). GPU memory: 392 MiB; serve RSS: 296 MiB; tesserax size need: 213,410,048 bytes; load time: 0.34 s."
+    }
+  ]
+}

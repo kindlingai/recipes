@@ -65,8 +65,28 @@
   "step-5-preview": {
     "params": "600B-A27B"
   },
+  "yolo26l": {
+    "params": "24.8M",
+    "workload": "detect"
+  },
+  "yolo26m": {
+    "params": "20.4M",
+    "workload": "detect"
+  },
+  "yolo26n": {
+    "params": "2.4M",
+    "workload": "detect"
+  },
+  "yolo26s": {
+    "params": "9.5M",
+    "workload": "detect"
+  },
   "yolo26s-pose": {
     "params": "10.4M",
+    "workload": "detect"
+  },
+  "yolo26x": {
+    "params": "55.7M",
     "workload": "detect"
   },
   "yoloe-26l": {

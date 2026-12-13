@@ -18,6 +18,12 @@ Measured 2026-12-12 on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Editi
   - **Long Context, Multimodal & Soak:** **`1M` 6-Needle Recall PASS (`6/6` exact JSON at `1,002,249` prompt tokens, `3,213.3 tok/s` prefill, `311.91 s` TTFT)**, **`128K` Needle PASS (`131,361` tok)**, **Vision Parity (`glm53v`) PASS (`3/3`: OCR `4.58 s` cold, geometry `0.81 s`, chart `0.54 s`)**, **Smoke PASS (`14/14`)**, **Prefix cache PASS (`425/426`)**, **Count-200 PASS (`3/3`)**, **`0` suspect**, **Guided JSON `HTTP 200`** (`10/11` spec accepted), **5-min `C=2` soak PASS (`249/249` OK, `0` errors, `57,589` completion tokens)**, and **Core 6 coding-agent matrix `109/110` (`99.1%`) tasks OK with `0` server errors** (`raw:all 33/33` PASS, `pi:all 33/33` PASS, `claude-code 11/11` PASS, `codex 11/11` tasks OK, `opencode 11/11` tasks OK, `hermes 10/11` tasks OK with 1 `escaping_edit` harness timeout at `180 s`).
   - **Sampling Defaults:** 66-arm `sampling-sweep.py` (without guided decoding) hit `95.8%` pass, `0.0%` repetition loops, `0.0%` truncation, and `0.0%` unclosed `<think>` (tied best composite `0.9146`) at `T=0.8, top_p=0.95, top_k=40, min_p=0.05`.
 
+### Quantization Quality (Full-Vocab KL vs. Native BF16)
+
+![GLM-5.3-Flash 84–186 GB Quantization Comparison (Full-Vocab KL, Top-1 Match, Perplexity Delta, and Per-Domain Breakdown)](docs/kl.png)
+
+*Full-vocab KL of the unified new weights ([`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3)) vs BF16; this recipe ships `bit201` from it.*
+
 ### Official RealMark (`C=1, 2, 4`)
 
 ![Official RealMark C=1,2,4 Card](docs/realmark.png)
@@ -36,7 +42,7 @@ Measured 2026-12-12 with official [RealMark](https://github.com/kindlingai/realm
 1. Install **Tessera** (`tesserax v0.7.3+`):
 
 ```bash
-curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
+curl -LsSf https://tessera.kindlingai.dev/install | TESSERA_VERSION=0.7.3 sh
 ```
 
 2. Run directly with the pinned recipe (downloads `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7` + `incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc` automatically, zero `HF_TOKEN` required):
@@ -108,7 +114,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.7.3` (`f06c54f9af836a3db6ce72f171008b6a52236af3`)
-- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`, `bit201`)
+- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`, `bit201`)
 - Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
 
 ## License

@@ -4,7 +4,7 @@
   "status": "stable",
   "title": "YOLOE-26L",
   "variant": "Tessera Metal · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLOE-26L (25M+63M, open-vocabulary object detection with MobileCLIP2-B text prompts) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 21.86 ms inference, 24.52 ms HTTP p50 (40.7 img/s at C=1), 52.1 img/s aggregate at C=4, 336 MiB GPU memory (545.8 MiB tesserax size).",
+  "summary": "YOLOE-26L (25M+63M, open-vocabulary object detection with MobileCLIP2-B text prompts) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 21.86 ms inference, 24.52 ms HTTP p50 (40.7 img/s at C=1), 52.1 img/s aggregate at C=4, 336 MiB GPU memory (545.8 MiB memory budget).",
   "model": "kindlingai/yoloe-26 (yoloe-26l-seg.pt)",
   "weights_commit": "94f650b12c648dc8e438a69db337ece92f90d31e",
   "tessera": {

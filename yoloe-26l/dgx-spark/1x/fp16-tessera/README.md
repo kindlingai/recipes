@@ -14,11 +14,9 @@ Measured 2026-12-13 on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with Tesser
 | HTTP C=1 latency (p50 / p95) | **19.04 ms / 20.95 ms** (51.3 img/s) |
 | HTTP C=4 aggregate throughput | **132.4 img/s** (25.4 ms p50) |
 | GPU memory / process RSS | **400 MiB** / 583 MiB |
-| `tesserax size` need | `572,296,192` bytes (545.8 MiB) |
+| Memory budget (`tessera.bytes`) | `572,296,192` bytes (545.8 MiB) |
 | Model load time | 1.11 s |
 | Parity (`bus.jpg`) | 4/4 + 7/7 open-vocab on bus.jpg (max conf delta 0.0004, 0.11 px vs f32) |
-
-
 
 ## Quickstart
 
@@ -48,7 +46,7 @@ curl -s http://127.0.0.1:8100/v1/detect \
 
 ## What you need
 
-- one NVIDIA DGX Spark (Blackwell GB10, sm_121) with at least **1 GiB** free memory
+- One NVIDIA DGX Spark (Blackwell GB10, sm_121) with at least **1 GiB** free memory
 - NVIDIA driver with CUDA 13 support
 - About **330 MB** free disk for the pinned weights
 - **Tessera** `>=0.7.6`

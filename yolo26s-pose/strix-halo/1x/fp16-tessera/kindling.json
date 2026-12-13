@@ -4,14 +4,13 @@
   "status": "stable",
   "title": "YOLO26s-Pose",
   "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26s-Pose (10.4M, 17-keypoint human pose estimation (COCO-Pose)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 4.67 ms inference, 8.21 ms HTTP p50 (119.1 img/s at C=1), 231.8 img/s aggregate at C=4, 324 MiB GPU memory (182.4 MiB tesserax size).",
+  "summary": "YOLO26s-Pose (10.4M, 17-keypoint human pose estimation (COCO-Pose)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 4.67 ms inference, 8.21 ms HTTP p50 (119.1 img/s at C=1), 231.8 img/s aggregate at C=4, 324 MiB GPU memory (182.4 MiB memory budget).",
   "model": "Ultralytics/YOLO26 (yolo26s-pose.pt)",
   "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
   "tessera": {
     "backend": "rocm",
     "bytes": 191211776,
-    "tesserax": ">=0.7.6",
-    "arch": "gfx1151"
+    "tesserax": ">=0.7.6"
   },
   "hardware": "Strix Halo (Ryzen AI Max+ 395)",
   "stack": [

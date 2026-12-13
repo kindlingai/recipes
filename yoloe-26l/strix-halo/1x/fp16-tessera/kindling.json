@@ -4,14 +4,13 @@
   "status": "stable",
   "title": "YOLOE-26L",
   "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLOE-26L (25M+63M, open-vocabulary object detection with MobileCLIP2-B text prompts) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 10.17 ms inference, 14.87 ms HTTP p50 (67.3 img/s at C=1), 112.4 img/s aggregate at C=4, 350 MiB GPU memory (545.8 MiB tesserax size).",
+  "summary": "YOLOE-26L (25M+63M, open-vocabulary object detection with MobileCLIP2-B text prompts) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 10.17 ms inference, 14.87 ms HTTP p50 (67.3 img/s at C=1), 112.4 img/s aggregate at C=4, 350 MiB GPU memory (545.8 MiB memory budget).",
   "model": "kindlingai/yoloe-26 (yoloe-26l-seg.pt)",
   "weights_commit": "94f650b12c648dc8e438a69db337ece92f90d31e",
   "tessera": {
     "backend": "rocm",
     "bytes": 572296192,
-    "tesserax": ">=0.7.6",
-    "arch": "gfx1151"
+    "tesserax": ">=0.7.6"
   },
   "hardware": "Strix Halo (Ryzen AI Max+ 395)",
   "stack": [

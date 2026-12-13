@@ -90,7 +90,7 @@
           "value": "Open-vocabulary (14 default labels, dynamic per-request prompts)"
         }
       ],
-      "notes": "Measured 2026-12-13 on Apple M2 Max 12-core ARM64 NEON CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=bf16 (ARMv8.6). Forward pass: 301.79 ms; HTTP C=1: 339.1 ms p50 / 414.1 ms p95 (2.97 img/s); HTTP C=2: 2.73 img/s (666.9 ms p50). Serve RSS: 894 MiB; tesserax size need: 604,897,024 bytes; load time: 0.7 s."
+      "notes": "Measured 2026-12-13 on Apple M2 Max 12-core ARM64 NEON CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=bf16 (ARMv8.6). Forward pass: 301.79 ms; HTTP C=1: 339.1 ms p50 / 414.1 ms p95 (2.97 img/s); HTTP C=2: 2.73 img/s (666.9 ms p50). Serve RSS: 894 MiB; size --boot peak_rss: 926,171,136 bytes (883.3 MiB); load time: 0.7 s."
     }
   ]
 }

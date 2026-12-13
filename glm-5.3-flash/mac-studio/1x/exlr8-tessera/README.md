@@ -2,7 +2,7 @@
 
 ![Recipe Card](docs/card.png)
 
-Three-tier native Apple Silicon Metal 4 recipe for **Z.ai GLM-5.3-Flash (320B-A18B MoE, Vision)** from the single unified EXLR8 new-weights repository [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4) (`@8e1c3b7d`) on **1× Mac Studio** using [Tessera](https://github.com/kindlingai/tessera) (`main` `f6989493c`, `>=0.7.4`, **zero env vars required**):
+Three-tier native Apple Silicon Metal 4 recipe for **Z.ai GLM-5.3-Flash (320B-A18B MoE, Vision)** from the single unified EXLR8 new-weights repository [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`@8e1c3b7d`) on **1× Mac Studio** using [Tessera](https://github.com/kindlingai/tessera) (`main` `f6989493c`, `>=0.7.4`, **zero env vars required**):
 
 - **256 GB Mac Studio (auto-selected flagship, `bit349`):** MXFP8 dense layers + K6 shared experts + 3.49 bpw routed experts (inherited weights-bundle KL **`0.06992`** 32-row FP8-KV reference vs native BF16; BF16 KV not separately measured), full **`1M` (`1,048,576`) per-chat context**, **`2M` (`2,097,152`) pooled BF16 KV across `8` slots**, native MXFP8 adaptive **DFlash2**, guided decoding, landmark prefix caching, and **Vision (`glm53v`)** (`177.42 GB` / `165.24 GiB` total Metal need; **`+80.28 GB` / `+74.76 GiB` headroom** inside the 240 GiB Metal working set on a 256 GB Mac Studio).
 - **128 GB Mac Studio (default fallback, `bit248`):** MXFP8 dense layers + K6 shared experts + 2.48 bpw routed experts (inherited weights-bundle KL **`0.16886`** 32-row / **`0.16505`** 64-row vs native BF16), full **`1M` (`1,048,576`) per-chat context**, **`1M` (`1,048,576`) pooled INT4 NoPE MLA KV across `8` slots**, native MXFP8 adaptive **DFlash2**, guided decoding, landmark prefix caching, and **Vision (`glm53v`)** (`116.83 GB` / `108.81 GiB` total Metal need via `tesserax size`, sized for a 128 GB Mac Studio; benchmarked on 256 GB hardware with `--profile bit248`).
@@ -38,6 +38,10 @@ Three-tier native Apple Silicon Metal 4 recipe for **Z.ai GLM-5.3-Flash (320B-A1
 - **`bit429` (512 GB Auto, `8b8a52423`):** Overall **`1,617.9` (`C+`)** — `C=1` `1,462.3` (`55.0 t/s`, `95K`, `16/16`, `76.6% C`, `98.06%` cache); `C=2` `1,681.3` (`64.9 t/s` agg, `164K`, `16/16`, `75.1% C`, `96.67%` cache); `C=4` `1,722.6` (`74.6 t/s` agg, `306K`, `16/16`, `87.6% B+`, `95.20%` cache); `1,115 t/s + 0.22 s` C=1 prefill floor; `0` API errors.
 
 ### Quality, Harnesses & Peer Comparison
+
+![GLM-5.3-Flash 84–186 GB Quantization Comparison (Full-Vocab KL, Top-1 Match, Perplexity Delta, and Per-Domain Breakdown)](docs/kl.png)
+
+*Full-vocab KL of the unified new weights ([`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3)) vs BF16; this recipe ships `bit248` / `bit349` / `bit429` from it.*
 
 - **Sampling & Harnesses:** Across an 11-arm unguided `sampling-sweep.py` (`--preset quick`) on `bit349`, all 11 arms hit `0.0%` repetition loops, `0.0%` truncation, `0.0%` unclosed `<think>`, and `0.0%` garbage, while all 11 arms missed the `95%` unguided JSON sweep gate (`NO PASSING PROFILE FOUND`; the locked upstream defaults `T=0.8, top_p=0.95, top_k=40, min_p=0.05` scored `87.5%` pass / `50.0%` unguided JSON / `0.7437` composite; guided JSON `response_format` smoke PASS). Under `macos-sandbox-exec` (5/6 Core 6 harnesses installed on host, `dsh` absent), `bit349` completed **`110/110` (`100%`)** harness tasks (`raw:all` `33/33 PASS`, `pi:all` `33/33 PASS`, `claude-code` `11/11 PASS`, `codex` / `opencode` / `hermes` `11/11` tasks OK with client-side `telemetry_egress_attempt` blocked by the OS sandbox and 1 model-side missing `pattern` arg on `hermes/parallel_inspect` turn 1 that recovered cleanly), and passed a 5-minute `C=2` multi-turn soak (`80/80` turns, `20,464` tok, `0` errors, `0` loops, `0` new swap, RSS delta `-3,336.2 MiB`). `bit248` passed `33/33` `raw:all` wire checks (`0` hard errors) and `3/3` Vision (`glm53v`).
 - **Same-Machine Comparison (Apple M5 Ultra 256 GB, `bench.py --effort low`):**
@@ -112,7 +116,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `main` (`f6989493c`, `>=0.7.4`)
-- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`, manifests `bit349`, `bit248`, and `bit429`)
+- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`, manifests `bit349`, `bit248`, and `bit429`)
 - Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
 
 ## License

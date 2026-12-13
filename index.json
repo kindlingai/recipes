@@ -524,6 +524,57 @@
       }
     },
     {
+      "id": "drama-3-exlr8-tessera-1x-spark",
+      "path": "drama-3/dgx-spark/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/drama-3/dgx-spark/1x/exlr8-tessera",
+      "model": "drama-3",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "stable",
+      "updated_at": "2026-12-13T02:06:11Z",
+      "kindling": {
+        "version": 1,
+        "id": "drama-3-exlr8-tessera-1x-spark",
+        "status": "stable",
+        "title": "Drama 3",
+        "variant": "Tessera CUDA, exlr8 bit300, text to speech",
+        "summary": "Drama 3 (fishaudio/drama-3, Built with Fish Audio) in EXLR8 bit300 on one NVIDIA DGX Spark (GB10) with Tessera 0.7.1 CUDA, serving streamed PCM and WAV on /v1/audio/speech and voice uploads on /v1/audio/voices. 8 slots, 4,096-token context, 20 GiB memory budget.",
+        "model": "kindlingai/drama-3-exlr8",
+        "weights_commit": "95b21251662a72d6d0b10864c536d9bd4d627982",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 21474836480,
+          "tesserax": ">=0.7.1"
+        },
+        "hardware": "DGX Spark (GB10)",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "exlr8 bit300",
+          "/v1/audio/speech"
+        ],
+        "default_config": "cuda-bit300",
+        "configs": [
+          {
+            "id": "cuda-bit300",
+            "label": "CUDA GB10 · bit300 · 8 slots",
+            "nodes": 1,
+            "max_context": 4096,
+            "max_concurrent": 8,
+            "quality": [
+              {
+                "name": "Smoke check",
+                "value": "Streamed PCM and WAV output transcribed back by an ASR model"
+              }
+            ],
+            "notes": "Checked on one DGX Spark (GB10) with Tessera 0.7.1 (CUDA), single rank. Only smoke checks ran, and no speed or accuracy figure was measured. tessera.bytes is the memory budget the maintainers set for this recipe. It was not taken from `tesserax size`."
+          }
+        ]
+      }
+    },
+    {
       "id": "glm-5.3-exlr8-2x-spark",
       "path": "glm-5.3/dgx-spark/2x/exlr8-gr8",
       "url": "https://github.com/kindlingai/recipes/tree/main/glm-5.3/dgx-spark/2x/exlr8-gr8",
@@ -6098,6 +6149,56 @@
       }
     },
     {
+      "id": "nemotron-3.5-parse-exlr8-tessera-1x-spark",
+      "path": "nemotron-3.5-parse/dgx-spark/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/nemotron-3.5-parse/dgx-spark/1x/exlr8-tessera",
+      "model": "nemotron-3.5-parse",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "stable",
+      "updated_at": "2026-12-13T02:06:11Z",
+      "kindling": {
+        "version": 1,
+        "id": "nemotron-3.5-parse-exlr8-tessera-1x-spark",
+        "status": "stable",
+        "title": "Nemotron-3.5-Parse",
+        "variant": "Tessera CUDA, exlr8 K4, document parsing",
+        "summary": "Nemotron-3.5-Parse (document OCR with layout classes, bounding boxes and markdown text) in EXLR8 K4 on one NVIDIA DGX Spark (GB10) with Tessera 0.7.1 CUDA. About 0.65 GB of weights, no host-RAM prefix tier, 3 GiB memory budget.",
+        "model": "kindlingai/Nemotron-3.5-Parse-exlr8-k4",
+        "weights_commit": "f2661fd53a99f4bf042cfc24c1f581150023ce65",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 3221225472,
+          "tesserax": ">=0.7.1"
+        },
+        "hardware": "DGX Spark (GB10)",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "exlr8 K4",
+          "/v1/chat/completions",
+          "Vision"
+        ],
+        "default_config": "cuda-k4",
+        "configs": [
+          {
+            "id": "cuda-k4",
+            "label": "CUDA GB10 · K4",
+            "nodes": 1,
+            "quality": [
+              {
+                "name": "Smoke check",
+                "value": "One synthetic page parsed with tags, bounding boxes and the text \"Kindling 428\""
+              }
+            ],
+            "notes": "Checked on one DGX Spark (GB10) with Tessera 0.7.1 (CUDA), single rank. Only smoke checks ran, and no speed or accuracy figure was measured. tessera.bytes is the memory budget the maintainers set for this recipe. It was not taken from `tesserax size`."
+          }
+        ]
+      }
+    },
+    {
       "id": "nemotron-3.5-super-vl-dgx-spark",
       "path": "nemotron-3.5-super-vl/dgx-spark/1x/nvfp4-vllm",
       "url": "https://github.com/kindlingai/recipes/tree/main/nemotron-3.5-super-vl/dgx-spark/1x/nvfp4-vllm",
@@ -6318,6 +6419,56 @@
               }
             ],
             "notes": "Measured 2026-12-03 on 1x NVIDIA GeForce RTX 2080 (8 GB, Turing sm_75) with Tessera v0.5.1 (ghcr.io/kindlingai/tessera:v0.5.1), language=en, over HTTPS through a LiteLLM router from a LAN client, while the GPU was time-sliced with two other always-on services (1.8 GiB of their VRAM). WER: every clip of LibriSpeech test-clean (2,620, 5.40 h) and test-other (2,939, 5.34 h), one clip per request, 3 concurrent requests, Whisper EnglishTextNormalizer (whisper-normalizer) on both sides, jiwer: 1.61% (653 sub, 131 del, 65 ins / 52,829 words) and 3.40% (1,436 / 212 / 140 / 52,664). Baseline: Qwen/Qwen3-ASR-1.7B@7278e1e unquantized on vLLM 0.29 (--dtype half, Triton attention, 1 sequence, 2,048 tokens) on the same GPU and router: 1.60% / 3.29%. Wall time for test-clean: 655 s K4 (29.7x real time, 0.66 s p50 per clip) vs 1,722 s FP16 (11.3x, 1.82 s p50); test-other 647 s vs 1,760 s. A 185 s recording (7 chunks of 30 s) took 5.7 s. VRAM: 1,782 MiB loaded, 3,648 MiB peak after the first full 30 s chunk (nvidia-smi, process). tesserax size needs 3,907,836,992 bytes with kindlingai/tessera#1781 (1.20 GB weights incl. the audio encoder, 0.47 GB f32 KV, 2.24 GB scratch for a 30 s chunk); v0.5.1 reports 1,576,201,152 because it leaves out the audio encoder. Warm-kernel-cache boot 4.4 s."
+          }
+        ]
+      }
+    },
+    {
+      "id": "qwen3-tts-1.7b-base-exlr8-tessera-1x-spark",
+      "path": "qwen3-tts-1.7b-base/dgx-spark/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-tts-1.7b-base/dgx-spark/1x/exlr8-tessera",
+      "model": "qwen3-tts-1.7b-base",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "stable",
+      "updated_at": "2026-12-13T02:06:11Z",
+      "kindling": {
+        "version": 1,
+        "id": "qwen3-tts-1.7b-base-exlr8-tessera-1x-spark",
+        "status": "stable",
+        "title": "Qwen3-TTS-12Hz-1.7B-Base",
+        "variant": "Tessera CUDA, exlr8 K4, text to speech",
+        "summary": "Qwen3-TTS-12Hz-1.7B-Base in EXLR8 K4 on one NVIDIA DGX Spark (GB10) with Tessera 0.7.1 CUDA, serving streamed PCM and WAV on /v1/audio/speech and voice uploads on /v1/audio/voices. 8 slots, pinned speech tokenizer, 8 GiB memory budget.",
+        "model": "kindlingai/qwen3-tts-12hz-1.7b-base-exlr8",
+        "weights_commit": "69bb34be878c03d34f104b714a1bec349a368a89",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 8589934592,
+          "tesserax": ">=0.7.1"
+        },
+        "hardware": "DGX Spark (GB10)",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "exlr8 K4",
+          "/v1/audio/speech"
+        ],
+        "default_config": "cuda-k4",
+        "configs": [
+          {
+            "id": "cuda-k4",
+            "label": "CUDA GB10 · K4 · 8 slots",
+            "nodes": 1,
+            "max_concurrent": 8,
+            "quality": [
+              {
+                "name": "Smoke check",
+                "value": "Streamed PCM and WAV output transcribed back by an ASR model"
+              }
+            ],
+            "notes": "Checked on one DGX Spark (GB10) with Tessera 0.7.1 (CUDA), single rank. Only smoke checks ran, and no speed or accuracy figure was measured. tessera.bytes is the memory budget the maintainers set for this recipe. It was not taken from `tesserax size`."
           }
         ]
       }

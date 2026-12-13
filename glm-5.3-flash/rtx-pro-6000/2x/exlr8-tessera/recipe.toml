@@ -1,5 +1,5 @@
 name = "glm53f-pro6000x2"
-about = "GLM-5.3-Flash EXLR8 bit349 (new weights, MXFP8 dense, K6 shared, fp8_g128 head, BF16 compute/wire) across 2x RTX PRO 6000 Blackwell TP=2 (192 GB, P2P) on Tessera v0.7.1+ with 1M context, 2M FP8 KV, 16 slots, sm_120 prefill/decode tuning, 0-TV suffix/Gumbel adaptive DFlash2, and Vision"
+about = "GLM-5.3-Flash EXLR8 bit349 (MXFP8 dense, K6 shared, fp8_g128 head, BF16 compute/wire) across 2x RTX PRO 6000 Blackwell TP=2 (192 GB, P2P) on Tessera v0.7.4+ with 1M context, 2M FP8 KV, 16 slots, lossless sm_120 prefill/decode tuning, INT4_G32 adaptive DFlash2 with 0-TV suffix/Gumbel, and Vision"
 
 [weights]
 hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7"
@@ -8,47 +8,43 @@ extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f7872
 [lower]
 compute = "bf16"
 shape = [
-  ["ranks:own_rows", 64],
-  ["fast_group_index:pool_min_blocks", 8],
-  ["p2p_sum:grid", 64],
-  ["p2p_sum:collect_grid", 64],
-  ["p2p_sum:threads", 512],
+  ["ranks:own_rows", 256],
+  ["fast_group_index:pool_min_blocks", 10],
   ["cuda_mxfp8_decode:narrow_max_n", 768],
   ["cuda_mxfp8_decode:narrow8_max_n", 1536],
   ["cuda_mxfp8_decode:evict", 1],
-  ["spec:suffix_max", 64],
-  ["spec:suffix_min", 4],
-  ["spec:suffix_bypass", 6],
-  ["spec:gumbel_coupled", 1],
-  ["spec:draft_temp_cap", 400],
-  ["batch:rows", 4096],
-  ["batch:tail_fold", 0],
   ["picked_trellis_decode:max_rows", 32],
   ["picked_trellis_decode:max_rows_per_expert", 2],
   ["picked_trellis_decode:group_min_rows", 2],
   ["picked_trellis_decode:fc1_split_k_wide", 4],
-  ["cuda_mxfp8_verify:min_groups", 192],
-  ["cuda_mxfp8_verify:target_groups", 512],
-  ["cuda_mxfp8_verify:m8_min_blocks", 4],
-  ["cuda_mxfp8_verify:m16_min_blocks", 4],
-  ["cuda_mxfp8_verify:sk_m8_min_blocks", 4],
-  ["cuda_mxfp8_verify:sk_m16_min_blocks", 4],
-  ["cuda_mm_mxfp8_prefill:min_groups_128", 192],
-  ["cuda_mm_mxfp8_prefill:target_sk_groups", 376],
-  ["picked_trellis:pre_bm", 64],
-  ["picked_trellis_moe_prefill:min_rows_per_expert", 2],
-  ["picked_trellis_moe_prefill:fused_cast", 1],
-  ["picked_trellis_moe_prefill:down_swizzle", 4],
-  ["picked_trellis_moe_prefill:down_pipe_w", 1],
-  ["picked_trellis_moe_prefill:down_btab_l1", 1],
+  ["picked_trellis_decode:atomic_mix,rows=12..32", 1],
+  ["picked_trellis_decode:fc1_split_k_wide,rows=12..32", 2],
+  ["picked_trellis_decode:compact_chunk,rows=12..32", 4],
+  ["trellis_mma:splits,rows=12..32", 8],
+  ["cuda_mxfp8_verify:evict", 1],
+  ["cuda_mxfp8_verify:splits,rows=4..16", 8],
+  ["batch:rows", 4096],
+  ["batch:tail_fold", 0],
+  ["picked_trellis_moe_prefill:min_rows_per_expert,rows=33..127", 1],
+  ["cuda_mm_mxfp8_prefill:min_groups_128,rows=128..65536", 192],
+  ["cuda_mm_mxfp8_prefill:target_sk_groups,rows=128..65536", 376],
+  ["picked_trellis_moe_prefill:bm,rows=128..65536", 128],
+  ["picked_trellis_moe_prefill:down_acc,rows=128..65536", 2],
+  ["picked_trellis_moe_prefill:min_rows_per_expert,rows=128..65536", 2],
+  ["picked_trellis_moe_prefill:fused_cast,rows=128..65536", 1],
+  ["picked_trellis_moe_prefill:down_swizzle,rows=128..65536", 4],
+  ["picked_trellis_moe_prefill:down_pipe_w,rows=128..65536", 1],
+  ["picked_trellis_moe_prefill:down_btab_l1,rows=128..65536", 1],
   ["fast_group_index:score_batch,rows=128..65536", 512],
   ["fast_group_index:tile_groups,rows=128..65536", 256],
   ["fast_mla_attend:kv_l1,rows=128..65536", 1],
   ["fast_mla_attend:fp8_q,rows=128..65536", 1],
   ["fast_mla_attend:fp8_db_max_rows,rows=128..65536", 1048576],
-  ["trellis_turned:mx8_f16,rows=128..65536", 1],
-  ["trellis_mma:mx8_f16,rows=128..65536", 1],
-  ["picked_trellis_moe_prefill:mx8_f16,rows=128..65536", 1],
+  ["spec:gumbel_coupled", 1],
+  ["spec:draft_temp_cap", 400],
+  ["spec:suffix_max", 64],
+  ["spec:suffix_min", 4],
+  ["spec:suffix_bypass", 6],
 ]
 
 [lower.pins]
@@ -78,15 +74,12 @@ top_p = 0.95
 top_k = 20
 min_p = 0.1
 
+[config."draft/config.json".dflash_config]
+quant = "int4_all"
+
 [profile.int4-kv]
-about = "High-capacity 3M (3,145,728) pooled INT4 KV cache on bit349 new weights (1M per-chat context, 16 slots, zero env vars)"
+about = "High-capacity 3M (3,145,728) pooled INT4 KV cache on bit349 (1M per-chat context, 16 slots, zero env vars)"
 
 [profile.int4-kv.serve]
 kv_dtype = "int4"
 kv_cache_tokens = 3145728
-
-[profile.fast]
-about = "INT4_G32 DFlash2 drafter linears (lossless target output; saves ~566 MiB total VRAM)"
-
-[profile.fast.config."draft/config.json".dflash_config]
-quant = "int4_all"

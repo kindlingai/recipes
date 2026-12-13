@@ -31,7 +31,7 @@ hf download kindlingai/inkling-2-mini-exlr8-bit225 \
   --local-dir ./inkling-2-mini-exlr8-bit225
 ```
 
-3. Launch the OpenAI-compatible server on port `8100` (or run `./serve.sh` / `tesserax --recipe ./recipe.toml`):
+3. Launch the OpenAI-compatible server on port `8100` (or run `./serve.sh` / `tesserax --recipe . serve`):
 
 ```bash
 tesserax --model ./inkling-2-mini-exlr8-bit225 serve \

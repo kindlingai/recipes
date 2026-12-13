@@ -51,31 +51,33 @@ Three-tier native Apple Silicon Metal 4 recipe for **Z.ai GLM-5.3-Flash (320B-A1
 
 ## Quickstart
 
-1. Install **Tessera** (`tesserax >= 0.7.4`, which includes `f6989493c` and all Metal 4 PRs `#3101`–`#3120`):
+1. Install **Tessera** (`tesserax >= 0.7.4`, which includes `f6989493c` and all Metal 4 PRs `#3101`–`#3120`) and clone this recipe:
 
 ```bash
 curl -LsSf https://tessera.kindlingai.dev/install | TESSERA_VERSION=0.7.4 sh
 export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/kindlingai/recipes
+cd recipes/glm-5.3-flash/mac-studio/1x/exlr8-tessera
 ```
 
 2. Raise macOS file-descriptor limit and launch directly with the pinned recipe (`tesserax` auto-selects `bit248` on `128 GB` Macs, `bit349` on `256 GB` Macs, and `bit429` on `512 GB` Macs, downloading only the required shards anonymously from Hugging Face with zero `HF_TOKEN` required):
 
 ```bash
 ulimit -n 65536
-tesserax --recipe recipe.toml serve --host 0.0.0.0 --port 8100
+tesserax --recipe . serve --host 0.0.0.0 --port 8100
 ```
 
 To explicitly force a tier:
 
 ```bash
 # Force the 128 GB tier (bit248, 1M INT4 KV)
-tesserax --recipe recipe.toml --profile bit248 serve --host 0.0.0.0 --port 8100
+tesserax --recipe . --profile bit248 serve --host 0.0.0.0 --port 8100
 
 # Force the 256 GB flagship tier (bit349, 2M BF16 KV)
-tesserax --recipe recipe.toml --profile bit349 serve --host 0.0.0.0 --port 8100
+tesserax --recipe . --profile bit349 serve --host 0.0.0.0 --port 8100
 
 # Force the 512 GB flagship tier (bit429, 2M BF16 KV)
-tesserax --recipe recipe.toml --profile bit429 serve --host 0.0.0.0 --port 8100
+tesserax --recipe . --profile bit429 serve --host 0.0.0.0 --port 8100
 ```
 
 ## What you need

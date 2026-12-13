@@ -31,7 +31,7 @@ hf download kindlingai/Hy4-flash-exlr8-k2-k3-k4 \
   --local-dir ./Hy4-flash-exlr8
 ```
 
-3. Start the OpenAI-compatible server (or pass `--recipe recipe.toml`):
+3. Start the OpenAI-compatible server (or pass `--recipe .` from this folder):
 
 ```bash
 tesserax --model ./Hy4-flash-exlr8 serve \

@@ -28,6 +28,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ```bash
 npx @kindlingai/recipe qwen4-35b-a3b-exlr8-tessera-4x-v100 && cd qwen4-35b-a3b-exlr8-tessera-4x-v100
+tesserax --recipe . fetch
 ```
 
 ```bash

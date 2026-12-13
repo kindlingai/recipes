@@ -32,7 +32,7 @@ hf download kindlingai/qwen3.8-27b-exlr8-bit235 \
   --local-dir ./qwen3.8-27b-exlr8-bit235
 ```
 
-3. Launch the OpenAI-compatible server on port `8100` (or run `./serve.sh` / `tesserax --recipe ./recipe.toml`):
+3. Launch the OpenAI-compatible server on port `8100` (or run `./serve.sh` / `tesserax --recipe . serve`):
 
 ```bash
 tesserax --model ./qwen3.8-27b-exlr8-bit235 serve \

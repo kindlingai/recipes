@@ -75,7 +75,13 @@ git clone https://github.com/kindlingai/recipes
 cd recipes/glm-5.3-flash/rtx-pro-6000/2x/exlr8-tessera
 ```
 
-2. Launch rank 1 and rank 0 on your two RTX PRO 6000 GPUs (both ranks see `CUDA_VISIBLE_DEVICES=0,1` so direct GPU P2P activates automatically; `TESSERA_DEVICE` selects each rank's GPU; downloads the pinned weights and drafter automatically with zero `HF_TOKEN` required):
+2. Prefetch the pinned weights and drafter once (downloads anonymously with zero `HF_TOKEN` required; avoids both ranks downloading into the same cache concurrently):
+
+```bash
+tesserax --recipe . fetch
+```
+
+3. Launch rank 1 and rank 0 on your two RTX PRO 6000 GPUs (both ranks see `CUDA_VISIBLE_DEVICES=0,1` so direct GPU P2P activates automatically; `TESSERA_DEVICE` selects each rank's GPU):
 
 ```bash
 # Terminal 1 (rank 1)
@@ -96,7 +102,7 @@ Optional high-capacity KV profile (pass `--profile int4-kv` to **both** ranks fo
 tesserax --recipe . --profile int4-kv serve ...
 ```
 
-3. Send a test chat completion to rank 0 (omitted sampling parameters inherit `temperature=0.6, top_p=0.95, top_k=20, min_p=0.1` via `sampling_defaults = "model"`):
+4. Send a test chat completion to rank 0 (omitted sampling parameters inherit `temperature=0.6, top_p=0.95, top_k=20, min_p=0.1` via `sampling_defaults = "model"`):
 
 ```bash
 curl -s http://127.0.0.1:8100/v1/chat/completions -H 'Content-Type: application/json' -d '{
@@ -108,7 +114,7 @@ curl -s http://127.0.0.1:8100/v1/chat/completions -H 'Content-Type: application/
 
 ## What you need
 
-- **2× NVIDIA RTX PRO 6000 Blackwell (96 GB each / 192 GB total, `sm_120`, 300 W stock TDP)** with GPU P2P enabled
+- **2× NVIDIA RTX PRO 6000 Blackwell (96 GB each / 192 GB total, `sm_120`, 300 W stock TDP)** with GPU P2P enabled, NVIDIA driver, and **CUDA Toolkit** (`libnvrtc.so` for runtime kernel compilation)
 - **~147 GB** free NVMe for `bit349` selective fetch (`dense/` + `dense/mxfp8/` + `experts/` + `manifests/` ≈ `144.1 GB`) + DFlash2 (`~2.3 GB`), or **~335 GB** if pulling the entire multi-manifest Hugging Face repository
 - **Tessera** `>=0.7.4` (`kindlingai/tessera` `v0.7.4` `da7e82991f` — adds GPU-arch recipe catalog check `#3116` and includes `v0.7.3`'s BF16 GPU-side speculative sampling `#3105`, `sm_120` `mhc_post_rms` decode/verify dispatch `#3108`, and WG2 `bm=128` / `down_acc=2` prefill `#3091`)
 

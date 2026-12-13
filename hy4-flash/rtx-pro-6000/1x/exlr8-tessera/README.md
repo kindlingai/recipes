@@ -22,6 +22,7 @@ Measured 2026-12-02 on 1× NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Editi
 
 ```bash
 curl -fsSL https://github.com/kindlingai/tessera/releases/latest/download/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
 2. Download the pinned EXLR8 weights ([kindlingai/Hy4-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/Hy4-flash-exlr8-k2-k3-k4)):
@@ -32,7 +33,7 @@ hf download kindlingai/Hy4-flash-exlr8-k2-k3-k4 \
   --local-dir ./Hy4-flash-exlr8
 ```
 
-3. Start the OpenAI-compatible server (or pass `--recipe recipe.toml`):
+3. Start the OpenAI-compatible server (or pass `--recipe .` from this folder):
 
 ```bash
 tesserax --model ./Hy4-flash-exlr8 serve \
@@ -52,7 +53,7 @@ tesserax --model ./Hy4-flash-exlr8 serve \
 
 ## What you need
 
-- **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** (`sm_120`)
+- **1× NVIDIA RTX PRO 6000 Blackwell (96 GB)** (`sm_120`) with NVIDIA driver + **CUDA Toolkit** (`libnvrtc.so` for runtime kernel compilation)
 - **~128 GB** host RAM (or fast local NVMe for the 84 GB Engram table)
 - **~252 GB** free NVMe for the full EXLR8 pack (or ~147 GB for `dense` + `index` + `k3` + `k4` + `engram`)
 - **Tessera** (`kindlingai/tessera` `main` `a3bbeebd+` / `v0.5.1+`)

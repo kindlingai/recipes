@@ -3,16 +3,21 @@
 
   python3 tools/lint_recipe.py [DIR ...] [--strict]
 
-Without DIRs, every non-external, non-retired recipe. Any Dockerfile in a non-external, non-retired recipe is always
-a hard error (`::error`, exit 1). Without --strict (the mode CI runs until issue #2's conversions land), other
-findings print as `::warning` annotations and exit 0; --strict prints `::error` annotations and exits 1.
+Without DIRs, every non-external, non-retired recipe. Any Dockerfile, any unsafe/unpinned recipe.toml entry (module,
+script, names, weights.path, serve.trust_chat_template/tune/host, or unpinned HF refs), and any `--recipe <file>.toml`
+CLI invocation in README.md/AGENTS.md/.env.example are always hard errors (`::error`, exit 1). Without --strict (the
+mode CI runs until issue #2's conversions land), other findings print as `::warning` annotations and exit 0; --strict
+prints `::error` annotations and exits 1.
 
 Checks:
   required files   README.md, AGENTS.md, kindling.json, compose.yaml, .env.example, docs/card.png, .gitignore
                    (a folder listed in managed.json is generated: kindling.json and recipe.toml only; the Index
                    workflow draws its card after the merge)
   README           title line and card first; H2 order Results, Quickstart, What you need, Settings, Other sizes,
-                   Help, Engine pin, License; extra H2 sections only between Settings and Other sizes
+                   Help, Engine pin, License; extra H2 sections only between Settings and Other sizes; no
+                   `--recipe <file>.toml` invocations (use a recipe directory such as `--recipe .`)
+  recipe.toml      valid TOML, declarative-only (no module/script/names/weights.path or serve.trust_chat_template/
+                   tune/host at top-level or under [profile.*]), and every HF ref pinned to a 40-char commit SHA
   compose          one service on the host network running a published engine image pinned by digest, the OpenAI API
                    on port 8100, no `build:` key; every ${VAR} it references is documented in .env.example
   no builds        no Dockerfile in the folder, no `build` object in kindling.json
@@ -23,6 +28,7 @@ Checks:
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 import managed
@@ -40,6 +46,10 @@ NEEDLE_MIN_CONTEXT = 131072 + 1000
 DETECT_KEYS = ('image_size', 'latency_p50_ms', 'latency_p95_ms', 'inference_p50_ms', 'throughput_fps', 'detect_concurrency')
 DIGEST = re.compile(r'@sha256:[0-9a-f]{40,}')
 VAR = re.compile(r'\$(?!\$)\{([A-Za-z_][A-Za-z0-9_]*)(?::?[-=+?][^}]*)?\}')
+RECIPE_FILE_ARG = re.compile(r'--recipe(?:=|\s+)\S+\.toml\b')
+FORBIDDEN_RECIPE_KEYS = ('module', 'script', 'names')
+FORBIDDEN_SERVE_KEYS = ('trust_chat_template', 'tune', 'host', 'script')
+RECIPE_FILE_ARG_MSG = 'passes a .toml file to `--recipe` (`--recipe` expects a recipe directory such as `--recipe .`)'
 
 
 def _is_pos_num(v):
@@ -148,6 +158,53 @@ def _check_benchmarks(rel, kindling, models, add):
                                  '(bench/bench.py default level runs 128K needle)')
 
 
+def _check_recipe_table(table, prefix, add):
+    if not isinstance(table, dict):
+        return
+    for key in FORBIDDEN_RECIPE_KEYS:
+        if table.get(key) is not None:
+            add('recipe.toml', f'sets `{prefix}{key}`; published recipes must stay declarative with no code or helper hooks')
+    weights = table.get('weights')
+    if isinstance(weights, dict):
+        if weights.get('path') is not None:
+            add('recipe.toml', f'sets `{prefix}weights.path`; published recipes must pin Hugging Face weights via `hf`')
+        for where, ref in managed._hf_refs(weights, f'{prefix}weights.'):
+            if not managed.HF_PIN.match(ref):
+                add('recipe.toml', f'`{where}` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
+    serve = table.get('serve')
+    if isinstance(serve, dict):
+        for key in FORBIDDEN_SERVE_KEYS:
+            if key in serve:
+                add('recipe.toml', f'sets `{prefix}serve.{key}`; leave `{key}` to explicit CLI flags')
+
+
+def _check_recipe_toml(d, add):
+    recipe = d / 'recipe.toml'
+    if not recipe.is_file():
+        return
+    try:
+        doc = tomllib.loads(recipe.read_text())
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        add('recipe.toml', f'does not parse: {e}')
+        return
+    _check_recipe_table(doc, '', add)
+    profiles = doc.get('profile')
+    if isinstance(profiles, dict):
+        for name, profile in profiles.items():
+            _check_recipe_table(profile, f'profile.{name}.', add)
+
+
+def is_hard_finding(file, msg):
+    """Findings that fail CI even without --strict."""
+    if Path(file).name.startswith('Dockerfile'):
+        return True
+    if file == 'recipe.toml' and not msg.startswith('missing ('):
+        return True
+    if msg == RECIPE_FILE_ARG_MSG:
+        return True
+    return False
+
+
 def _managed():
     path = ROOT / 'managed.json'
     return managed.parse(path.read_text()) if path.exists() else {}
@@ -227,6 +284,12 @@ def findings_for(rel, models=None):
                 if not re.search(r'\b' + re.escape(var) + r'\b', envtext):
                     add('.env.example', f'documents nothing about `{var}`, which compose.yaml references')
 
+    _check_recipe_toml(d, add)
+    for doc_name in ('README.md', 'AGENTS.md', '.env.example'):
+        doc_path = d / doc_name
+        if doc_path.is_file() and RECIPE_FILE_ARG.search(doc_path.read_text()):
+            add(doc_name, RECIPE_FILE_ARG_MSG)
+
     for df in sorted(p for p in d.rglob('Dockerfile*') if p.is_file()):
         add(df.relative_to(d).as_posix(),
             'present; recipe images are retired — run a published engine image, no local build')
@@ -274,7 +337,7 @@ def main():
         found = findings_for(rel, models=models)
         total += len(found)
         for f, msg in found:
-            is_hard = Path(f).name.startswith('Dockerfile')
+            is_hard = is_hard_finding(f, msg)
             tag = 'error' if (strict or is_hard) else 'warning'
             print(f'::{tag} file={rel}/{f}::{msg}')
             if is_hard:

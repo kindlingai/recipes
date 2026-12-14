@@ -30,6 +30,12 @@
     "yolo26s-pose/dgx-spark/1x/fp16-tessera": "be3afb6d6850ee00a49a540ff4168745de1e19c9b07de0b40d026a85a842e595",
     "yolo26s-pose/mac-studio/1x/fp16-tessera": "be3afb6d6850ee00a49a540ff4168745de1e19c9b07de0b40d026a85a842e595",
     "yolo26s-pose/rtx-2080/1x/fp16-tessera": "be3afb6d6850ee00a49a540ff4168745de1e19c9b07de0b40d026a85a842e595",
-    "yolo26s-pose/strix-halo/1x/fp16-tessera": "be3afb6d6850ee00a49a540ff4168745de1e19c9b07de0b40d026a85a842e595"
+    "yolo26s-pose/strix-halo/1x/fp16-tessera": "be3afb6d6850ee00a49a540ff4168745de1e19c9b07de0b40d026a85a842e595",
+    "yolo26s/cpu-arm64/1x/fp32-tessera": "c7c0f5f83c88376ee45a3f491cfe0d03295f3c3a309298c676af2af653693306",
+    "yolo26s/cpu-x86-64/1x/fp32-tessera": "c7c0f5f83c88376ee45a3f491cfe0d03295f3c3a309298c676af2af653693306",
+    "yolo26s/dgx-spark/1x/fp16-tessera": "c7c0f5f83c88376ee45a3f491cfe0d03295f3c3a309298c676af2af653693306",
+    "yolo26s/mac-studio/1x/fp16-tessera": "c7c0f5f83c88376ee45a3f491cfe0d03295f3c3a309298c676af2af653693306",
+    "yolo26s/rtx-2080/1x/fp16-tessera": "c7c0f5f83c88376ee45a3f491cfe0d03295f3c3a309298c676af2af653693306",
+    "yolo26s/strix-halo/1x/fp16-tessera": "c7c0f5f83c88376ee45a3f491cfe0d03295f3c3a309298c676af2af653693306"
   }
 }

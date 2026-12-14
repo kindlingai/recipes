@@ -8401,32 +8401,159 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-11T14:11:27Z",
+      "updated_at": "2026-12-14T14:35:54Z",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-exlr8-tessera-1x-spark",
         "status": "stable",
         "title": "Qwen4-35B-A3B",
-        "variant": "Tessera · EXLR8 k4, MXFP8 dense+head, 4.19M FP8 KV, DFlash2",
-        "summary": "Qwen4-35B-A3B (35B-A3B MoE, ViT, native 1M context) in EXLR8 k4 (MXFP8 dense+head, BF16 compute & activations) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with Tessera (>=0.7.0, verified on official tagged v0.7.0 99820fc1), DFlash2 drafter, and 0-TV high-M suffix scaling (spec:suffix_max=128). Host RAM options: Full 40.96 GB BF16 PLE (@161790ba, default) or Small 10.56 GB nf4_row PLE (@1466d791, --profile small, not re-verified at 4.19M/16). Default 1M ctx / 4.19M FP8 KV (16 slots, max_batch_rows=4096) sizes at 75.03 GB (49.88 GB reported headroom before 40.96 GB mmap PLE; ~8.92 GB worst-case; verified min MemAvailable 28.16 GiB across full cert). Official SparkDash: 238.7 structured / 262.1 structured_32k / 146.3 code / 111.1 JSON / 100.8 prose tok/s C=1 (warmed 6-run tessera-bench: 162.4 code / 227.6 structured / 237.6 counting / 86.2 prose), 238.7 / 323.4 / 487.2 / 766.9 / 1,077.4 tok/s structured concurrency (C=1..16), 6,780 / 6,504 / 6,182 / 6,117 / 6,071 / 5,923 / 5,571 tok/s cold prefill (2K-128K, cached=0), 477.1 tok/s C=1 T=0 (25.23 tok/step, +46.6% vs suffix_max=15, bit-exact) & up to 661.7 tok/s C=4 T=0.7 high-M suffix refactor, 2,155.7 B- Official RealMark (48/48 complete, 0 API errors), 93/100 Tool Eval, 33/33 raw:all wire harness PASS, 48K/128K/192K Needle PASS, 99.3% prefix reuse, and Vision PASS.",
+        "variant": "Tessera · EXLR8 k4, Native Q8_0 dense+head, 4.19M FP8 KV, DFlash2",
+        "summary": "Qwen4-35B-A3B (35B-A3B MoE, ViT, native 1M context) in EXLR8 k4 (native Q8_0 dense linears and LM head, BF16 compute & activations; inherited 248K-vocab KL 0.03168 vs BF16, -40.0% vs prior INT4 head) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with official Tessera v0.7.7 (db19c14181fb), adaptive DFlash2 drafter (@ec4c13c2), 0-TV high-M suffix scaling (spec:suffix_max=128), 5 verified sm_121 launch knobs (+10.2% code / +11.0% C=4 on 4-boot ABBA), and phase-aware sampling defaults (T=0.8, think_temperature=1.0, min_p=0.15). Two verified host-RAM profiles: Full 40.96 GB BF16 PLE (@73fae1d0, default) and Small 10.56 GB nf4_row PLE (@d3642c14, --profile small, verified on v0.7.7 at 4.19M KV / 16 slots). Default 1M ctx / 4.19M FP8 KV (16 slots, max_batch_rows=4096) sizes at 74.95 GB (+51.50 GB reported headroom before 40.96 GB mmap PLE; min live MemAvailable 29.69 GiB; 202/202 sm_121a kernels at 0/0 B spills). Official bench.py (runs=6, effort=off): 167.8 code / 74.7 prose (+43.1% same-Spark vs no-drafter) / 224.7 structured / 212.7 counting tok/s (72.82% spec accept, 3.93 tok/step), C=1..16 108.3 / 169.8 / 177.5* / 272.2 / 373.1 tok/s (*RESULT: FAIL (4 streams) from 1/8 C=4 stream hitting upstream U+FFFD in U+2500 box-drawing chars), cold prefill 8K/32K/128K 4,092 / 3,867 / 4,016 tok/s (0.09 s cached TTFT), 128K needle PASS, RealMark 1,994.4 B (48/48 load-completed, 0 API errors, 96.43% cache, 85.7% mean match; see quality/notes for ripal-v19 valid=false disclosure), Vision 3/3 PASS, cold anonymous HF pull PASS (59 GB); see quality/notes for Think-OFF fenced-JSON gate FAIL, T4 FAIL verdicts (0 Tessera wire errors; dsh not installed), and cert soak 8 flagged loops vs diagnostic replay.",
         "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-        "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
+        "weights_commit": "73fae1d0c5861237fa3f8b046edf25f8b27bdb4f",
         "tessera": {
           "backend": "cuda",
-          "bytes": 75025780864,
-          "tesserax": ">=0.7.0"
+          "arch": "sm_121",
+          "bytes": 74952339584,
+          "tesserax": ">=0.7.7"
         },
         "hardware": "DGX Spark (GB10)",
         "stack": [
           "Tessera",
-          "exlr8",
-          "MXFP8",
+          "EXLR8",
+          "Q8_0",
+          "BF16",
           "FP8 KV",
           "DFlash2",
+          "Prefix Reuse",
           "Vision"
         ],
-        "default_config": "k4-mxfp8-dflash2-4m-fp8",
+        "default_config": "k4-q8-dflash2-4m-fp8",
         "configs": [
+          {
+            "id": "k4-q8-dflash2-4m-fp8",
+            "label": "EXLR8 k4 · Native Q8_0 dense+head · DFlash2 · 4.19M FP8 KV · 16 slots",
+            "nodes": 1,
+            "max_context": 1048576,
+            "kv_pool_tokens": 4194304,
+            "max_concurrent": 16,
+            "lowest_mem_available_gib": 29.69,
+            "decode": {
+              "code": 167.8,
+              "prose": 74.7,
+              "structured": 224.7
+            },
+            "decode_ci95": {
+              "code": [
+                157.1,
+                183.3
+              ],
+              "prose": [
+                70.1,
+                81.4
+              ],
+              "structured": [
+                214.4,
+                231.2
+              ]
+            },
+            "decode_extra": {
+              "counting": 212.7,
+              "code_small_ple": 163.9,
+              "prose_small_ple": 77.6,
+              "structured_small_ple": 232.6,
+              "counting_small_ple": 219.0
+            },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
+            "prefill": [
+              {
+                "context": 8192,
+                "tps": 4092
+              },
+              {
+                "context": 32768,
+                "tps": 3867
+              },
+              {
+                "context": 131072,
+                "tps": 4016
+              }
+            ],
+            "concurrency": [
+              {
+                "streams": 1,
+                "aggregate_tps": 108.3,
+                "per_stream_tps": 120.2,
+                "ttft_p50_s": 0.11
+              },
+              {
+                "streams": 2,
+                "aggregate_tps": 169.8,
+                "per_stream_tps": 110.3,
+                "ttft_p50_s": 0.2
+              },
+              {
+                "streams": 4,
+                "aggregate_tps": 177.5,
+                "per_stream_tps": 63.8,
+                "ttft_p50_s": 0.28
+              },
+              {
+                "streams": 8,
+                "aggregate_tps": 272.2,
+                "per_stream_tps": 62.2,
+                "ttft_p50_s": 0.34
+              },
+              {
+                "streams": 16,
+                "aggregate_tps": 373.1,
+                "per_stream_tps": 38.9,
+                "ttft_p50_s": 0.63
+              }
+            ],
+            "concurrency_prompt_tokens": [
+              66,
+              76
+            ],
+            "quality": [
+              {
+                "name": "Needle recall (128K) & bench.py correctness (overall RESULT: FAIL [4 streams])",
+                "value": "128K needle PASS (131,031 tokens in 31.95 s), Count-200 PASS (3/3 clean), prompt cache PASS (438/439 cached), 0 decode suspect replies, T=0 hash bb4055c1b3e7; overall bench.py verdict RESULT: FAIL (4 streams) because 1 of 8 C=4 streams failed suspect characters (3 TTFT samples in C=4 batch 0, 0 HTTP errors), diagnosed on code[0] as upstream mid-stream U+FFFD inside U+2500 box-drawing chars (recipes#166)"
+              },
+              {
+                "name": "RealMark C=1, 2, 4 (ripal-v19 9ee7e1f, --probe, thinking OFF, server-default T=0.8 / min_p=0.15)",
+                "value": "1,994.4 B (48/48 load-completed, 0 API errors [1 response_failures in C=4]: C=1 1,649.5 at 61.2 t/s / 2,658 pf / 101K ctx / 88.0% B+; C=2 1,954.9 at 93.5 t/s agg / 3,441 pf / 174K ctx / 82.7% B-; C=4 2,460.3 at 141.7 t/s agg / 3,796 pf / 322K ctx / 86.5% B; 85.7% mean edit-quality match; 96.43% prefix cache [15,704,926/16,286,947 across 204 completions]; C=1 prefill floor 4,246 t/s + 0.14 s; probe 0.09 s + 4,005 t/s; idle 0.11 s / 0.14 s; note: summary.json marks all 3 lanes valid=false / with_failures_or_unverified_mix, exact-match task_accuracy 1/16, 0/16, 0/16, mix_valid=false on C=2/C=4, card footnotes note lookup misses/mixed records and <70% word overlap on 4/3/4 tasks)"
+              },
+              {
+                "name": "Full-vocab KL vs BF16 (248,320-way FP64, 32x1024 WikiText-103 OOD + Code, inherited weights-bundle measurement from recipes#153)",
+                "value": "0.03168 all-KL / 0.01959 mw-KL / 93.93% top-1 / 99.79% top-5 (0.04653 wiki / 0.01684 code; -40.0% KL vs @161790ba INT4 head 0.05277 and -26.5% vs @161790ba MXFP8 head 0.04310); --profile small (@d3642c14): 0.03425 all-KL / 0.02137 mw-KL / 93.66% top-1"
+              },
+              {
+                "name": "Sampling hygiene (sampling-sweep.py, qwen4 preset, server-default T=0.8 / think_temperature=1.0 / min_p=0.15)",
+                "value": "17-arm screen (n=24) + paired 4-seed sweep (n=48) + final server-default check (n=24): incumbent T=0.7/min_p=0.05 won Part B (1.0000, 48/48) but failed Part A (0.9313, 1/24 loop 0.0417), and T=1.0/min_p=0.05 failed both (0.8667 Part A; 0.9573 Part B, 91.7% JSON); T=0.8/min_p=0.15 was the only sampled arm passing both Part A (1.0000) and Part B (0.9812, 97.9% pass, 100% JSON, 0% loops, 2.1% trunc) plus Think-ON server-default 1.0000 (24/24; 95/96 combined Think-ON, 0/96 loops). Server-default Think-OFF FAILED (gate_ok=false, 20/24 83.3% pass, 2/6 33.3% strict JSON, 0% loops, 0.6583 comp) due to fenced JSON; separate Think-OFF JSON probe: 2/6 strict, 6/6 fenced. Tool Eval not re-run on v0.7.7 Q8_0"
+              },
+              {
+                "name": "Coding-agent wire matrix (recipe-harness-tests, zero-telemetry OS sandbox; both reports FAIL)",
+                "value": "raw:all FAIL: 33/33 tasks OK (100%), 31/33 protocol PASS, 2 hard errors (openai_responses 11/11; openai_chat 10/11 [1 unclosed_reasoning: open=0 close=1]; anthropic_messages 10/11 [1 unknown_tool_name 'run_file']; both escaping_edit repros replayed 5/5 PASS, 0 errors on cached reboot). Core 5/6 (pi:all, claude-code, codex, opencode, hermes; dsh not run — not installed on runner) FAIL: 77/77 tasks OK (100%), 44/77 protocol PASS (pi:all 33/33 & claude-code 11/11 PASS; all 33/33 codex/opencode/hermes rows FAIL exclusively from 106 sandbox-blocked CLI telemetry_egress_attempt errors; 0 Tessera wire/SSE/JSON/tool/loop errors)"
+              },
+              {
+                "name": "Vision (3/3), 5-min C=2 Stability Soak & Cold Anonymous HF Pull",
+                "value": "Vision 3/3 PASS (OCR SPARK-429 8.48 s, red circle/blue square 7.51 s, Bar B 60 0.31 s); cert 5-min C=2 soak FAIL (loops=8 flagged by verify_soak_5m.py, 175/175 HTTP OK, 45,530 tok, 150.6 tok/s agg, 0 errors, 0.0 MiB swap drift; cert script did not save flagged texts) — separate 5-min C=2 diagnostic replay (174/174 HTTP OK, 45,203 tok, 149.9 tok/s agg, 0 errors, 0.0 MiB swap drift) saved all 17/17 regex hits and attributed every diagnostic hit to Python comment divider rulers (0/174 real loops in diagnostic replay); cold anonymous HF pull PASS (empty HOME, no HF_TOKEN, 59 GB / 62,951,348,812 B total cache on disk, 555 s fetch, 122.0 s ready)"
+              },
+              {
+                "name": "Memory fit, continuous 5s monitor & zero-spill kernels (on-box GB10, v0.7.7)",
+                "value": "tesserax size: 74.95 GB (74,952,339,584 B) need (weights 20.86 GB, KV 52.35 GB, scratch 1.21 GB, load_copy 0.54 GB; fits=true, 51.50 GB reported headroom excluding 40.96 GB mmap Full PLE -> ~10.54 GB worst-case; 1 decode / 2 prefill fallback sites); 5s cert monitor (668 samples): min MemAvailable 29.69 GiB, max swap 299.5 MiB, PSI full +0.39 s; check-kernels --arch sm_121a --max-spills 0: 202/202 OK, 0/0 B spills on default and --profile small"
+              },
+              {
+                "name": "Small PLE (--profile small, @d3642c14, 10.56 GB nf4_row PLE, v0.7.7 at 4.19M KV / 16 slots)",
+                "value": "Cold anonymous HF fetch PASS (283 s), 202/202 0-spill kernels, ready in 41.1 s (18.2 s load); bench.py --runs 3 PASS (163.9 code / 77.6 prose / 232.6 structured / 219.0 counting tok/s, 128K needle PASS at 131,123 tok, Count-200 3/3, prompt cache 471/472, 0 suspect replies, T=0 hash fa3b133ac578)"
+              }
+            ],
+            "notes": "Single-boot certification 2026-12-14 UTC on 1x NVIDIA DGX Spark (GB10 sm_121a, 128 GB unified, local NVMe) with official tagged tesserax v0.7.7 (db19c14181fb73b92fc6e582f2fa30cfbdebe003, SHA256SUMS verified), native Q8_0 EXLR8 k4 weights (kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@73fae1d0c5861237fa3f8b046edf25f8b27bdb4f Full BF16 PLE default; @d3642c1435a1e1c5e685a44bdb01bc6bf125c853 --profile small 10.56 GB nf4_row PLE), DFlash2 drafter (@ec4c13c2345b646b92a2dcff0f6715f6da517fb8), and locked recipe.toml (compute=bf16, activations=bf16, kv_dtype=fp8, kv_cache_tokens=4194304, slots=16, max_batch_rows=4096, spec_adaptive=true, guided=true, reuse_prefix=true, sampling_defaults=model with T=0.8 / think_temperature=1.0 / top_p=0.95 / top_k=20 / min_p=0.15, and 6 [lower].shape entries: 5 sm_121 launch knobs + spec:suffix_max=128). Cold anonymous HF pull launched via tesserax --recipe <dir> serve with empty HOME and HF_TOKEN unset: 59 GB (62,951,348,812 B) total anonymous cache on disk, 555 s download, ready in 122.0 s (45.3 s load; warm cached reboot ready in 42.0 s). Tier 0: size=74,952,339,584 B (74.95 GB: weights 20.86 GB, KV 52.35 GB, scratch 1.21 GB, load_copy 0.54 GB, headroom 51.50 GB before 40.96 GB mmap PLE, fits=true, 1 decode [1%] / 2 prefill [0%] fallback sites); check-kernels --arch sm_121a --max-spills 0 PASS 202/202 at 0/0 B spills on both default and --profile small (nvrtc/ptxas 13.0). Tier 1 official bench.py --runs 6 --effort off --streams 1,2,4,8,16 --prefill-sizes 2048,8192,32768,131072: 167.8 code [157.1, 183.3] / 74.7 prose [70.1, 81.4] / 224.7 structured [214.4, 231.2] / 212.7 counting [209.5, 215.8] tok/s (TTFT 101.6-109.2 ms); C=1..16 aggregate 108.3 / 169.8 / 177.5* / 272.2 / 373.1 tok/s; cold prefill 8K 4,092 (2.00 s, decode after 71.4) / 32K 3,867 (8.49 s, decode after 49.1) / 128K 4,016 (32.62 s, decode after 34.8) tok/s with 0.09 s cached TTFT (2K cold-JIT first-call outlier 1,127 tok/s / 1.88 s omitted from prefill chart array; 0.08 s cached TTFT); 128K needle PASS (131,031 tok), Count-200 3/3, cache 438/439, /metrics T1 spec accept 72.82% (37,359/51,306, 3.93 tok/step [50,111/12,752]); overall bench.py verdict RESULT: FAIL (4 streams) because 1 of 8 streams in C=4 batch 0 failed suspect characters (3 per-stream TTFTs in batch 0, 0 HTTP/protocol errors), diagnosed on code[0] as the same upstream mid-stream U+FFFD inside U+2500 box-drawing chars (# ── helpers ───...) documented in recipes#166. Same-Spark 4-boot ABBA on ascent-04 (tuned 5 sm_121 knobs vs zero-knob stock v0.7.7): code +10.17% (156.81->172.76), prose +0.54% (78.74->79.17), structured +2.39% (227.03->232.47), counting +2.16% (212.08->216.67), C=1 -2.24%, C=4 +11.02% (176.64->196.11), C=8 +5.83% (260.37->275.54), C=16 +5.79% (355.64->376.22), PF 8K +4.15% (3,863->4,023), PF 32K +1.45% (3,767->3,822). Same-Spark no-drafter control (nodraft.json): 55.5/55.3/55.6/56.0 -> DFlash2 prose +43.1% same-Spark (79.2 vs 55.3; +35.0% cross-Spark vs ascent-02 74.7). 3-arm RealMark gate on ascent-04 (C=1,4): spec_adaptive=true (2,048.5 B; C=1 1,673.0, C=4 2,508.2 / 143.3 t/s) beat no-adapt (1,999.1 B) and rejected spec:gumbel_coupled=1 (1,946.8 B, -101.7 pts, C=4 2,334.3 / 128.6 t/s). Tier 2 official RealMark (ripal-v19 9ee7e1f, --lanes 1 2 4 --probe, enable_thinking=false, server-default T=0.8 / min_p=0.15): 1,994.4 B (48/48 load-completed, 0 API errors [1 response_failures in C=4], 96.43% cached [15,704,926/16,286,947 across 204 completions: C=1 97.92%, C=2 96.85%, C=4 94.94%], 4,246 t/s + 0.14 s floor, probe 0.09 s + 4,005 t/s, idle 0.11/0.14 s, /metrics T2 spec 45.55% [23,929/52,539], 1.87 tok/step [51,484/27,555]; summary.json marks all 3 lanes valid=false / with_failures_or_unverified_mix with exact-match task_accuracy 1/16, 0/16, 0/16, mix_valid=false on C=2/C=4, and card footnotes on lookup misses/mixed records and <70% word overlap on 4/3/4 tasks, same classes as ascent-04 thinking-OFF runs). Tier 3 sampling: Part A (n=24) T=0.7/0.05 FAIL (0.9313, 1/24 loop) & T=1.0/0.05 FAIL (0.8667), T=0.8/0.15 PASS (1.0000); Part B (n=48) T=0.7/0.05 won (1.0000) ahead of T=0.8/0.15 (0.9812, 1/48 trunc), T=1.0/0.05 FAIL (0.9573, 91.7% JSON); final server-default Think-ON PASS (1.0000, 24/24), Think-OFF FAIL (gate_ok=false, 20/24 83.3% pass, 2/6 33.3% strict JSON, 0% loops, 0.6583 comp due to markdown-fenced JSON; separate probe 2/6 strict, 6/6 fenced); Tool Eval not re-run. Tier 4 recipe-harness-tests: both reports FAIL — raw:all 33/33 tasks OK, 31/33 proto PASS (2 hard errors: unclosed_reasoning, unknown_tool_name 'run_file'; both escaping_edit repros replayed 5/5 PASS on cached reboot); Core 5/6 (dsh not installed) 77/77 tasks OK, 44/77 proto PASS (106 client CLI telemetry_egress_attempt blocks on codex/opencode/hermes; 0 Tessera wire/SSE/JSON/tool/loop errors). Tier 5 soak: cert soak FAIL (loops=8 flagged, 175/175 HTTP OK, 0 errors, 0.0 MiB swap drift; flagged texts not saved); separate diagnostic soak (174/174 HTTP OK, 0 errors, 0.0 MiB swap drift) attributed all 17/17 regex hits to comment divider rulers (0/174 real loops in diagnostic replay). Full-cert /metrics across 1,655 post-boot HTTP requests (898 /v1/chat/completions, 155 /v1/messages, 141 /v1/responses): 0 post-boot 5xx errors (8 pre-boot /health 503 readiness polls), 44 4xx (all during T4 probes, 0 pre-T4), 58.59% spec accept (188,587/321,892, 3.06 tok/step). Continuous 5s monitor (668 samples): min MemAvailable 29.69 GiB, max swap 299.5 MiB, PSI full +0.39 s."
+          },
           {
             "id": "k4-mxfp8-dflash2-4m-fp8",
             "label": "EXLR8 k4 · MXFP8 dense+head · DFlash2 · 4.19M FP8 KV · 16 slots",

@@ -9702,136 +9702,309 @@
       "count": 1,
       "variant": "bf16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-10T20:53:32Z",
+      "updated_at": "2026-12-14T16:23:13Z",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-bf16-tessera-1x-mac-studio",
         "status": "stable",
         "title": "Qwen4-35B-A3B",
-        "variant": "Tessera Metal · Official BF16 (MXFP8 head), 1M BF16 KV, Prefix Reuse + MTP-3 (128-256 GB Mac Studio)",
-        "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context, native MTP) from official BF16 weights (99.3% pure BF16 transformer/MoE/vision + load-time MXFP8 unembed head, 1M BF16 KV, 8 slots, prefix reuse, model sampling defaults) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 88.6 code / 88.4 prose / 89.1 structured / 87.6 counting tok/s non-MTP (C=2 140.1 / C=4 212.3 / C=8 301.4 tok/s aggregate, 3,788 / 3,828 / 3,785 tok/s cold prefill at 8K/32K/128K, 0.09–0.17 s cached TTFT, 62.8 tok/s post-128K decode, 128K needle PASS, 98.07 GB Metal working set fitting 128–256 GB Mac Studio) and 137.1 code / 114.9 prose / 147.6 structured / 148.7 counting tok/s (C=2 182.6 / C=4 237.6 / C=8 214.6 tok/s, 3,583 / 3,580 / 3,555 tok/s prefill, 0.09–0.21 s cached TTFT, 61.4 tok/s post-128K decode, 103.25 GB working set) with --profile mtp (native MTP-3 adaptive).",
+        "variant": "Tessera Metal · Official BF16 (MXFP8 head), DFlash2, 1M/2M BF16 KV (128-256 GB Mac Studio)",
+        "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) from official BF16 weights (@c93e56b8, 99.3% pure BF16 transformer/MoE/vision + load-time MXFP8 unembed head) with adaptive DFlash2 speculative decoding (@ec4c13c2), RAM-auto-selected BF16 KV pool (2M kv2m at 124.65 GB on >=192 GB Macs; 1M kv1m at 99.80 GB Metal + 40.96 GB host/SSD PLE sized for 128 GB Macs), 8 slots, guided decoding, prefix reuse, and verified model sampling defaults (T=0.7, think_temperature=1.0, min_p=0.10) on 1x Mac Studio (Apple M5 Ultra, Metal 4, tesserax v0.7.7): 248.6 code (+181%) / 124.2 prose (+40.5%) / 341.2 structured (+283%) / 320.6 counting (+266% vs prior main README 88.6/88.4/89.1/87.6) tok/s (76.48% DFlash2 accept, 3.70 tok/step, C=1..8 178.7 / 251.1 / 277.6 / 339.7 tok/s, 4,339 / 4,335 / 4,312 tok/s cold prefill at 8K/32K/128K, 0.09-0.15 s cached TTFT, 128K needle PASS), official RealMark RIPAL 2,335.0 Grade B+ (+222.4 pts vs v0.6.6; 48/48 tasks, 96.30% prefix cache, 3,423 t/s C=1 prefill floor), plus --profile mtp (186.3/123.1/208.2 tok/s, C=8 310.6, single-repo Dec 8 MTP-3), --profile nodraft (79.6/80.6/86.9 tok/s), and --profile fp8-kv (87.64 GB).",
         "model": "Qwen/Qwen4-35B-A3B",
-        "weights_commit": "c06f0c19d9411aba77f8d5948f69ae825c7161cb",
+        "weights_commit": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
         "tessera": {
           "backend": "metal",
-          "bytes": 98072782336,
-          "tesserax": ">=0.6.2"
+          "bytes": 99804735488,
+          "tesserax": ">=0.7.7"
         },
         "hardware": "Mac Studio (Apple Silicon)",
         "stack": [
           "Tessera",
           "Metal",
           "BF16",
+          "MXFP8 head",
           "BF16 KV",
-          "Prefix Reuse",
+          "DFlash2",
           "MTP",
+          "Prefix Reuse",
           "Vision"
         ],
-        "default_config": "metal-bf16-1m-bf16",
+        "default_config": "metal-bf16-dflash2-2m-bf16",
         "configs": [
           {
-            "id": "metal-bf16-1m-bf16",
-            "label": "Metal 4 · Official BF16 (MXFP8 head) · 1M BF16 KV · Prefix Reuse · 8 slots",
+            "id": "metal-bf16-dflash2-2m-bf16",
+            "label": "Metal 4 · Official BF16 (MXFP8 head) · DFlash2 Adaptive · 2M BF16 KV · 8 slots",
             "nodes": 1,
             "decode": {
-              "code": 88.6,
-              "prose": 88.4,
-              "structured": 89.1
+              "code": 248.6,
+              "prose": 124.2,
+              "structured": 341.2
             },
+            "decode_ci95": {
+              "code": [
+                226.5,
+                280.3
+              ],
+              "prose": [
+                118.0,
+                131.6
+              ],
+              "structured": [
+                330.5,
+                348.8
+              ]
+            },
+            "decode_extra": {
+              "counting": 320.6
+            },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
             "prefill": [
               {
                 "context": 8192,
-                "tps": 3788
+                "tps": 4339
               },
               {
                 "context": 32768,
-                "tps": 3828
+                "tps": 4335
               },
               {
                 "context": 131072,
-                "tps": 3785
+                "tps": 4312
               }
             ],
             "concurrency": [
               {
                 "streams": 1,
-                "aggregate_tps": 85.9
+                "aggregate_tps": 178.7,
+                "per_stream_tps": 195.3,
+                "ttft_p50_s": 0.091
               },
               {
                 "streams": 2,
-                "aggregate_tps": 140.1
+                "aggregate_tps": 251.1,
+                "per_stream_tps": 159.4,
+                "ttft_p50_s": 0.197
               },
               {
                 "streams": 4,
-                "aggregate_tps": 212.3
+                "aggregate_tps": 277.6,
+                "per_stream_tps": 99.2,
+                "ttft_p50_s": 0.303
               },
               {
                 "streams": 8,
-                "aggregate_tps": 301.4
+                "aggregate_tps": 339.7,
+                "per_stream_tps": 55.4,
+                "ttft_p50_s": 0.311
               }
+            ],
+            "concurrency_prompt_tokens": [
+              67,
+              74
             ],
             "max_context": 1048576,
+            "kv_pool_tokens": 2097152,
+            "max_concurrent": 8,
             "quality": [
               {
-                "name": "Needle recall",
-                "value": "found at 128K"
+                "name": "Needle recall (128K) & SparkDash correctness",
+                "value": "PASS (128K needle found at 131,236 tokens; smoke 14/14 PASS; Count-200 3/3 clean; prompt cache 445/446 in 0.014 s; T=0 hash dbd5233839e9; 1 reproducible mid-stream U+FFFD inside U+2500 box-drawing chars on the code prompt and 1 outlier counting run 6)"
               },
               {
-                "name": "RealMark RIPAL (C=1, 2, 4, server-default T, thinking off)",
-                "value": "2,112.6 Grade B (C=1 1,665.8, C=2 2,136.7, C=4 2,649.0; 16/16 all lanes, 96.03% prefix cache, 3,933 t/s prefill floor)"
+                "name": "Official RealMark RIPAL (C=1, 2, 4 --probe, thinking OFF, server-default T=0.7 / min_p=0.10)",
+                "value": "2,335.0 Grade B+ (+222.4 pts vs v0.6.6: C=1 1,880.1 [77.4 t/s dec, 2,508 t/s pf, 101K ctx, 88.2% B+], C=2 2,430.1 [139.3 t/s, 4,137 t/s pf, 174K ctx, 86.6% B], C=4 2,786.7 [184.3 t/s, 4,579 t/s pf, 321K ctx, 86.3% B]; 48/48 tasks, 0 API errors, 96.30% prefix cache [15,038,058/15,615,411 across 196 reqs], 100% probe cache hit [12/12], 3,423 t/s C=1 prefill floor, 4,349 t/s probe prefill, 0.09 s idle TTFT)"
+              },
+              {
+                "name": "Sampling sweep (sampling-sweep.py --preset qwen4, 17 profiles)",
+                "value": "11/17 PASS; min_p=0.10 achieved 0.0% loops across all 4 tested temperatures (0.6/0.7/0.8/1.0) and scored 1.0000 (100% pass/JSON, 0% loops/trunc/think errors) at both T=0.7 and T=1.0; locked split T=0.7 / think_temperature=1.0 / top_p=0.95 / top_k=20 / min_p=0.10"
+              },
+              {
+                "name": "Coding-agent harness matrix (raw:all + Core 5 under macos-sandbox-exec)",
+                "value": "110/110 (100%) tasks OK, 0 server/wire/SSE/JSON/parser/loop errors: raw:all 33/33 PASS (0 hard errors); Core 5 tasks 77/77 OK, protocol 44/77 (pi:all 33/33 PASS, claude-code 11/11 PASS; all 33 non-passing codex/opencode/hermes cases are OS-blocked client telemetry egress [106 attempts], plus 4 codex model-side unknown_tool_name 'exec' with recovery; dsh not installed)"
+              },
+              {
+                "name": "Vision (3/3) & 5-min C=2 Stability Soak",
+                "value": "Vision 3/3 PASS (OCR m5-studio-77 1.09 s, red circle/blue square 0.30 s, bar chart B 0.24 s); 5-min C=2 soak: 214 reqs, 54,775 tokens, 181.5 agg tok/s over 301.7 s, 0 errors, -8.0 MB swap delta, flat RSS 73.39->74.97 GB; 1 loop-detector hit (repetitive markdown date table, judged false positive; raw soak verdict FAIL)"
+              },
+              {
+                "name": "Memory sizing across RAM tiers (tesserax v0.7.7)",
+                "value": "kv2m (auto >=192 GB): 124.65 GB static need / 74.72 GB boot peak (16.4 s primary boot, 15.4 s soak reboot); kv1m (default 128 GB; sized, not measured on 128 GB): 99.80 GB Metal + 40.96 GB host/SSD PLE; mtp: 101.94 GB (39.8 s boot); nodraft: 97.54 GB (22.0 s boot); fp8-kv: 87.64 GB"
               }
             ],
-            "provenance": {}
+            "notes": "Measured 2026-12-14 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, 256 GB unified / 240 GiB Metal working set, 1,228 GB/s, macOS 27.2) with official release tesserax v0.7.7 (db19c14181fb73b92fc6e582f2fa30cfbdebe003, aarch64-macos) on locked recipe.toml (Qwen/Qwen4-35B-A3B@c93e56b8 + DFlash2 kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2, auto-selected kv2m 2M BF16 KV on >=192 GB Macs and kv1m 1M BF16 KV default sized for 128 GB Macs [not measured on 128 GB]; head_dtype=mxfp8, compute=bf16, barred=[lanes_bf16], chip-scoped applegpu_g17d lanes_metal wide_single=1/wide_simds=4 + metal_replay 16/128, 8 slots, max_batch_rows=2048, no_host_embed=true, reuse_prefix=true, spec_adaptive=true, guided=true, sampling_defaults=model at T=0.7/think_temperature=1.0/top_p=0.95/top_k=20/min_p=0.10). tesserax size kv2m: weights 72,174,102,528 B, kv 50,449,448,960 B, scratch 1,006,927,872 B, load_copy 1,017,118,720 B, need 124,647,598,080 B (+133.05 GB headroom); kv1m need 99,804,735,488 B (reported in tessera.bytes for 128 GB Mac Studio auto-fit; sized, not measured on 128 GB). Tooling pins: bench.py 6ea97ff (--runs 6 --streams 1,2,4,8 --prefill-sizes 8192,32768,131072 --effort off; /metrics spec accept 76.48% = 24,772/32,391 across 9,160 verify steps = 3.70 tok/step using (accepted/verify_steps)+1; post-prefill decode 94.6/94.0/59.2 tok/s; cached TTFT 0.09/0.09/0.15 s), kindlingai/realmark 9ee7e1f (--lanes 1 2 4 --probe, enable_thinking=false; /metrics spec accept 46.82% = 21,465/45,842), recipe-harness-tests c822f22 (macos-sandbox-exec, --timeout 360 --stall-timeout 150). Note: spec:suffix_max=128 was tested and rejected on Metal (boot 23s->55s, C=8 328->266, 32K prefill 4,220->1,979)."
           },
           {
             "id": "metal-bf16-mtp3-1m-bf16",
-            "label": "Metal 4 · Official BF16 (MXFP8 head) · Native MTP-3 Adaptive · 1M BF16 KV · Prefix Reuse · 8 slots",
+            "label": "Metal 4 · Official BF16 (MXFP8 head) · Native MTP-3 Adaptive · 1M BF16 KV · 8 slots",
             "nodes": 1,
             "decode": {
-              "code": 137.1,
-              "prose": 114.9,
-              "structured": 147.6
+              "code": 186.3,
+              "prose": 123.1,
+              "structured": 208.2
             },
+            "decode_ci95": {
+              "code": [
+                180.9,
+                193.5
+              ],
+              "prose": [
+                118.6,
+                129.3
+              ],
+              "structured": [
+                205.6,
+                210.6
+              ]
+            },
+            "decode_extra": {
+              "counting": 204.4
+            },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
             "prefill": [
               {
                 "context": 8192,
-                "tps": 3583
+                "tps": 3727
               },
               {
                 "context": 32768,
-                "tps": 3580
+                "tps": 3742
               },
               {
                 "context": 131072,
-                "tps": 3555
+                "tps": 3735
               }
             ],
             "concurrency": [
               {
                 "streams": 1,
-                "aggregate_tps": 133.6
+                "aggregate_tps": 156.5,
+                "per_stream_tps": 160.8,
+                "ttft_p50_s": 0.096
               },
               {
                 "streams": 2,
-                "aggregate_tps": 182.6
+                "aggregate_tps": 228.7,
+                "per_stream_tps": 138.5,
+                "ttft_p50_s": 0.226
               },
               {
                 "streams": 4,
-                "aggregate_tps": 237.6
+                "aggregate_tps": 226.4,
+                "per_stream_tps": 75.6,
+                "ttft_p50_s": 0.377
               },
               {
                 "streams": 8,
-                "aggregate_tps": 214.6
+                "aggregate_tps": 310.6,
+                "per_stream_tps": 47.6,
+                "ttft_p50_s": 0.684
               }
+            ],
+            "concurrency_prompt_tokens": [
+              67,
+              74
             ],
             "max_context": 1048576,
+            "kv_pool_tokens": 1048576,
+            "max_concurrent": 8,
             "quality": [
               {
-                "name": "Needle recall",
-                "value": "found at 128K"
+                "name": "Needle recall (128K) & SparkDash correctness",
+                "value": "PASS (128K needle found at 131,067 tokens; smoke 14/14 PASS; Count-200 3/3 clean; prompt cache 448/449 in 0.014 s; 81.15% MTP-3 spec accept [21,553/26,561, 2.80 tok/step = (accepted/verify_steps)+1 across 11,960 verify steps]; T=0 hash 18586c079fb8)"
               }
             ],
-            "provenance": {}
+            "notes": "Single-repo --profile mtp on official Qwen/Qwen4-35B-A3B@c93e56b8 (Dec 8 MTP weights, 101.94 GB Metal need, 39.8 s boot, 1M BF16 KV, 8 slots, post-prefill decode 84.4/100.1/44.4 tok/s, cached TTFT 0.09/0.09/0.17 s)."
+          },
+          {
+            "id": "metal-bf16-nodraft-1m-bf16",
+            "label": "Metal 4 · Official BF16 (MXFP8 head) · Undrafted · 1M BF16 KV · 8 slots",
+            "nodes": 1,
+            "decode": {
+              "code": 79.6,
+              "prose": 80.6,
+              "structured": 86.9
+            },
+            "decode_ci95": {
+              "code": [
+                72.4,
+                86.3
+              ],
+              "prose": [
+                75.9,
+                85.2
+              ],
+              "structured": [
+                85.5,
+                88.2
+              ]
+            },
+            "decode_extra": {
+              "counting": 83.8
+            },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
+            "prefill": [
+              {
+                "context": 8192,
+                "tps": 4302
+              },
+              {
+                "context": 32768,
+                "tps": 4178
+              },
+              {
+                "context": 131072,
+                "tps": 4286
+              }
+            ],
+            "concurrency": [
+              {
+                "streams": 1,
+                "aggregate_tps": 84.8,
+                "per_stream_tps": 84.7,
+                "ttft_p50_s": 0.093
+              },
+              {
+                "streams": 2,
+                "aggregate_tps": 123.2,
+                "per_stream_tps": 66.4,
+                "ttft_p50_s": 0.24
+              },
+              {
+                "streams": 4,
+                "aggregate_tps": 187.1,
+                "per_stream_tps": 50.5,
+                "ttft_p50_s": 0.525
+              },
+              {
+                "streams": 8,
+                "aggregate_tps": 266.3,
+                "per_stream_tps": 34.3,
+                "ttft_p50_s": 0.29
+              }
+            ],
+            "concurrency_prompt_tokens": [
+              67,
+              74
+            ],
+            "max_context": 1048576,
+            "kv_pool_tokens": 1048576,
+            "max_concurrent": 8,
+            "quality": [
+              {
+                "name": "Needle recall (128K) & SparkDash correctness",
+                "value": "PASS (128K needle found at 131,069 tokens; Count-200 3/3 clean; prompt cache 470/471 in 0.014 s; T=0 hash b06efd28e6aa)"
+              }
+            ],
+            "notes": "Single-repo --profile nodraft deterministic BF16 baseline (97.54 GB Metal need, 22.0 s boot, 1M BF16 KV, 8 slots, post-prefill decode 76.0/75.7/35.4 tok/s, cached TTFT 0.09/0.09/0.17 s)."
           }
         ]
       }
@@ -9846,136 +10019,313 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-10T20:53:32Z",
+      "updated_at": "2026-12-14T16:23:13Z",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-exlr8-tessera-1x-mac-studio",
         "status": "stable",
         "title": "Qwen4-35B-A3B",
-        "variant": "Tessera Metal · EXLR8 k4, Q4_0 head, 1M BF16 KV, Prefix Reuse + MTP-3 (64-256 GB Mac)",
-        "summary": "Qwen4-35B-A3B (35B-A3B MoE, auto host-RAM PLE selection: 40.96 GB BF16 PLE on >=96 GB Macs via @161790ba or 10.56 GB nf4_row PLE on 64 GB Macs via @1466d791, ViT, native 1M context, native MTP) in calibrated EXLR8 k4 (4 bpw routed experts, Q4_0 unembed head, 1M ctx / 1M BF16 KV, 8 slots, prefix reuse, model sampling defaults) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 102.2 code / 100.9 prose / 102.3 structured / 101.3 counting tok/s non-MTP (C=2 175.6 / C=4 284.3 / C=8 390.9 tok/s aggregate, 3,688 / 3,842 / 3,675 tok/s cold prefill at 8K/32K/128K, 0.09–0.21 s cached TTFT, 60.4 tok/s post-128K decode, 128K needle PASS, 49.83 GB Metal working set fitting 64–256 GB Macs) and 158.1 code / 132.7 prose / 172.7 structured / 171.6 counting tok/s (C=2 217.9 / C=4 258.8 / C=8 223.5 tok/s, 3,441 / 3,564 / 3,397 tok/s prefill, 0.09–0.21 s cached TTFT, 67.0 tok/s post-128K decode, 55.01 GB working set) with --profile mtp (native MTP-3 adaptive + 1M BF16 KV; --profile mtp-small pairs MTP-3 with 10.56 GB nf4_row PLE).",
+        "variant": "Tessera Metal · EXLR8 k4 (Q8_0 dense/head), DFlash2, 1M/2M KV (64-256 GB Mac)",
+        "summary": "Qwen4-35B-A3B (35B-A3B MoE, RAM-auto-selected PLE n-gram table, FP8 vision, native 1M context) in upgraded EXLR8 k4 with native Q8_0 dense/LM head (@73fae1d0 Full 40.96 GB BF16 PLE on >=96 GB Macs, -40.0% KL vs prior @161790ba; @d3642c14 Small 10.56 GB nf4_row PLE fallback on 64 GB Macs), adaptive DFlash2 speculative decoding (@ec4c13c2), RAM-auto-selected KV pools (2M BF16 KV full-2m at 75.90 GB on >=192 GB Macs; 1M BF16 KV full at 51.06 GB on 96-128 GB Macs; 1M FP8 KV small at 38.90 GB on 64 GB Macs), 8 slots, guided decoding, prefix reuse, and verified model sampling defaults (T=0.7, think_temperature=1.0, min_p=0.10) on 1x Mac Studio (Apple M5 Ultra, Metal 4, tesserax v0.7.7): 263.6 code (+158%) / 124.8 prose (+23.7%) / 349.8 structured (+242%) / 336.3 counting tok/s (76.03% DFlash2 accept, 3.36 tok/step, C=1..8 125.9 / 217.9 / 242.8 / 262.4 tok/s, 3,986 / 4,034 / 4,036 tok/s cold prefill at 8K/32K/128K, 0.11-0.18 s cached TTFT, 128K needle PASS), official RealMark RIPAL 2,306.3 Grade B (+24.9 pts & B- -> B vs v0.6.6; C=1 2,016.8 / 91.0 t/s / 88% B+, 48/48 tasks, 96.10% prefix cache, 4,223 t/s C=1 prefill floor), plus single-repo --profile mtp (187.2/120.0/207.8 tok/s, 79.60% accept, 3.16 tok/step, 52.93 GB), --profile mtp-small (39.65 GB), and --profile nodraft (79.3/79.6/80.4 tok/s, recommended for batch at 365.3 tok/s @ C=8, 48.54 GB; DFlash2 default trades -15% C=4 / -33% C=8 batch throughput vs prior undrafted main for +158%-+242% C=1 decode).",
         "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-        "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
+        "weights_commit": "73fae1d0c5861237fa3f8b046edf25f8b27bdb4f",
         "tessera": {
           "backend": "metal",
-          "bytes": 49831271936,
-          "tesserax": ">=0.6.6"
+          "bytes": 38895411200,
+          "tesserax": ">=0.7.7"
         },
         "hardware": "Mac Studio (Apple Silicon)",
         "stack": [
           "Tessera",
           "Metal",
           "exlr8",
+          "Q8_0 dense/head",
           "BF16 KV",
-          "Prefix Reuse",
+          "DFlash2",
           "MTP",
+          "Prefix Reuse",
           "Vision"
         ],
-        "default_config": "metal-k4-1m-bf16",
+        "default_config": "metal-k4-dflash2-2m-bf16",
         "configs": [
           {
-            "id": "metal-k4-1m-bf16",
-            "label": "Metal 4 · EXLR8 k4 · 1M BF16 KV · Prefix Reuse · 8 slots",
+            "id": "metal-k4-dflash2-2m-bf16",
+            "label": "Metal 4 · EXLR8 k4 (Q8_0 dense/head) · DFlash2 Adaptive · 2M BF16 KV · 8 slots",
             "nodes": 1,
             "decode": {
-              "code": 102.2,
-              "prose": 100.9,
-              "structured": 102.3
+              "code": 263.6,
+              "prose": 124.8,
+              "structured": 349.8
             },
+            "decode_ci95": {
+              "code": [
+                242.9,
+                288.8
+              ],
+              "prose": [
+                118.2,
+                132.8
+              ],
+              "structured": [
+                334.7,
+                360.1
+              ]
+            },
+            "decode_extra": {
+              "counting": 336.3
+            },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
             "prefill": [
               {
                 "context": 8192,
-                "tps": 3688
+                "tps": 3986
               },
               {
                 "context": 32768,
-                "tps": 3842
+                "tps": 4034
               },
               {
                 "context": 131072,
-                "tps": 3675
+                "tps": 4036
               }
             ],
             "concurrency": [
               {
                 "streams": 1,
-                "aggregate_tps": 101.1
+                "aggregate_tps": 125.9,
+                "per_stream_tps": 125.7,
+                "ttft_p50_s": 0.102
               },
               {
                 "streams": 2,
-                "aggregate_tps": 175.6
+                "aggregate_tps": 217.9,
+                "per_stream_tps": 128.3,
+                "ttft_p50_s": 0.218
               },
               {
                 "streams": 4,
-                "aggregate_tps": 284.3
+                "aggregate_tps": 242.8,
+                "per_stream_tps": 65.8,
+                "ttft_p50_s": 0.246
               },
               {
                 "streams": 8,
-                "aggregate_tps": 390.9
+                "aggregate_tps": 262.4,
+                "per_stream_tps": 37.2,
+                "ttft_p50_s": 0.308
               }
+            ],
+            "concurrency_prompt_tokens": [
+              67,
+              74
             ],
             "max_context": 1048576,
+            "kv_pool_tokens": 2097152,
+            "max_concurrent": 8,
             "quality": [
               {
-                "name": "Needle recall",
-                "value": "found at 128K"
+                "name": "Needle recall (128K) & SparkDash correctness",
+                "value": "PASS (128K needle found at 131,103 tokens; smoke 14/14 PASS; Count-200 3/3 clean; prompt cache 474/475; T=0 hash 80742b3d19be; 1 reproducible mid-stream U+FFFD inside U+2500 box-drawing chars on the greedy code prompt excluded 1 of 2 C=1 streams [252.1 tok/s] and 1 of 8 C=4 streams [83.2 tok/s] from bench.py means, plus 1 outlier structured run 6)"
               },
               {
-                "name": "RealMark RIPAL (C=1, 2, 4, server-default T, thinking off)",
-                "value": "2,281.4 Grade B- (C=1 1,771.8, C=2 2,276.6, C=4 2,943.6; 16/16 all lanes, 96.35% prefix cache, 3,949 t/s prefill floor)"
+                "name": "Official RealMark RIPAL (C=1, 2, 4 --probe, thinking OFF, server-default T=0.7 / min_p=0.10)",
+                "value": "2,306.3 Grade B (+24.9 pts & B- -> B vs v0.6.6: C=1 2,016.8 [91.0 t/s dec, 2,440 t/s pf, 101K ctx, 88% B+], C=2 2,312.4 [129.4 t/s, 3,189 t/s pf, 174K ctx, 86.3% B], C=4 2,630.3 [167.2 t/s, 3,578.9 t/s pf, 320K ctx, 86.4% B]; 48/48 tasks, 0 API errors, 96.10% overall prefix cache [14,187,697/14,763,192 across 186 reqs; 99.44% run-only across 144 reqs], 100% probe cache hit [12/12, 70,854/70,920 in 0.12 s], 4,223 t/s C=1 prefill floor, 4,067 t/s probe prefill, 0.10 s idle TTFT)"
+              },
+              {
+                "name": "Inherited weights-bundle KL vs BF16 (248K-vocab FP64, 32x1024)",
+                "value": "Full k4 (@73fae1d0, native Q8_0 dense/head): 0.03168 KL (93.93% top-1, -40.0% vs prior @161790ba 0.05277); Small k4 (@d3642c14, nf4_row PLE): 0.03425 KL (measured on CUDA v0.7.4 for identical weights; prefer Full BF16 PLE on >=96 GB Macs for tool calling)"
+              },
+              {
+                "name": "Sampling sweep (sampling-sweep.py --preset qwen4, 17 profiles)",
+                "value": "4/17 PASS; winner t=0.7 top_p=0.95 top_k=20 min_p=0.1 scored 1.0000 (100.0% pass, 100.0% JSON, 0.0% loops/trunc/think errors); locked split T=0.7 / think_temperature=1.0 / top_p=0.95 / top_k=20 / min_p=0.1"
+              },
+              {
+                "name": "Coding-agent harness matrix (raw:all + Core 5 under macos-sandbox-exec)",
+                "value": "110/110 (100%) tasks OK, 0 server/wire/SSE/JSON/parser/loop errors: raw:all 33/33 PASS (0 hard errors); Core 5 tasks 77/77 OK, protocol 44/77 (pi:all 33/33 PASS, claude-code 11/11 PASS; all 33 non-passing codex/opencode/hermes cases are OS-blocked client telemetry egress [106 attempts], plus 9 codex model-side unknown_tool_name 'exec' on strict_schema_tools with recovery; dsh not installed)"
+              },
+              {
+                "name": "Vision (3/3), 5-min C=2 Stability Soak & Cold Anon HF Pull",
+                "value": "Vision 3/3 PASS (OCR m5-studio-77 0.94 s, red circle/blue square 0.18 s, bar chart B 0.19 s); 5-min C=2 soak PASS (209 reqs, 53,459 tokens, 177.2 agg tok/s over 301.7 s, 0 errors, 0 loops, 0.0 MB swap delta, RSS 53.87->52.68 GB); cold anon HF pull (--profile small, empty HOME, zero HF_TOKEN) PASS (30 GB, 223 s anon fetch + 20.3 s cold boot ready [26 s wall to reply = 249 s], live reply OK)"
+              },
+              {
+                "name": "Memory sizing across RAM tiers (tesserax v0.7.7)",
+                "value": "full-2m (auto >=192 GB): 75.90 GB static need / 25.65 GB boot peak (11.7 s warm boot); full (auto 96-128 GB): 51.06 GB; small (default 64 GB, 1M FP8 KV): 38.90 GB (20.3 s cold boot); mtp: 52.93 GB (39.4 s boot); mtp-small: 39.65 GB; nodraft: 48.54 GB (17.8 s boot)"
               }
             ],
-            "provenance": {}
+            "notes": "Measured 2026-12-14 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, 256 GB unified / 240 GiB Metal working set, 1,228 GB/s, macOS 27.2) with official release tesserax v0.7.7 (db19c14181fb73b92fc6e582f2fa30cfbdebe003, aarch64-macos) on locked recipe.toml (kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@73fae1d0 Full 40.96 GB BF16 PLE + DFlash2 kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2, auto-selected full-2m 2M BF16 KV on >=192 GB Macs, full 1M BF16 KV on 96-128 GB Macs, and small @d3642c14 1M FP8 KV default on 64 GB Macs; native Q8_0 dense/head, compute=bf16, chip-scoped applegpu_g17d lanes_metal wide_single=1/wide_simds=4 + picked_trellis_metal group_min_rows=128/dec_splits r1=8 r2..16=2 + scoped metal_replay 8/64 on rows=1..64, 8 slots, max_batch_rows=2048, no_host_embed=true, reuse_prefix=true, spec_adaptive=true, guided=true, sampling_defaults=model at T=0.7/think_temperature=1.0/top_p=0.95/top_k=20/min_p=0.10). tesserax size full-2m: weights 22,891,388,928 B, kv 50,449,448,960 B, scratch 1,543,798,784 B, load_copy 1,017,118,720 B, need 75,901,755,392 B (+181.80 GB headroom); small need 38,895,411,200 B (reported in tessera.bytes for 64 GB Mac auto-fit). Tooling pins: bench.py 6ea97ff (--runs 6 --streams 1,2,4,8 --prefill-sizes 8192,32768,131072 --effort off; /metrics spec accept 76.03% = 23,778/31,275 across 10,056 verify steps = 3.36 tok/step using (accepted/verify_steps)+1; post-prefill decode 95.0/87.4/58.9 tok/s; cached TTFT 0.11/0.11/0.18 s), kindlingai/realmark 9ee7e1f (--lanes 1 2 4 --probe, enable_thinking=false; /metrics spec accept 51.86% = 21,271/41,013), recipe-harness-tests c822f22 (macos-sandbox-exec, --timeout 360 --stall-timeout 150). Trade-offs vs prior main undrafted default (@161790ba): Q8_0 dense/head lowers KL -40.0% while slowing nodraft C=1 -22% (79.3 vs 102.2), and DFlash2 default trades C=4 -15% / C=8 -33% batch throughput (use --profile nodraft for batch, 365.3 tok/s @ C=8). Note: spec:suffix_max=128 was rejected on Metal, and --profile mtp / mtp-small require ulimit -n 8192 on macOS."
           },
           {
             "id": "metal-k4-mtp3-1m-bf16",
-            "label": "Metal 4 · EXLR8 k4 · Native MTP-3 Adaptive · 1M BF16 KV · Prefix Reuse · 8 slots",
+            "label": "Metal 4 · EXLR8 k4 (Q8_0 dense/head) · Native MTP-3 Adaptive · 1M BF16 KV · 8 slots",
             "nodes": 1,
             "decode": {
-              "code": 158.1,
-              "prose": 132.7,
-              "structured": 172.7
+              "code": 187.2,
+              "prose": 120.0,
+              "structured": 207.8
             },
+            "decode_ci95": {
+              "code": [
+                181.8,
+                193.2
+              ],
+              "prose": [
+                114.3,
+                127.4
+              ],
+              "structured": [
+                205.0,
+                209.6
+              ]
+            },
+            "decode_extra": {
+              "counting": 207.4
+            },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
             "prefill": [
               {
                 "context": 8192,
-                "tps": 3441
+                "tps": 3757
               },
               {
                 "context": 32768,
-                "tps": 3564
+                "tps": 4022
               },
               {
                 "context": 131072,
-                "tps": 3397
+                "tps": 3786
               }
             ],
             "concurrency": [
               {
                 "streams": 1,
-                "aggregate_tps": 140.3
+                "aggregate_tps": 147.5,
+                "per_stream_tps": 151.5,
+                "ttft_p50_s": 0.106
               },
               {
                 "streams": 2,
-                "aggregate_tps": 217.9
+                "aggregate_tps": 218.9,
+                "per_stream_tps": 130.6,
+                "ttft_p50_s": 0.25
               },
               {
                 "streams": 4,
-                "aggregate_tps": 258.8
+                "aggregate_tps": 209.3,
+                "per_stream_tps": 65.1,
+                "ttft_p50_s": 0.408
               },
               {
                 "streams": 8,
-                "aggregate_tps": 223.5
+                "aggregate_tps": 256.7,
+                "per_stream_tps": 39.9,
+                "ttft_p50_s": 0.819
               }
+            ],
+            "concurrency_prompt_tokens": [
+              67,
+              74
             ],
             "max_context": 1048576,
+            "kv_pool_tokens": 1048576,
+            "max_concurrent": 8,
             "quality": [
               {
-                "name": "Needle recall",
-                "value": "found at 128K"
+                "name": "Needle recall (128K) & SparkDash correctness",
+                "value": "PASS (128K needle found at 131,168 tokens; smoke 14/14 PASS; Count-200 3/3 clean; prompt cache 448/449; 79.60% MTP-3 spec accept [20,828/26,165, 3.16 tok/step = (accepted/verify_steps)+1 across 9,663 verify steps]; T=0 hash e04a5f98e1fa; 1 reproducible U+FFFD box-drawing char on code prompt excluded 1 C=4 and 1 C=8 stream from bench.py means)"
               }
             ],
-            "provenance": {}
+            "notes": "Single-repo --profile mtp on upgraded EXLR8 k4 @73fae1d0 (52.93 GB Metal need, 39.4 s boot, 1M BF16 KV, 8 slots, post-prefill decode 98.8/86.9/69.5 tok/s, cached TTFT 0.11/0.17/0.18 s). Requires ulimit -n 8192 on macOS."
+          },
+          {
+            "id": "metal-k4-nodraft-1m-bf16",
+            "label": "Metal 4 · EXLR8 k4 (Q8_0 dense/head) · Undrafted · 1M BF16 KV · 8 slots",
+            "nodes": 1,
+            "decode": {
+              "code": 79.3,
+              "prose": 79.6,
+              "structured": 80.4
+            },
+            "decode_ci95": {
+              "code": [
+                77.8,
+                80.4
+              ],
+              "prose": [
+                79.3,
+                79.8
+              ],
+              "structured": [
+                78.8,
+                81.3
+              ]
+            },
+            "decode_extra": {
+              "counting": 80.9
+            },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
+            "prefill": [
+              {
+                "context": 8192,
+                "tps": 3959
+              },
+              {
+                "context": 32768,
+                "tps": 4259
+              },
+              {
+                "context": 131072,
+                "tps": 4010
+              }
+            ],
+            "concurrency": [
+              {
+                "streams": 1,
+                "aggregate_tps": 80.3,
+                "per_stream_tps": 80.1,
+                "ttft_p50_s": 0.101
+              },
+              {
+                "streams": 2,
+                "aggregate_tps": 148.3,
+                "per_stream_tps": 74.0,
+                "ttft_p50_s": 0.267
+              },
+              {
+                "streams": 4,
+                "aggregate_tps": 236.0,
+                "per_stream_tps": 64.9,
+                "ttft_p50_s": 0.254
+              },
+              {
+                "streams": 8,
+                "aggregate_tps": 365.3,
+                "per_stream_tps": 47.9,
+                "ttft_p50_s": 0.334
+              }
+            ],
+            "concurrency_prompt_tokens": [
+              67,
+              74
+            ],
+            "max_context": 1048576,
+            "kv_pool_tokens": 1048576,
+            "max_concurrent": 8,
+            "quality": [
+              {
+                "name": "Needle recall (128K) & SparkDash correctness",
+                "value": "PASS (128K needle found at 131,026 tokens; Count-200 3/3 clean; prompt cache 472/473; T=0 hash 5de2b8c51430; 1 reproducible U+FFFD box-drawing char on code prompt excluded 1 C=1 stream [80.5 tok/s] from bench.py mean)"
+              }
+            ],
+            "notes": "Single-repo --profile nodraft deterministic EXLR8 k4 baseline @73fae1d0 (48.54 GB Metal need, 17.8 s boot, 1M BF16 KV, 8 slots, peaks at 365.3 tok/s aggregate at C=8, post-prefill decode 72.6/67.0/55.6 tok/s, cached TTFT 0.11/0.16/0.17 s)."
           }
         ]
       }

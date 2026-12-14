@@ -1,49 +1,28 @@
 {
-  "version": 1,
-  "id": "yolo26n-fp16-tessera-1x-strix-halo",
-  "status": "stable",
-  "title": "YOLO26n",
-  "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26n (2.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 3.28 ms inference, 7.81 ms HTTP p50 (122.7 img/s at C=1), 210.3 img/s aggregate at C=4, 244 MiB GPU memory (101.2 MiB memory budget).",
-  "model": "Ultralytics/YOLO26 (yolo26n.pt)",
-  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-  "tessera": {
-    "backend": "rocm",
-    "bytes": 106115584,
-    "tesserax": ">=0.7.6"
-  },
-  "hardware": "Strix Halo (Ryzen AI Max+ 395)",
-  "stack": [
-    "Tessera",
-    "ROCm gfx1151",
-    "FP16 weights + FP16 activations",
-    "/v1/detect"
-  ],
-  "default_config": "rocm-gfx1151-fp16",
   "configs": [
     {
-      "id": "rocm-gfx1151-fp16",
-      "label": "ROCm gfx1151 · FP16 · 640px",
-      "nodes": 1,
-      "image_size": 640,
-      "latency_p50_ms": 7.81,
-      "latency_p95_ms": 9.58,
-      "inference_p50_ms": 3.28,
-      "throughput_fps": 122.7,
       "detect_concurrency": [
         {
-          "streams": 1,
           "aggregate_fps": 122.7,
           "latency_p50_ms": 7.81,
-          "latency_p95_ms": 9.58
+          "latency_p95_ms": 9.58,
+          "streams": 1
         },
         {
-          "streams": 4,
           "aggregate_fps": 210.3,
-          "latency_p50_ms": 18.6
+          "latency_p50_ms": 18.6,
+          "streams": 4
         }
       ],
+      "id": "rocm-gfx1151-fp16",
+      "image_size": 640,
+      "inference_p50_ms": 3.28,
+      "label": "ROCm gfx1151 · FP16 · 640px",
+      "latency_p50_ms": 7.81,
+      "latency_p95_ms": 9.58,
       "max_concurrent": 4,
+      "nodes": 1,
+      "notes": "Measured 2026-12-13 on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 3.28 ms; HTTP /v1/detect C=1: 7.81 ms p50 / 9.58 ms p95 (122.7 img/s); HTTP C=4 dynamic micro-batching: 210.3 img/s (18.6 ms p50). GPU memory: 244 MiB; serve RSS: 253 MiB; tesserax size need: 106,115,584 bytes; load time: 0.14 s.",
       "quality": [
         {
           "name": "Parity (bus.jpg)",
@@ -54,7 +33,28 @@
           "value": "40.9 mAP50-95 (COCO val2017, upstream e2e)"
         }
       ],
-      "notes": "Measured 2026-12-13 on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 3.28 ms; HTTP /v1/detect C=1: 7.81 ms p50 / 9.58 ms p95 (122.7 img/s); HTTP C=4 dynamic micro-batching: 210.3 img/s (18.6 ms p50). GPU memory: 244 MiB; serve RSS: 253 MiB; tesserax size need: 106,115,584 bytes; load time: 0.14 s."
+      "throughput_fps": 122.7
     }
-  ]
+  ],
+  "default_config": "rocm-gfx1151-fp16",
+  "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+  "id": "yolo26n-fp16-tessera-1x-strix-halo",
+  "model": "Ultralytics/YOLO26 (yolo26n.pt)",
+  "stack": [
+    "Tessera",
+    "ROCm gfx1151",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "status": "stable",
+  "summary": "YOLO26n (2.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 3.28 ms inference, 7.81 ms HTTP p50 (122.7 img/s at C=1), 210.3 img/s aggregate at C=4, 244 MiB GPU memory (101.2 MiB memory budget).",
+  "tessera": {
+    "backend": "rocm",
+    "bytes": 106115584,
+    "tesserax": ">=0.7.6"
+  },
+  "title": "YOLO26n",
+  "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
+  "version": 1,
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
 }

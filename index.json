@@ -6554,36 +6554,16 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-03T18:47:32Z",
+      "updated_at": "2026-12-14T22:21:57Z",
       "kindling": {
-        "version": 1,
-        "id": "qwen3-asr-1.7b-exlr8-tessera-1x-rtx2080",
-        "status": "stable",
-        "title": "Qwen3-ASR-1.7B",
-        "variant": "Tessera CUDA · exlr8 K4, speech recognition",
-        "summary": "Qwen3-ASR-1.7B exlr8 K4 speech recognition on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera CUDA on /v1/audio/transcriptions: 1.61% / 3.40% WER on LibriSpeech test-clean / test-other (FP16 vLLM on the same GPU: 1.60% / 3.29%), 29.7x real time at 3 concurrent requests (2.6x the FP16 vLLM baseline), 3.6 GiB of VRAM at peak.",
-        "model": "kindlingai/Qwen3-ASR-1.7B-exlr8-k4",
-        "weights_commit": "af734f331e3f1d645a9a99e6478a8f5dbd39080e",
-        "tessera": {
-          "backend": "cuda",
-          "bytes": 3907836992,
-          "tesserax": ">=0.5.1"
-        },
-        "hardware": "RTX 2080 (8 GB)",
-        "stack": [
-          "Tessera",
-          "CUDA sm_75",
-          "exlr8 K4",
-          "/v1/audio/transcriptions"
-        ],
-        "default_config": "cuda-k4",
         "configs": [
           {
             "id": "cuda-k4",
             "label": "CUDA sm_75 · K4 · 1 slot",
-            "nodes": 1,
-            "max_context": 2048,
             "max_concurrent": 1,
+            "max_context": 2048,
+            "nodes": 1,
+            "notes": "Measured 2026-12-03 on 1x NVIDIA GeForce RTX 2080 (8 GB, Turing sm_75) with Tessera v0.5.1 (ghcr.io/kindlingai/tessera:v0.5.1), language=en, over HTTPS through a LiteLLM router from a LAN client, while the GPU was time-sliced with two other always-on services (1.8 GiB of their VRAM). WER: every clip of LibriSpeech test-clean (2,620, 5.40 h) and test-other (2,939, 5.34 h), one clip per request, 3 concurrent requests, Whisper EnglishTextNormalizer (whisper-normalizer) on both sides, jiwer: 1.61% (653 sub, 131 del, 65 ins / 52,829 words) and 3.40% (1,436 / 212 / 140 / 52,664). Baseline: Qwen/Qwen3-ASR-1.7B@7278e1e unquantized on vLLM 0.29 (--dtype half, Triton attention, 1 sequence, 2,048 tokens) on the same GPU and router: 1.60% / 3.29%. Wall time for test-clean: 655 s K4 (29.7x real time, 0.66 s p50 per clip) vs 1,722 s FP16 (11.3x, 1.82 s p50); test-other 647 s vs 1,760 s. A 185 s recording (7 chunks of 30 s) took 5.7 s. VRAM: 1,782 MiB loaded, 3,648 MiB peak after the first full 30 s chunk (nvidia-smi, process). tesserax size needs 3,907,836,992 bytes with kindlingai/tessera#1781 (1.20 GB weights incl. the audio encoder, 0.47 GB f32 KV, 2.24 GB scratch for a 30 s chunk); v0.5.1 reports 1,576,201,152 because it leaves out the audio encoder. Warm-kernel-cache boot 4.4 s.",
             "quality": [
               {
                 "name": "LibriSpeech test-clean WER (2,620 clips, Whisper normalizer)",
@@ -6593,10 +6573,30 @@
                 "name": "LibriSpeech test-other WER (2,939 clips, Whisper normalizer)",
                 "value": "3.40% (FP16 vLLM baseline 3.29%)"
               }
-            ],
-            "notes": "Measured 2026-12-03 on 1x NVIDIA GeForce RTX 2080 (8 GB, Turing sm_75) with Tessera v0.5.1 (ghcr.io/kindlingai/tessera:v0.5.1), language=en, over HTTPS through a LiteLLM router from a LAN client, while the GPU was time-sliced with two other always-on services (1.8 GiB of their VRAM). WER: every clip of LibriSpeech test-clean (2,620, 5.40 h) and test-other (2,939, 5.34 h), one clip per request, 3 concurrent requests, Whisper EnglishTextNormalizer (whisper-normalizer) on both sides, jiwer: 1.61% (653 sub, 131 del, 65 ins / 52,829 words) and 3.40% (1,436 / 212 / 140 / 52,664). Baseline: Qwen/Qwen3-ASR-1.7B@7278e1e unquantized on vLLM 0.29 (--dtype half, Triton attention, 1 sequence, 2,048 tokens) on the same GPU and router: 1.60% / 3.29%. Wall time for test-clean: 655 s K4 (29.7x real time, 0.66 s p50 per clip) vs 1,722 s FP16 (11.3x, 1.82 s p50); test-other 647 s vs 1,760 s. A 185 s recording (7 chunks of 30 s) took 5.7 s. VRAM: 1,782 MiB loaded, 3,648 MiB peak after the first full 30 s chunk (nvidia-smi, process). tesserax size needs 3,907,836,992 bytes with kindlingai/tessera#1781 (1.20 GB weights incl. the audio encoder, 0.47 GB f32 KV, 2.24 GB scratch for a 30 s chunk); v0.5.1 reports 1,576,201,152 because it leaves out the audio encoder. Warm-kernel-cache boot 4.4 s."
+            ]
           }
-        ]
+        ],
+        "default_config": "cuda-k4",
+        "hardware": "RTX 2080 (8 GB)",
+        "id": "qwen3-asr-1.7b-exlr8-tessera-1x-rtx2080",
+        "model": "kindlingai/Qwen3-ASR-1.7B-exlr8-k4",
+        "stack": [
+          "Tessera",
+          "CUDA sm_75",
+          "exlr8 K4",
+          "/v1/audio/transcriptions"
+        ],
+        "status": "stable",
+        "summary": "Qwen3-ASR-1.7B exlr8 K4 speech recognition on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera CUDA on /v1/audio/transcriptions: 1.61% / 3.40% WER on LibriSpeech test-clean / test-other (FP16 vLLM on the same GPU: 1.60% / 3.29%), 29.7x real time at 3 concurrent requests (2.6x the FP16 vLLM baseline), 3.6 GiB of VRAM at peak.",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 3907836992,
+          "tesserax": ">=0.5.1"
+        },
+        "title": "Qwen3-ASR-1.7B",
+        "variant": "Tessera CUDA · exlr8 K4, speech recognition",
+        "version": 1,
+        "weights_commit": "af734f331e3f1d645a9a99e6478a8f5dbd39080e"
       }
     },
     {

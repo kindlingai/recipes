@@ -4,6 +4,6 @@
 - Optional `--profile kv6m` enables `6.0M` NVFP4 KV (`kv_dtype = "nvfp4"`, `kv_cache_tokens = 6291456`) across 16 slots (`83.04 GiB` sized, `24.49 GiB` min live `MemAvailable`, exact 248K FP64 KL `0.03914` vs `0.03578` default, `235/235` 0-spill).
 - Keep `Qwen/Qwen4-35B-A3B@c93e56b88723044caa5fb44d752795e41f7a0cc8` and `kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8` synchronized across `recipe.toml`, `kindling.json`, `README.md`, and `.env.example`.
 - Verified `234/234` (default) and `235/235` (`kv6m`) kernels at `0/0 B` register spills via `tesserax check-kernels --arch sm_121 --ptxas /usr/local/cuda-13.0/bin/ptxas --max-spills 0`.
-- Uses `79.06 GB` (`73.63 GiB`) sized (`30.66 GiB` min `MemAvailable` during warm-PLE `bench.py`, `28.90 GiB` across full Stage B cert); keep the checkpoint on local NVMe for mmap PLE page cache.
+- Uses `79.06 GB` (`73.63 GiB`) sized (`34.84 GiB` min `MemAvailable` during published `bench.py`, `28.90 GiB` across full Stage B cert); keep the checkpoint on local NVMe for mmap PLE page cache.
 - Health/readiness check: `curl -sf http://127.0.0.1:8100/v1/models` (expects `"id": "qwen4-35b-a3b"`).
 - Separate from the EXLR8 k4 recipe in `../exlr8-tessera/` — this recipe serves directly from the official unmodified BF16 checkpoint via load-time MXFP8 repacking.

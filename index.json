@@ -2524,7 +2524,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T19:07:12Z",
+      "updated_at": "2026-12-13T19:54:18-08:00",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-exlr8-tessera-1x-spark",
@@ -2883,7 +2883,7 @@
       "count": 2,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T12:30:43Z",
+      "updated_at": "2026-12-13T19:54:18-08:00",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-exlr8-tessera-2x-spark",
@@ -4062,7 +4062,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T11:07:30-08:00",
+      "updated_at": "2026-12-13T19:54:18-08:00",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-exlr8-tessera-1x-rtx-pro-6000",
@@ -4219,7 +4219,7 @@
       "count": 2,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T11:07:30-08:00",
+      "updated_at": "2026-12-13T19:54:18-08:00",
       "kindling": {
         "version": 1,
         "id": "glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000",
@@ -4604,7 +4604,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-10T20:49:01Z",
+      "updated_at": "2026-12-13T19:54:18-08:00",
       "kindling": {
         "version": 1,
         "id": "hy4-flash-exlr8-tessera-1x-mac-studio",
@@ -6060,7 +6060,7 @@
       "count": 6,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-07T14:29:29-08:00",
+      "updated_at": "2026-12-13T19:54:18-08:00",
       "kindling": {
         "version": 1,
         "id": "kimi-k3.1-pro-exlr8-tessera-6x-spark",
@@ -11508,7 +11508,7 @@
       "count": 1,
       "variant": "fp8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T11:07:30-08:00",
+      "updated_at": "2026-12-13T19:54:18-08:00",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-fp8-tessera-1x-rtx-pro-6000",

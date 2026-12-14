@@ -15098,55 +15098,32 @@
       "count": 1,
       "variant": "fp16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T18:08:21Z",
+      "updated_at": "2026-12-14T23:04:48Z",
       "kindling": {
-        "version": 1,
-        "id": "yolo26x-fp16-tessera-1x-spark",
-        "status": "stable",
-        "title": "YOLO26x",
-        "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
-        "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with native Tessera CUDA on /v1/detect (640px): 10.84 ms inference, 17.78 ms HTTP p50 (55.8 img/s at C=1), 91.2 img/s aggregate at C=4, 587 MiB GPU memory (404.6 MiB memory budget).",
-        "model": "Ultralytics/YOLO26 (yolo26x.pt)",
-        "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-        "tessera": {
-          "backend": "cuda",
-          "bytes": 424235520,
-          "tesserax": ">=0.7.6",
-          "arch": "sm_121",
-          "auto_select": false
-        },
-        "hardware": "DGX Spark (GB10)",
-        "stack": [
-          "Tessera",
-          "CUDA sm_121",
-          "FP16 weights + FP16 activations",
-          "/v1/detect"
-        ],
-        "default_config": "cuda-sm121-fp16",
         "configs": [
           {
-            "id": "cuda-sm121-fp16",
-            "label": "CUDA GB10 · FP16 · 640px",
-            "nodes": 1,
-            "image_size": 640,
-            "latency_p50_ms": 17.78,
-            "latency_p95_ms": 18.65,
-            "inference_p50_ms": 10.84,
-            "throughput_fps": 55.8,
             "detect_concurrency": [
               {
-                "streams": 1,
                 "aggregate_fps": 55.8,
                 "latency_p50_ms": 17.78,
-                "latency_p95_ms": 18.65
+                "latency_p95_ms": 18.65,
+                "streams": 1
               },
               {
-                "streams": 4,
                 "aggregate_fps": 91.2,
-                "latency_p50_ms": 40.9
+                "latency_p50_ms": 40.9,
+                "streams": 4
               }
             ],
+            "id": "cuda-sm121-fp16",
+            "image_size": 640,
+            "inference_p50_ms": 10.84,
+            "label": "CUDA GB10 · FP16 · 640px",
+            "latency_p50_ms": 17.78,
+            "latency_p95_ms": 18.65,
             "max_concurrent": 4,
+            "nodes": 1,
+            "notes": "Measured 2026-12-13 on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 10.84 ms; HTTP /v1/detect C=1: 17.78 ms p50 / 18.65 ms p95 (55.8 img/s); HTTP C=4 dynamic micro-batching: 91.2 img/s (40.9 ms p50). GPU memory: 587 MiB; serve RSS: 353 MiB; tesserax size need: 424,235,520 bytes; load time: 0.56 s.",
             "quality": [
               {
                 "name": "Parity (bus.jpg)",
@@ -15157,9 +15134,32 @@
                 "value": "57.5 mAP50-95 (COCO val2017, upstream e2e)"
               }
             ],
-            "notes": "Measured 2026-12-13 on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 10.84 ms; HTTP /v1/detect C=1: 17.78 ms p50 / 18.65 ms p95 (55.8 img/s); HTTP C=4 dynamic micro-batching: 91.2 img/s (40.9 ms p50). GPU memory: 587 MiB; serve RSS: 353 MiB; tesserax size need: 424,235,520 bytes; load time: 0.56 s."
+            "throughput_fps": 55.8
           }
-        ]
+        ],
+        "default_config": "cuda-sm121-fp16",
+        "hardware": "DGX Spark (GB10)",
+        "id": "yolo26x-fp16-tessera-1x-spark",
+        "model": "Ultralytics/YOLO26 (yolo26x.pt)",
+        "stack": [
+          "Tessera",
+          "CUDA sm_121",
+          "FP16 weights + FP16 activations",
+          "/v1/detect"
+        ],
+        "status": "stable",
+        "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with native Tessera CUDA on /v1/detect (640px): 10.84 ms inference, 17.78 ms HTTP p50 (55.8 img/s at C=1), 91.2 img/s aggregate at C=4, 587 MiB GPU memory (404.6 MiB memory budget).",
+        "tessera": {
+          "arch": "sm_121",
+          "auto_select": false,
+          "backend": "cuda",
+          "bytes": 424235520,
+          "tesserax": ">=0.7.6"
+        },
+        "title": "YOLO26x",
+        "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
+        "version": 1,
+        "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
       }
     },
     {
@@ -15172,53 +15172,32 @@
       "count": 1,
       "variant": "fp16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T18:08:21Z",
+      "updated_at": "2026-12-14T23:04:48Z",
       "kindling": {
-        "version": 1,
-        "id": "yolo26x-fp16-tessera-1x-mac-studio",
-        "status": "stable",
-        "title": "YOLO26x",
-        "variant": "Tessera Metal · FP16 weights + FP16 activations, 640px",
-        "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 41.06 ms inference, 43.54 ms HTTP p50 (22.9 img/s at C=1), 26.1 img/s aggregate at C=4, 395 MiB GPU memory (404.6 MiB memory budget).",
-        "model": "Ultralytics/YOLO26 (yolo26x.pt)",
-        "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-        "tessera": {
-          "backend": "metal",
-          "bytes": 424235520,
-          "tesserax": ">=0.7.6"
-        },
-        "hardware": "Mac Studio (Apple Silicon)",
-        "stack": [
-          "Tessera",
-          "Metal",
-          "FP16 weights + FP16 activations",
-          "/v1/detect"
-        ],
-        "default_config": "metal-fp16",
         "configs": [
           {
-            "id": "metal-fp16",
-            "label": "Metal · FP16 · 640px",
-            "nodes": 1,
-            "image_size": 640,
-            "latency_p50_ms": 43.54,
-            "latency_p95_ms": 43.92,
-            "inference_p50_ms": 41.06,
-            "throughput_fps": 22.9,
             "detect_concurrency": [
               {
-                "streams": 1,
                 "aggregate_fps": 22.9,
                 "latency_p50_ms": 43.54,
-                "latency_p95_ms": 43.92
+                "latency_p95_ms": 43.92,
+                "streams": 1
               },
               {
-                "streams": 4,
                 "aggregate_fps": 26.1,
-                "latency_p50_ms": 150.9
+                "latency_p50_ms": 150.9,
+                "streams": 4
               }
             ],
+            "id": "metal-fp16",
+            "image_size": 640,
+            "inference_p50_ms": 41.06,
+            "label": "Metal · FP16 · 640px",
+            "latency_p50_ms": 43.54,
+            "latency_p95_ms": 43.92,
             "max_concurrent": 4,
+            "nodes": 1,
+            "notes": "Measured 2026-12-13 on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 41.06 ms; HTTP /v1/detect C=1: 43.54 ms p50 / 43.92 ms p95 (22.9 img/s); HTTP C=4 dynamic micro-batching: 26.1 img/s (150.9 ms p50). GPU memory: 395 MiB; serve RSS: 821 MiB; tesserax size need: 424,235,520 bytes; load time: 0.18 s.",
             "quality": [
               {
                 "name": "Parity (bus.jpg)",
@@ -15229,9 +15208,30 @@
                 "value": "57.5 mAP50-95 (COCO val2017, upstream e2e)"
               }
             ],
-            "notes": "Measured 2026-12-13 on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 41.06 ms; HTTP /v1/detect C=1: 43.54 ms p50 / 43.92 ms p95 (22.9 img/s); HTTP C=4 dynamic micro-batching: 26.1 img/s (150.9 ms p50). GPU memory: 395 MiB; serve RSS: 821 MiB; tesserax size need: 424,235,520 bytes; load time: 0.18 s."
+            "throughput_fps": 22.9
           }
-        ]
+        ],
+        "default_config": "metal-fp16",
+        "hardware": "Mac Studio (Apple Silicon)",
+        "id": "yolo26x-fp16-tessera-1x-mac-studio",
+        "model": "Ultralytics/YOLO26 (yolo26x.pt)",
+        "stack": [
+          "Tessera",
+          "Metal",
+          "FP16 weights + FP16 activations",
+          "/v1/detect"
+        ],
+        "status": "stable",
+        "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 41.06 ms inference, 43.54 ms HTTP p50 (22.9 img/s at C=1), 26.1 img/s aggregate at C=4, 395 MiB GPU memory (404.6 MiB memory budget).",
+        "tessera": {
+          "backend": "metal",
+          "bytes": 424235520,
+          "tesserax": ">=0.7.6"
+        },
+        "title": "YOLO26x",
+        "variant": "Tessera Metal · FP16 weights + FP16 activations, 640px",
+        "version": 1,
+        "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
       }
     },
     {
@@ -15244,53 +15244,32 @@
       "count": 1,
       "variant": "fp16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T18:08:21Z",
+      "updated_at": "2026-12-14T23:04:48Z",
       "kindling": {
-        "version": 1,
-        "id": "yolo26x-fp16-tessera-1x-rtx2080",
-        "status": "stable",
-        "title": "YOLO26x",
-        "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
-        "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with native Tessera CUDA on /v1/detect (640px): 22.53 ms inference, 28.08 ms HTTP p50 (35.4 img/s at C=1), 47.6 img/s aggregate at C=4, 516 MiB GPU memory (404.6 MiB memory budget).",
-        "model": "Ultralytics/YOLO26 (yolo26x.pt)",
-        "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-        "tessera": {
-          "backend": "cuda",
-          "bytes": 424235520,
-          "tesserax": ">=0.7.6"
-        },
-        "hardware": "RTX 2080",
-        "stack": [
-          "Tessera",
-          "CUDA sm_75",
-          "FP16 weights + FP16 activations",
-          "/v1/detect"
-        ],
-        "default_config": "cuda-sm75-fp16",
         "configs": [
           {
-            "id": "cuda-sm75-fp16",
-            "label": "CUDA sm_75 · FP16 · 640px",
-            "nodes": 1,
-            "image_size": 640,
-            "latency_p50_ms": 28.08,
-            "latency_p95_ms": 29.21,
-            "inference_p50_ms": 22.53,
-            "throughput_fps": 35.4,
             "detect_concurrency": [
               {
-                "streams": 1,
                 "aggregate_fps": 35.4,
                 "latency_p50_ms": 28.08,
-                "latency_p95_ms": 29.21
+                "latency_p95_ms": 29.21,
+                "streams": 1
               },
               {
-                "streams": 4,
                 "aggregate_fps": 47.6,
-                "latency_p50_ms": 81.3
+                "latency_p50_ms": 81.3,
+                "streams": 4
               }
             ],
+            "id": "cuda-sm75-fp16",
+            "image_size": 640,
+            "inference_p50_ms": 22.53,
+            "label": "CUDA sm_75 · FP16 · 640px",
+            "latency_p50_ms": 28.08,
+            "latency_p95_ms": 29.21,
             "max_concurrent": 4,
+            "nodes": 1,
+            "notes": "Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 22.53 ms; HTTP /v1/detect C=1: 28.08 ms p50 / 29.21 ms p95 (35.4 img/s); HTTP C=4 dynamic micro-batching: 47.6 img/s (81.3 ms p50). GPU memory: 516 MiB (nvidia-smi); size --boot peak_device_used: 423,624,704 bytes (404.0 MiB); serve RSS: 444 MiB; tessera.bytes (424,235,520 bytes) uses the conservative unified-memory tesserax size need (includes load_copy headroom; discrete GPUs have copy=0); load time: 1.04 s.",
             "quality": [
               {
                 "name": "Parity (bus.jpg)",
@@ -15301,9 +15280,30 @@
                 "value": "57.5 mAP50-95 (COCO val2017, upstream e2e)"
               }
             ],
-            "notes": "Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 22.53 ms; HTTP /v1/detect C=1: 28.08 ms p50 / 29.21 ms p95 (35.4 img/s); HTTP C=4 dynamic micro-batching: 47.6 img/s (81.3 ms p50). GPU memory: 516 MiB (nvidia-smi); size --boot peak_device_used: 423,624,704 bytes (404.0 MiB); serve RSS: 444 MiB; tessera.bytes (424,235,520 bytes) uses the conservative unified-memory tesserax size need (includes load_copy headroom; discrete GPUs have copy=0); load time: 1.04 s."
+            "throughput_fps": 35.4
           }
-        ]
+        ],
+        "default_config": "cuda-sm75-fp16",
+        "hardware": "RTX 2080",
+        "id": "yolo26x-fp16-tessera-1x-rtx2080",
+        "model": "Ultralytics/YOLO26 (yolo26x.pt)",
+        "stack": [
+          "Tessera",
+          "CUDA sm_75",
+          "FP16 weights + FP16 activations",
+          "/v1/detect"
+        ],
+        "status": "stable",
+        "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with native Tessera CUDA on /v1/detect (640px): 22.53 ms inference, 28.08 ms HTTP p50 (35.4 img/s at C=1), 47.6 img/s aggregate at C=4, 516 MiB GPU memory (404.6 MiB memory budget).",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 424235520,
+          "tesserax": ">=0.7.6"
+        },
+        "title": "YOLO26x",
+        "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
+        "version": 1,
+        "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
       }
     },
     {
@@ -15316,53 +15316,32 @@
       "count": 1,
       "variant": "fp16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T18:08:21Z",
+      "updated_at": "2026-12-14T23:04:48Z",
       "kindling": {
-        "version": 1,
-        "id": "yolo26x-fp16-tessera-1x-strix-halo",
-        "status": "stable",
-        "title": "YOLO26x",
-        "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
-        "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 17.4 ms inference, 21.18 ms HTTP p50 (46.3 img/s at C=1), 62.1 img/s aggregate at C=4, 538 MiB GPU memory (404.6 MiB memory budget).",
-        "model": "Ultralytics/YOLO26 (yolo26x.pt)",
-        "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-        "tessera": {
-          "backend": "rocm",
-          "bytes": 424235520,
-          "tesserax": ">=0.7.6"
-        },
-        "hardware": "Strix Halo (Ryzen AI Max+ 395)",
-        "stack": [
-          "Tessera",
-          "ROCm gfx1151",
-          "FP16 weights + FP16 activations",
-          "/v1/detect"
-        ],
-        "default_config": "rocm-gfx1151-fp16",
         "configs": [
           {
-            "id": "rocm-gfx1151-fp16",
-            "label": "ROCm gfx1151 · FP16 · 640px",
-            "nodes": 1,
-            "image_size": 640,
-            "latency_p50_ms": 21.18,
-            "latency_p95_ms": 23.23,
-            "inference_p50_ms": 17.4,
-            "throughput_fps": 46.3,
             "detect_concurrency": [
               {
-                "streams": 1,
                 "aggregate_fps": 46.3,
                 "latency_p50_ms": 21.18,
-                "latency_p95_ms": 23.23
+                "latency_p95_ms": 23.23,
+                "streams": 1
               },
               {
-                "streams": 4,
                 "aggregate_fps": 62.1,
-                "latency_p50_ms": 63.4
+                "latency_p50_ms": 63.4,
+                "streams": 4
               }
             ],
+            "id": "rocm-gfx1151-fp16",
+            "image_size": 640,
+            "inference_p50_ms": 17.4,
+            "label": "ROCm gfx1151 · FP16 · 640px",
+            "latency_p50_ms": 21.18,
+            "latency_p95_ms": 23.23,
             "max_concurrent": 4,
+            "nodes": 1,
+            "notes": "Measured 2026-12-13 on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 17.4 ms; HTTP /v1/detect C=1: 21.18 ms p50 / 23.23 ms p95 (46.3 img/s); HTTP C=4 dynamic micro-batching: 62.1 img/s (63.4 ms p50). GPU memory: 538 MiB; serve RSS: 337 MiB; tesserax size need: 424,235,520 bytes; load time: 0.54 s.",
             "quality": [
               {
                 "name": "Parity (bus.jpg)",
@@ -15373,9 +15352,30 @@
                 "value": "57.5 mAP50-95 (COCO val2017, upstream e2e)"
               }
             ],
-            "notes": "Measured 2026-12-13 on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 17.4 ms; HTTP /v1/detect C=1: 21.18 ms p50 / 23.23 ms p95 (46.3 img/s); HTTP C=4 dynamic micro-batching: 62.1 img/s (63.4 ms p50). GPU memory: 538 MiB; serve RSS: 337 MiB; tesserax size need: 424,235,520 bytes; load time: 0.54 s."
+            "throughput_fps": 46.3
           }
-        ]
+        ],
+        "default_config": "rocm-gfx1151-fp16",
+        "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+        "id": "yolo26x-fp16-tessera-1x-strix-halo",
+        "model": "Ultralytics/YOLO26 (yolo26x.pt)",
+        "stack": [
+          "Tessera",
+          "ROCm gfx1151",
+          "FP16 weights + FP16 activations",
+          "/v1/detect"
+        ],
+        "status": "stable",
+        "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 17.4 ms inference, 21.18 ms HTTP p50 (46.3 img/s at C=1), 62.1 img/s aggregate at C=4, 538 MiB GPU memory (404.6 MiB memory budget).",
+        "tessera": {
+          "backend": "rocm",
+          "bytes": 424235520,
+          "tesserax": ">=0.7.6"
+        },
+        "title": "YOLO26x",
+        "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
+        "version": 1,
+        "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
       }
     },
     {

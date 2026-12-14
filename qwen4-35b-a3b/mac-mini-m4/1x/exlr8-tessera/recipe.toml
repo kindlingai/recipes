@@ -1,24 +1,55 @@
-# Qwen4-35B-A3B EXLR8 k2 (Q4_0 head, 10.56 GB nf4_row PLE, 128K FP8 KV, 2 slots, prefix reuse, Vision) for 24 GB Apple Silicon Macs (Metal).
-name = "qwen4-35b-a3b-exlr8-metal-k2"
-about = "Qwen4-35B-A3B EXLR8 k2 (Q4_0 head, 10.56 GB nf4_row PLE, 128K FP8 KV, 2 slots, Vision) for 24 GB Apple Silicon Macs (Metal)"
+# Qwen4-35B-A3B EXLR8 bit275 (native Q8_0 dense/LM head, BF16 compute, DFlash2, 10.56 GB nf4_row PLE, 128K FP8 KV, 2 slots, prefix reuse, guided, Vision) for 24 GB Apple Silicon Macs (Metal).
+name = "qwen4-35b-a3b-exlr8-metal-bit275"
+about = "Qwen4-35B-A3B EXLR8 bit275 (2.75 bpw routed experts, native Q8_0 dense/LM head, BF16 compute, DFlash2 adaptive speculation, 10.56 GB nf4_row PLE, 128K FP8 KV, 2 slots, guided, Vision) for 24 GB Apple Silicon Macs (Metal, tesserax >=0.7.7)"
 
 [weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d3642c1435a1e1c5e685a44bdb01bc6bf125c853"
+extra = { draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8" }
+
+[lower]
+compute = "bf16"
 
 [serve]
 task = "generate"
 served_model_name = "qwen4-35b-a3b"
-manifest = "k2"
-head_dtype = "q4_0"
+manifest = "bit275"
 kv_dtype = "fp8"
 max_model_len = 131072
 kv_cache_tokens = 131072
 slots = 2
-max_batch_rows = 512
+max_batch_rows = 1024
+spec_adaptive = true
 reuse_prefix = true
+guided = true
+sampling_defaults = "model"
 
+# Verified via sampling-sweep.py --preset qwen4 on v0.7.7 bit275 + DFlash2 (3-way tie at 1.0000 composite with T=0.6/0.05 and tool winner T=1.0/0.1; locked T=0.8/0.05 for tighter coding/non-thinking determinism, 100% pass/JSON, 0% loops/trunc/think errors).
+[config."generation_config.json"]
+temperature = 0.8
+top_p = 0.95
+top_k = 20
+min_p = 0.05
+
+# Extra macOS multitasking headroom (15.93 GB Metal need, +3.14 GB headroom vs 19.07 GB working set).
+[profile.compact]
+about = "EXLR8 k2 (2.00 bpw) + DFlash2 + 128K FP8 KV (2 slots, Vision) leaving +3.14 GB Metal headroom for heavy desktop multitasking"
+
+[profile.compact.serve]
+manifest = "k2"
+
+# Longer context and 4 concurrent slots inside 24 GB unified memory (17.68 GB Metal need, +1.39 GB headroom).
+[profile.ctx256k]
+about = "EXLR8 k2 (2.00 bpw) + DFlash2 + 256K FP8 KV (4 slots, Vision) inside 24 GB unified memory"
+
+[profile.ctx256k.serve]
+manifest = "k2"
+max_model_len = 262144
+kv_cache_tokens = 262144
+slots = 4
+
+# Optional full 40.96 GB BF16 PLE table (streams from internal NVMe; verified 18.95 GB Metal need via tesserax size, not boot-smoked).
 [profile.full]
-about = "Full 40.96 GB BF16 PLE (@161790ba, NVMe-streamed, +30.40 GB SSD vs small default)"
+about = "Full 40.96 GB BF16 PLE (@73fae1d0, NVMe-streamed, +30.40 GB SSD vs small default)"
 
 [profile.full.weights]
-hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"

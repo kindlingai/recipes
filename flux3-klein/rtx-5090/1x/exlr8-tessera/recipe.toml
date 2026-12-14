@@ -1,0 +1,17 @@
+name = "flux3-klein-exlr8-rtx5090"
+about = "FLUX.3 klein EXLR8 K4 (BF16 compute + BF16 activations, 1024px) on 1x RTX 5090 with Tessera CUDA"
+
+[weights]
+hf = "kindlingai/flux-3-image-klein-exlr8@d35a95bfe886c8ff3570ab287816f9343e1272f0"
+
+[lower]
+compute = "bf16"
+
+[lower.pins]
+activations = "bf16"
+outputs = "bf16"
+
+[serve]
+task = "image"
+served_model_name = "flux3-klein"
+image_size = 1024

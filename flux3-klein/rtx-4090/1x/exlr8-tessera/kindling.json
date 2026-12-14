@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "flux3-klein-exlr8-tessera-1x-rtx4090",
+  "status": "stable",
+  "title": "FLUX.3 klein",
+  "variant": "Tessera CUDA \u00b7 EXLR8 K4 + BF16 compute, 1024px (sm_89)",
+  "summary": "FLUX.3 klein (5.6B DiT + 4B text encoder, EXLR8 K4) on 1x NVIDIA GeForce RTX 4090 (24 GB, Ada Lovelace sm_89) with native Tessera CUDA >=0.8.0 on POST /v1/images/generations: 12.48 s p50 at 1024x1024 (7550 MiB live VRAM) and 2.10 s p50 at 512x512 (6214 MiB live VRAM), 16 steps.",
+  "model": "kindlingai/flux-3-image-klein-exlr8",
+  "weights_commit": "d35a95bfe886c8ff3570ab287816f9343e1272f0",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 7711047024,
+    "tesserax": ">=0.8.0",
+    "arch": "sm_89"
+  },
+  "hardware": "RTX 4090 (24 GB)",
+  "stack": [
+    "Tessera",
+    "CUDA sm_89",
+    "EXLR8 K4",
+    "BF16 compute",
+    "/v1/images/generations"
+  ],
+  "default_config": "cuda-sm_89-bf16-1024",
+  "configs": [
+    {
+      "id": "cuda-sm_89-bf16-1024",
+      "label": "CUDA sm_89 \u00b7 EXLR8 K4 BF16 \u00b7 1024px",
+      "nodes": 1,
+      "image_size": 1024,
+      "image_steps": 16,
+      "image_latency_p50_s": 12.48,
+      "image_latency_p95_s": 12.49,
+      "quality": [
+        {
+          "name": "BF16 vs F32 PNG parity (1024px)",
+          "value": "PSNR 44.08 dB, cos 0.99995 (measured on shared CUDA BF16 stack, seed 42)"
+        },
+        {
+          "name": "Live VRAM (1024px)",
+          "value": "7550 MiB (7.37 GiB)"
+        }
+      ],
+      "notes": "Measured 2026-12-14 on 1x NVIDIA GeForce RTX 4090 (24 GB, Ada Lovelace sm_89) with Tessera 0.8.0 stack (origin/main 905089d41 + PRs #3251, #3252, #3258, #3259, #3261, #3264 + BF16 DiT). Prompt: 'a red ceramic mug on an oak desk in morning light', seed 42, 16 steps, warmup + 3 timed runs. 1024x1024 p50: 12.48 s (vs 14.40 s unoptimized F32 baseline); 512x512 p50: 2.10 s (6214 MiB vs 2.31 s baseline). tesserax size --task image --image-size 1024: weights 5,493,700,096 B, scratch 2,217,346,048 B, need 7,711,047,024 B."
+    },
+    {
+      "id": "cuda-sm_89-bf16-512",
+      "label": "CUDA sm_89 \u00b7 EXLR8 K4 BF16 \u00b7 512px",
+      "nodes": 1,
+      "image_size": 512,
+      "image_steps": 16,
+      "image_latency_p50_s": 2.1,
+      "image_latency_p95_s": 2.12,
+      "quality": [
+        {
+          "name": "BF16 vs F32 PNG parity (512px)",
+          "value": "PSNR 35.43 dB, cos 0.99963 (measured on shared CUDA BF16 stack, seed 42)"
+        },
+        {
+          "name": "Live VRAM (512px)",
+          "value": "6214 MiB (6.07 GiB)"
+        }
+      ],
+      "notes": "Measured 2026-12-14 on 1x NVIDIA GeForce RTX 4090 (24 GB, Ada Lovelace sm_89) with the same Tessera 0.8.0 BF16 stack at 512x512, seed 42, 16 steps (warmup + 3 timed runs): 2.10 s p50 (6214 MiB VRAM vs 2.31 s unoptimized baseline)."
+    }
+  ]
+}

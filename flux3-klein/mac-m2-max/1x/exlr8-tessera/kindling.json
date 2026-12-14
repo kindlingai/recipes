@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "flux3-klein-exlr8-tessera-1x-mac-m2-max",
+  "status": "stable",
+  "title": "FLUX.3 klein",
+  "variant": "Tessera Metal \u00b7 EXLR8 K4 + BF16 compute, 1024px (Apple Silicon)",
+  "summary": "FLUX.3 klein (5.6B DiT + 4B text encoder, EXLR8 K4) on 1x Apple M2 Max (32 GB unified memory, 38-core GPU, applegpu_g14) with native Tessera Metal >=0.8.0 (half-MMA FlashAttention-2, native half-MMA BF16 GEMM, native BF16 trellis I/O) on POST /v1/images/generations: 108.64 s p50 at 1024x1024 and 24.43 s p50 at 512x512 (16 steps, 8.49 GB Metal memory budget, +17.05 GiB headroom).",
+  "model": "kindlingai/flux-3-image-klein-exlr8",
+  "weights_commit": "d35a95bfe886c8ff3570ab287816f9343e1272f0",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 8491055616,
+    "tesserax": ">=0.8.0"
+  },
+  "hardware": "Apple M2 Max (32 GB)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "EXLR8 K4",
+    "BF16 compute",
+    "/v1/images/generations"
+  ],
+  "default_config": "metal-bf16-1024",
+  "configs": [
+    {
+      "id": "metal-bf16-1024",
+      "label": "Metal \u00b7 EXLR8 K4 BF16 \u00b7 1024px",
+      "nodes": 1,
+      "image_size": 1024,
+      "image_steps": 16,
+      "image_latency_p50_s": 108.64,
+      "image_latency_p95_s": 108.64,
+      "quality": [
+        {
+          "name": "Metal BF16 kernel parity (M2 Max)",
+          "value": "PASS (flash_metal_test, mm_metal_test, trellis_metal_test live on applegpu_g14; 0.8.0 BF16 stack PSNR 44.08 dB / cos 0.99995 at 1024px)"
+        },
+        {
+          "name": "Metal memory budget (1024px)",
+          "value": "8,491,055,616 B (7.91 GiB; +17.05 GiB headroom on 32 GB M2 Max)"
+        }
+      ],
+      "notes": "Measured 2026-12-14 on 1x Apple M2 Max (32 GB unified memory, 38 GPU cores, applegpu_g14, macOS Metal) with Tessera 0.8.0 stack (PRs #3254 metal-gpu-cores, #3265 metal-flash-attend, #3276 metal-bf16-h16, #3277 metal-trellis-bf16, #3251, #3252, #3258 + BF16 DiT). Prompt: 'a red ceramic mug on an oak desk in morning light', seed 42, 16 steps. 1024x1024: 108.64 s p50 (runs 103.77, 108.64 s); 512x512: 24.43 s p50 (runs 24.09, 24.43, 24.50 s). tesserax size --task image --image-size 1024: weights 5,493,700,096 B, scratch 2,219,443,200 B, load_copy 777,912,320 B, need 8,491,055,616 B."
+    },
+    {
+      "id": "metal-bf16-512",
+      "label": "Metal \u00b7 EXLR8 K4 BF16 \u00b7 512px",
+      "nodes": 1,
+      "image_size": 512,
+      "image_steps": 16,
+      "image_latency_p50_s": 24.43,
+      "image_latency_p95_s": 24.5,
+      "quality": [
+        {
+          "name": "Metal BF16 kernel parity (M2 Max)",
+          "value": "PASS (live applegpu_g14 Metal suite; 0.8.0 BF16 stack PSNR 35.43 dB / cos 0.99963 at 512px)"
+        }
+      ],
+      "notes": "Measured 2026-12-14 on 1x Apple M2 Max (32 GB, 38 GPU cores, Metal) with the same Tessera 0.8.0 stack at 512x512, seed 42, 16 steps (warmup + 3 timed runs): 24.43 s p50 (24.09-24.50 s)."
+    }
+  ]
+}

@@ -73,28 +73,28 @@ jobs:
         env:
           DIRS: ${{ needs.select.outputs.check }}
         run: jq -r '.[]' <<< "$DIRS" | xargs python3 tools/lint_recipe.py
-      - name: recipe.toml validates with pinned tesserax
+      - id: native
         env:
           DIRS: ${{ needs.select.outputs.check }}
-          # TODO(0.8.0-release-cut): bump TESSERA_CI_VERSION to v0.8.0 and update
-          # TESSERA_CI_SHA256 once the v0.8.0 GitHub release binary is published, so
-          # CI validates 0.8.0 tasks (image/decide/video/live) and [serve] keys.
-          TESSERA_CI_VERSION: v0.7.7
-          TESSERA_CI_SHA256: 5d8a405773b046a809ecb313b7659462715466e3b291f294eb781e2e6426f978
         run: |
-          has_toml=false
           for d in $(jq -r '.[]' <<< "$DIRS"); do
-            if [ -f "$d/recipe.toml" ]; then has_toml=true; break; fi
+            if [ -f "$d/recipe.toml" ]; then echo "needed=true" >> "$GITHUB_OUTPUT"; break; fi
           done
-          if [ "$has_toml" = false ]; then
-            echo "no Tessera recipes in selection"
-            exit 0
-          fi
-          bin="$RUNNER_TEMP/tesserax"
-          curl -fsSL --retry 3 "https://github.com/kindlingai/tessera/releases/download/${TESSERA_CI_VERSION}/tesserax-linux-x64" -o "$bin"
-          echo "${TESSERA_CI_SHA256}  ${bin}" | sha256sum -c -
-          chmod +x "$bin"
-          jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$bin"
+      # v0.7.7 cannot parse the image recipes' fast_flash_attend settings.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: steps.native.outputs.needed == 'true'
+        with:
+          repository: kindlingai/tessera
+          ref: bb93096d895866f2d77143a763c438e01845cd15
+          path: engine
+          persist-credentials: false
+      - name: recipe.toml validates with pinned tesserax
+        if: steps.native.outputs.needed == 'true'
+        env:
+          DIRS: ${{ needs.select.outputs.check }}
+        run: |
+          (cd engine && cargo build --locked --no-default-features --bin tesserax)
+          jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$PWD/engine/target/debug/tesserax"
       - name: Pinned Hugging Face weights and manifests exist anonymously
         env:
           DIRS: ${{ needs.select.outputs.check }}

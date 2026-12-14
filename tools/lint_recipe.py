@@ -44,6 +44,8 @@ STD_PREFILL = (8192, 32768, 131072)
 STD_CONCURRENCY = (1, 2, 4, 8)
 NEEDLE_MIN_CONTEXT = 131072 + 1000
 DETECT_KEYS = ('image_size', 'latency_p50_ms', 'latency_p95_ms', 'inference_p50_ms', 'throughput_fps', 'detect_concurrency')
+IMAGE_KEYS = ('image_steps', 'image_latency_p50_s', 'image_latency_p95_s', 'denoise_step_ms', 'text_encode_ms', 'denoise_ms', 'vae_decode_ms')
+DECIDE_KEYS = ('decisions_per_sec', 'decide_concurrency')
 DIGEST = re.compile(r'@sha256:[0-9a-f]{40,}')
 VAR = re.compile(r'\$(?!\$)\{([A-Za-z_][A-Za-z0-9_]*)(?::?[-=+?][^}]*)?\}')
 RECIPE_FILE_ARG = re.compile(r'--recipe(?:=|[ \t]+)\S+\.toml\b')
@@ -55,10 +57,13 @@ RECIPE_FILE_NEGATION = re.compile(
 FENCE_OPEN = re.compile(r'^(`{3,}|~{3,})')
 README_CD_PATH = re.compile(r'^\s*cd[ \t]+(?:recipes/)?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/?(?:[ \t]|$)')
 FORBIDDEN_RECIPE_KEYS = ('module', 'script', 'names')
-# Mirrors tessera_recipe::REMOTE_ALLOW (+ value-checked draft, kv_store, vision_path).
+# Mirrors tessera_recipe::REMOTE_ALLOW (+ value-checked draft, kv_store, vision_path, and live::knob).
 ALLOWED_SERVE_KEYS = frozenset({
     'allow_weight_streaming',
     'attic',
+    'bounded_kv',
+    'bounded_kv_bias_scale',
+    'bounded_kv_prefix',
     'classes',
     'default_reasoning_effort',
     'default_thinking_budget',
@@ -105,6 +110,12 @@ ALLOWED_SERVE_KEYS = frozenset({
     'voc_strides',
     'weight_dtype',
 })
+LIVE_MANIFEST_KEYS = frozenset({'asr_manifest', 'tts_manifest'})
+LIVE_INT_MIN_ONE = frozenset({'asr_batch', 'tts_slots', 'tts_context'})
+LIVE_INT_MIN_ZERO = frozenset({'live_tts_ahead_ms'})
+LIVE_BOOL_KEYS = frozenset({'asr_priority'})
+LIVE_COMPONENT = re.compile(r'\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z')
+U32_MAX = (1 << 32) - 1
 SAFE_MODE_VALUES = frozenset({'auto', 'off', 'none'})
 RECIPE_FILE_ARG_MSG = (
     'passes a .toml file to `--recipe` (use a recipe directory such as `--recipe .` '
@@ -145,9 +156,49 @@ def _workload(rel, kindling, models):
     if w:
         return w
     cfg = _default_config(kindling) or {}
+    if any(cfg.get(k) is not None for k in IMAGE_KEYS):
+        return 'image'
+    if any(cfg.get(k) is not None for k in DECIDE_KEYS):
+        return 'decide'
     if any(cfg.get(k) is not None for k in DETECT_KEYS):
         return 'detect'
     return 'llm'
+
+
+def _check_image_benchmarks(cfg, cid, add):
+    if not _is_pos_int(cfg.get('image_size')):
+        add('kindling.json', f'default config `{cid}` is missing positive integer `image_size` (e.g. 1024)')
+    if not _is_pos_num(cfg.get('image_latency_p50_s')) and not _is_pos_num(cfg.get('latency_p50_ms')):
+        add('kindling.json', f'default config `{cid}` is missing positive `image_latency_p50_s` (or `latency_p50_ms`)')
+    if 'image_steps' in cfg and not _is_pos_int(cfg['image_steps']):
+        add('kindling.json', f'default config `{cid}` `image_steps` must be a positive integer')
+    for opt in ('image_latency_p50_s', 'image_latency_p95_s', 'denoise_step_ms', 'text_encode_ms', 'denoise_ms',
+                'vae_decode_ms', 'latency_p50_ms', 'latency_p95_ms'):
+        if opt in cfg and not _is_pos_num(cfg[opt]):
+            add('kindling.json', f'default config `{cid}` `{opt}` must be a positive number')
+    qual = [q for q in (cfg.get('quality') or []) if isinstance(q, dict) and q.get('name') and q.get('value')]
+    if not qual:
+        add('kindling.json', f'default config `{cid}` quality has no accuracy or parity entry (e.g. BF16 cosine / PSNR parity)')
+
+
+def _check_decide_benchmarks(cfg, cid, add):
+    if not _is_pos_num(cfg.get('decisions_per_sec')) and not _is_pos_num(cfg.get('latency_p50_ms')):
+        add('kindling.json', f'default config `{cid}` is missing positive `decisions_per_sec` (or `latency_p50_ms`)')
+    for opt in ('decisions_per_sec', 'latency_p50_ms', 'latency_p95_ms'):
+        if opt in cfg and not _is_pos_num(cfg[opt]):
+            add('kindling.json', f'default config `{cid}` `{opt}` must be a positive number')
+    if 'decide_concurrency' in cfg:
+        dc = cfg['decide_concurrency']
+        if not isinstance(dc, list) or not dc:
+            add('kindling.json', f'default config `{cid}` `decide_concurrency` must be a non-empty list')
+        else:
+            for item in dc:
+                if not isinstance(item, dict) or not _is_pos_int(item.get('streams')) or not _is_pos_num(item.get('aggregate_dps')):
+                    add('kindling.json', f'default config `{cid}` `decide_concurrency` entries need positive `streams` and `aggregate_dps`')
+                    break
+    qual = [q for q in (cfg.get('quality') or []) if isinstance(q, dict) and q.get('name') and q.get('value')]
+    if not qual:
+        add('kindling.json', f'default config `{cid}` quality has no accuracy or parity entry (e.g. BF16 argmax / KL parity)')
 
 
 def _check_detect_benchmarks(cfg, cid, add):
@@ -181,8 +232,15 @@ def _check_benchmarks(rel, kindling, models, add):
     if not cfg:
         return
     cid = cfg.get('id', '(default)')
-    if _workload(rel, kindling, models) == 'detect':
+    workload = _workload(rel, kindling, models)
+    if workload == 'detect':
         _check_detect_benchmarks(cfg, cid, add)
+        return
+    if workload == 'image':
+        _check_image_benchmarks(cfg, cid, add)
+        return
+    if workload == 'decide':
+        _check_decide_benchmarks(cfg, cid, add)
         return
 
     decode = cfg.get('decode') if isinstance(cfg.get('decode'), dict) else {}
@@ -322,6 +380,18 @@ def _check_recipe_table(table, prefix, add):
             elif norm == 'kv_store':
                 if not _safe_kv_store_val(val):
                     add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; published recipes only allow `off`, `none`, or `ram:...` tiers')
+            elif norm in LIVE_MANIFEST_KEYS:
+                if not isinstance(val, str) or not LIVE_COMPONENT.match(val):
+                    add('recipe.toml', f'sets `{prefix}serve.{key}` to invalid manifest name {val!r}; must be a single path component')
+            elif norm in LIVE_INT_MIN_ONE:
+                if not isinstance(val, int) or isinstance(val, bool) or not (1 <= val <= U32_MAX):
+                    add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; must be a positive integer (1..={U32_MAX})')
+            elif norm in LIVE_INT_MIN_ZERO:
+                if not isinstance(val, int) or isinstance(val, bool) or not (0 <= val <= U32_MAX):
+                    add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; must be a non-negative integer (0..={U32_MAX})')
+            elif norm in LIVE_BOOL_KEYS:
+                if not isinstance(val, bool):
+                    add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; must be a boolean')
             elif norm not in ALLOWED_SERVE_KEYS:
                 add('recipe.toml', f'sets disallowed `{prefix}serve.{key}`; leave host/path/network/code flags to explicit CLI flags')
 

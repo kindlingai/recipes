@@ -35,7 +35,6 @@ shape = [
   ["cuda_bf16_multi:narrow_warps,rows=2..16,chip=sm_120", 6],
   ["cuda_bf16_multi:unroll_max_rows,rows=2..16,chip=sm_120", 5],
   ["cuda_gdn_ab:warps,rows=1..16,chip=sm_120", 8],
-  ["cuda_gdn_ab:min_blocks,rows=1..16,chip=sm_120", 4],
 ]
 
 [serve]

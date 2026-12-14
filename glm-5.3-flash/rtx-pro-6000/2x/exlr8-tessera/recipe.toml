@@ -9,13 +9,9 @@ extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f7872
 compute = "bf16"
 shape = [
   ["ranks:own_rows", 256],
-  ["fast_group_index:pool_min_blocks", 10],
   ["cuda_mxfp8_decode:narrow_max_n", 768],
   ["cuda_mxfp8_decode:narrow8_max_n", 1536],
   ["cuda_mxfp8_decode:evict", 1],
-  ["picked_trellis_decode:max_rows", 32],
-  ["picked_trellis_decode:max_rows_per_expert", 2],
-  ["picked_trellis_decode:group_min_rows", 2],
   ["picked_trellis_decode:fc1_split_k_wide", 4],
   ["picked_trellis_decode:atomic_mix,rows=12..32", 1],
   ["picked_trellis_decode:fc1_split_k_wide,rows=12..32", 2],
@@ -26,8 +22,6 @@ shape = [
   ["batch:rows", 4096],
   ["batch:tail_fold", 0],
   ["picked_trellis_moe_prefill:min_rows_per_expert,rows=33..127", 1],
-  ["cuda_mm_mxfp8_prefill:min_groups_128,rows=128..65536", 192],
-  ["cuda_mm_mxfp8_prefill:target_sk_groups,rows=128..65536", 376],
   ["picked_trellis_moe_prefill:bm,rows=128..65536", 128],
   ["picked_trellis_moe_prefill:down_acc,rows=128..65536", 2],
   ["picked_trellis_moe_prefill:min_rows_per_expert,rows=128..65536", 2],

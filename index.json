@@ -10761,20 +10761,21 @@
       "count": 1,
       "variant": "bf16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-11T14:11:27Z",
+      "updated_at": "2026-12-14T10:06:51Z",
       "kindling": {
         "version": 1,
         "id": "qwen4-35b-a3b-bf16-tessera-1x-rtx-pro-6000",
         "status": "stable",
         "title": "Qwen4-35B-A3B",
         "variant": "Tessera · MXFP8 (Dense + 3D MoE + Head), DFlash2, 4.0M FP8 KV",
-        "summary": "Qwen4-35B-A3B (35B-A3B MoE, 20B sharded PLE n-gram table, ViT, native 1M context) from official BF16 weights with load-time MXFP8 repacking of dense linears, all 256 routed 3D MoE experts, and MXFP8 lm_head, DFlash2 speculative decoding (ec4c13c2), 4.0M pooled FP8 KV across 16 slots (optional 6.5M NVFP4 KV profile via --profile kv65m), max_batch_rows=4096, spec:suffix_max=128, guided=true, reuse_prefix=true, and model sampling defaults on 1x NVIDIA RTX PRO 6000 Blackwell (96 GB, 300 W stock) with official Tessera v0.7.0 (99820fc1): 511.2 code / 279.5 prose / 632.7 structured / 613.3 counting tok/s, C=1..16 367.6 / 474.7 / 534.6 / 706.5 / 915.2 tok/s (+29.8% C=16 vs v0.6.7), 8,275 / 10,530 / 11,061 tok/s cold prefill (+14.3-30.9% vs v0.6.7; 0.04 s cached 128K TTFT), official RealMark RIPAL 3,198.9 Grade B (single run, 48/48 tasks, 96.25% prefix cache, 11,416 t/s prefill floor), and full-vocab 248K FP64 KL 0.03346 vs native BF16 exact teacher (93.22% top-1, +0.29% dPPL).",
+        "summary": "Qwen4-35B-A3B (35B-A3B MoE, 20B sharded PLE n-gram table, ViT, native 1M context) from official BF16 weights with load-time MXFP8 repacking of dense linears, all 256 routed 3D MoE experts, and MXFP8 lm_head, DFlash2 speculative decoding (ec4c13c2), scoped 0-spill sm_120 shape tuning (223/223 kernels at 0/0 B spills), 4.0M pooled FP8 KV across 16 slots (optional 6.5M NVFP4 KV profile via --profile kv65m), max_batch_rows=4096, spec:suffix_max=128, guided=true, reuse_prefix=true, and model sampling defaults (min_p=0.15) on 1x NVIDIA RTX PRO 6000 Blackwell (96 GB, 300 W stock) with official Tessera v0.7.7 (db19c141): 579.4 code (+13.3% vs v0.7.0) / 283.0 prose (+1.3%) / 800.4 structured (+26.5%) / 763.9 counting (+24.6%) tok/s, C=1..16 294.4 / 624.3 (+31.5%) / 693.2 (+29.7%) / 855.5 (+21.1%) / 981.3 (+7.2%) tok/s, 13,853 (+67.4%) / 15,599 (+48.1%) / 15,846 (+43.3%) tok/s cold prefill (0.04 s cached 128K TTFT), official RealMark RIPAL 3,359.4 Grade B (+160.5 pts vs v0.7.0; single run, 48/48 tasks, 96.43% prefix cache, 16,476 t/s C=1 prefill floor), and full-vocab 248K FP64 KL 0.03484 on locked shapes vs native BF16 exact teacher (92.97% top-1, +0.14% dPPL).",
         "model": "Qwen/Qwen4-35B-A3B",
         "weights_commit": "c06f0c19d9411aba77f8d5948f69ae825c7161cb",
         "tessera": {
           "backend": "cuda",
-          "bytes": 92372568768,
-          "tesserax": ">=0.7.0"
+          "arch": "sm_120",
+          "bytes": 91298826944,
+          "tesserax": ">=0.7.7"
         },
         "hardware": "RTX PRO 6000 Blackwell (96 GB)",
         "stack": [
@@ -10794,200 +10795,216 @@
             "label": "MXFP8 (Dense + 3D MoE + Head) · DFlash2 · 4.0M FP8 KV · 16 slots",
             "nodes": 1,
             "decode": {
-              "code": 511.2,
-              "prose": 279.5,
-              "structured": 632.7
+              "code": 579.4,
+              "prose": 283.0,
+              "structured": 800.4
             },
             "decode_ci95": {
               "code": [
-                484.8,
-                557.8
+                535.0,
+                646.2
               ],
               "prose": [
-                259.4,
-                303.5
+                274.9,
+                291.1
               ],
               "structured": [
-                628.7,
-                635.2
+                759.9,
+                826.4
               ]
             },
             "decode_extra": {
-              "counting": 613.3
+              "counting": 763.9
             },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
             "prefill": [
               {
                 "context": 8192,
-                "tps": 8275
+                "tps": 13853
               },
               {
                 "context": 32768,
-                "tps": 10530
+                "tps": 15599
               },
               {
                 "context": 131072,
-                "tps": 11061
+                "tps": 15846
               }
             ],
             "concurrency": [
               {
                 "streams": 1,
-                "aggregate_tps": 367.6,
-                "per_stream_tps": 394.9,
+                "aggregate_tps": 294.4,
+                "per_stream_tps": 293.9,
                 "ttft_p50_s": 0.04
               },
               {
                 "streams": 2,
-                "aggregate_tps": 474.7,
-                "per_stream_tps": 281.6,
-                "ttft_p50_s": 0.21
+                "aggregate_tps": 624.3,
+                "per_stream_tps": 406.9,
+                "ttft_p50_s": 0.09
               },
               {
                 "streams": 4,
-                "aggregate_tps": 534.6,
-                "per_stream_tps": 184.8,
-                "ttft_p50_s": 0.18
+                "aggregate_tps": 693.2,
+                "per_stream_tps": 231.8,
+                "ttft_p50_s": 0.26
               },
               {
                 "streams": 8,
-                "aggregate_tps": 706.5,
-                "per_stream_tps": 129.2,
-                "ttft_p50_s": 0.15
+                "aggregate_tps": 855.5,
+                "per_stream_tps": 158.5,
+                "ttft_p50_s": 0.13
               },
               {
                 "streams": 16,
-                "aggregate_tps": 915.2,
-                "per_stream_tps": 91.2,
-                "ttft_p50_s": 0.24
+                "aggregate_tps": 981.3,
+                "per_stream_tps": 84.5,
+                "ttft_p50_s": 0.18
               }
+            ],
+            "concurrency_prompt_tokens": [
+              66,
+              76
             ],
             "max_context": 1048576,
             "kv_pool_tokens": 4194304,
             "max_concurrent": 16,
-            "lowest_mem_available_gib": 6.0,
+            "lowest_mem_available_gib": 4.0,
             "quality": [
               {
                 "name": "RealMark RIPAL (C=1, 2, 4, server-default T, thinking off)",
-                "value": "3,198.9 Grade B (single run, 48/48: C=1 2,898.0 [87% B+], C=2 3,241.3 [79.4% C+], C=4 3,484.8 [86.4% B]; 96.25% cache, 11,416 t/s prefill floor)"
+                "value": "3,359.4 Grade B (+160.5 vs v0.7.0; single run, 48/48: C=1 3,029.5 [88.3% B+], C=2 3,360.9 [81.3% B-], C=4 3,723.7 [89.9% B+]; 96.43% cache, 16,476 t/s prefill floor)"
               },
               {
-                "name": "Full-vocab (248K) FP64 KL vs native BF16 exact teacher (32x1024)",
-                "value": "0.03346 (95% CI [0.02780, 0.03883]; Wiki 0.04759, Code 0.01933; 93.22% top-1, 99.78% top-5, +0.29% dPPL)"
+                "name": "Full-vocab (248K) FP64 KL vs native BF16 exact teacher (32x1024, all 15 locked shapes)",
+                "value": "0.03484 (95% CI [0.02903, 0.04057]; mw-KL 0.01931, Wiki 0.04985, Code 0.01983; 92.97% top-1, 99.80% top-5, +0.14% dPPL; paired dKL -0.00079 [-0.00174, +0.00014] vs stock v0.7.7 0.03562)"
               },
               {
-                "name": "Sizing (tesserax v0.7.0, DFlash2 + 4.0M FP8 KV / 16 slots / max_batch_rows=4096)",
-                "value": "92.37 GB (86.03 GiB) need (34.65 GiB weights, 48.75 GiB KV, 2.63 GiB scratch, +8.94 GiB headroom on an idle 96 GB PRO 6000)"
+                "name": "Sizing & zero-spill kernels (tesserax v0.7.7, 4.0M FP8 KV / 16 slots)",
+                "value": "91.30 GB (85.03 GiB) need (34.65 GiB weights, 48.75 GiB KV, 1.63 GiB scratch, +9.40 GiB headroom; fallbacks: 1 site est 2% of rows=1 step, 70 sites est 0% of rows=4096 prefill); 223/223 sm_120a kernels at 0/0 B spills (offline ptxas 13.0)"
               },
               {
-                "name": "128K needle-in-a-haystack (131,127 tok)",
+                "name": "128K needle-in-a-haystack (131,185 tok)",
                 "value": "PASS (exact recall)"
               },
               {
-                "name": "Count-to-200 stability",
-                "value": "PASS (3/3 clean, 0 suspect decode replies)"
+                "name": "Count-to-200 & stateful prefix reuse",
+                "value": "PASS (3/3 clean; 446/447 cached in bench; 96.43% across RealMark [15,628,845/16,207,431]; 0.040 s cached 128K TTFT)"
               },
               {
-                "name": "Stateful prefix reuse",
-                "value": "PASS (448/449 cached in bench; 96.25% across RealMark [14,832,261/15,410,806]; 0.040 s cached 128K TTFT)"
+                "name": "Sampling sweep (sampling-sweep.py, qwen4 preset, pre-lock 250 W arm)",
+                "value": "T=0.7, min_p=0.15 tied min_p=0.05 at 1.0000 composite (24/24 PASS, 100% JSON valid, 0% loop, 0% truncation, 0% garbage; 0.53 s faster wall time, aligns with fp8-tessera recipes#137)"
               },
               {
-                "name": "Sampling sweep (sampling-sweep.py, qwen4 preset)",
-                "value": "1.0000 composite winner (24/24 PASS, 100% JSON valid, 0% loop, 0% garbage)"
+                "name": "Vision (pre-lock arm, 256x256), Harness (raw:all + Core 5), Soak & Cold Anon Pull",
+                "value": "Vision 3/3 PASS (pre-lock arm); raw:all 33/33 PASS + Core 5 77/77 tasks OK (1 self-recovered codex unknown_tool_name 'exec', 0 wire errors); 5m C=2 soak 439/439 OK (0 MiB drift); cold anon HF pull PASS (107 GB)"
               }
             ],
-            "notes": "Measured 2026-12-11 on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, 300 W stock, sm_120a, Threadripper PRO 9955WX, 128 GB DDR5 host RAM, local NVMe) with official tesserax v0.7.0 (99820fc1d6023d37583233867133bd13edbd7eb5), official Qwen/Qwen4-35B-A3B BF16 weights (@c06f0c19d9411aba77f8d5948f69ae825c7161cb), DFlash2 drafter (@ec4c13c2345b646b92a2dcff0f6715f6da517fb8), and locked recipe.toml defaults (lane bf16_clean_f32act: weight_dtype=mxfp8, head_dtype=mxfp8, kv_dtype=fp8, kv_cache_tokens=4194304, slots=16, max_batch_rows=4096, spec:suffix_max=128, default F32 activations with [lower] compute=\"bf16\", reuse_prefix=true, guided=true, sampling_defaults=model). Sizing (tesserax v0.7.0 size): 92,372,568,768 B (92.37 GB / 86.03 GiB: 34.65 GiB weights, 48.75 GiB KV, 2.63 GiB scratch, +8.94 GiB headroom on an idle 96 GB card). Official bench.py --effort off --runs 3 (lane bf16_clean_f32act): 511.2 code / 279.5 prose (+7.0% vs v0.6.7) / 632.7 structured / 613.3 counting tok/s (42.8-44.1 ms TTFT); C=1/2/4/8/16 aggregate 367.6 / 474.7 / 534.6 / 706.5 / 915.2 (+29.8% vs v0.6.7) tok/s; cold prefill 8,275 (+30.9%) / 10,530 (+17.4%) / 11,061 (+14.3%) tok/s (0.040 s cached 128K TTFT; post-prefill decode 136.0 / 132.8 / 101.5 tok/s); 128K needle PASS (131,127 tok), Count-200 3/3 PASS, prompt cache PASS (448/449), 0 suspect decode replies; bench.py reported RESULT: FAIL (8 streams) from 1/16 stream at C=8 (512-tok truncation) matching suspect-characters regex [Hangul/U+FFFD]. Official RealMark (2026-12-11, --lanes 1 2 4 --probe, server-default T, enable_thinking=false, single run of exact recipe.toml, 0 stopped runs): RIPAL 3,198.9 Grade B (C=1 2,898.0 at 199.6 t/s decode / 6,774 t/s prefill / 101K ctx / 87% B+, C=2 3,241.3 at 283.9 t/s agg / 8,668 t/s prefill / 174K ctx / 79.4% C+, C=4 3,484.8 at 357.7 t/s agg / 8,948 t/s prefill / 321K ctx / 86.4% B; 48/48 tasks done, 0 API errors, 96.25% prefix cache [14,832,261/15,410,806 prompt tok across 194 completions], 11,416 t/s C=1 prefill floor [10,264 t/s probe], idle TTFT 0.04 s before / 0.05 s after). Full-vocab 248K FP64 KL vs native BF16 exact teacher (32x1024, 16 Wiki + 16 Code): 0.03346 (95% CI [0.02780, 0.03883], 93.22% top-1, 99.78% top-5, +0.29% dPPL)."
+            "notes": "Measured 2026-12-14 on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, 300 W stock, sm_120a, Threadripper PRO 9955WX, 128 GB DDR5 host RAM, local NVMe) with official tesserax v0.7.7 (db19c14181fb73b92fc6e582f2fa30cfbdebe003), official Qwen/Qwen4-35B-A3B BF16 weights (@c06f0c19d9411aba77f8d5948f69ae825c7161cb), DFlash2 drafter (@ec4c13c2345b646b92a2dcff0f6715f6da517fb8), and locked recipe.toml (weight_dtype=mxfp8, head_dtype=mxfp8, kv_dtype=fp8, kv_cache_tokens=4194304, slots=16, max_batch_rows=4096, spec:suffix_max=128, flash_sunk_cuda:fp8_min_blocks=2 and 13 scoped sm_120 shape overrides, [lower] compute=\"bf16\" with Tessera default activation resolution (no [lower.pins] activations override), reuse_prefix=true, guided=true, sampling_defaults=model with min_p=0.15). Tier 0: size=91,298,826,944 B (91.30 GB / 85.03 GiB: 34.65 GiB weights, 48.75 GiB KV, 1.63 GiB scratch, +9.40 GiB headroom; size --boot 57.5 s, peak_device_used=91.04 GB; lowering fallbacks: 1 site est 2% of rows=1 step, 70 sites est 0% of prefill rows=4096 step); check-kernels --arch sm_120a --max-spills 0 PASS (223/223 at 0/0 B spills, offline sm_120a compilation via ptxas 13.0). Tier 1 official bench.py --effort off --runs 6 --streams 1,2,4,8,16 (300 W): 579.4 code [535.0, 646.2] / 283.0 prose [274.9, 291.1] / 800.4 structured [759.9, 826.4] / 763.9 counting [754.8, 775.7] tok/s (40.5-52.7 ms TTFT); C=1/2/4/8/16 aggregate 294.4 / 624.3 / 693.2 / 855.5 / 981.3 tok/s; cold prefill 13,853 (0.59 s) / 15,599 (2.11 s) / 15,846 (8.27 s) tok/s (0.039/0.038/0.040 s cached TTFT; post-prefill decode 214.3 / 231.3 / 208.1 tok/s); 128K needle PASS (131,185 tok), Count-200 3/3 PASS, prompt cache PASS (446/447), /metrics spec accept 76.06% (36,068/47,419, 3.66 tok/step); bench.py reported RESULT: FAIL due to a reproducible mid-stream U+FFFD replacement character inside a run of U+2500 box-drawing characters (# ── helpers ───...) on the code decode prompt, flagged in 1 decode reply, 1 C=1 stream (batch 0 ran at 594.7 tok/s and was excluded, leaving batch 1 prose at 294.4 tok/s as reported C=1), and 1 C=8 stream (0 HTTP/protocol errors). Tier 2 official RealMark (ripal-v19, --lanes 1 2 4 --probe, server-default T, enable_thinking=false, single run at 300 W, 0 stopped runs, 0 API errors): RIPAL 3,359.4 Grade B (C=1 3,029.5 at 227.3 t/s decode / 6,979 t/s prefill / 101K ctx / 88.3% B+, C=2 3,360.9 at 329.3 t/s agg / 9,407 t/s prefill / 174K ctx / 81.3% B-, C=4 3,723.7 at 461.2 t/s agg / 9,022 t/s prefill / 321K ctx / 89.9% B+; 48/48 tasks, 96.43% prefix cache [15,628,845/16,207,431 across 203 completions], 16,476 t/s C=1 prefill floor, probe 0.04 s + 13,355 t/s, idle TTFT 0.04 s before / 0.05 s after, /metrics spec accept 47.0% [21,707/46,158]). Tier 3 sampling-sweep.py (qwen4 preset, pre-lock 250 W arm): T=0.7, top_p=0.95, top_k=20, min_p=0.15 tied min_p=0.05 at 1.0000 composite (24/24 PASS, 100% JSON, 0% loops; 0.53 s faster wall time, aligning with sibling fp8-tessera recipes#137). Tier 4 recipe-harness-tests (zero-telemetry OS sandbox): raw:all 33/33 PASS (0 hard errors across openai_chat/openai_responses/anthropic_messages) + Core 5 (pi:all, claude-code, codex, opencode, hermes) 77/77 tasks OK with 0 server/wire/SSE/JSON/parser/loop/timeout errors (44/44 zero-error PASS on pi:all + claude-code; 1 model-emitted unknown_tool_name 'exec' self-recovered in codex:strict_schema_tools; client CLI egress attempts blocked by sandbox). Tier 5: full-vocab 248K FP64 KL (tesserax v0.7.7 kl-eval, 32x1024, chunk=256, --act-dtype f32, all 15 locked recipe.toml shapes, FP8 KV) 0.03484 (95% CI [0.02903, 0.04057], mw-KL 0.01931, Wiki 0.04985, Code 0.01983, 92.97% top-1, 99.80% top-5, +0.14% dPPL, dCE +0.00140; paired vs stock v0.7.7 shapes [shapes=[], 0.03562, same --act-dtype f32 flags]: dKL=-0.00079 [-0.00174, +0.00014]; separate 8x4096 chunk=4096 stock-shapes mx8_tc=0 vs 1 paired dKL=+0.00248 for +7.2-9.7% prefill, kept stock default); Vision 256x256 3/3 PASS (pre-lock arm with locked knobs minus flash_sunk_cuda:fp8_min_blocks); 5-min C=2 soak PASS (439/439 OK, 0 errors, 0 loops, 164,526 tok, 546.1 tok/s agg, 0 MiB VRAM drift at 93,130 MiB / 4,121 MiB [4.02 GiB] min free VRAM across all stages, 67C; 5.11 GiB free post-bench, 5.24 GiB free post-RealMark, 64.2 GiB host MemAvailable); cold anonymous HF pull PASS (empty HOME, no HF_TOKEN, 107 GB download + cold compile ready in 206.1 s [472 s total], live reply OK in 48 ms)."
           },
           {
             "id": "mxfp8-dflash2-65m-nvfp4",
             "label": "MXFP8 (Dense + 3D MoE + Head) · DFlash2 · 6.5M NVFP4 KV · 16 slots (--profile kv65m)",
             "nodes": 1,
             "decode": {
-              "code": 536.8,
-              "prose": 263.5,
-              "structured": 704.9
+              "code": 631.8,
+              "prose": 292.0,
+              "structured": 815.1
             },
             "decode_ci95": {
               "code": [
-                490.0,
-                597.2
+                580.4,
+                683.3
               ],
               "prose": [
-                245.7,
-                276.5
+                285.8,
+                303.5
               ],
               "structured": [
-                695.0,
-                715.1
+                805.7,
+                826.1
               ]
             },
             "decode_extra": {
-              "counting": 656.5
+              "counting": 751.8
             },
+            "decode_prompt_tokens": [
+              65,
+              74
+            ],
             "prefill": [
               {
                 "context": 8192,
-                "tps": 7496
+                "tps": 14029
               },
               {
                 "context": 32768,
-                "tps": 9639
+                "tps": 14090
               },
               {
                 "context": 131072,
-                "tps": 10006
+                "tps": 14797
               }
             ],
             "concurrency": [
               {
                 "streams": 1,
-                "aggregate_tps": 352.3,
-                "per_stream_tps": 387.0,
-                "ttft_p50_s": 0.05
+                "aggregate_tps": 314.9,
+                "per_stream_tps": 314.3,
+                "ttft_p50_s": 0.04
               },
               {
                 "streams": 2,
-                "aggregate_tps": 538.9,
-                "per_stream_tps": 344.8,
-                "ttft_p50_s": 0.1
+                "aggregate_tps": 830.6,
+                "per_stream_tps": 477.5,
+                "ttft_p50_s": 0.09
               },
               {
                 "streams": 4,
-                "aggregate_tps": 577.1,
-                "per_stream_tps": 198.5,
-                "ttft_p50_s": 0.5
+                "aggregate_tps": 659.3,
+                "per_stream_tps": 224.0,
+                "ttft_p50_s": 0.62
               },
               {
                 "streams": 8,
-                "aggregate_tps": 714.1,
-                "per_stream_tps": 119.5,
+                "aggregate_tps": 839.3,
+                "per_stream_tps": 153.4,
                 "ttft_p50_s": 0.13
               },
               {
                 "streams": 16,
-                "aggregate_tps": 892.0,
-                "per_stream_tps": 79.6,
-                "ttft_p50_s": 0.3
+                "aggregate_tps": 983.5,
+                "per_stream_tps": 88.1,
+                "ttft_p50_s": 0.34
               }
+            ],
+            "concurrency_prompt_tokens": [
+              66,
+              76
             ],
             "max_context": 1048576,
             "kv_pool_tokens": 6815744,
             "max_concurrent": 16,
-            "lowest_mem_available_gib": 4.7,
+            "lowest_mem_available_gib": 5.3,
             "quality": [
               {
-                "name": "RealMark RIPAL (C=1, 2, 4, server-default T, thinking off)",
-                "value": "3,105.3 Grade B- (C=1 2,765.0 [73.5% C], C=2 3,099.8 [86.3% B], C=4 3,493.7 [88.4% B+]; 48/48 tasks, 96.36% prefix cache, 10,760 t/s prefill floor)"
+                "name": "Full-vocab (248K) FP64 KL vs native BF16 exact teacher (32x1024, all 15 locked shapes, NVFP4 KV)",
+                "value": "0.03975 (95% CI [0.03324, 0.04611]; mw-KL 0.02186, Wiki 0.05637, Code 0.02313; 92.81% top-1, 99.69% top-5, +0.37% dPPL; paired dKL +0.00023 [-0.00086, +0.00145] vs stock v0.7.7 0.03952)"
               },
               {
-                "name": "Sizing & live VRAM (tesserax v0.6.7, --profile kv65m, 6.5M NVFP4 KV)",
-                "value": "92.34 GB (86.00 GiB) need (+8.43 GiB headroom); live 88,182 MiB steady / 91,492 MiB bench peak / 92,398 MiB RealMark peak (4.74-5.62 GiB free)"
+                "name": "Sizing & zero-spill kernels (tesserax v0.7.7, --profile kv65m, 6.5M NVFP4 KV)",
+                "value": "92.67 GB (86.31 GiB) need (+8.12 GiB headroom; fallbacks: 1 site est 2% of rows=1 step, 70 sites est 0% of rows=4096 prefill); live 88,694 MiB boot / 91,814 MiB post-bench (5.31 GiB free); 222/222 sm_120a kernels at 0/0 B spills (offline ptxas 13.0)"
               },
               {
-                "name": "128K needle-in-a-haystack (131,339 tok)",
-                "value": "PASS (exact recall, 0 suspect, 0 failed streams)"
+                "name": "128K needle-in-a-haystack (130,959 tok)",
+                "value": "PASS (exact recall; Count-200 3/3 clean; prompt cache 446/447)"
               }
             ],
-            "notes": "Optional high-capacity profile (--profile kv65m) verified 2026-12-09 on official tesserax v0.6.7 (31368c40): 6.5M (6,815,744) pooled NVFP4 KV (+62.5% KV pool vs default 4.0M FP8) across 16 slots at 92.34 GB (86.00 GiB) sized VRAM need (live 88,182 MiB steady / 91,492 MiB bench peak / 92,398 MiB RealMark peak, 4.74-5.62 GiB free, 38.9-43.4 s boot). Official bench.py --effort off --runs 4 (RESULT: PASS, 0 suspect, 0 failed streams across C=1..16): 536.8 code / 263.5 prose / 704.9 structured / 656.5 counting tok/s (43.3-44.1 ms TTFT, 76.6% DFlash2 accept [32,222/42,087, 3.54 tok/step]); C=1/2/4/8/16 aggregate 352.3 / 538.9 / 577.1 / 714.1 / 892.0 tok/s (+26.5% higher C=16 aggregate than FP8); cold prefill 7,496 / 9,639 / 10,006 tok/s (0.04 s cached 128K TTFT; post-prefill decode 112.2 / 108.2 / 121.8 tok/s); 128K needle PASS (131,339 tok), Count-200 3/3 PASS, prompt cache PASS (448/449). Official RealMark C=1,2,4: RIPAL 3,105.3 Grade B- (48/48 tasks, 96.36% prefix cache [15,432,195/16,014,964], 50.6% DFlash2 accept / 1.87 tok/step)."
+            "notes": "Optional high-capacity profile (--profile kv65m) verified 2026-12-14 on official tesserax v0.7.7 (db19c14181fb73b92fc6e582f2fa30cfbdebe003) at 300 W stock: 6.5M (6,815,744) pooled NVFP4 KV (+62.5% KV pool vs default 4.0M FP8) across 16 slots at 92,672,461,504 B (92.67 GB / 86.31 GiB) sized VRAM need (34.65 GiB weights, 50.03 GiB KV, 1.63 GiB scratch, +8.12 GiB headroom; size --boot 48.9 s, peak_device_used=92.42 GB; lowering fallbacks: 1 site est 2% of rows=1 step, 70 sites est 0% of prefill rows=4096 step; check-kernels --arch sm_120a --max-spills 0 PASS 222/222 at 0/0 B spills via offline ptxas 13.0; live 88,694 MiB boot / 91,814 MiB post-bench, 5.31 GiB free, 65C). Official bench.py --effort off --runs 3 --streams 1,2,4,8,16 (300 W): 631.8 code [580.4, 683.3] / 292.0 prose [285.8, 303.5] / 815.1 structured [805.7, 826.1] / 751.8 counting [731.4, 763.8] tok/s (42-53 ms TTFT, 75.24% /metrics spec accept [31,008/41,212, 3.65 tok/step]); C=1/2/4/8/16 aggregate 314.9 / 830.6 / 659.3 / 839.3 / 983.5 tok/s (C=2 830.6 > C=4 659.3 reflects runs=3 variance with C=4 TTFT p50 0.62 s); cold prefill 14,029 (0.58 s) / 14,090 (2.32 s) / 14,797 (8.87 s) tok/s (0.04 s cached 128K TTFT; post-prefill decode 240.4 / 212.7 / 109.9 tok/s); 128K needle PASS (130,959 tok), Count-200 3/3 PASS, prompt cache PASS (446/447); bench.py reported RESULT: FAIL due to the same reproducible mid-stream U+FFFD replacement character inside a run of U+2500 box-drawing characters on the code decode prompt, flagged in 1 decode reply, 1 C=1 stream, and 1 C=2 stream (0 HTTP/protocol errors). Full-vocab 248K FP64 KL (tesserax v0.7.7 kl-eval, 32x1024, chunk=256, --act-dtype f32, all 15 locked recipe.toml shapes, NVFP4 KV): 0.03975 (95% CI [0.03324, 0.04611], mw-KL 0.02186, Wiki 0.05637, Code 0.02313, 92.81% top-1, 99.69% top-5, +0.37% dPPL, dCE +0.00371; paired vs stock v0.7.7 shapes [shapes=[], 0.03952, same --act-dtype f32 flags]: dKL=+0.00023 [-0.00086, +0.00145])."
           },
           {
             "id": "mxfp8-4m-fp8",

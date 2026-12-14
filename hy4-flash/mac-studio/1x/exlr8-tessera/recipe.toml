@@ -12,7 +12,6 @@ barred = ["lanes_bf16"]
 shape = [
   ["lanes_metal:small_n,rows=1,chip=applegpu_g17d", 3592],
   ["lanes_metal:wide_simds,rows=1,chip=applegpu_g17d", 6],
-  ["lanes_metal:wide_single,rows=1,chip=applegpu_g17d", 0],
   ["mla_metal:split_min_keys,rows=1,chip=applegpu_g17d", 2048],
   ["mla_metal:splits,rows=1,chip=applegpu_g17d", 16],
   ["picked_trellis_metal:dec_split_goal,rows=1,chip=applegpu_g17d", 382],

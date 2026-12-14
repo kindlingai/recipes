@@ -1,6 +1,6 @@
-# Qwen4-35B-A3B BF16 -> MXFP8 + DFlash2 (MXFP8 dense, 3D MoE, and MXFP8 head, BF16 compute, 4.0M FP8 KV, 16 slots, max_batch_rows=4096, prefix reuse, Vision) for 1x RTX PRO 6000 Blackwell (96 GB).
+# Qwen4-35B-A3B BF16 -> MXFP8 + DFlash2 (MXFP8 dense, 3D MoE, and MXFP8 head, BF16 compute, sm_120 tuned shape, 4.0M FP8 KV, 16 slots, max_batch_rows=4096, prefix reuse, Vision) for 1x RTX PRO 6000 Blackwell (96 GB).
 name = "qwen4-35b-a3b-pro6000"
-about = "Qwen4-35B-A3B from official BF16 weights with load-time MXFP8 dense/3D-MoE/head repacking, DFlash2 speculative decoding, 4.0M pooled FP8 KV (16 slots), optional 6.5M NVFP4 KV profile, max_batch_rows=4096, spec:suffix_max=128, model sampling defaults, guided FSM, and prefix reuse on 1x RTX PRO 6000 Blackwell (96 GB, tesserax >=0.7.0)"
+about = "Qwen4-35B-A3B from official BF16 weights with load-time MXFP8 dense/3D-MoE/head repacking, DFlash2 speculative decoding, sm_120 tuned shape (0-spill), 4.0M pooled FP8 KV (16 slots), optional 6.5M NVFP4 KV profile, max_batch_rows=4096, spec:suffix_max=128, model sampling defaults (min_p=0.15), guided FSM, and prefix reuse on 1x RTX PRO 6000 Blackwell (96 GB, tesserax >=0.7.7)"
 
 [weights]
 hf = "Qwen/Qwen4-35B-A3B@c06f0c19d9411aba77f8d5948f69ae825c7161cb"
@@ -10,6 +10,21 @@ extra = { draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a
 compute = "bf16"
 shape = [
   ["spec:suffix_max", 128],
+  ["flash_sunk_cuda:fp8_min_blocks,chip=sm_120", 2],
+  ["cuda_decode_sunk:max_rows,rows=1..1,chip=sm_120", 1],
+  ["fast_gemv_mxfp8:narrow_warps,rows=1..1,chip=sm_120", 5],
+  ["argmax:chunk_min_width,rows=4..4,chip=sm_120", 16384],
+  ["fast_mm_mxfp8_sk:min_blocks,rows=4..4,chip=sm_120", 4],
+  ["fast_mm_mxfp8:tall_min_groups,rows=8..8,chip=sm_120", 766],
+  # Scoped Blackwell sm_120 3D MXFP8 MoE decode/verify kernels (rows=1..256, 0-spill)
+  ["cuda_picked_bf16:evict,rows=1..1,chip=sm_120", 1],
+  ["cuda_picked_bf16:warps,rows=1..1,chip=sm_120", 6],
+  ["cuda_picked_bf16:max_rows,rows=2..256,chip=sm_120", 512],
+  ["cuda_picked_bf16:evict,rows=2..256,chip=sm_120", 0],
+  ["cuda_picked_bf16:rn,rows=2..256,chip=sm_120", 1],
+  ["cuda_picked_bf16:warps,rows=2..256,chip=sm_120", 4],
+  ["cuda_picked_bf16:min_blocks,rows=2..256,chip=sm_120", 1],
+  ["cuda_picked_bf16:mix_min_blocks,rows=2..256,chip=sm_120", 4],
 ]
 
 [serve]
@@ -32,7 +47,7 @@ temperature = 0.7
 think_temperature = 1.0
 top_p = 0.95
 top_k = 20
-min_p = 0.05
+min_p = 0.15
 
 # Optional 6.5M NVFP4 KV profile (+62.5% KV pool capacity across 16 slots).
 [profile.kv65m]

@@ -4,7 +4,7 @@
   "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera Metal · Official BF16 (MXFP8 head), DFlash2, 1M/2M BF16 KV (128-256 GB Mac Studio)",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) from official BF16 weights (@c93e56b8, 99.3% pure BF16 transformer/MoE/vision + load-time MXFP8 unembed head) with adaptive DFlash2 speculative decoding (@ec4c13c2), RAM-auto-selected BF16 KV pool (2M kv2m at 124.65 GB on >=192 GB Macs; 1M kv1m at 99.80 GB on 128 GB Macs), 8 slots, guided decoding, prefix reuse, and verified model sampling defaults (T=0.7, think_temperature=1.0, min_p=0.10) on 1x Mac Studio (Apple M5 Ultra, Metal 4, tesserax v0.7.7): 248.6 code (+181%) / 124.2 prose (+40.5%) / 341.2 structured (+283%) / 320.6 counting tok/s (76.48% DFlash2 accept, C=1..8 178.7 / 251.1 / 277.6 / 339.7 tok/s, 4,339 / 4,335 / 4,312 tok/s cold prefill at 8K/32K/128K, 0.09-0.15 s cached TTFT, 128K needle PASS), official RealMark RIPAL 2,335.0 Grade B+ (+222.4 pts vs v0.6.6; 48/48 tasks, 96.30% prefix cache, 3,423 t/s C=1 prefill floor), plus --profile mtp (186.3/123.1/208.2 tok/s, C=8 310.6, single-repo Dec 8 MTP-3), --profile nodraft (79.6/80.6/86.9 tok/s), and --profile fp8-kv (87.64 GB).",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) from official BF16 weights (@c93e56b8, 99.3% pure BF16 transformer/MoE/vision + load-time MXFP8 unembed head) with adaptive DFlash2 speculative decoding (@ec4c13c2), RAM-auto-selected BF16 KV pool (2M kv2m at 124.65 GB on >=192 GB Macs; 1M kv1m at 99.80 GB Metal + 40.96 GB host/SSD PLE sized for 128 GB Macs), 8 slots, guided decoding, prefix reuse, and verified model sampling defaults (T=0.7, think_temperature=1.0, min_p=0.10) on 1x Mac Studio (Apple M5 Ultra, Metal 4, tesserax v0.7.7): 248.6 code (+181%) / 124.2 prose (+40.5%) / 341.2 structured (+283%) / 320.6 counting (+266% vs prior main README 88.6/88.4/89.1/87.6) tok/s (76.48% DFlash2 accept, 3.70 tok/step, C=1..8 178.7 / 251.1 / 277.6 / 339.7 tok/s, 4,339 / 4,335 / 4,312 tok/s cold prefill at 8K/32K/128K, 0.09-0.15 s cached TTFT, 128K needle PASS), official RealMark RIPAL 2,335.0 Grade B+ (+222.4 pts vs v0.6.6; 48/48 tasks, 96.30% prefix cache, 3,423 t/s C=1 prefill floor), plus --profile mtp (186.3/123.1/208.2 tok/s, C=8 310.6, single-repo Dec 8 MTP-3), --profile nodraft (79.6/80.6/86.9 tok/s), and --profile fp8-kv (87.64 GB).",
   "model": "Qwen/Qwen4-35B-A3B",
   "weights_commit": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
   "tessera": {
@@ -118,18 +118,18 @@
         },
         {
           "name": "Coding-agent harness matrix (raw:all + Core 5 under macos-sandbox-exec)",
-          "value": "110/110 (100%) tasks OK, 0 server/wire/SSE/JSON/parser/loop errors: raw:all 33/33 PASS (0 hard errors); Core 5 77/77 OK (pi:all 33/33 PASS, claude-code 11/11 PASS; codex/opencode/hermes had 106 OS-blocked client telemetry attempts + 4 codex model-side unknown_tool_name 'exec' with recovery; dsh not installed)"
+          "value": "110/110 (100%) tasks OK, 0 server/wire/SSE/JSON/parser/loop errors: raw:all 33/33 PASS (0 hard errors); Core 5 tasks 77/77 OK, protocol 44/77 (pi:all 33/33 PASS, claude-code 11/11 PASS; all 33 non-passing codex/opencode/hermes cases are OS-blocked client telemetry egress [106 attempts], plus 4 codex model-side unknown_tool_name 'exec' with recovery; dsh not installed)"
         },
         {
           "name": "Vision (3/3) & 5-min C=2 Stability Soak",
-          "value": "Vision 3/3 PASS (OCR m5-studio-77 1.09 s, red circle/blue square 0.30 s, bar chart B 0.24 s); 5-min C=2 soak PASS (214 reqs, 54,775 tokens, 181.5 agg tok/s over 301.7 s, 0 errors, 0 real loops, -8.0 MB swap delta, flat RSS 73.39->74.97 GB)"
+          "value": "Vision 3/3 PASS (OCR m5-studio-77 1.09 s, red circle/blue square 0.30 s, bar chart B 0.24 s); 5-min C=2 soak: 214 reqs, 54,775 tokens, 181.5 agg tok/s over 301.7 s, 0 errors, -8.0 MB swap delta, flat RSS 73.39->74.97 GB; 1 loop-detector hit (repetitive markdown date table, judged false positive; raw soak verdict FAIL)"
         },
         {
           "name": "Memory sizing across RAM tiers (tesserax v0.7.7)",
-          "value": "kv2m (auto >=192 GB): 124.65 GB static need / 74.72 GB boot peak (16.2 s warm boot); kv1m (default 128 GB): 99.80 GB; mtp: 101.94 GB; nodraft: 97.54 GB; fp8-kv: 87.64 GB"
+          "value": "kv2m (auto >=192 GB): 124.65 GB static need / 74.72 GB boot peak (16.4 s primary boot, 15.4 s soak reboot); kv1m (default 128 GB; sized, not measured on 128 GB): 99.80 GB Metal + 40.96 GB host/SSD PLE; mtp: 101.94 GB (39.8 s boot); nodraft: 97.54 GB (22.0 s boot); fp8-kv: 87.64 GB"
         }
       ],
-      "notes": "Measured 2026-12-14 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, 256 GB unified / 240 GiB Metal working set, 1,228 GB/s, macOS 27.2) with official release tesserax v0.7.7 (db19c14181fb73b92fc6e582f2fa30cfbdebe003, aarch64-macos) on locked recipe.toml (Qwen/Qwen4-35B-A3B@c93e56b8 + DFlash2 kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2, auto-selected kv2m 2M BF16 KV on >=192 GB Macs and kv1m 1M BF16 KV default on 128 GB Macs; head_dtype=mxfp8, compute=bf16, barred=[lanes_bf16], chip-scoped applegpu_g17d lanes_metal wide_single=1/wide_simds=4 + metal_replay 16/128, 8 slots, max_batch_rows=2048, no_host_embed=true, reuse_prefix=true, spec_adaptive=true, guided=true, sampling_defaults=model at T=0.7/think_temperature=1.0/top_p=0.95/top_k=20/min_p=0.10). tesserax size kv2m: weights 72,174,102,528 B, kv 50,449,448,960 B, scratch 1,006,927,872 B, load_copy 1,017,118,720 B, need 124,647,598,080 B (+133.05 GB headroom); kv1m need 99,804,735,488 B (reported in tessera.bytes for 128 GB Mac Studio auto-fit). Tooling pins: bench.py 6ea97ff (--runs 6 --streams 1,2,4,8 --prefill-sizes 8192,32768,131072 --effort off; /metrics spec accept 76.48% = 24,772/32,391 across 9,092 drafter steps = 3.69 tok/step; post-prefill decode 94.6/94.0/59.2 tok/s; cached TTFT 0.09/0.09/0.15 s), kindlingai/realmark 9ee7e1f (--lanes 1 2 4 --probe, enable_thinking=false; /metrics spec accept 46.82% = 21,465/45,842), recipe-harness-tests c822f22 (macos-sandbox-exec, --timeout 360 --stall-timeout 150). Note: spec:suffix_max=128 was tested and rejected on Metal (boot 23s->55s, C=8 328->266, 32K prefill 4,220->1,979)."
+      "notes": "Measured 2026-12-14 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, 256 GB unified / 240 GiB Metal working set, 1,228 GB/s, macOS 27.2) with official release tesserax v0.7.7 (db19c14181fb73b92fc6e582f2fa30cfbdebe003, aarch64-macos) on locked recipe.toml (Qwen/Qwen4-35B-A3B@c93e56b8 + DFlash2 kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2, auto-selected kv2m 2M BF16 KV on >=192 GB Macs and kv1m 1M BF16 KV default sized for 128 GB Macs [not measured on 128 GB]; head_dtype=mxfp8, compute=bf16, barred=[lanes_bf16], chip-scoped applegpu_g17d lanes_metal wide_single=1/wide_simds=4 + metal_replay 16/128, 8 slots, max_batch_rows=2048, no_host_embed=true, reuse_prefix=true, spec_adaptive=true, guided=true, sampling_defaults=model at T=0.7/think_temperature=1.0/top_p=0.95/top_k=20/min_p=0.10). tesserax size kv2m: weights 72,174,102,528 B, kv 50,449,448,960 B, scratch 1,006,927,872 B, load_copy 1,017,118,720 B, need 124,647,598,080 B (+133.05 GB headroom); kv1m need 99,804,735,488 B (reported in tessera.bytes for 128 GB Mac Studio auto-fit; sized, not measured on 128 GB). Tooling pins: bench.py 6ea97ff (--runs 6 --streams 1,2,4,8 --prefill-sizes 8192,32768,131072 --effort off; /metrics spec accept 76.48% = 24,772/32,391 across 9,160 verify steps = 3.70 tok/step using (accepted/verify_steps)+1; post-prefill decode 94.6/94.0/59.2 tok/s; cached TTFT 0.09/0.09/0.15 s), kindlingai/realmark 9ee7e1f (--lanes 1 2 4 --probe, enable_thinking=false; /metrics spec accept 46.82% = 21,465/45,842), recipe-harness-tests c822f22 (macos-sandbox-exec, --timeout 360 --stall-timeout 150). Note: spec:suffix_max=128 was tested and rejected on Metal (boot 23s->55s, C=8 328->266, 32K prefill 4,220->1,979)."
     },
     {
       "id": "metal-bf16-mtp3-1m-bf16",
@@ -211,10 +211,10 @@
       "quality": [
         {
           "name": "Needle recall (128K) & SparkDash correctness",
-          "value": "PASS (128K needle found at 131,067 tokens; smoke 14/14 PASS; Count-200 3/3 clean; prompt cache 448/449 in 0.014 s; 81.15% MTP-3 spec accept [21,553/26,561]; T=0 hash 18586c079fb8)"
+          "value": "PASS (128K needle found at 131,067 tokens; smoke 14/14 PASS; Count-200 3/3 clean; prompt cache 448/449 in 0.014 s; 81.15% MTP-3 spec accept [21,553/26,561, 2.80 tok/step = (accepted/verify_steps)+1 across 11,960 verify steps]; T=0 hash 18586c079fb8)"
         }
       ],
-      "notes": "Single-repo --profile mtp on official Qwen/Qwen4-35B-A3B@c93e56b8 (Dec 8 MTP weights, 101.94 GB Metal need, 1M BF16 KV, 8 slots, post-prefill decode 84.4/100.1/44.4 tok/s, cached TTFT 0.09/0.09/0.17 s)."
+      "notes": "Single-repo --profile mtp on official Qwen/Qwen4-35B-A3B@c93e56b8 (Dec 8 MTP weights, 101.94 GB Metal need, 39.8 s boot, 1M BF16 KV, 8 slots, post-prefill decode 84.4/100.1/44.4 tok/s, cached TTFT 0.09/0.09/0.17 s)."
     },
     {
       "id": "metal-bf16-nodraft-1m-bf16",
@@ -299,7 +299,7 @@
           "value": "PASS (128K needle found at 131,069 tokens; Count-200 3/3 clean; prompt cache 470/471 in 0.014 s; T=0 hash b06efd28e6aa)"
         }
       ],
-      "notes": "Single-repo --profile nodraft deterministic BF16 baseline (97.54 GB Metal need, 1M BF16 KV, 8 slots, post-prefill decode 76.0/75.7/35.4 tok/s, cached TTFT 0.09/0.09/0.17 s)."
+      "notes": "Single-repo --profile nodraft deterministic BF16 baseline (97.54 GB Metal need, 22.0 s boot, 1M BF16 KV, 8 slots, post-prefill decode 76.0/75.7/35.4 tok/s, cached TTFT 0.09/0.09/0.17 s)."
     }
   ]
 }

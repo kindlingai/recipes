@@ -1,96 +1,96 @@
 {
-  "version": 1,
-  "id": "yolo26s-pose-fp32-tessera-1x-cpu-x86-64",
-  "status": "stable",
-  "title": "YOLO26s-Pose",
-  "variant": "Tessera CPU x86-64 · FP32, 640px",
-  "summary": "YOLO26s-Pose (10.4M, 17-keypoint human pose estimation (COCO-Pose)) on an x86-64 CPU (AVX-512 or AVX2) with native Tessera host CPU SIMD on /v1/detect (640px): 30.59 ms inference, 32.21 ms HTTP p50 (30.5 img/s at C=1, 33.4 img/s at C=2), 241 MiB RSS (124.6 MiB tesserax size), bit-exact FP32 parity.",
-  "model": "Ultralytics/YOLO26 (yolo26s-pose.pt)",
-  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-  "tessera": {
-    "backend": "host",
-    "arch": "x86_64",
-    "bytes": 130625536,
-    "tesserax": ">=0.7.6"
-  },
+  "configs": [
+    {
+      "detect_concurrency": [
+        {
+          "aggregate_fps": 30.5,
+          "latency_p50_ms": 32.21,
+          "latency_p95_ms": 34.18,
+          "streams": 1
+        },
+        {
+          "aggregate_fps": 33.4,
+          "latency_p50_ms": 59.6,
+          "streams": 2
+        }
+      ],
+      "id": "cpu-x86-64-avx512",
+      "image_size": 640,
+      "inference_p50_ms": 30.59,
+      "label": "AMD 32c AVX-512 · FP32 · 640px",
+      "latency_p50_ms": 32.21,
+      "latency_p95_ms": 34.18,
+      "max_concurrent": 2,
+      "nodes": 1,
+      "notes": "Measured 2026-12-13 on AMD Ryzen AI Max+ 395 32-thread AVX-512 CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=f32. Forward pass: 30.59 ms; HTTP C=1: 32.21 ms p50 / 34.18 ms p95 (30.5 img/s); HTTP C=2: 33.4 img/s (59.6 ms p50). Serve RSS: 241 MiB; tesserax size need: 130,625,536 bytes; load time: 0.16 s.",
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "4/4 person + 68 keypoints exact on bus.jpg"
+        },
+        {
+          "name": "Model reference",
+          "value": "63.0 pose mAP50-95 (COCO-Pose val2017, upstream e2e)"
+        }
+      ],
+      "throughput_fps": 30.5
+    },
+    {
+      "detect_concurrency": [
+        {
+          "aggregate_fps": 10.1,
+          "latency_p50_ms": 99.39,
+          "latency_p95_ms": 103.8,
+          "streams": 1
+        },
+        {
+          "aggregate_fps": 10.6,
+          "latency_p50_ms": 189.3,
+          "streams": 2
+        }
+      ],
+      "id": "cpu-x86-64-avx2",
+      "image_size": 640,
+      "inference_p50_ms": 88.32,
+      "label": "Intel 16c AVX2 · FP32 · 640px",
+      "latency_p50_ms": 99.39,
+      "latency_p95_ms": 103.8,
+      "max_concurrent": 2,
+      "nodes": 1,
+      "notes": "Measured 2026-12-13 on Intel Core i9-9900K 16-thread AVX2 CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=f32. Forward pass: 88.32 ms; HTTP C=1: 99.39 ms p50 / 103.8 ms p95 (10.1 img/s); HTTP C=2: 10.6 img/s (189.3 ms p50). Serve RSS: 233 MiB; tesserax size need: 130,625,536 bytes; load time: 0.37 s.",
+      "quality": [
+        {
+          "name": "Parity (bus.jpg)",
+          "value": "4/4 person + 68 keypoints exact on bus.jpg"
+        },
+        {
+          "name": "Model reference",
+          "value": "63.0 pose mAP50-95 (COCO-Pose val2017, upstream e2e)"
+        }
+      ],
+      "throughput_fps": 10.1
+    }
+  ],
+  "default_config": "cpu-x86-64-avx512",
   "hardware": "x86-64 CPU (AVX2 / AVX-512)",
+  "id": "yolo26s-pose-fp32-tessera-1x-cpu-x86-64",
+  "model": "Ultralytics/YOLO26 (yolo26s-pose.pt)",
   "stack": [
     "Tessera",
     "CPU x86-64 (AVX-512 / AVX2)",
     "FP32",
     "/v1/detect"
   ],
-  "default_config": "cpu-x86-64-avx512",
-  "configs": [
-    {
-      "id": "cpu-x86-64-avx512",
-      "label": "AMD 32c AVX-512 · FP32 · 640px",
-      "nodes": 1,
-      "image_size": 640,
-      "latency_p50_ms": 32.21,
-      "latency_p95_ms": 34.18,
-      "inference_p50_ms": 30.59,
-      "throughput_fps": 30.5,
-      "detect_concurrency": [
-        {
-          "streams": 1,
-          "aggregate_fps": 30.5,
-          "latency_p50_ms": 32.21,
-          "latency_p95_ms": 34.18
-        },
-        {
-          "streams": 2,
-          "aggregate_fps": 33.4,
-          "latency_p50_ms": 59.6
-        }
-      ],
-      "max_concurrent": 2,
-      "quality": [
-        {
-          "name": "Parity (bus.jpg)",
-          "value": "4/4 person + 68 keypoints exact on bus.jpg"
-        },
-        {
-          "name": "Model reference",
-          "value": "63.0 pose mAP50-95 (COCO-Pose val2017, upstream e2e)"
-        }
-      ],
-      "notes": "Measured 2026-12-13 on AMD Ryzen AI Max+ 395 32-thread AVX-512 CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=f32. Forward pass: 30.59 ms; HTTP C=1: 32.21 ms p50 / 34.18 ms p95 (30.5 img/s); HTTP C=2: 33.4 img/s (59.6 ms p50). Serve RSS: 241 MiB; tesserax size need: 130,625,536 bytes; load time: 0.16 s."
-    },
-    {
-      "id": "cpu-x86-64-avx2",
-      "label": "Intel 16c AVX2 · FP32 · 640px",
-      "nodes": 1,
-      "image_size": 640,
-      "latency_p50_ms": 99.39,
-      "latency_p95_ms": 103.8,
-      "inference_p50_ms": 88.32,
-      "throughput_fps": 10.1,
-      "detect_concurrency": [
-        {
-          "streams": 1,
-          "aggregate_fps": 10.1,
-          "latency_p50_ms": 99.39,
-          "latency_p95_ms": 103.8
-        },
-        {
-          "streams": 2,
-          "aggregate_fps": 10.6,
-          "latency_p50_ms": 189.3
-        }
-      ],
-      "max_concurrent": 2,
-      "quality": [
-        {
-          "name": "Parity (bus.jpg)",
-          "value": "4/4 person + 68 keypoints exact on bus.jpg"
-        },
-        {
-          "name": "Model reference",
-          "value": "63.0 pose mAP50-95 (COCO-Pose val2017, upstream e2e)"
-        }
-      ],
-      "notes": "Measured 2026-12-13 on Intel Core i9-9900K 16-thread AVX2 CPU with Tessera aa5fd17e3 (shipping in >=0.7.6), TESSERA_BACKEND=cpu, 1280x720 JPEG input at image_size=640, weight_dtype=f32. Forward pass: 88.32 ms; HTTP C=1: 99.39 ms p50 / 103.8 ms p95 (10.1 img/s); HTTP C=2: 10.6 img/s (189.3 ms p50). Serve RSS: 233 MiB; tesserax size need: 130,625,536 bytes; load time: 0.37 s."
-    }
-  ]
+  "status": "stable",
+  "summary": "YOLO26s-Pose (10.4M, 17-keypoint human pose estimation (COCO-Pose)) on an x86-64 CPU (AVX-512 or AVX2) with native Tessera host CPU SIMD on /v1/detect (640px): 30.59 ms inference, 32.21 ms HTTP p50 (30.5 img/s at C=1, 33.4 img/s at C=2), 241 MiB RSS (124.6 MiB tesserax size), bit-exact FP32 parity.",
+  "tessera": {
+    "arch": "x86_64",
+    "backend": "host",
+    "bytes": 130625536,
+    "tesserax": ">=0.7.6"
+  },
+  "title": "YOLO26s-Pose",
+  "variant": "Tessera CPU x86-64 · FP32, 640px",
+  "version": 1,
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
 }

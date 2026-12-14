@@ -8,6 +8,10 @@
     "qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-tessera": "da103216b30ebeda3312c229debfb9be5266c2b5842b2c1c08357bdf72e207db",
     "qwen3-vl-embedding-8b/mac-mini-m4/1x/exlr8-tessera": "da103216b30ebeda3312c229debfb9be5266c2b5842b2c1c08357bdf72e207db",
     "qwen3-vl-embedding-8b/strix-halo/1x/exlr8-tessera": "da103216b30ebeda3312c229debfb9be5266c2b5842b2c1c08357bdf72e207db",
-    "qwen3.8-27b/mac-mini-m4/1x/exlr8-tessera": "3ca7dd02d60c401a6075e50109b22f8caf2d3c2af68cf41d1023f7434b0f6bde"
+    "qwen3.8-27b/mac-mini-m4/1x/exlr8-tessera": "3ca7dd02d60c401a6075e50109b22f8caf2d3c2af68cf41d1023f7434b0f6bde",
+    "yolo26l/dgx-spark/1x/fp16-tessera": "2efdc7e43b74ce65b05643ec9269ed91ca19f08c9178172070e57fff1043ede8",
+    "yolo26l/mac-studio/1x/fp16-tessera": "2efdc7e43b74ce65b05643ec9269ed91ca19f08c9178172070e57fff1043ede8",
+    "yolo26l/rtx-2080/1x/fp16-tessera": "2efdc7e43b74ce65b05643ec9269ed91ca19f08c9178172070e57fff1043ede8",
+    "yolo26l/strix-halo/1x/fp16-tessera": "2efdc7e43b74ce65b05643ec9269ed91ca19f08c9178172070e57fff1043ede8"
   }
 }

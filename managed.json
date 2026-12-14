@@ -1,4 +1,6 @@
 {
   "version": 1,
-  "paths": {}
+  "paths": {
+    "qwen3-asr-1.7b/rtx-2080/1x/exlr8-tessera": "d743accc9be469cd16190952c217f32802ef1685483cc888a126e95d8fcc4751"
+  }
 }

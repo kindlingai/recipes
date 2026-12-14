@@ -1,51 +1,28 @@
 {
-  "version": 1,
-  "id": "yolo26x-fp16-tessera-1x-spark",
-  "status": "stable",
-  "title": "YOLO26x",
-  "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with native Tessera CUDA on /v1/detect (640px): 10.84 ms inference, 17.78 ms HTTP p50 (55.8 img/s at C=1), 91.2 img/s aggregate at C=4, 587 MiB GPU memory (404.6 MiB memory budget).",
-  "model": "Ultralytics/YOLO26 (yolo26x.pt)",
-  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-  "tessera": {
-    "backend": "cuda",
-    "bytes": 424235520,
-    "tesserax": ">=0.7.6",
-    "arch": "sm_121",
-    "auto_select": false
-  },
-  "hardware": "DGX Spark (GB10)",
-  "stack": [
-    "Tessera",
-    "CUDA sm_121",
-    "FP16 weights + FP16 activations",
-    "/v1/detect"
-  ],
-  "default_config": "cuda-sm121-fp16",
   "configs": [
     {
-      "id": "cuda-sm121-fp16",
-      "label": "CUDA GB10 · FP16 · 640px",
-      "nodes": 1,
-      "image_size": 640,
-      "latency_p50_ms": 17.78,
-      "latency_p95_ms": 18.65,
-      "inference_p50_ms": 10.84,
-      "throughput_fps": 55.8,
       "detect_concurrency": [
         {
-          "streams": 1,
           "aggregate_fps": 55.8,
           "latency_p50_ms": 17.78,
-          "latency_p95_ms": 18.65
+          "latency_p95_ms": 18.65,
+          "streams": 1
         },
         {
-          "streams": 4,
           "aggregate_fps": 91.2,
-          "latency_p50_ms": 40.9
+          "latency_p50_ms": 40.9,
+          "streams": 4
         }
       ],
+      "id": "cuda-sm121-fp16",
+      "image_size": 640,
+      "inference_p50_ms": 10.84,
+      "label": "CUDA GB10 · FP16 · 640px",
+      "latency_p50_ms": 17.78,
+      "latency_p95_ms": 18.65,
       "max_concurrent": 4,
+      "nodes": 1,
+      "notes": "Measured 2026-12-13 on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 10.84 ms; HTTP /v1/detect C=1: 17.78 ms p50 / 18.65 ms p95 (55.8 img/s); HTTP C=4 dynamic micro-batching: 91.2 img/s (40.9 ms p50). GPU memory: 587 MiB; serve RSS: 353 MiB; tesserax size need: 424,235,520 bytes; load time: 0.56 s.",
       "quality": [
         {
           "name": "Parity (bus.jpg)",
@@ -56,7 +33,30 @@
           "value": "57.5 mAP50-95 (COCO val2017, upstream e2e)"
         }
       ],
-      "notes": "Measured 2026-12-13 on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 10.84 ms; HTTP /v1/detect C=1: 17.78 ms p50 / 18.65 ms p95 (55.8 img/s); HTTP C=4 dynamic micro-batching: 91.2 img/s (40.9 ms p50). GPU memory: 587 MiB; serve RSS: 353 MiB; tesserax size need: 424,235,520 bytes; load time: 0.56 s."
+      "throughput_fps": 55.8
     }
-  ]
+  ],
+  "default_config": "cuda-sm121-fp16",
+  "hardware": "DGX Spark (GB10)",
+  "id": "yolo26x-fp16-tessera-1x-spark",
+  "model": "Ultralytics/YOLO26 (yolo26x.pt)",
+  "stack": [
+    "Tessera",
+    "CUDA sm_121",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "status": "stable",
+  "summary": "YOLO26x (55.7M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one NVIDIA DGX Spark (Blackwell GB10, sm_121) with native Tessera CUDA on /v1/detect (640px): 10.84 ms inference, 17.78 ms HTTP p50 (55.8 img/s at C=1), 91.2 img/s aggregate at C=4, 587 MiB GPU memory (404.6 MiB memory budget).",
+  "tessera": {
+    "arch": "sm_121",
+    "auto_select": false,
+    "backend": "cuda",
+    "bytes": 424235520,
+    "tesserax": ">=0.7.6"
+  },
+  "title": "YOLO26x",
+  "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
+  "version": 1,
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
 }

@@ -204,6 +204,126 @@ class LintRecipeSafetyTests(unittest.TestCase):
         hard = self.hard_findings()
         self.assertTrue(any(f == 'README.md' and 'does not match' in m for f, m in hard))
 
+    def test_allows_080_bounded_kv_and_live_serve_keys(self):
+        self.write(
+            f'{REL}/recipe.toml',
+            _base_toml(
+                serve=(
+                    'bounded_kv = "merge"\n'
+                    'bounded_kv_bias_scale = 1.0\n'
+                    'bounded_kv_prefix = 256\n'
+                    'asr_manifest = "k4"\n'
+                    'asr_batch = 2\n'
+                    'asr_priority = true\n'
+                    'tts_manifest = "bit300"\n'
+                    'tts_slots = 1\n'
+                    'tts_context = 4096\n'
+                    'live_tts_ahead_ms = 0\n'
+                ),
+            ),
+        )
+        self.assertEqual(self.hard_findings(), [])
+
+    def test_rejects_invalid_080_live_serve_values(self):
+        for key, val in (
+            ('asr_manifest', '"../etc"'),
+            ('tts_manifest', '"a/b"'),
+            ('asr_batch', '0'),
+            ('asr_batch', 'true'),
+            ('tts_slots', '0'),
+            ('tts_context', '-1'),
+            ('live_tts_ahead_ms', '-5'),
+            ('live_tts_ahead_ms', 'false'),
+            ('asr_priority', '"yes"'),
+        ):
+            with self.subTest(key=key, val=val):
+                self.write(f'{REL}/recipe.toml', _base_toml(serve=f'{key} = {val}\n'))
+                self.assertTrue(any(f'serve.{key}' in m for _, m in self.hard_findings()))
+
+    def test_image_and_decide_workload_lint_and_card_rendering(self):
+        import build_index as bi  # noqa: E402
+        import card as card_mod  # noqa: E402
+
+        self.write(
+            'models.json',
+            json.dumps({
+                'qwen-image-2.1': {'params': '7B+8B', 'workload': 'image'},
+                'clef-2': {'params': '56.8B-A3.1B', 'workload': 'decide'},
+            }),
+        )
+
+        img_rel = 'qwen-image-2.1/rtx-4090/1x/exlr8-tessera'
+        img_k = {
+            'version': 1,
+            'id': 'qwen-image-2.1-exlr8-tessera-1x-rtx-4090',
+            'status': 'stable',
+            'title': 'Qwen-Image 2.1',
+            'tessera': {'backend': 'cuda', 'bytes': 12_000_000_000, 'tesserax': '>=0.8.0', 'arch': 'sm_89'},
+            'default_config': 'default',
+            'configs': [{
+                'id': 'default',
+                'nodes': 1,
+                'image_size': 1024,
+                'image_steps': 40,
+                'image_latency_p50_s': 6.4,
+                'image_latency_p95_s': 6.7,
+                'text_encode_ms': 120.0,
+                'denoise_ms': 5900.0,
+                'denoise_step_ms': 147.5,
+                'vae_decode_ms': 380.0,
+                'quality': [{'name': 'BF16 parity', 'value': 'cos 0.9994 / PSNR 38.2 dB'}],
+            }],
+        }
+        self.write(f'{img_rel}/kindling.json', json.dumps(img_k))
+        self.write(f'{img_rel}/README.md', _base_readme(f'cd {img_rel}\n'))
+        self.write(f'{img_rel}/AGENTS.md', '# Notes\nUse `tesserax --recipe . serve`.\n')
+        self.write(f'{img_rel}/.env.example', '# pins\n')
+        self.write(f'{img_rel}/.gitignore', '.env\n')
+        self.write(f'{img_rel}/docs/card.png', 'png')
+        self.write(f'{img_rel}/recipe.toml', _base_toml(serve='image_size = 1024\n').replace('task = "generate"', 'task = "image"'))
+        self.assertEqual(lr.findings_for(img_rel), [])
+        self.assertIn('6.4 s/img (1024px)', bi.fmt_c1({'model': 'qwen-image-2.1'}, img_k['configs'][0]))
+        rows = card_mod.card_rows(img_k, img_k['configs'][0], hardware_label='RTX 4090 (24 GB)')
+        self.assertTrue(any(r[0] == 'section' and 'Image generation' in r[1] for r in rows))
+        self.assertTrue(any(r[0] == 'section' and 'Pipeline stages' in r[1] for r in rows))
+
+        dec_rel = 'clef-2/mac-m2-max/1x/exlr8-tessera'
+        dec_k = {
+            'version': 1,
+            'id': 'clef-2-exlr8-tessera-1x-mac-m2-max',
+            'status': 'stable',
+            'title': 'Clef-2',
+            'tessera': {'backend': 'metal', 'bytes': 22_000_000_000, 'tesserax': '>=0.8.0'},
+            'default_config': 'default',
+            'configs': [{
+                'id': 'default',
+                'nodes': 1,
+                'max_context': 16384,
+                'max_concurrent': 4,
+                'decisions_per_sec': 12.5,
+                'latency_p50_ms': 80.0,
+                'latency_p95_ms': 92.0,
+                'decide_concurrency': [
+                    {'streams': 1, 'aggregate_dps': 12.5, 'latency_p50_ms': 80.0},
+                    {'streams': 4, 'aggregate_dps': 36.2, 'latency_p50_ms': 110.5},
+                ],
+                'quality': [{'name': 'BF16 parity', 'value': '99.8% argmax match'}],
+            }],
+        }
+        self.write(f'{dec_rel}/kindling.json', json.dumps(dec_k))
+        self.write(f'{dec_rel}/README.md', _base_readme(f'cd {dec_rel}\n'))
+        self.write(f'{dec_rel}/AGENTS.md', '# Notes\nUse `tesserax --recipe . serve`.\n')
+        self.write(f'{dec_rel}/.env.example', '# pins\n')
+        self.write(f'{dec_rel}/.gitignore', '.env\n')
+        self.write(f'{dec_rel}/docs/card.png', 'png')
+        self.write(f'{dec_rel}/recipe.toml', _base_toml(serve='manifest = "k4"\n').replace('task = "generate"', 'task = "decide"'))
+        self.assertEqual(lr.findings_for(dec_rel), [])
+        self.assertIn('12.5 dec/s (80 ms)', bi.fmt_c1({'model': 'clef-2'}, dec_k['configs'][0]))
+        self.assertIn('36.2 dec/s (110.5 ms)', bi.fmt_c4({'model': 'clef-2'}, dec_k['configs'][0]))
+        rows = card_mod.card_rows(dec_k, dec_k['configs'][0], hardware_label='Apple M2 Max (32 GB)')
+        self.assertTrue(any(r[0] == 'section' and 'Decisions · dec/s' in r[1] for r in rows))
+        self.assertTrue(any(r[0] == 'section' and 'Latency · ms, one request' in r[1] for r in rows))
+
 
 if __name__ == '__main__':
     unittest.main()

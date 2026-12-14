@@ -24,7 +24,7 @@ INDEX = ROOT / 'index.json'
 README = ROOT / 'README.md'
 START = '<!-- recipes:index:start -->'
 END = '<!-- recipes:index:end -->'
-WORKLOADS = {'llm', 'embed', 'transcribe', 'diarize', 'image', 'speech', 'detect'}
+WORKLOADS = {'llm', 'embed', 'transcribe', 'diarize', 'image', 'speech', 'detect', 'decide'}
 SLUG = re.compile(r'^[a-z0-9][a-z0-9.-]*$')
 COUNT = re.compile(r'^([1-9][0-9]*)x$')
 NOT_RECIPES = {'tools', 'schema', 'cli'}
@@ -188,8 +188,19 @@ def fmt_c1(e, c):
     if c1:
         val = fmt_tps(c1.get('per_stream_tps') or c1.get('aggregate_tps'))
         return f'{val} (embed)' if 'embedding' in e['model'] else val
-    fps = c.get('throughput_fps')
+    img_s = c.get('image_latency_p50_s')
+    if isinstance(img_s, (int, float)) and not isinstance(img_s, bool):
+        imgsz = c.get('image_size')
+        if isinstance(imgsz, int) and not isinstance(imgsz, bool):
+            return f'{fmt_tps(img_s)} s/img ({imgsz}px)'
+        return f'{fmt_tps(img_s)} s/img'
+    dps = c.get('decisions_per_sec')
     lat = c.get('latency_p50_ms')
+    if isinstance(dps, (int, float)) and not isinstance(dps, bool):
+        if isinstance(lat, (int, float)) and not isinstance(lat, bool):
+            return f'{fmt_tps(dps)} dec/s ({fmt_tps(lat)} ms)'
+        return f'{fmt_tps(dps)} dec/s'
+    fps = c.get('throughput_fps')
     if isinstance(fps, (int, float)) and not isinstance(fps, bool):
         if isinstance(lat, (int, float)) and not isinstance(lat, bool):
             return f'{fmt_tps(fps)} img/s ({fmt_tps(lat)} ms)'
@@ -228,6 +239,19 @@ def fmt_c4(e, c):
         pick = min(dmulti, key=lambda x: abs(x['streams'] - 4))
         agg = fmt_tps(pick.get('aggregate_fps'))
         return f'{agg} img/s (C{pick["streams"]})'
+    decc = c.get('decide_concurrency') or []
+    dec4 = next((x for x in decc if x.get('streams') == 4), None)
+    if dec4:
+        agg = fmt_tps(dec4.get('aggregate_dps'))
+        p50 = dec4.get('latency_p50_ms')
+        if isinstance(p50, (int, float)) and not isinstance(p50, bool):
+            return f'{agg} dec/s ({fmt_tps(p50)} ms)'
+        return f'{agg} dec/s'
+    decmulti = [x for x in decc if (x.get('streams') or 0) > 1]
+    if decmulti:
+        pick = min(decmulti, key=lambda x: abs(x['streams'] - 4))
+        agg = fmt_tps(pick.get('aggregate_dps'))
+        return f'{agg} dec/s (C{pick["streams"]})'
     return '–'
 
 

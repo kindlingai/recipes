@@ -164,7 +164,61 @@
           "image_size": {
             "type": "integer",
             "minimum": 1,
-            "description": "Detection input resolution in pixels (square side length, e.g. 640)"
+            "description": "Image resolution in pixels (square side length, e.g. 640 for detect or 1024 for image generation)"
+          },
+          "image_steps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Denoising steps per generated image (e.g. 16 for FLUX.3 klein, 40 for Qwen-Image 2.1)"
+          },
+          "image_latency_p50_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Single-image end-to-end generation p50 latency in seconds (text encode, denoise, VAE decode, PNG encode)"
+          },
+          "image_latency_p95_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Single-image end-to-end generation p95 latency in seconds"
+          },
+          "denoise_step_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Median per-step denoising latency in milliseconds"
+          },
+          "text_encode_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Median prompt text-encoding latency in milliseconds"
+          },
+          "denoise_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Median total denoising latency across all steps in milliseconds"
+          },
+          "vae_decode_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Median VAE decode latency in milliseconds"
+          },
+          "decisions_per_sec": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Single-stream structured decision throughput in decisions per second (/v1/systemone)"
+          },
+          "decide_concurrency": {
+            "type": "array",
+            "description": "Aggregate structured decision throughput in decisions per second across concurrent request streams.",
+            "items": {
+              "type": "object",
+              "required": ["streams", "aggregate_dps"],
+              "properties": {
+                "streams": { "type": "integer", "minimum": 1 },
+                "aggregate_dps": { "type": "number", "exclusiveMinimum": 0 },
+                "latency_p50_ms": { "type": "number", "exclusiveMinimum": 0 },
+                "latency_p95_ms": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            }
           },
           "latency_p50_ms": {
             "type": "number",

@@ -266,6 +266,33 @@ def card_rows(doc, c, hardware_label=None, title_split=False):
 
     imgsz = c.get('image_size')
     has_imgsz = isinstance(imgsz, int) and not isinstance(imgsz, bool) and imgsz > 0
+    steps = c.get('image_steps')
+    has_steps = isinstance(steps, int) and not isinstance(steps, bool) and steps > 0
+    img_lat_items = [
+        (label, c[k], f'{num(c[k])} s')
+        for k, label in (
+            ('image_latency_p50_s', 'p50 total'),
+            ('image_latency_p95_s', 'p95 total'),
+        )
+        if is_num(c.get(k))
+    ]
+    if img_lat_items:
+        img_hdr = f'Image generation · s, {imgsz}px' if has_imgsz else 'Image generation · s'
+        if has_steps:
+            img_hdr += f', {steps} steps'
+        bars(img_hdr, img_lat_items)
+    stage_items = [
+        (label, c[k], f'{num(c[k])} ms')
+        for k, label in (
+            ('text_encode_ms', 'text encode'),
+            ('denoise_ms', 'denoise'),
+            ('vae_decode_ms', 'VAE decode'),
+            ('denoise_step_ms', 'per step'),
+        )
+        if is_num(c.get(k))
+    ]
+    bars('Pipeline stages · ms', stage_items)
+
     lat_items = [
         (label, c[k], f'{num(c[k])} ms')
         for k, label in (
@@ -275,7 +302,14 @@ def card_rows(doc, c, hardware_label=None, title_split=False):
         )
         if is_num(c.get(k))
     ]
-    bars(f'Latency · ms, {imgsz}px' if has_imgsz else 'Latency · ms, one image', lat_items)
+    is_decide = is_num(c.get('decisions_per_sec')) or bool(c.get('decide_concurrency'))
+    if has_imgsz:
+        lat_hdr = f'Latency · ms, {imgsz}px'
+    elif is_decide:
+        lat_hdr = 'Latency · ms, one request'
+    else:
+        lat_hdr = 'Latency · ms, one image'
+    bars(lat_hdr, lat_items)
 
     def detect_conc_text(x):
         parts = [f"{num(x['aggregate_fps'])} img/s"]
@@ -300,7 +334,32 @@ def card_rows(doc, c, hardware_label=None, title_split=False):
         tp_items.insert(0, ('1 stream', fps_single, f'{num(fps_single)} img/s'))
     bars('Throughput · img/s', tp_items)
 
+    def decide_conc_text(x):
+        parts = [f"{num(x['aggregate_dps'])} dec/s"]
+        if is_num(x.get('latency_p50_ms')):
+            parts.append(f"p50 {num(x['latency_p50_ms'])} ms")
+        if is_num(x.get('latency_p95_ms')):
+            parts.append(f"p95 {num(x['latency_p95_ms'])} ms")
+        return '  '.join(parts)
+
+    dec_conc = [
+        x for x in (c.get('decide_concurrency') or [])
+        if isinstance(x, dict)
+        and isinstance(x.get('streams'), int) and not isinstance(x.get('streams'), bool)
+        and is_num(x.get('aggregate_dps'))
+    ]
+    dec_tp_items = [
+        (f"{x['streams']} stream{'s' if x['streams'] != 1 else ''}", x['aggregate_dps'], decide_conc_text(x))
+        for x in dec_conc
+    ]
+    dps_single = c.get('decisions_per_sec')
+    if is_num(dps_single) and not any(x['streams'] == 1 for x in dec_conc):
+        dec_tp_items.insert(0, ('1 stream', dps_single, f'{num(dps_single)} dec/s'))
+    bars('Decisions · dec/s', dec_tp_items)
+
     limits = [f'image size {imgsz}px'] if has_imgsz else []
+    if has_steps:
+        limits.append(f'{steps} steps')
     limits.extend(f'{name} {num(c[k])}' for k, name in (
         ('max_context', 'max context'), ('kv_pool_tokens', 'KV pool'), ('max_concurrent', 'max concurrent'))
         if is_num(c.get(k)))

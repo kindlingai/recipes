@@ -1,4 +1,8 @@
 {
+  "clef-2": {
+    "params": "56.8B-A3.1B",
+    "workload": "decide"
+  },
   "deepseek-v4.1-flash": {
     "params": "763B"
   },
@@ -9,6 +13,10 @@
   "embeddinggemma-2": {
     "params": "740M",
     "workload": "embed"
+  },
+  "flux3-klein": {
+    "params": "5.6B+4B",
+    "workload": "image"
   },
   "glm-5.3": {
     "params": "744B"
@@ -33,6 +41,10 @@
   },
   "nemotron-3.5-super-vl": {
     "params": "120B-A12B"
+  },
+  "qwen-image-2.1": {
+    "params": "7B+8B",
+    "workload": "image"
   },
   "qwen3-asr-1.7b": {
     "params": "1.7B",

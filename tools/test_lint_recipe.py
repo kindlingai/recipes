@@ -227,7 +227,9 @@ class LintRecipeSafetyTests(unittest.TestCase):
     def test_rejects_invalid_080_live_serve_values(self):
         for key, val in (
             ('asr_manifest', '"../etc"'),
+            ('asr_manifest', '"k4\\n"'),
             ('tts_manifest', '"a/b"'),
+            ('tts_manifest', '"bit300\\n"'),
             ('asr_batch', '0'),
             ('asr_batch', 'true'),
             ('tts_slots', '0'),

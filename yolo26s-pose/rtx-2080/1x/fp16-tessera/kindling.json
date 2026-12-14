@@ -1,49 +1,28 @@
 {
-  "version": 1,
-  "id": "yolo26s-pose-fp16-tessera-1x-rtx2080",
-  "status": "stable",
-  "title": "YOLO26s-Pose",
-  "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26s-Pose (10.4M, 17-keypoint human pose estimation (COCO-Pose)) in FP16 weights and FP16 activations on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with native Tessera CUDA on /v1/detect (640px): 6.33 ms inference, 11.57 ms HTTP p50 (84.6 img/s at C=1), 151.5 img/s aggregate at C=4, 300 MiB GPU memory (182.4 MiB memory budget).",
-  "model": "Ultralytics/YOLO26 (yolo26s-pose.pt)",
-  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-  "tessera": {
-    "backend": "cuda",
-    "bytes": 191211776,
-    "tesserax": ">=0.7.6"
-  },
-  "hardware": "RTX 2080",
-  "stack": [
-    "Tessera",
-    "CUDA sm_75",
-    "FP16 weights + FP16 activations",
-    "/v1/detect"
-  ],
-  "default_config": "cuda-sm75-fp16",
   "configs": [
     {
-      "id": "cuda-sm75-fp16",
-      "label": "CUDA sm_75 · FP16 · 640px",
-      "nodes": 1,
-      "image_size": 640,
-      "latency_p50_ms": 11.57,
-      "latency_p95_ms": 12.85,
-      "inference_p50_ms": 6.33,
-      "throughput_fps": 84.6,
       "detect_concurrency": [
         {
-          "streams": 1,
           "aggregate_fps": 84.6,
           "latency_p50_ms": 11.57,
-          "latency_p95_ms": 12.85
+          "latency_p95_ms": 12.85,
+          "streams": 1
         },
         {
-          "streams": 4,
           "aggregate_fps": 151.5,
-          "latency_p50_ms": 25.3
+          "latency_p50_ms": 25.3,
+          "streams": 4
         }
       ],
+      "id": "cuda-sm75-fp16",
+      "image_size": 640,
+      "inference_p50_ms": 6.33,
+      "label": "CUDA sm_75 · FP16 · 640px",
+      "latency_p50_ms": 11.57,
+      "latency_p95_ms": 12.85,
       "max_concurrent": 4,
+      "nodes": 1,
+      "notes": "Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 6.33 ms; HTTP /v1/detect C=1: 11.57 ms p50 / 12.85 ms p95 (84.6 img/s); HTTP C=4 dynamic micro-batching: 151.5 img/s (25.3 ms p50). GPU memory: 300 MiB (nvidia-smi); size --boot peak_device_used: 195,035,136 bytes (186.0 MiB); serve RSS: 228 MiB; tessera.bytes (191,211,776 bytes) uses the conservative unified-memory tesserax size need (includes load_copy headroom; discrete GPUs have copy=0); load time: 0.4 s.",
       "quality": [
         {
           "name": "Parity (bus.jpg)",
@@ -54,7 +33,28 @@
           "value": "63.0 pose mAP50-95 (COCO-Pose val2017, upstream e2e)"
         }
       ],
-      "notes": "Measured 2026-12-13 on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 6.33 ms; HTTP /v1/detect C=1: 11.57 ms p50 / 12.85 ms p95 (84.6 img/s); HTTP C=4 dynamic micro-batching: 151.5 img/s (25.3 ms p50). GPU memory: 300 MiB (nvidia-smi); size --boot peak_device_used: 195,035,136 bytes (186.0 MiB); serve RSS: 228 MiB; tessera.bytes (191,211,776 bytes) uses the conservative unified-memory tesserax size need (includes load_copy headroom; discrete GPUs have copy=0); load time: 0.4 s."
+      "throughput_fps": 84.6
     }
-  ]
+  ],
+  "default_config": "cuda-sm75-fp16",
+  "hardware": "RTX 2080",
+  "id": "yolo26s-pose-fp16-tessera-1x-rtx2080",
+  "model": "Ultralytics/YOLO26 (yolo26s-pose.pt)",
+  "stack": [
+    "Tessera",
+    "CUDA sm_75",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "status": "stable",
+  "summary": "YOLO26s-Pose (10.4M, 17-keypoint human pose estimation (COCO-Pose)) in FP16 weights and FP16 activations on one NVIDIA RTX 2080 (Turing sm_75, 8 GB) with native Tessera CUDA on /v1/detect (640px): 6.33 ms inference, 11.57 ms HTTP p50 (84.6 img/s at C=1), 151.5 img/s aggregate at C=4, 300 MiB GPU memory (182.4 MiB memory budget).",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 191211776,
+    "tesserax": ">=0.7.6"
+  },
+  "title": "YOLO26s-Pose",
+  "variant": "Tessera CUDA · FP16 weights + FP16 activations, 640px",
+  "version": 1,
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
 }

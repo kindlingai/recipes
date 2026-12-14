@@ -1,49 +1,28 @@
 {
-  "version": 1,
-  "id": "yolo26s-pose-fp16-tessera-1x-strix-halo",
-  "status": "stable",
-  "title": "YOLO26s-Pose",
-  "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26s-Pose (10.4M, 17-keypoint human pose estimation (COCO-Pose)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 4.67 ms inference, 8.21 ms HTTP p50 (119.1 img/s at C=1), 231.8 img/s aggregate at C=4, 324 MiB GPU memory (182.4 MiB memory budget).",
-  "model": "Ultralytics/YOLO26 (yolo26s-pose.pt)",
-  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-  "tessera": {
-    "backend": "rocm",
-    "bytes": 191211776,
-    "tesserax": ">=0.7.6"
-  },
-  "hardware": "Strix Halo (Ryzen AI Max+ 395)",
-  "stack": [
-    "Tessera",
-    "ROCm gfx1151",
-    "FP16 weights + FP16 activations",
-    "/v1/detect"
-  ],
-  "default_config": "rocm-gfx1151-fp16",
   "configs": [
     {
-      "id": "rocm-gfx1151-fp16",
-      "label": "ROCm gfx1151 · FP16 · 640px",
-      "nodes": 1,
-      "image_size": 640,
-      "latency_p50_ms": 8.21,
-      "latency_p95_ms": 10.09,
-      "inference_p50_ms": 4.67,
-      "throughput_fps": 119.1,
       "detect_concurrency": [
         {
-          "streams": 1,
           "aggregate_fps": 119.1,
           "latency_p50_ms": 8.21,
-          "latency_p95_ms": 10.09
+          "latency_p95_ms": 10.09,
+          "streams": 1
         },
         {
-          "streams": 4,
           "aggregate_fps": 231.8,
-          "latency_p50_ms": 16.4
+          "latency_p50_ms": 16.4,
+          "streams": 4
         }
       ],
+      "id": "rocm-gfx1151-fp16",
+      "image_size": 640,
+      "inference_p50_ms": 4.67,
+      "label": "ROCm gfx1151 · FP16 · 640px",
+      "latency_p50_ms": 8.21,
+      "latency_p95_ms": 10.09,
       "max_concurrent": 4,
+      "nodes": 1,
+      "notes": "Measured 2026-12-13 on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 4.67 ms; HTTP /v1/detect C=1: 8.21 ms p50 / 10.09 ms p95 (119.1 img/s); HTTP C=4 dynamic micro-batching: 231.8 img/s (16.4 ms p50). GPU memory: 324 MiB; serve RSS: 272 MiB; tesserax size need: 191,211,776 bytes; load time: 0.19 s.",
       "quality": [
         {
           "name": "Parity (bus.jpg)",
@@ -54,7 +33,28 @@
           "value": "63.0 pose mAP50-95 (COCO-Pose val2017, upstream e2e)"
         }
       ],
-      "notes": "Measured 2026-12-13 on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 4.67 ms; HTTP /v1/detect C=1: 8.21 ms p50 / 10.09 ms p95 (119.1 img/s); HTTP C=4 dynamic micro-batching: 231.8 img/s (16.4 ms p50). GPU memory: 324 MiB; serve RSS: 272 MiB; tesserax size need: 191,211,776 bytes; load time: 0.19 s."
+      "throughput_fps": 119.1
     }
-  ]
+  ],
+  "default_config": "rocm-gfx1151-fp16",
+  "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+  "id": "yolo26s-pose-fp16-tessera-1x-strix-halo",
+  "model": "Ultralytics/YOLO26 (yolo26s-pose.pt)",
+  "stack": [
+    "Tessera",
+    "ROCm gfx1151",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "status": "stable",
+  "summary": "YOLO26s-Pose (10.4M, 17-keypoint human pose estimation (COCO-Pose)) in FP16 weights and FP16 activations on one AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151) with native Tessera ROCM on /v1/detect (640px): 4.67 ms inference, 8.21 ms HTTP p50 (119.1 img/s at C=1), 231.8 img/s aggregate at C=4, 324 MiB GPU memory (182.4 MiB memory budget).",
+  "tessera": {
+    "backend": "rocm",
+    "bytes": 191211776,
+    "tesserax": ">=0.7.6"
+  },
+  "title": "YOLO26s-Pose",
+  "variant": "Tessera ROCm · FP16 weights + FP16 activations, 640px",
+  "version": 1,
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
 }

@@ -1,49 +1,28 @@
 {
-  "version": 1,
-  "id": "yolo26n-fp16-tessera-1x-mac-studio",
-  "status": "stable",
-  "title": "YOLO26n",
-  "variant": "Tessera Metal · FP16 weights + FP16 activations, 640px",
-  "summary": "YOLO26n (2.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 4.9 ms inference, 14.44 ms HTTP p50 (83.1 img/s at C=1), 191.1 img/s aggregate at C=4, 101 MiB GPU memory (101.2 MiB memory budget).",
-  "model": "Ultralytics/YOLO26 (yolo26n.pt)",
-  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d",
-  "tessera": {
-    "backend": "metal",
-    "bytes": 106115584,
-    "tesserax": ">=0.7.6"
-  },
-  "hardware": "Mac Studio (Apple Silicon)",
-  "stack": [
-    "Tessera",
-    "Metal",
-    "FP16 weights + FP16 activations",
-    "/v1/detect"
-  ],
-  "default_config": "metal-fp16",
   "configs": [
     {
-      "id": "metal-fp16",
-      "label": "Metal · FP16 · 640px",
-      "nodes": 1,
-      "image_size": 640,
-      "latency_p50_ms": 14.44,
-      "latency_p95_ms": 15.97,
-      "inference_p50_ms": 4.9,
-      "throughput_fps": 83.1,
       "detect_concurrency": [
         {
-          "streams": 1,
           "aggregate_fps": 83.1,
           "latency_p50_ms": 14.44,
-          "latency_p95_ms": 15.97
+          "latency_p95_ms": 15.97,
+          "streams": 1
         },
         {
-          "streams": 4,
           "aggregate_fps": 191.1,
-          "latency_p50_ms": 20.3
+          "latency_p50_ms": 20.3,
+          "streams": 4
         }
       ],
+      "id": "metal-fp16",
+      "image_size": 640,
+      "inference_p50_ms": 4.9,
+      "label": "Metal · FP16 · 640px",
+      "latency_p50_ms": 14.44,
+      "latency_p95_ms": 15.97,
       "max_concurrent": 4,
+      "nodes": 1,
+      "notes": "Measured 2026-12-13 on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 4.9 ms; HTTP /v1/detect C=1: 14.44 ms p50 / 15.97 ms p95 (83.1 img/s); HTTP C=4 dynamic micro-batching: 191.1 img/s (20.3 ms p50). GPU memory: 101 MiB; serve RSS: 230 MiB; tesserax size need: 106,115,584 bytes; load time: 0.09 s.",
       "quality": [
         {
           "name": "Parity (bus.jpg)",
@@ -54,7 +33,28 @@
           "value": "40.9 mAP50-95 (COCO val2017, upstream e2e)"
         }
       ],
-      "notes": "Measured 2026-12-13 on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with Tessera aa5fd17e3 (shipping in >=0.7.6), 1280x720 JPEG input at image_size=640, weight_dtype=f16, [lower.pins] activations=f16. Single-image forward pass: 4.9 ms; HTTP /v1/detect C=1: 14.44 ms p50 / 15.97 ms p95 (83.1 img/s); HTTP C=4 dynamic micro-batching: 191.1 img/s (20.3 ms p50). GPU memory: 101 MiB; serve RSS: 230 MiB; tesserax size need: 106,115,584 bytes; load time: 0.09 s."
+      "throughput_fps": 83.1
     }
-  ]
+  ],
+  "default_config": "metal-fp16",
+  "hardware": "Mac Studio (Apple Silicon)",
+  "id": "yolo26n-fp16-tessera-1x-mac-studio",
+  "model": "Ultralytics/YOLO26 (yolo26n.pt)",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "FP16 weights + FP16 activations",
+    "/v1/detect"
+  ],
+  "status": "stable",
+  "summary": "YOLO26n (2.4M, object detection (80 COCO classes)) in FP16 weights and FP16 activations on one Apple Silicon Mac (measured on Apple M2 Max, 32 GiB unified memory) with native Tessera METAL on /v1/detect (640px): 4.9 ms inference, 14.44 ms HTTP p50 (83.1 img/s at C=1), 191.1 img/s aggregate at C=4, 101 MiB GPU memory (101.2 MiB memory budget).",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 106115584,
+    "tesserax": ">=0.7.6"
+  },
+  "title": "YOLO26n",
+  "variant": "Tessera Metal · FP16 weights + FP16 activations, 640px",
+  "version": 1,
+  "weights_commit": "070ac3c51435984d992ba92eb3f234daf4e4500d"
 }

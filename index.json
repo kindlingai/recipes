@@ -5010,95 +5010,80 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T19:54:18-08:00",
+      "updated_at": "2026-12-15T08:57:56Z",
       "kindling": {
-        "version": 1,
-        "id": "hy4-flash-exlr8-tessera-1x-mac-studio",
-        "status": "stable",
-        "title": "Hy4-flash",
-        "variant": "Tessera Metal · EXLR8 k4, 4M BF16 KV, DFly2 MTP-5 Adaptive (256 GB Mac Studio)",
-        "summary": "Tencent Hy4-flash (220B-A12B MoE, 512 experts top-16, 63.5B Engram + ViT + 5-layer DFly2) in calibrated EXLR8 k4 (4 bpw pmcgx routed experts, BF16 compute, 1M max context / 4M pooled BF16 KV for 4x 1M concurrent sessions, 8 slots, native DFly2 MTP-5 adaptive) on 1x Mac Studio (Apple M5 Ultra, Metal 4): 104.9 code / 50.1 prose / 134.8 structured / 142.6 counting tok/s decode (145-153 ms TTFT), C=1/2/4/8 aggregate scaling 72.9 / 100.8 / 132.6 / 145.3 tok/s, cold prefill 1,029 / 1,104 / 1,021 tok/s at 8K/32K/128K (41.0 / 37.9 / 32.7 tok/s post-prefill decode), 128K needle-in-a-haystack PASS (130,947 tok), count-to-200 PASS (3/3 clean), 0 suspect replies, T=0 3/3 bit-exact determinism, and 94.50 GB Metal boot footprint (156.3 GB worst-case at full 4M BF16 KV, keeping the 79 GiB Engram table hot in 256 GB unified RAM).",
-        "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
-        "weights_commit": "e423a8517d2ea804d40bece8ec4929e6ff7f73b9",
-        "tessera": {
-          "backend": "metal",
-          "bytes": 94504468480,
-          "tesserax": ">=0.6.3"
-        },
-        "hardware": "Mac Studio (Apple Silicon)",
-        "stack": [
-          "Tessera",
-          "Metal",
-          "Metal 4",
-          "exlr8",
-          "BF16 KV",
-          "DFly2",
-          "Vision"
-        ],
-        "default_config": "metal-k4-mtp5-4m-bf16",
         "configs": [
           {
-            "id": "metal-k4-mtp5-4m-bf16",
-            "label": "Metal 4 · EXLR8 k4 · DFly2 MTP-5 Adaptive · 4M BF16 KV · 8 slots",
-            "nodes": 1,
+            "concurrency": [
+              {
+                "aggregate_tps": 70.9,
+                "per_stream_tps": 77.8,
+                "streams": 1,
+                "ttft_p50_s": 0.171
+              },
+              {
+                "aggregate_tps": 120.8,
+                "per_stream_tps": 70.4,
+                "streams": 2,
+                "ttft_p50_s": 0.271
+              },
+              {
+                "aggregate_tps": 148.2,
+                "per_stream_tps": 50.3,
+                "streams": 4,
+                "ttft_p50_s": 0.362
+              },
+              {
+                "aggregate_tps": 162.8,
+                "per_stream_tps": 30.6,
+                "streams": 8,
+                "ttft_p50_s": 0.541
+              }
+            ],
             "decode": {
-              "code": 104.9,
-              "prose": 50.1,
-              "structured": 134.8
+              "code": 103.1,
+              "prose": 49.9,
+              "structured": 133.9
             },
             "decode_extra": {
-              "counting": 142.6
+              "counting": 140.8
             },
+            "id": "metal-k4-mtp5-4m-bf16",
+            "kv_pool_tokens": 4194304,
+            "label": "Metal 4 · EXLR8 k4 · BatchDfly MTP-5 Adaptive + Prefix Reuse · 4M BF16 KV · 8 slots",
+            "max_concurrent": 8,
+            "max_context": 1048576,
+            "nodes": 1,
+            "notes": "Measured 2026-12-15 UTC (2026-12-14/15 PST) on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, Metal 4, 256 GB unified RAM, 1,228 GB/s) with released Tessera v0.8.0 (cebe80fc7; includes PRs #3296 BatchDfly prefix reuse and #3311 Metal picked_trellis_metal post-op fusion). EXLR8 k4 (BF16 dense pin e423a851, 175,354,998,594 B / 163.31 GiB disk), --dtype :operand=bf16, barred=['lanes_bf16'] with zero manual Metal shape overrides, --kv-dtype bf16, --kv-cache-tokens 4194304 (4x 1M), --slots 8, --max-batch-rows 2048, --no-host-embed, --mtp 5 --spec-adaptive --reuse-prefix, and locked sampling defaults (T=0.6, top_p=0.95, top_k=20, min_p=0.05; sampling_defaults='model'). Sizing on v0.8.0: tesserax size reports 156,306,204,416 B need (145.57 GiB; weights 91.18 GB, KV 62.10 GB, scratch 2.29 GB, load_copy 0.74 GB), 101.39 GB headroom (keeps the 78.68 GiB Engram table hot in 256 GB unified RAM); tesserax size --boot loads in 18.46 s (3.67x faster than v0.6.3 67.8 s) at 94.44 GB Metal / 96.58 GB RSS peak; anonymous HF size check PASS (126 decode / 85 prefill fallback sites). Official bench.py --runs 6 --effort no_think on v0.8.0: 103.1 code / 49.9 prose / 133.9 structured / 140.8 counting tok/s (71.83% DFly2 accept, 19,946/27,769, 3.61 tok/step; non-spec gate PASS at 49.9 vs 40.0 prose, +24.8%); C1/C2/C4/C8 70.9 / 120.8 / 148.2 / 162.8 tok/s (+11.8% to +19.8% at C2..C8 vs v0.6.3); cold prefill 1,463 / 1,501 / 1,374 tok/s (+34.6% to +42.2%), cached TTFT 0.18 / 0.23 / 0.25 s (8,156 / 32,697 / 131,130 cached tok; 382x faster at 128K); 128K needle PASS (131,190 tok), Count-200 3/3 PASS, prompt cache 432/433 PASS, 0 suspect, T=0 3/3 determinism PASS (a83fb4507276). RealMark on v0.8.0 (ripal-v19, 1809867, C=1,2,4 --probe, reasoning_effort=no_think, server-default sampling): RIPAL 1,581.6 (A-), C1 1,272.1 (91.1% A-), C2 1,634.3 (92.8% A-), C4 1,903.0 (93% A), 16/16 per lane, 0 HTTP errors, 99.46% measured prefix cache hit rate (11,691,598/11,755,433 tok; 70,606/70,672 probe restore in 0.22 s); card footnotes 4/4/4 expected-word-overlap flags (32-57%) across C=1/2/4. BusinessMark Light on v0.8.0 (9739e2f, C=2, T=0.6, top_p=0.95, top_k=20, min_p=0.05, --preserve-reasoning): 98.12% (6/6 PASS, 4/6 at 100%, predicted 96.11% ± 3.4 pts), 769 tool calls, 0 tool/API errors, 80.12% cached prompt tokens (2,511,561/3,134,628). Functional checks on v0.8.0: Vision 3/3 PASS (0.40-0.79 s); 5m C=2 soak 102 reqs / 24,999 tok / 81.6 agg tok/s / 0 errors / 0 loops / 0.0 MB swap delta (RSS 95.8 GB flat); sampling-sweep.py --preset quick (11 arms, n=24/arm) confirmed 100% JSON / 0% trunc / 0% unclosed think (locked arm 0.7937 vs upstream 0.7250; all 11 arms flagged loop_rate heuristics, 12.5% locked vs 8.3% min_p=0.0, winner=null, while 5m soak and BusinessMark Light had 0% loops); protocol matrix raw:all 33/33 PASS (0 errors), pi:all 33/33 PASS (0 errors), claude-code 11/11 protocol (0 errors) / 9/11 tasks, Core 5 total 75/77 tasks completed with 11 expected Hermes HTTP 400 (response_format) and 131 sandbox telemetry blocks (0 other errors). Limitation: batched speculative decoding (slots=8 BatchDfly) runs unguided and returns HTTP 400 for response_format, non-neutral presence/frequency penalties, min_tokens>0, or tool_choice != auto.",
             "prefill": [
               {
                 "context": 8192,
-                "tps": 1029
+                "tps": 1463
               },
               {
                 "context": 32768,
-                "tps": 1104
+                "tps": 1501
               },
               {
                 "context": 131072,
-                "tps": 1021
+                "tps": 1374
               }
             ],
-            "concurrency": [
-              {
-                "streams": 1,
-                "aggregate_tps": 72.9,
-                "per_stream_tps": 81.2,
-                "ttft_p50_s": 0.148
-              },
-              {
-                "streams": 2,
-                "aggregate_tps": 100.8,
-                "per_stream_tps": 68.1,
-                "ttft_p50_s": 0.31
-              },
-              {
-                "streams": 4,
-                "aggregate_tps": 132.6,
-                "per_stream_tps": 47.8,
-                "ttft_p50_s": 0.397
-              },
-              {
-                "streams": 8,
-                "aggregate_tps": 145.3,
-                "per_stream_tps": 28.3,
-                "ttft_p50_s": 0.704
-              }
-            ],
-            "max_context": 1048576,
-            "kv_pool_tokens": 4194304,
-            "max_concurrent": 8,
             "quality": [
               {
-                "name": "Needle recall",
-                "value": "PASS at 128K (130,947 tok; 0 suspect)"
+                "name": "BusinessMark Light (6x1, T=0.6)",
+                "value": "98.12% (6/6 PASS, 4/6 at 100%) · predicted 96.11% ± 3.4 pts · 769 tool calls · 0 API errors"
               },
               {
-                "name": "1M needle (one run, 2026-12-07)",
+                "name": "RealMark (C=1,2,4, ripal-v19, no_think)",
+                "value": "RIPAL 1,581.6 (A-) · 99.46% prefix cache hits · 16/16 per lane · 0 HTTP errors"
+              },
+              {
+                "name": "128K needle-in-a-haystack (131,190 tok)",
+                "value": "PASS (exact recall, 0 suspect)"
+              },
+              {
+                "name": "1M needle (historical 2026-12-07 on 73fa48e4)",
                 "value": "PASS at 1,039,180 tok; 4 sessions at 1M: 4/4 PASS"
               },
               {
@@ -5107,16 +5092,40 @@
               },
               {
                 "name": "T=0 determinism (3/3 runs)",
-                "value": "PASS (bit-exact hash 75108282a4d3)"
+                "value": "PASS (bit-exact hash a83fb4507276)"
               },
               {
-                "name": "Sampling sweep",
-                "value": "0.8625 (91.7% pass, 100% JSON, 0% trunc)"
+                "name": "Vision multimodal check",
+                "value": "PASS (3/3 end-to-end: OCR, shapes/colors, bar chart)"
               }
-            ],
-            "notes": "Measured 2026-12-07 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, Metal 4, 256 GB unified RAM, 1,228 GB/s) with Tessera (main 5a746cc0: includes merged PRs #2383, #2384, #2393, #2395, #2397, #2399, #2400, #2406, #2409, #2419) using official gr8 bench.py --effort no_think. tesserax size --boot at 4M (4x 1M) pooled BF16 KV + 8 slots + DFly2 MTP-5 adaptive: 94.50 GB Metal device / 98.88 GB RSS at boot (dynamic paged KV; 156.3 GB / 145.6 GiB worst-case at full 4M pool, keeping the 79 GiB Engram table resident in 256 GB unified RAM). Decode C=1: 104.9 code / 50.1 prose / 134.8 structured / 142.6 counting tok/s; Concurrency C1/C2/C4/C8: 72.9 / 100.8 / 132.6 / 145.3 tok/s aggregate; Cold prefill 8K/32K/128K: 1,029 / 1,104 / 1,021 tok/s (post-prefill decode 41.0 / 37.9 / 32.7 tok/s); 128K needle PASS (130,947 tok), Count-200 PASS (3/3), 0 suspect."
+            ]
           }
-        ]
+        ],
+        "default_config": "metal-k4-mtp5-4m-bf16",
+        "hardware": "Mac Studio (Apple Silicon)",
+        "id": "hy4-flash-exlr8-tessera-1x-mac-studio",
+        "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
+        "stack": [
+          "Tessera",
+          "Metal",
+          "Metal 4",
+          "exlr8",
+          "BF16 KV",
+          "BatchDfly",
+          "Vision"
+        ],
+        "status": "stable",
+        "summary": "Hy4-flash (220B-A12B MoE, 512 experts top-16, 63.5B Engram + ViT + 5-layer DFly2) EXLR8 k4 (BF16 dense & compute, 4M pooled BF16 KV for 4x 1M concurrent sessions, 8 slots, adaptive BatchDfly MTP-5 with prefix reuse) on 1x Mac Studio (Apple M5 Ultra, 256 GB, Metal 4) with Tessera >=0.8.0: 103.1 tok/s code, 49.9 tok/s prose, 133.9 tok/s structured, 140.8 tok/s counting decode (71.8% accept), 162.8 tok/s aggregate at C=8, 1,463 / 1,501 / 1,374 tok/s cold prefill (8K/32K/128K; 0.18–0.25s cached TTFT), RIPAL 1,581.6 (A-, 99.46% prefix cache hits), BusinessMark Light 98.12% (6/6 PASS, predicted 96.11% ± 3.4 pts, 0 API errors), 18.46s warm boot (94.44 GB boot peak / 145.6 GiB full 4M pool), 128K needle PASS, T=0 determinism PASS, and Vision 3/3 PASS.",
+        "supports_vision": true,
+        "tessera": {
+          "backend": "metal",
+          "bytes": 156306204416,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Hy4-flash",
+        "variant": "Tessera Metal · EXLR8 k4, 4M BF16 KV, BatchDfly + Prefix Reuse (256 GB Mac Studio)",
+        "version": 1,
+        "weights_commit": "e423a8517d2ea804d40bece8ec4929e6ff7f73b9"
       }
     },
     {

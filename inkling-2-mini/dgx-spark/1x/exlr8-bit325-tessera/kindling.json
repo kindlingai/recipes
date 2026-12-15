@@ -1,38 +1,149 @@
 {
-  "version": 1,
-  "id": "inkling-2-mini-exlr8-bit325-tessera-1x-spark",
-  "status": "stable",
-  "title": "Inkling-2-Mini",
-  "variant": "Tessera · EXLR8 bit325, BF16 KV, DFlash2, 8× 128K",
-  "summary": "Inkling-2-Mini EXLR8 bit325 on one DGX Spark (GB10, 128 GB) with Tessera CUDA, BF16 KV, prefix reuse and the bundled 279 MB DFlash2 drafter: 87.5 code / 62.1 prose / 139.1 structured tok/s single-stream decode, 241.8 tok/s at 8 streams, 1,711 tok/s cold 8K prefill, 8 slots of 131,072 tokens in a 59.5 GB size need.",
-  "model": "kindlingai/inkling-2-mini-exlr8-k2-k3-k4",
-  "weights_commit": "a29a38d931bb06eacd10059f372932fb3a749019",
-  "hardware": "DGX Spark (GB10)",
-  "tessera": {
-    "backend": "cuda",
-    "bytes": 59475553792,
-    "tesserax": ">=0.5.6"
-  },
-  "stack": [
-    "Tessera",
-    "exlr8",
-    "DFlash2",
-    "BF16 KV",
-    "Prefix Reuse"
-  ],
-  "default_config": "bit325-bf16kv-8x128k",
   "configs": [
     {
-      "id": "bit325-bf16kv-8x128k",
-      "label": "EXLR8 bit325 · BF16 KV · 8× 128K · DFlash2",
+      "concurrency": [
+        {
+          "aggregate_tps": 79.7,
+          "per_stream_tps": 78.4,
+          "streams": 1,
+          "ttft_p50_s": 0.16
+        },
+        {
+          "aggregate_tps": 136.7,
+          "per_stream_tps": 74.2,
+          "streams": 2,
+          "ttft_p50_s": 0.66
+        },
+        {
+          "aggregate_tps": 169.7,
+          "per_stream_tps": 50.9,
+          "streams": 4,
+          "ttft_p50_s": 0.62
+        },
+        {
+          "aggregate_tps": 247.1,
+          "per_stream_tps": 40.1,
+          "streams": 8,
+          "ttft_p50_s": 0.52
+        }
+      ],
+      "concurrency_prompt_tokens": [
+        53,
+        61
+      ],
+      "decode": {
+        "code": 101.1,
+        "prose": 70.9,
+        "structured": 150.1
+      },
+      "decode_ci95": {
+        "code": [
+          89.5,
+          115.1
+        ],
+        "prose": [
+          68.7,
+          73.5
+        ],
+        "structured": [
+          137.6,
+          165
+        ]
+      },
+      "decode_extra": {
+        "counting": 178.6
+      },
+      "decode_prompt_tokens": [
+        52,
+        60
+      ],
+      "id": "bit325-fp8kv-4m-v080",
+      "kv_pool_tokens": 4194304,
+      "label": "EXLR8 bit325 · MXFP8 · FP8 KV 4M · 8 slots · DFlash2",
+      "max_concurrent": 8,
+      "max_context": 1048576,
       "nodes": 1,
+      "notes": "Measured 2026-12-14 on 1x NVIDIA DGX Spark (GB10, 128 GB unified LPDDR5X, sm_121a) with Tessera v0.8.0 (275772967, CUDA) serving stock sm_121a shapes, compute=bf16, weight_dtype=mxfp8, kv_dtype=fp8, kv_cache_tokens=4194304, slots=8, max_model_len=1048576, max_batch_rows=2048, reuse_prefix=true, guided=true, draft=auto, spec_adaptive=true, and sampling defaults T=0.6/top_p=0.95/top_k=20/min_p=0.1. tesserax size need is 88,000,220,548 B (88.00 GB: 13.52 GB weights, 71.10 GB KV, 2.45 GB scratch, 0.93 GB load copy; 37.67 GB headroom; identical with guided=true). Offline check-kernels --arch sm_121a --max-spills 0 passed 171/171 (0 spilling). Cold anonymous Hugging Face pull succeeded in 1,360 s (30,651,462,242 B repo footprint). Official bench.py Tier 1 run (6.0 min, 0 suspect chars, 441/442 cache, 128K needle PASS, dec@128K 34.8 tok/s) recorded /metrics speculative delta 26,151/40,127 accepted (65.17%, 4.21 tok/step across 8,141 verify steps). Prose non-regression vs nodraft (41.1 code / 40.8 prose tok/s) passed by +73.8% (70.9 vs 40.8). Sampling sweep (N=48, T=0.6/min_p=0.1) passed 100% pass, 100% JSON, 0% loops vs upstream T=1.0 failing 4.2% loops. BusinessMark Light (commit 9739e2f, C=4, --preserve-reasoning) scored 79.0% Light (88.39% predicted quality, 4/6 solved, 0 API errors, 21.0 min wall). RealMark (commit 1809867, effort=none) scored 1,524.5 C- forced (C=1 16/16, C=2 15/16, 0 API errors) and 1,124.9 B auto (stopped at C=1 3/16 on max_tokens, 0 API errors). Wire matrix passed raw:all 33/33 (0 hard errors) and completed 42/42 Core 5 tasks; guided=true was enabled to eliminate response_format HTTP 400s in Hermes (verified 0 HTTP errors on bit225 Core 5). Vision passed 3/3 and 5-minute C=2 soak completed 154 requests (40,660 tokens, 0 errors, 0 loops, 0.0 MB swap, MemAvail 26,264 to 26,340 MB). Full 7-lane long-context serving suite (v0.8.0 + completions prompt_logprobs, 2e75d1299) scored 10/12 agentic tasks, 21/24 2-hop needles (16K-128K), prompt NLL 1.0986 short / 0.4442 32K (0 non-finite), staggered C4 30.77 s median, and 4,023 / 3,988 / 3,811 / 3,430 / 2,885 tok/s cold prefill across 8K-262K. Marked experimental.",
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 2749
+        },
+        {
+          "context": 32768,
+          "tps": 3594
+        },
+        {
+          "context": 131072,
+          "tps": 3253
+        }
+      ],
+      "quality": [
+        {
+          "name": "Needle recall (bench.py, 128K)",
+          "value": "PASS (131,007 tokens)"
+        },
+        {
+          "name": "Count to 200 (bench.py, greedy)",
+          "value": "3/3 clean"
+        },
+        {
+          "name": "Prompt cache (bench.py)",
+          "value": "441 of 442 cached · 8K 0.14 s / 32K 0.15 s / 128K 0.19 s cached TTFT"
+        },
+        {
+          "name": "BusinessMark Light v1 (C=4, 0.6/0.95/20/0.10)",
+          "value": "79.0% Light (88.39% predicted Quality, 4/6 solved, 0 API errors)"
+        },
+        {
+          "name": "Sampling sweep (N=48, 0.6/0.95/20/0.10)",
+          "value": "100% pass, 100% JSON, 0% loops, 0% truncations"
+        },
+        {
+          "name": "Vision parity (3 checks)",
+          "value": "3/3 PASS"
+        },
+        {
+          "name": "Inherited weights KL (40x2K FP64 vs BF16)",
+          "value": "0.015019 mean KL, 96.00% top-1 (weights-bundle reference)"
+        }
+      ]
+    },
+    {
+      "concurrency": [
+        {
+          "aggregate_tps": 72.5,
+          "per_stream_tps": 71.6,
+          "streams": 1,
+          "ttft_p50_s": 0.18
+        },
+        {
+          "aggregate_tps": 117.1,
+          "per_stream_tps": 70.4,
+          "streams": 2,
+          "ttft_p50_s": 0.49
+        },
+        {
+          "aggregate_tps": 138.5,
+          "per_stream_tps": 42,
+          "streams": 4,
+          "ttft_p50_s": 0.62
+        },
+        {
+          "aggregate_tps": 241.8,
+          "per_stream_tps": 38.2,
+          "streams": 8,
+          "ttft_p50_s": 0.6
+        }
+      ],
+      "concurrency_prompt_tokens": [
+        53,
+        61
+      ],
       "decode": {
         "code": 87.5,
         "prose": 62.1,
         "structured": 139.1
-      },
-      "decode_extra": {
-        "counting": 149.2
       },
       "decode_ci95": {
         "code": [
@@ -48,10 +159,20 @@
           148.5
         ]
       },
+      "decode_extra": {
+        "counting": 149.2
+      },
       "decode_prompt_tokens": [
         52,
         60
       ],
+      "id": "bit325-bf16kv-8x128k",
+      "label": "EXLR8 bit325 · BF16 KV · 8× 128K · DFlash2",
+      "lowest_mem_available_gib": 62.2,
+      "max_concurrent": 8,
+      "max_context": 131072,
+      "nodes": 1,
+      "notes": "Measured 2026-12-04 on 1x DGX Spark (GB10, 128 GB, shared box) with Tessera v0.5.6 built from source (3d177e76, features cuda; reports 0.1.0 unstamped), serving this folder's recipe.toml with local weights (tesserax --recipe <folder> --model <weights> serve). gr8 bench/bench.py ccce11ed, default level without the gr8 smoke stage (--stages info,decode,concurrency,prefill,correct), no --hosts: clock control off, GPU clocks as the box set them, one fresh boot, 5.3 min. The 128K prefill and needle are skipped: max_context is 131,072. tesserax size need 59,475,553,792 bytes (weights 14.90 GB, KV 39.09 GB, scratch 4.56 GB, load copy 0.93 GB). MemAvailable fell from 119.5 GiB before boot to 64.7 GiB at ready and about 62 GiB at the lowest. The same flags without draft and spec_adaptive, same harness, one boot: decode code/prose/structured/counting 40.0, 39.9, 39.7, 39.2 tok/s (drafter +119/+56/+250/+281 %), C1/C2/C4/C8 39.8 / 60.0 / 84.8 / 129.5 tok/s (+82/+95/+63/+87 %), MemAvailable lowest about 67 GiB.",
       "prefill": [
         {
           "context": 8192,
@@ -62,39 +183,6 @@
           "tps": 1886
         }
       ],
-      "concurrency": [
-        {
-          "streams": 1,
-          "aggregate_tps": 72.5,
-          "per_stream_tps": 71.6,
-          "ttft_p50_s": 0.18
-        },
-        {
-          "streams": 2,
-          "aggregate_tps": 117.1,
-          "per_stream_tps": 70.4,
-          "ttft_p50_s": 0.49
-        },
-        {
-          "streams": 4,
-          "aggregate_tps": 138.5,
-          "per_stream_tps": 42.0,
-          "ttft_p50_s": 0.62
-        },
-        {
-          "streams": 8,
-          "aggregate_tps": 241.8,
-          "per_stream_tps": 38.2,
-          "ttft_p50_s": 0.6
-        }
-      ],
-      "concurrency_prompt_tokens": [
-        53,
-        61
-      ],
-      "max_context": 131072,
-      "max_concurrent": 8,
-      "lowest_mem_available_gib": 62.2,
       "quality": [
         {
           "name": "Count to 200 (bench.py, greedy)",
@@ -104,8 +192,31 @@
           "name": "Prompt cache (bench.py)",
           "value": "443 of 444 cached · 8K 0.27 s / 32K 0.25 s cached TTFT"
         }
-      ],
-      "notes": "Measured 2026-12-04 on 1x DGX Spark (GB10, 128 GB, shared box) with Tessera v0.5.6 built from source (3d177e76, features cuda; reports 0.1.0 unstamped), serving this folder's recipe.toml with local weights (tesserax --recipe <folder> --model <weights> serve). gr8 bench/bench.py ccce11ed, default level without the gr8 smoke stage (--stages info,decode,concurrency,prefill,correct), no --hosts: clock control off, GPU clocks as the box set them, one fresh boot, 5.3 min. The 128K prefill and needle are skipped: max_context is 131,072. tesserax size need 59,475,553,792 bytes (weights 14.90 GB, KV 39.09 GB, scratch 4.56 GB, load copy 0.93 GB). MemAvailable fell from 119.5 GiB before boot to 64.7 GiB at ready and about 62 GiB at the lowest. The same flags without draft and spec_adaptive, same harness, one boot: decode code/prose/structured/counting 40.0, 39.9, 39.7, 39.2 tok/s (drafter +119/+56/+250/+281 %), C1/C2/C4/C8 39.8 / 60.0 / 84.8 / 129.5 tok/s (+82/+95/+63/+87 %), MemAvailable lowest about 67 GiB."
+      ]
     }
-  ]
+  ],
+  "default_config": "bit325-fp8kv-4m-v080",
+  "hardware": "DGX Spark (GB10)",
+  "id": "inkling-2-mini-exlr8-bit325-tessera-1x-spark",
+  "model": "kindlingai/inkling-2-mini-exlr8-k2-k3-k4",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "DFlash2",
+    "MXFP8",
+    "FP8 KV",
+    "Prefix Reuse"
+  ],
+  "status": "experimental",
+  "summary": "Inkling-2-Mini EXLR8 bit325 on 1x NVIDIA DGX Spark (GB10, 128 GB unified memory) with Tessera >=0.8.0, MXFP8 dense repack, BF16 compute, 4M FP8 KV pool across 8 slots (1M max context, 88.00 GB size need), prefix reuse, guided decoding, and bundled adaptive DFlash2: 101.1 code / 70.9 prose / 150.1 structured tok/s single-stream decode (+73.8% prose vs 40.8 tok/s without drafter), 79.7 / 136.7 / 169.7 / 247.1 aggregate tok/s at C=1 / 2 / 4 / 8, 2,749 / 3,594 / 3,253 tok/s cold prefill at 8K / 32K / 128K (0.14 / 0.15 / 0.19 s cached), 128K needle recall PASS, 3/3 vision PASS, 100% sampling sweep (0% loops), and 79.0% BusinessMark Light (88.39% predicted full quality, 0 API errors). Marked experimental.",
+  "supports_vision": true,
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 88000220548,
+    "tesserax": ">=0.8.0"
+  },
+  "title": "Inkling-2-Mini",
+  "variant": "Tessera · EXLR8 bit325, MXFP8, FP8 KV 4M, DFlash2, 8 slots up to 1M context",
+  "version": 1,
+  "weights_commit": "8f6cef158b591e7dbad8e11a8e325eb76ffcd033"
 }

@@ -104,5 +104,8 @@
   "yoloe-26l": {
     "params": "25M+63M",
     "workload": "detect"
+  },
+  "qwen4-35b-a3b-live": {
+    "params": "35B-A3B"
   }
 }

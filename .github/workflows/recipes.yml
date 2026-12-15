@@ -80,21 +80,18 @@ jobs:
           for d in $(jq -r '.[]' <<< "$DIRS"); do
             if [ -f "$d/recipe.toml" ]; then echo "needed=true" >> "$GITHUB_OUTPUT"; break; fi
           done
-      # v0.7.7 cannot parse the image recipes' fast_flash_attend settings.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: steps.native.outputs.needed == 'true'
-        with:
-          repository: kindlingai/tessera
-          ref: bb93096d895866f2d77143a763c438e01845cd15
-          path: engine
-          persist-credentials: false
       - name: recipe.toml validates with pinned tesserax
         if: steps.native.outputs.needed == 'true'
         env:
           DIRS: ${{ needs.select.outputs.check }}
+          TESSERA_CI_VERSION: v0.8.0
+          TESSERA_CI_SHA256: 29767a5aaaa39a91cbe661a082bdcab2cac29e6c071e53dcbd3be35467dd0ec3
         run: |
-          (cd engine && cargo build --locked --no-default-features --bin tesserax)
-          jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$PWD/engine/target/debug/tesserax"
+          bin="$RUNNER_TEMP/tesserax"
+          curl -fsSL --retry 3 "https://github.com/kindlingai/tessera/releases/download/${TESSERA_CI_VERSION}/tesserax-linux-x64" -o "$bin"
+          echo "${TESSERA_CI_SHA256}  ${bin}" | sha256sum -c -
+          chmod +x "$bin"
+          jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$bin"
       - name: Pinned Hugging Face weights and manifests exist anonymously
         env:
           DIRS: ${{ needs.select.outputs.check }}

@@ -4910,93 +4910,81 @@
       "count": 2,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-14T22:59:15-08:00",
+      "updated_at": "2026-12-15T22:42:09Z",
       "kindling": {
-        "version": 1,
-        "id": "hy4-flash-exlr8-tessera-2x-spark",
-        "status": "stable",
-        "title": "Hy4-flash",
-        "variant": "Tessera · TP=2 EXLR8 k4, 11M INT4 KV, BatchDfly",
-        "summary": "Hy4-flash (220B-A12B, 63.5B Engram + ViT + DFly2) EXLR8 all-K4 (MXFP8 weights, BF16 compute) tensor-parallel (TP=2) across 2x NVIDIA DGX Sparks (256 GB total) over dual-lane 400GbE ARX RoCEv2 with Tessera: 11x1M pooled INT4 KV (11,534,336 tokens, 12x1M silicon-proven), 71.7 tok/s code, 32.4 tok/s prose, 92.7 tok/s structured, 102.9 tok/s counting decode via continuous-batched DFly2 (k=5), 122.5 tok/s aggregate at C=8 (1.15 s p90 TTFT), flat 1,154 / 1,508 / 1,525 tok/s prefill (8K/32K/128K), and 128K needle PASS with zero env vars.",
-        "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
-        "weights_commit": "af09847afc180bef5394a763b49e130388eb2de3",
-        "tessera": {
-          "backend": "cuda",
-          "arch": "sm_121",
-          "bytes": 109356044160,
-          "tesserax": ">=0.7.4"
-        },
-        "hardware": "DGX Spark (GB10)",
-        "stack": [
-          "Tessera",
-          "exlr8",
-          "MXFP8",
-          "TP=2",
-          "ARX RoCEv2",
-          "BatchDfly",
-          "INT4 KV"
-        ],
-        "default_config": "tp2-k4-11m-int4",
         "configs": [
           {
-            "id": "tp2-k4-11m-int4",
-            "label": "TP=2 · EXLR8 k4 · 11M INT4 KV · BatchDfly",
-            "nodes": 2,
+            "concurrency": [
+              {
+                "aggregate_tps": 54.2,
+                "per_stream_tps": 52.2,
+                "streams": 1,
+                "ttft_p50_s": 0.173
+              },
+              {
+                "aggregate_tps": 84.8,
+                "per_stream_tps": 57,
+                "streams": 2,
+                "ttft_p50_s": 0.622
+              },
+              {
+                "aggregate_tps": 118.8,
+                "per_stream_tps": 39.4,
+                "streams": 4,
+                "ttft_p50_s": 0.66
+              },
+              {
+                "aggregate_tps": 144.7,
+                "per_stream_tps": 29.7,
+                "streams": 8,
+                "ttft_p50_s": 0.738
+              }
+            ],
             "decode": {
-              "code": 71.7,
-              "prose": 32.4,
-              "structured": 92.7
+              "code": 68.2,
+              "prose": 37,
+              "structured": 91.3
             },
             "decode_extra": {
-              "counting": 102.9
+              "counting": 102.7
             },
+            "id": "tp2-k4-11m-int4",
+            "kv_pool_tokens": 11534336,
+            "label": "TP=2 · EXLR8 k4 · 11M INT4 KV · BatchDfly (adaptive + prefix reuse)",
+            "lowest_mem_available_gib": 3.23,
+            "max_concurrent": 11,
+            "max_context": 1048576,
+            "nodes": 2,
+            "notes": "Measured 2026-12-15 UTC (2026-12-15 PST) on 2x NVIDIA DGX Spark (GB10, 128 GB unified each, sm_121) linked over dual-lane 200GbE ConnectX-7 RoCEv2 (--moe tp --sums arx) with released Tessera v0.8.0 (cebe80fc7; includes PRs #3296 BatchDfly prefix reuse, #3301 sm_120/sm_121 zero-spill, and #3307 cuda_hc_pre_norm). EXLR8 all-K4, --weight-dtype mxfp8, --dtype :operand=bf16, --kv-dtype int4, --kv-cache-tokens 11534336 (11x1M), --slots 11, --mtp 5 --spec-len 5 --spec-adaptive --reuse-prefix, sampling defaults T=0.6, top_p=0.95, top_k=20, min_p=0.05 (locked across all four Hy4-flash tiers; 11-arm quick sweep tied locked arm #1 at 0.7937 with 100% JSON / 0% trunc / 0% unclosed think, while all 11 arms flagged loop_rate heuristics at 12.5% locked / winner=null; TP=2 stochastic spot-check confirmed 3/3 distinct replies, and 5m soak measured 0% loops), and pure stock v0.8.0 sm_121 lowering (zero manual [lower] overrides; dual 4-boot ABBA killed 10 tested overrides after fp8_q and rows= entries regressed 8K PF or C=8). Sizing on v0.8.0 (tesserax size, per rank): 109,356,044,160 B need (101.85 GiB; weights 44.91 GB, KV 62.49 GB, scratch 1.21 GB, load_copy 0.74 GB), 16.87 GB headroom, 0 kernel spills on sm_121a (229/229 kernels, ptxas 13.0), warm boot 68s. Cold anonymous HF pull and TP=2 boot (empty HOME/XDG_CACHE_HOME, zero HF_TOKEN, no --model on either rank) PASS: 169,251,425,196 B (157.63 GiB) k4 disk footprint per rank, 359s R0 / 1,469s R1 parallel WAN pull, 1,383s cold kernel compile + boot, live reply PASS ('Tokyo'). Official bench.py --runs 6 --effort no_think on v0.8.0: 68.2 code / 37.0 prose (+5.4% vs no-draft 35.1) / 91.3 structured / 102.7 counting tok/s (verify 36.13 ms/step, draft 8.84 ms/step, 71.40% accept, 3.55 tok/step); C1/C2/C4/C8 54.2 / 84.8 / 118.8 / 144.7 tok/s (TTFT p50 0.173/0.622/0.660/0.738s); cold prefill 1,471 / 2,134 / 2,196 tok/s (8K/32K/128K), cached TTFT 0.16/0.17/0.16s (8,158/32,795/131,128 cached tok); 128K needle PASS (131,057 tok), Count-200 3/3 PASS, 4/4 3x greedy exact (97413a3f225d), 449/450 cached, 0 suspect. RealMark on v0.8.0 (ripal-v19, 1809867, C=1,2,4 --probe, reasoning_effort=no_think, server-default sampling): RIPAL 1,389.0 (A-), C1 1,061.2 (90.3% A-), C2 1,432.3 (92.2% A-), C4 1,763.0 (91.8% A-), 16/16 completed per lane, 0 API errors, 0 response failures, 99.50% prefix cache hit rate (12,208,256/12,270,024 tok; 100% probe restore 70,608/70,674 in 0.20s), prefill floor 2,299 t/s + 0.22s, min_mem_avail 6.03 GiB (R0) / 7.00 GiB (R1) with 0.1/0.2 MiB swap delta (card footnotes 5/4/4 expected-word-overlap flags of 25-66%, summary valid=false). BusinessMark on v0.8.0 (9739e2f, T=0.6, top_p=0.95, top_k=20, min_p=0.05, --preserve-reasoning): Light (C=3) 99.62% (6/6 PASS, 4/6 at 100%, predicted Quality 96.72% ± 3.4, Speed 17.4, 727 tool calls, 81.91% cached, 0 API errors); Full 24x3 (C=6) 97.49% ± 0.71% Quality, 15/24 (62.5%) Solved pass^3, Speed 11.1, 66/72 (91.7%) pass, 0.0% hard fails, 8/24 tasks at 100.0% ± 0.0%, 9,314 tool calls, 80.90% cached (44,372,406/54,848,932 tok), 0 API errors. Vision 3/3 PASS (8.7s/0.83s/0.89s); 5m C=2 soak 49 reqs / 18,328 tok / 59.9 agg tok/s PASS (0 errors/loops; worst-case Phase 3A min avail 3.23 GiB R0 / 4.35 GiB R1). Protocol & coding-agent matrix checks: raw:all 33/33 PASS (0 errors); Core 5/6 76/77 tasks completed (pi:all 33/33 PASS 0 errors, claude-code 11/11 protocol 0 errors / 10/11 tasks, codex 11/11, opencode 11/11, hermes 11/11; 11 expected BatchDfly Hermes HTTP 400 on unguided response_format + 147 OS sandbox telemetry blocks, 0 other wire/SSE/tool-parse errors). Limitation: batched speculative decoding (slots=11 BatchDfly) runs unguided and returns HTTP 400 for response_format, non-neutral presence/frequency penalties, min_tokens>0, or tool_choice != auto.",
             "prefill": [
               {
                 "context": 8192,
-                "tps": 1154
+                "tps": 1471
               },
               {
                 "context": 32768,
-                "tps": 1508
+                "tps": 2134
               },
               {
                 "context": 131072,
-                "tps": 1525
+                "tps": 2196
               }
             ],
-            "concurrency": [
-              {
-                "streams": 1,
-                "aggregate_tps": 48.9,
-                "per_stream_tps": 56.3,
-                "ttft_p50_s": 0.16
-              },
-              {
-                "streams": 2,
-                "aggregate_tps": 81.5,
-                "per_stream_tps": 56.1,
-                "ttft_p50_s": 0.48
-              },
-              {
-                "streams": 4,
-                "aggregate_tps": 100.5,
-                "per_stream_tps": 34.8,
-                "ttft_p50_s": 0.4
-              },
-              {
-                "streams": 8,
-                "aggregate_tps": 122.5,
-                "per_stream_tps": 27.0,
-                "ttft_p50_s": 1.05
-              }
-            ],
-            "max_context": 1048576,
-            "kv_pool_tokens": 11534336,
-            "max_concurrent": 11,
-            "lowest_mem_available_gib": 6.5,
             "quality": [
               {
-                "name": "128K needle-in-a-haystack (131,182 tok)",
+                "name": "BusinessMark Full (24x3, T=0.6)",
+                "value": "97.49% ± 0.71% Quality · 15/24 (62.5%) Solved pass^3 · Speed 11.1 · 80.9% cache · 0 API errors"
+              },
+              {
+                "name": "BusinessMark Light (6x1, T=0.6)",
+                "value": "99.62% (6/6 PASS, 4/6 at 100%) · predicted 96.72% ± 3.4 pts · 81.9% cache · 0 API errors"
+              },
+              {
+                "name": "RealMark (C=1,2,4, ripal-v19, no_think)",
+                "value": "RIPAL 1,389.0 (A-) · 99.5% prefix cache hits · 16/16 completed per lane · 0 API errors"
+              },
+              {
+                "name": "128K needle-in-a-haystack (131,057 tok)",
                 "value": "PASS (exact recall, 0 suspect)"
               },
               {
@@ -5004,13 +4992,43 @@
                 "value": "PASS (3/3 clean)"
               },
               {
+                "name": "Vision multimodal check",
+                "value": "PASS (3/3 end-to-end)"
+              },
+              {
                 "name": "EXLR8 k4 calibration (BF16 dense)",
                 "value": "0.0927 HF2200 KLD, 91.45% top-1"
               }
-            ],
-            "notes": "Measured 2026-12-02 on 2x NVIDIA DGX Spark (GB10, 128 GB each, sm_121) linked over dual-lane 200GbE ConnectX-7 RoCEv2 (--moe tp --sums arx) with Tessera (main a3bbeebd: PRs #1741 + #1742 + #1743 + #1612 + #1694), zero env vars. Benchmarked at 12x 1M (12,582,912 INT4 KV tokens, 122/123 GiB per rank); recipe defaults to 11x 1M (11,534,336 tokens, --slots 11) for ~6.5 GiB OS headroom per Spark. EXLR8 all-K4, --weight-dtype mxfp8, --dtype :operand=bf16, --kv-dtype int4, --mtp 5 --spec-len 5. Official bench.py --effort no_think: 71.7 code / 32.4 prose / 92.7 structured / 102.9 counting tok/s; C1/C2/C4/C8 48.9 / 81.5 / 100.5 / 122.5 tok/s (0 failed, 1.15 s p90 TTFT at C=8); cold prefill 1,154 / 1,508 / 1,525 tok/s (8K/32K/128K, flat scaling); 128K needle PASS (131,182 tok), Count-200 3/3 PASS, 0 suspect."
+            ]
           }
-        ]
+        ],
+        "default_config": "tp2-k4-11m-int4",
+        "hardware": "DGX Spark (GB10)",
+        "id": "hy4-flash-exlr8-tessera-2x-spark",
+        "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
+        "stack": [
+          "Tessera",
+          "exlr8",
+          "MXFP8",
+          "TP=2",
+          "ARX RoCEv2",
+          "BatchDfly",
+          "INT4 KV",
+          "Vision"
+        ],
+        "status": "stable",
+        "summary": "Hy4-flash (220B-A12B, 63.5B Engram + ViT + DFly2) EXLR8 all-K4 (MXFP8 weights, BF16 compute) tensor-parallel (TP=2) across 2x NVIDIA DGX Spark (256 GB total, dual-lane 200GbE ConnectX-7 ARX RoCEv2) with Tessera >=0.8.0: 68.2 tok/s code, 37.0 tok/s prose, 91.3 tok/s structured, 102.7 tok/s counting decode via adaptive BatchDfly (k=5) with prefix reuse, 144.7 tok/s aggregate at C=8, 1,471 / 2,134 / 2,196 tok/s cold prefill (8K/32K/128K, 0.16-0.17s cached TTFT), RIPAL 1,389.0 (A-, 99.5% prefix cache hits), BusinessMark Full 97.49% Quality (15/24 Solved pass^3, Speed 11.1, 0 API errors), 11M (11x1M) pooled INT4 KV (11 slots) in 101.8 GiB planned unified memory per Spark, 128K needle PASS, and Vision 3/3 PASS.",
+        "supports_vision": true,
+        "tessera": {
+          "arch": "sm_121",
+          "backend": "cuda",
+          "bytes": 109356044160,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Hy4-flash",
+        "variant": "Tessera · TP=2 EXLR8 k4, 11M INT4 KV, BatchDfly + Prefix Reuse",
+        "version": 1,
+        "weights_commit": "af09847afc180bef5394a763b49e130388eb2de3"
       }
     },
     {

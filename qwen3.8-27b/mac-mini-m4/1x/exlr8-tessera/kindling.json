@@ -95,5 +95,5 @@
   "title": "Qwen3.8-27B",
   "variant": "Tessera Metal · EXLR8 bit235, MTP, Vision",
   "version": 1,
-  "weights_commit": "1ec7bc566c458e88695bd7f11e5b3463c5b67d06"
+  "weights_commit": "f107b46b49451e785425f5bc4eee62289b5d5a1e"
 }

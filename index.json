@@ -5117,22 +5117,98 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T11:07:30-08:00",
+      "updated_at": "2026-12-15T06:43:30Z",
       "kindling": {
-        "version": 1,
-        "id": "hy4-flash-exlr8-tessera-1x-rtx-pro-6000",
-        "status": "stable",
-        "title": "Hy4-flash",
-        "variant": "Tessera · EXLR8 bit350-v3, 3M INT4 KV, BatchDfly",
-        "summary": "Hy4-flash (220B-A12B, 63.5B Engram + ViT + DFly2) EXLR8 bit350-v3 (MXFP8 weights, BF16 compute) on a single NVIDIA RTX PRO 6000 Blackwell (96 GB) with Tessera: 217.1 tok/s code, 99.5 tok/s prose, 262.3 tok/s structured, 290.7 tok/s counting decode via continuous-batched DFly2 (k=5), 308.2 tok/s aggregate at C=8, 3,006 / 3,700 / 3,271 tok/s cold prefill (8K/32K/128K), 3M (3x1M) pooled INT4 KV (4 slots) in 90.9 GiB VRAM (6.2 GiB free), 98.0% GSM8K, 95.7% HumanEval, and 128K needle PASS with zero env vars.",
-        "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
-        "weights_commit": "af09847afc180bef5394a763b49e130388eb2de3",
-        "tessera": {
-          "backend": "cuda",
-          "bytes": 95816843264,
-          "tesserax": ">=0.5.1"
-        },
+        "configs": [
+          {
+            "concurrency": [
+              {
+                "aggregate_tps": 151.2,
+                "per_stream_tps": 157,
+                "streams": 1,
+                "ttft_p50_s": 0.06
+              },
+              {
+                "aggregate_tps": 242.6,
+                "per_stream_tps": 159.9,
+                "streams": 2,
+                "ttft_p50_s": 0.26
+              },
+              {
+                "aggregate_tps": 316.4,
+                "per_stream_tps": 113.6,
+                "streams": 4,
+                "ttft_p50_s": 0.36
+              },
+              {
+                "aggregate_tps": 435.3,
+                "per_stream_tps": 94.1,
+                "streams": 8,
+                "ttft_p50_s": 0.4
+              }
+            ],
+            "decode": {
+              "code": 203.5,
+              "prose": 112.9,
+              "structured": 264.2
+            },
+            "decode_extra": {
+              "counting": 289.7
+            },
+            "id": "bit350-v3-3m-int4",
+            "kv_pool_tokens": 3145728,
+            "label": "EXLR8 bit350-v3 · 3M INT4 KV · BatchDfly (adaptive + prefix reuse)",
+            "lowest_mem_available_gib": 5.9,
+            "max_concurrent": 8,
+            "max_context": 1048576,
+            "nodes": 1,
+            "notes": "Measured 2026-12-15 UTC (2026-12-14 PST) on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, sm_120, 300 W stock) with released Tessera v0.8.0 (cebe80fc7; includes PRs #3296 BatchDfly prefix reuse, #3301 sm_120/sm_121 zero-spill, and #3307 cuda_hc_pre_norm). EXLR8 bit350-v3, --weight-dtype mxfp8, --dtype :operand=bf16, --kv-dtype int4, --kv-cache-tokens 3145728 (3x1M), --slots 8, --max-batch-rows 1024, --mtp 5 --spec-len 5 --spec-adaptive --reuse-prefix, swept sampling defaults (T=0.6, top_p=0.95, top_k=20, min_p=0.05; tied-best on 66-arm CUDA sweep on pre-squash #3307 build 136aaf5aa, matching Mac Studio), and sm_120 prefill shape overrides. Sizing on v0.8.0 (tesserax size): 95,024,867,328 B need (88.5 GiB; weights 76.62 GB, KV 17.26 GB, scratch 1.15 GB), 6.36 GB (5.93 GiB) headroom, 0 kernel spills on sm_120 (187 kernels); live VRAM 90,812 / 97,887 MiB (88.7 GiB); cold anonymous HF pull PASS (225,188,891,564 B disk, fetch 767s, cold boot 183s). Official bench.py --effort no_think on v0.8.0: 203.5 code / 112.9 prose / 264.2 structured / 289.7 counting tok/s (verify 13.43 ms/step, draft 2.00 ms/step, 70.6% accept); C1/C2/C4/C8 151.2 / 242.6 / 316.4 / 435.3 tok/s; cold prefill 3,908 / 4,389 / 4,184 tok/s (8K/32K/128K), cached TTFT 0.06s across all three; 128K needle PASS, Count-200 3/3 PASS, 0 suspect. RealMark on v0.8.0 (ripal-v19, 1809867, C=1,2,4 --probe, reasoning_effort=no_think, server-default sampling): RIPAL 2,446.4 (A-), C1 2,167.6 (88.1% B+), C2 2,569.3 (91.7% A-), C4 2,629.0 (91.9% A-), 16/16 per lane, 0 HTTP errors, 98.79% prefix cache hit rate (100% probe restore in 0.08s). BusinessMark (9739e2f, T=0.6, top_p=0.95, top_k=20, min_p=0.05, --preserve-reasoning, engine 9020d7ef4 identical 1x CUDA path to v0.8.0): Light 83.33% (5/6, predicted 90.14% ± 3.4), Full 24x3 97.11% ± 1.09% Quality, 15/24 (62.5%) Solved pass^3, Speed 47.4, 81.5% cached prompt tokens, 0 API errors. Pre-squash #3307 build 136aaf5aa functional checks: Vision 3/3 PASS, 5m C=4 soak 368 turns / 68,733 tok / 0 errors / 0 loops (91,086 MiB peak VRAM), and 66-arm sampling sweep. Limitation: batched speculative decoding (slots=8 BatchDfly) runs unguided and returns HTTP 400 for response_format, non-neutral presence/frequency penalties, min_tokens>0, or tool_choice != auto.",
+            "prefill": [
+              {
+                "context": 8192,
+                "tps": 3908
+              },
+              {
+                "context": 32768,
+                "tps": 4389
+              },
+              {
+                "context": 131072,
+                "tps": 4184
+              }
+            ],
+            "quality": [
+              {
+                "name": "BusinessMark Full (24x3, T=0.6)",
+                "value": "97.11% ± 1.09% Quality · 15/24 (62.5%) Solved pass^3 · Speed 47.4 · 0 API errors"
+              },
+              {
+                "name": "BusinessMark Light (6x1, T=0.6)",
+                "value": "83.33% (5/6) · predicted 90.14% ± 3.4 pts · 0 API errors"
+              },
+              {
+                "name": "RealMark (C=1,2,4, ripal-v19, no_think)",
+                "value": "RIPAL 2,446.4 (A-) · 98.8% prefix cache hits · 16/16 per lane"
+              },
+              {
+                "name": "128K needle-in-a-haystack (131,261 tok)",
+                "value": "PASS (exact recall, 0 suspect)"
+              },
+              {
+                "name": "Count-to-200 stability",
+                "value": "PASS (3/3 clean)"
+              },
+              {
+                "name": "Vision multimodal check (pre-squash #3307 build 136aaf5aa)",
+                "value": "PASS (3/3 end-to-end)"
+              }
+            ]
+          }
+        ],
+        "default_config": "bit350-v3-3m-int4",
         "hardware": "RTX PRO 6000 Blackwell (96 GB)",
+        "id": "hy4-flash-exlr8-tessera-1x-rtx-pro-6000",
+        "model": "kindlingai/Hy4-flash-exlr8-k2-k3-k4",
         "stack": [
           "Tessera",
           "exlr8",
@@ -5141,85 +5217,18 @@
           "INT4 KV",
           "Vision"
         ],
-        "default_config": "bit350-v3-3m-int4",
-        "configs": [
-          {
-            "id": "bit350-v3-3m-int4",
-            "label": "EXLR8 bit350-v3 · 3M INT4 KV · BatchDfly",
-            "nodes": 1,
-            "decode": {
-              "code": 217.1,
-              "prose": 99.5,
-              "structured": 262.3
-            },
-            "decode_extra": {
-              "counting": 290.7
-            },
-            "prefill": [
-              {
-                "context": 8192,
-                "tps": 3006
-              },
-              {
-                "context": 32768,
-                "tps": 3700
-              },
-              {
-                "context": 131072,
-                "tps": 3271
-              }
-            ],
-            "concurrency": [
-              {
-                "streams": 1,
-                "aggregate_tps": 155.7,
-                "per_stream_tps": 159.3,
-                "ttft_p50_s": 0.06
-              },
-              {
-                "streams": 2,
-                "aggregate_tps": 223.4,
-                "per_stream_tps": 149.6,
-                "ttft_p50_s": 0.18
-              },
-              {
-                "streams": 4,
-                "aggregate_tps": 248.6,
-                "per_stream_tps": 104.9,
-                "ttft_p50_s": 0.19
-              },
-              {
-                "streams": 8,
-                "aggregate_tps": 308.2,
-                "per_stream_tps": 109.5,
-                "ttft_p50_s": 1.67
-              }
-            ],
-            "max_context": 1048576,
-            "kv_pool_tokens": 3145728,
-            "max_concurrent": 4,
-            "lowest_mem_available_gib": 5.7,
-            "quality": [
-              {
-                "name": "GSM8K (250 problems)",
-                "value": "98.0% (245/250)"
-              },
-              {
-                "name": "HumanEval (164 problems)",
-                "value": "95.7% (157/164)"
-              },
-              {
-                "name": "128K needle-in-a-haystack (130,907 tok)",
-                "value": "PASS (exact recall, 0 suspect)"
-              },
-              {
-                "name": "Count-to-200 stability",
-                "value": "PASS (3/3 clean)"
-              }
-            ],
-            "notes": "Measured 2026-12-02 on 1x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB, sm_120) with Tessera (main a3bbeebd: PRs #1741 DFly2 sliding ring + #1742 stateful host-tier guard + #1743 FP8 GroupIndex cache + #1612 BatchDfly + #1694), zero env vars. EXLR8 bit350-v3, --weight-dtype mxfp8, --dtype :operand=bf16, --kv-dtype int4, --kv-cache-tokens 3145728 (3x 1M), --slots 4, --max-batch-rows 1024, --mtp 5 --spec-len 5. Live VRAM 90,904-91,378 MiB / 97,887 MiB (5.7-6.2 GiB free), zero prefill warm warnings. Official bench.py --effort no_think: 217.1 code / 99.5 prose / 262.3 structured / 290.7 counting tok/s; C1/C2/C4/C8 155.7 / 223.4 / 248.6 / 308.2 tok/s; cold prefill 3,006 / 3,700 / 3,271 tok/s (8K/32K/128K); GSM8K 98.0% (245/250), HumanEval 95.7% (157/164), 128K needle PASS, Count-200 3/3 PASS, 0 suspect."
-          }
-        ]
+        "status": "stable",
+        "summary": "Hy4-flash (220B-A12B, 63.5B Engram + ViT + DFly2) EXLR8 bit350-v3 (MXFP8 weights, BF16 compute) on a single NVIDIA RTX PRO 6000 Blackwell (96 GB) with Tessera >=0.8.0: 203.5 tok/s code, 112.9 tok/s prose, 264.2 tok/s structured, 289.7 tok/s counting decode via adaptive BatchDfly (k=5) with prefix reuse, 435.3 tok/s aggregate at C=8, 3,908 / 4,389 / 4,184 tok/s cold prefill (8K/32K/128K, 0.06s cached TTFT), RIPAL 2,446.4 (A-, 98.8% prefix cache hits), BusinessMark 97.11% Quality (15/24 Solved pass^3, Speed 47.4), 3M (3x1M) pooled INT4 KV (8 slots) in 88.5 GiB planned / 88.7 GiB live VRAM, 128K needle PASS, and Vision PASS (pre-squash #3307 build 136aaf5aa).",
+        "supports_vision": true,
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 95024867328,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Hy4-flash",
+        "variant": "Tessera · EXLR8 bit350-v3, 3M INT4 KV, BatchDfly + Prefix Reuse",
+        "version": 1,
+        "weights_commit": "af09847afc180bef5394a763b49e130388eb2de3"
       }
     },
     {

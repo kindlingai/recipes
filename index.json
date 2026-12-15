@@ -6545,6 +6545,370 @@
       }
     },
     {
+      "id": "qwen-image-2.1-exlr8-tessera-1x-spark",
+      "path": "qwen-image-2.1/dgx-spark/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen-image-2.1/dgx-spark/1x/exlr8-tessera",
+      "model": "qwen-image-2.1",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:18:23Z",
+      "kindling": {
+        "configs": [
+          {
+            "denoise_ms": 28415.7,
+            "denoise_step_ms": 710.39,
+            "id": "cuda-gb10-k4-1024",
+            "image_latency_p50_s": 29.18,
+            "image_latency_p95_s": 29.26,
+            "image_size": 1024,
+            "image_steps": 40,
+            "label": "CUDA GB10 · EXLR8 K4 · 1024px · 40 steps",
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x NVIDIA DGX Spark (GB10, sm_121, aarch64-linux, CUDA 13.0) with Tessera 0.8.0 RC over live /v1/images/generations HTTP (1 warmup + 5 timed 1024x1024 RGBA prompts, 40 Euler steps: [29.18, 29.15, 29.26, 28.97, 29.25] s; text encode 110.1 ms + cached text KV 124.5 ms = 235.7 ms; denoise 28,415.7 ms = 710.39 ms/step; VAE decode 460.6 ms; 512x512 switch 8.00 s). Memory: tesserax size --task image --image-size 1024 need = 12,718,575,936 B (weights 9,258,634,240 + scratch 2,215,281,664 + load_copy 1,244,659,712; 70/70 kernels 0/0B spills on sm_121a). Quality reference: Qwen/Qwen-Image-2.1@d26bb61231c349cf6b7896fa83353113880e1ba3. License: Qwen Research License Agreement (Sept 20, 2026, Copyright Hangzhou Tongyi Laboratory Technology Co., Ltd.): non-commercial research and evaluation only.",
+            "quality": [
+              {
+                "name": "EXLR8 K4 vs unquantized BF16 base (1024px, seed 42)",
+                "value": "PSNR 30.81 dB · MAE 3.33/255 · cos 0.99877"
+              },
+              {
+                "name": "Tuned 0.8.0 BF16 vs EXLR8 K4 F32 baseline (1024px, seed 42)",
+                "value": "PSNR 42.89 dB · MAE 0.81/255 · cos 0.99992"
+              }
+            ],
+            "text_encode_ms": 235.7,
+            "vae_decode_ms": 460.6
+          }
+        ],
+        "default_config": "cuda-gb10-k4-1024",
+        "hardware": "DGX Spark (GB10)",
+        "id": "qwen-image-2.1-exlr8-tessera-1x-spark",
+        "model": "kindlingai/qwen-image-2.1-exlr8",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "EXLR8 K4",
+          "BF16 DiT+VAE",
+          "/v1/images/generations"
+        ],
+        "status": "experimental",
+        "summary": "Qwen-Image 2.1 (7B single-stream DiT + 8B Qwen3-VL text encoder, native RGBA transparency) in EXLR8 K4 on 1x NVIDIA DGX Spark (GB10, sm_121) with Tessera 0.8.0 CUDA: 29.18 s p50 at 1024x1024 (40 Euler steps, 4.68x vs baseline), 12.72 GB need (11.84 GiB, 109 GB headroom). Non-commercial research/eval only (Qwen Research License Agreement, Sept 20, 2026).",
+        "tessera": {
+          "arch": "sm_121",
+          "backend": "cuda",
+          "bytes": 12718575936,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Qwen-Image 2.1",
+        "variant": "Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA",
+        "version": 1,
+        "weights_commit": "d17cf4c5cb7b8f6d812064c4c531cee51b6af1d1"
+      }
+    },
+    {
+      "id": "qwen-image-2.1-exlr8-tessera-1x-mac-m2-max",
+      "path": "qwen-image-2.1/mac-m2-max/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen-image-2.1/mac-m2-max/1x/exlr8-tessera",
+      "model": "qwen-image-2.1",
+      "hardware": "mac-m2-max",
+      "hardware_name": "Apple M2 Max (32 GB)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:18:23Z",
+      "kindling": {
+        "configs": [
+          {
+            "id": "metal-m2max-k4-1024",
+            "image_latency_p50_s": 391.9,
+            "image_size": 1024,
+            "image_steps": 40,
+            "label": "Metal M2 Max · EXLR8 K4 · 1024px · 40 steps",
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x Apple M2 Max (applegpu_g14s, 38 GPU cores, 32 GB unified memory, Metal driver 27.2.1) with Tessera 0.8.0 RC (metal-flash-attend, metal-bf16-h16, metal-trellis-bf16): 1024x1024 391.90 s, 768x768 switch 216.10 s, 512x512 87.55 s ([87.38, 87.55] s), 40 Euler steps. Memory: tesserax size --task image --image-size 1024 need = 12,718,706,688 B (weights 9,258,634,240 + scratch 2,215,412,736 + load_copy 1,244,659,712; +14.08 GB headroom). License: Qwen Research License Agreement (Sept 20, 2026): non-commercial research and evaluation only.",
+            "quality": [
+              {
+                "name": "EXLR8 K4 vs unquantized BF16 base (1024px, seed 42, GB10)",
+                "value": "PSNR 30.81 dB · MAE 3.33/255 · cos 0.99877"
+              },
+              {
+                "name": "Metal visual check (1024px/768px/512px, seed 42)",
+                "value": "Clean RGBA PNGs verified; CUDA 0.8.0 BF16 parity PSNR 42.89 dB / cos 0.99992 vs EXLR8 F32"
+              }
+            ]
+          }
+        ],
+        "default_config": "metal-m2max-k4-1024",
+        "hardware": "Apple M2 Max (32 GB)",
+        "id": "qwen-image-2.1-exlr8-tessera-1x-mac-m2-max",
+        "model": "kindlingai/qwen-image-2.1-exlr8",
+        "stack": [
+          "Tessera",
+          "Metal",
+          "EXLR8 K4",
+          "BF16 DiT+VAE",
+          "/v1/images/generations"
+        ],
+        "status": "experimental",
+        "summary": "Qwen-Image 2.1 (7B single-stream DiT + 8B Qwen3-VL text encoder, native RGBA transparency) in EXLR8 K4 on 1x Apple M2 Max (32 GB unified, 38-core Metal) with Tessera 0.8.0 Metal: 391.90 s at 1024x1024 (87.55 s at 512x512, 40 Euler steps), 12.72 GB need (+14.08 GB headroom). Non-commercial research/eval only (Qwen Research License Agreement, Sept 20, 2026).",
+        "tessera": {
+          "backend": "metal",
+          "bytes": 12718706688,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Qwen-Image 2.1",
+        "variant": "Tessera Metal · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA",
+        "version": 1,
+        "weights_commit": "d17cf4c5cb7b8f6d812064c4c531cee51b6af1d1"
+      }
+    },
+    {
+      "id": "qwen-image-2.1-exlr8-tessera-1x-rtx3090",
+      "path": "qwen-image-2.1/rtx-3090/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen-image-2.1/rtx-3090/1x/exlr8-tessera",
+      "model": "qwen-image-2.1",
+      "hardware": "rtx-3090",
+      "hardware_name": "RTX 3090 (24 GB)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:18:23Z",
+      "kindling": {
+        "configs": [
+          {
+            "id": "cuda-rtx3090-k4-1024",
+            "image_latency_p50_s": 44.99,
+            "image_latency_p95_s": 45.01,
+            "image_size": 1024,
+            "image_steps": 40,
+            "label": "CUDA RTX 3090 · EXLR8 K4 · 1024px · 40 steps",
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x NVIDIA RTX 3090 (24 GB, sm_86) with Tessera 0.8.0 RC (1 warmup + 3 timed 1024x1024 RGBA runs, 40 Euler steps: [44.88, 44.99, 45.01] s; previously OOM at 1024px; 512x512 11.60 s vs 17.02 s baseline; 768x768 switch 25.22 s at 10,736 MiB VRAM; live peak VRAM 11,464 MiB; check-kernels --arch sm_86 --max-spills 0: 68/68 OK, 0/0B spills). Memory: tesserax size --task image --image-size 1024 need = 11,474,834,176 B. License: Qwen Research License Agreement (Sept 20, 2026): non-commercial research and evaluation only.",
+            "quality": [
+              {
+                "name": "EXLR8 K4 vs unquantized BF16 base (1024px, seed 42, GB10)",
+                "value": "PSNR 30.81 dB · MAE 3.33/255 · cos 0.99877"
+              },
+              {
+                "name": "Tuned 0.8.0 BF16 vs EXLR8 K4 F32 baseline (1024px, seed 42, CUDA)",
+                "value": "PSNR 36.00 dB · MAE 1.34/255 · cos 0.99970"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-rtx3090-k4-1024",
+        "hardware": "RTX 3090 (24 GB)",
+        "id": "qwen-image-2.1-exlr8-tessera-1x-rtx3090",
+        "model": "kindlingai/qwen-image-2.1-exlr8",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "EXLR8 K4",
+          "BF16 DiT+VAE",
+          "/v1/images/generations"
+        ],
+        "status": "experimental",
+        "summary": "Qwen-Image 2.1 (7B single-stream DiT + 8B Qwen3-VL text encoder, native RGBA transparency) in EXLR8 K4 on 1x NVIDIA RTX 3090 (24 GB, sm_86) with Tessera 0.8.0 CUDA: 44.99 s p50 at 1024x1024 (40 Euler steps; previously OOM on 24 GB), 11.47 GB need (11,464 MiB live peak VRAM, >12.5 GiB headroom, 68/68 kernels 0/0B spills). Non-commercial research/eval only (Qwen Research License Agreement, Sept 20, 2026).",
+        "tessera": {
+          "arch": "sm_86",
+          "backend": "cuda",
+          "bytes": 11474834176,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Qwen-Image 2.1",
+        "variant": "Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA",
+        "version": 1,
+        "weights_commit": "d17cf4c5cb7b8f6d812064c4c531cee51b6af1d1"
+      }
+    },
+    {
+      "id": "qwen-image-2.1-exlr8-tessera-1x-rtx4090",
+      "path": "qwen-image-2.1/rtx-4090/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen-image-2.1/rtx-4090/1x/exlr8-tessera",
+      "model": "qwen-image-2.1",
+      "hardware": "rtx-4090",
+      "hardware_name": "RTX 4090 (24 GB)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:18:23Z",
+      "kindling": {
+        "configs": [
+          {
+            "id": "cuda-rtx4090-k4-1024",
+            "image_latency_p50_s": 19.6,
+            "image_latency_p95_s": 19.61,
+            "image_size": 1024,
+            "image_steps": 40,
+            "label": "CUDA RTX 4090 · EXLR8 K4 · 1024px · 40 steps",
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x NVIDIA RTX 4090 (24 GB, sm_89) with Tessera 0.8.0 RC (1 warmup + 3 timed 1024x1024 RGBA runs, 40 Euler steps: [19.54, 19.60, 19.61] s; previously OOM at 1024px before BF16 VAE + single-size VAE eviction; 512x512 4.65 s vs 7.79 s baseline; 768x768 switch 11.15 s at 10,864 MiB VRAM; live peak VRAM 11,594 MiB). Memory: tesserax size --task image --image-size 1024 need = 11,474,834,176 B. License: Qwen Research License Agreement (Sept 20, 2026): non-commercial research and evaluation only.",
+            "quality": [
+              {
+                "name": "EXLR8 K4 vs unquantized BF16 base (1024px, seed 42, GB10)",
+                "value": "PSNR 30.81 dB · MAE 3.33/255 · cos 0.99877"
+              },
+              {
+                "name": "Tuned 0.8.0 BF16 vs EXLR8 K4 F32 baseline (1024px, seed 42, CUDA)",
+                "value": "PSNR 36.00 dB · MAE 1.34/255 · cos 0.99970"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-rtx4090-k4-1024",
+        "hardware": "RTX 4090 (24 GB)",
+        "id": "qwen-image-2.1-exlr8-tessera-1x-rtx4090",
+        "model": "kindlingai/qwen-image-2.1-exlr8",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "EXLR8 K4",
+          "BF16 DiT+VAE",
+          "/v1/images/generations"
+        ],
+        "status": "experimental",
+        "summary": "Qwen-Image 2.1 (7B single-stream DiT + 8B Qwen3-VL text encoder, native RGBA transparency) in EXLR8 K4 on 1x NVIDIA RTX 4090 (24 GB, sm_89) with Tessera 0.8.0 CUDA: 19.60 s p50 at 1024x1024 (40 Euler steps; previously OOM on 24 GB), 11.47 GB need (11,594 MiB live peak VRAM, >12.5 GiB headroom). Non-commercial research/eval only (Qwen Research License Agreement, Sept 20, 2026).",
+        "tessera": {
+          "arch": "sm_89",
+          "backend": "cuda",
+          "bytes": 11474834176,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Qwen-Image 2.1",
+        "variant": "Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA",
+        "version": 1,
+        "weights_commit": "d17cf4c5cb7b8f6d812064c4c531cee51b6af1d1"
+      }
+    },
+    {
+      "id": "qwen-image-2.1-exlr8-tessera-1x-rtx5090",
+      "path": "qwen-image-2.1/rtx-5090/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen-image-2.1/rtx-5090/1x/exlr8-tessera",
+      "model": "qwen-image-2.1",
+      "hardware": "rtx-5090",
+      "hardware_name": "RTX 5090",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:18:23Z",
+      "kindling": {
+        "configs": [
+          {
+            "id": "cuda-rtx5090-k4-1024",
+            "image_latency_p50_s": 9.88,
+            "image_latency_p95_s": 9.92,
+            "image_size": 1024,
+            "image_steps": 40,
+            "label": "CUDA RTX 5090 · EXLR8 K4 · 1024px · 40 steps",
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x NVIDIA RTX 5090 (32 GB, sm_120, CUDA 13.0) with Tessera 0.8.0 RC (1 warmup + 3 timed 1024x1024 RGBA runs, 40 Euler steps: [9.84, 9.88, 9.92] s vs 35.05 s baseline = 3.55x; 512x512 2.26 s; 768x768 switch 5.14 s at 10,972 MiB VRAM vs 31,170 MiB baseline leak; live peak VRAM 11,706 MiB). Memory: tesserax size --task image --image-size 1024 need = 11,474,834,176 B (weights 9,258,634,240 + scratch 2,216,199,168). License: Qwen Research License Agreement (Sept 20, 2026): non-commercial research and evaluation only.",
+            "quality": [
+              {
+                "name": "EXLR8 K4 vs unquantized BF16 base (1024px, seed 42, GB10)",
+                "value": "PSNR 30.81 dB · MAE 3.33/255 · cos 0.99877"
+              },
+              {
+                "name": "Tuned 0.8.0 BF16 vs EXLR8 K4 F32 baseline (1024px, seed 42)",
+                "value": "PSNR 36.00 dB · MAE 1.34/255 · cos 0.99970"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-rtx5090-k4-1024",
+        "hardware": "RTX 5090",
+        "id": "qwen-image-2.1-exlr8-tessera-1x-rtx5090",
+        "model": "kindlingai/qwen-image-2.1-exlr8",
+        "stack": [
+          "Tessera",
+          "CUDA",
+          "EXLR8 K4",
+          "BF16 DiT+VAE",
+          "/v1/images/generations"
+        ],
+        "status": "experimental",
+        "summary": "Qwen-Image 2.1 (7B single-stream DiT + 8B Qwen3-VL text encoder, native RGBA transparency) in EXLR8 K4 on 1x NVIDIA RTX 5090 (32 GB, sm_120) with Tessera 0.8.0 CUDA: 9.88 s p50 at 1024x1024 (40 Euler steps, 3.55x vs baseline), 11.47 GB need (11,706 MiB live peak VRAM). Non-commercial research/eval only (Qwen Research License Agreement, Sept 20, 2026).",
+        "tessera": {
+          "arch": "sm_120",
+          "backend": "cuda",
+          "bytes": 11474834176,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Qwen-Image 2.1",
+        "variant": "Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA",
+        "version": 1,
+        "weights_commit": "d17cf4c5cb7b8f6d812064c4c531cee51b6af1d1"
+      }
+    },
+    {
+      "id": "qwen-image-2.1-exlr8-tessera-1x-strix-halo",
+      "path": "qwen-image-2.1/strix-halo/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/qwen-image-2.1/strix-halo/1x/exlr8-tessera",
+      "model": "qwen-image-2.1",
+      "hardware": "strix-halo",
+      "hardware_name": "Strix Halo (Ryzen AI Max+ 395)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:18:23Z",
+      "kindling": {
+        "configs": [
+          {
+            "denoise_ms": 141794.7,
+            "denoise_step_ms": 3544.87,
+            "id": "rocm-gfx1151-k4-1024",
+            "image_latency_p50_s": 144.03,
+            "image_latency_p95_s": 150.86,
+            "image_size": 1024,
+            "image_steps": 40,
+            "label": "ROCm gfx1151 · EXLR8 K4 · 1024px · 40 steps",
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified memory) with Tessera 0.8.0 RC ROCm (native RDNA 3.5 WMMA flash attention, BF16 VAE, cached text KV, fused 3-axis RoPE and gated residual epilogue) over live /v1/images/generations HTTP (1 warmup 133.55 s + 3 timed 1024x1024 RGBA prompts under sustained TDP: [130.91, 144.03, 150.86] s; median stage breakdown: text+KV 418.7 ms, denoise 141,794.7 ms = 3,544.87 ms/step, VAE decode 1,587.6 ms; 512x512 switch 58.78 s [denoise 47.98 s, VAE 520.7 ms]; 768x768 switch 73.74 s [denoise 62.92 s, VAE 837.1 ms]). Default ROCm launch config won a 4-step knob sweep (3,086.6 ms/step vs rocm_trellis_mma:waves_per_eu=2/4 at 3,121-3,187 ms/step and rocm_mm:waves_per_eu=4 at 3,322 ms/step). Memory: tesserax size --task image --image-size 1024 need = 12,718,575,872 B (weights 9,258,634,240 + scratch 2,215,281,664 + load_copy 1,244,659,712; 106.1 GB headroom). Quality reference: Qwen/Qwen-Image-2.1@d26bb61231c349cf6b7896fa83353113880e1ba3. License: Qwen Research License Agreement (Sept 20, 2026, Copyright Hangzhou Tongyi Laboratory Technology Co., Ltd.): non-commercial research and evaluation only.",
+            "quality": [
+              {
+                "name": "EXLR8 K4 ROCm vs EXLR8 K4 F32 baseline (1024px, seed 42, RGB)",
+                "value": "PSNR 46.21 dB · MAE 0.68/255 · cos 0.99991"
+              },
+              {
+                "name": "EXLR8 K4 ROCm vs GB10 CUDA 0.8.0 tuned (1024px, seed 42, RGB)",
+                "value": "PSNR 40.69 dB · MAE 1.31/255 · cos 0.99962"
+              },
+              {
+                "name": "EXLR8 K4 ROCm vs unquantized BF16 base (1024px, seed 42, RGB)",
+                "value": "PSNR 29.97 dB · MAE 4.46/255 · cos 0.99574"
+              }
+            ],
+            "text_encode_ms": 418.7,
+            "vae_decode_ms": 1587.6
+          }
+        ],
+        "default_config": "rocm-gfx1151-k4-1024",
+        "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+        "id": "qwen-image-2.1-exlr8-tessera-1x-strix-halo",
+        "model": "kindlingai/qwen-image-2.1-exlr8",
+        "stack": [
+          "Tessera",
+          "ROCm",
+          "EXLR8 K4",
+          "BF16 DiT+VAE",
+          "/v1/images/generations"
+        ],
+        "status": "experimental",
+        "summary": "Qwen-Image 2.1 (7B single-stream DiT + 8B Qwen3-VL text encoder, native RGBA transparency) in EXLR8 K4 on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified memory) with Tessera 0.8.0 ROCm: 144.03 s p50 at 1024x1024 (40 Euler steps, sustained TDP), 12.72 GB need (11.84 GiB, 106 GB headroom). Non-commercial research/eval only (Qwen Research License Agreement, Sept 20, 2026).",
+        "tessera": {
+          "arch": "gfx1151",
+          "backend": "rocm",
+          "bytes": 12718575872,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Qwen-Image 2.1",
+        "variant": "Tessera ROCm · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA",
+        "version": 1,
+        "weights_commit": "d17cf4c5cb7b8f6d812064c4c531cee51b6af1d1"
+      }
+    },
+    {
       "id": "qwen3-asr-1.7b-exlr8-tessera-1x-rtx2080",
       "path": "qwen3-asr-1.7b/rtx-2080/1x/exlr8-tessera",
       "url": "https://github.com/kindlingai/recipes/tree/main/qwen3-asr-1.7b/rtx-2080/1x/exlr8-tessera",

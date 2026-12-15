@@ -206,6 +206,16 @@
             "exclusiveMinimum": 0,
             "description": "Single-stream structured decision throughput in decisions per second (/v1/systemone)"
           },
+          "first_audio_p50_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Live voice: p50 milliseconds from the client's last voiced input sample to the first reply audio, measured over /v1/realtime"
+          },
+          "first_audio_p95_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Live voice: p95 milliseconds from the client's last voiced input sample to the first reply audio"
+          },
           "decide_concurrency": {
             "type": "array",
             "description": "Aggregate structured decision throughput in decisions per second across concurrent request streams.",

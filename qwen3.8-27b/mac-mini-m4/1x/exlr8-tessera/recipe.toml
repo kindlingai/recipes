@@ -3,7 +3,7 @@ name = "qwen3.8-27b"
 about = "Qwen3.8 27B"
 
 [weights]
-hf = "kindlingai/qwen3.8-27b-exlr8-bit235@1ec7bc566c458e88695bd7f11e5b3463c5b67d06"
+hf = "kindlingai/qwen3.8-27b-exlr8-bit235@f107b46b49451e785425f5bc4eee62289b5d5a1e"
 
 [serve]
 served_model_name = "qwen3.8-27b"

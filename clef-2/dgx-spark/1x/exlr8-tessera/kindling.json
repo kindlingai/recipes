@@ -1,0 +1,86 @@
+{
+  "configs": [
+    {
+      "decide_concurrency": [
+        {
+          "aggregate_dps": 5.18,
+          "latency_p50_ms": 188.28,
+          "latency_p95_ms": 214.2,
+          "streams": 1
+        },
+        {
+          "aggregate_dps": 6.78,
+          "latency_p50_ms": 290.83,
+          "latency_p95_ms": 317.7,
+          "streams": 2
+        },
+        {
+          "aggregate_dps": 5.96,
+          "latency_p50_ms": 589.06,
+          "latency_p95_ms": 914.22,
+          "streams": 4
+        },
+        {
+          "aggregate_dps": 7.37,
+          "latency_p50_ms": 797.34,
+          "latency_p95_ms": 1189.6,
+          "streams": 8
+        },
+        {
+          "aggregate_dps": 7.41,
+          "latency_p50_ms": 1977.11,
+          "latency_p95_ms": 2399.18,
+          "streams": 16
+        }
+      ],
+      "decisions_per_sec": 5.32,
+      "id": "cuda-sm121-k4-mxfp8",
+      "label": "EXLR8 k4 · MXFP8 dense · FP8 KV · 8 slots · max_batch_rows 2048",
+      "latency_p50_ms": 187.84,
+      "latency_p95_ms": 189.86,
+      "max_concurrent": 8,
+      "max_context": 16384,
+      "nodes": 1,
+      "notes": "Measured 2026-12-14 on 1x NVIDIA DGX Spark (Blackwell GB10, sm_121a, 128 GB unified) with Tessera 0.8.0 (PR #3256 + PR #3262 + PR #3288 ragged batching/repack, --no-host-embed). S1_short (575 tok, 3 fields): 187.84 ms p50 / 189.86 ms p95 (5.32 dec/s, 3,061 tok/s, 44.4x vs 8,347.29 ms baseline); S2_medium (1,956 tok, 6 fields): 442.84 ms p50 (2.25 dec/s, 4,406 tok/s, 64.2x vs 28,425.34 ms baseline); S3_long (6,131 tok): 1,379.86 ms p50 (4,443 tok/s); S4_12k (15,907 tok): 3,655.28 ms p50 (4,352 tok/s); variable-length jitter (10 prompts 550..708 tok): 206.17 ms p50 / 207.62 ms max. Concurrency S1_short C=1..16: 5.18 / 6.78 / 5.96 / 7.37 / 7.41 dec/s (0 errors; PR #3288 HEAD 515a01e00 improved C=4 to 6.83 dec/s and C=16 to 7.47 dec/s); S2_medium C=4: 2.31 dec/s (4,516 tok/s). Boot time from NVMe: 13.9 s; tesserax size need: 22,687,642,240 bytes (19.48 GB weights + 2.19 GB FP8 KV + 1.02 GB load copy), live MemAvailable 59.14 GiB.",
+      "quality": [
+        {
+          "name": "BF16 Reference Parity (20 records, 86 fields)",
+          "value": "79/86 exact (91.9%; 18/18 realistic tasks 100%), mean field KL 0.00372 vs Cloudflare/clef-2 BF16"
+        },
+        {
+          "name": "BF16-dense profile (k4 without MXFP8)",
+          "value": "62/62 (100%) on 19 realistic tasks, mean field KL 0.00218 vs Cloudflare/clef-2 BF16"
+        },
+        {
+          "name": "CUDA kernel check (sm_121a)",
+          "value": "101/101 OK, 0 failed, 0 spilling (0/0 B lmem/spill)"
+        }
+      ]
+    }
+  ],
+  "default_config": "cuda-sm121-k4-mxfp8",
+  "hardware": "DGX Spark (GB10)",
+  "id": "clef-2-exlr8-tessera-1x-spark",
+  "model": "kindlingai/clef-2-exlr8",
+  "stack": [
+    "Tessera",
+    "CUDA sm_121",
+    "EXLR8 k4",
+    "MXFP8 dense",
+    "FP8 KV",
+    "Ragged Batching",
+    "/v1/systemone"
+  ],
+  "status": "experimental",
+  "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model: Qwen4-35B-A3B MoE backbone + 109M ClefJointSchemaHead) in EXLR8 k4 with load-time MXFP8 dense repack, BF16 compute, FP8 KV across 8 concurrent slots, adaptive ragged multi-slot batching (max_batch_rows=2048), and sm_121 MoE prefill knobs on 1x NVIDIA DGX Spark (Blackwell GB10, 128 GB unified, sm_121a) with Tessera >=0.8.0: 187.84 ms p50 / 189.86 ms p95 (5.32 dec/s at C=1, 44.4x vs pre-0.8.0 baseline), 7.41 dec/s aggregate at C=16 (4,260 tok/s, 61.8x vs baseline; 7.47 dec/s on PR #3288 HEAD), 442.84 ms at 1,956 tokens (4,406 tok/s), 1,379.86 ms at 6,131 tokens (4,443 tok/s), 3,655.28 ms at 15,907 tokens (4,352 tok/s), 101/101 sm_121a kernels at 0/0 B spills, 22.69 GB size need (62.51 GB headroom), and 79/86 (91.9%, 18/18 realistic tasks 100%) / mean field KL 0.00372 vs Cloudflare/clef-2 BF16 reference.",
+  "tessera": {
+    "arch": "sm_121",
+    "backend": "cuda",
+    "bytes": 22687642240,
+    "tesserax": ">=0.8.0"
+  },
+  "title": "Clef-2",
+  "variant": "Tessera CUDA · EXLR8 k4, MXFP8 dense, FP8 KV, 8 slots",
+  "version": 1,
+  "weights_commit": "0ef6acd9184038f641a74d91151bd54fd01ba25e"
+}

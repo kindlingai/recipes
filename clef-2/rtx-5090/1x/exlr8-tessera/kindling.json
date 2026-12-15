@@ -1,0 +1,49 @@
+{
+  "configs": [
+    {
+      "decisions_per_sec": 15.06,
+      "id": "cuda-sm120-k4",
+      "label": "EXLR8 k4 · BF16 compute · FP8 KV · 4 slots",
+      "latency_p50_ms": 66.4,
+      "latency_p95_ms": 67.5,
+      "max_concurrent": 4,
+      "max_context": 16384,
+      "nodes": 1,
+      "notes": "Measured 2026-12-14 on 1x NVIDIA GeForce RTX 5090 (32 GB, sm_120) with Tessera 0.8.0 (PR #3256 + PR #3262 + PR #3259 + PR #3260, --no-host-embed, 3-field incident schema, warmup + 3 timed runs). 751 tokens: 66.4 ms p50 (runs 66.1/66.4/67.5 ms; alt run 79.1 ms; 15.06 dec/s; 41.3x vs 2,739.4 ms baseline; 20,458 MiB / 19.98 GiB live VRAM); 2,651 tokens: 267.1 ms p50 (3.74 dec/s; 36.7x vs 9,812.2 ms baseline; 21,282 MiB / 20.78 GiB); 10,351 tokens: 926.6 ms p50 (11,171 tok/s; 42.1x vs 39,044.1 ms baseline; 21,900 MiB / 21.39 GiB). tesserax size need (k4, ctx=4096, slots=4): 23,620,758,016 bytes; optional k4p5 profile size need: 25,634,023,936 bytes (+7.55 GB headroom on 32 GB VRAM). Runs with --no-host-embed (disabling the 40.96 GB host PLE table; verified 100% realistic-task parity without it).",
+      "quality": [
+        {
+          "name": "BF16 Reference Parity (EXLR8 k4, 20 records / 86 fields)",
+          "value": "62/62 (100%) on 19 realistic tasks (77/86 total), mean field KL 0.00218 vs Cloudflare/clef-2 BF16"
+        },
+        {
+          "name": "CUDA kernel check (sm_120)",
+          "value": "96/96 OK, 0 failed, 0 spilling (0/0 B lmem/spill)"
+        }
+      ]
+    }
+  ],
+  "default_config": "cuda-sm120-k4",
+  "hardware": "RTX 5090 (32 GB)",
+  "id": "clef-2-exlr8-tessera-1x-rtx5090",
+  "model": "kindlingai/clef-2-exlr8",
+  "stack": [
+    "Tessera",
+    "CUDA sm_120",
+    "EXLR8 k4",
+    "BF16",
+    "FP8 KV",
+    "/v1/systemone"
+  ],
+  "status": "experimental",
+  "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model) in EXLR8 k4 on 1x NVIDIA GeForce RTX 5090 (32 GB GDDR7, Blackwell sm_120) with Tessera >=0.8.0: 66.4 ms p50 (15.06 dec/s at 751 tokens, 41.3x vs 2,739 ms pre-0.8.0 baseline), 267.1 ms at 2,651 tokens (36.7x), 926.6 ms at 10,351 tokens (11,171 tok/s, 42.1x, 21.39 GiB live peak VRAM), 96/96 sm_120 kernels at 0/0 B spills, 23.62 GB size need, and 62/62 (100%) on realistic decision tasks (mean field KL 0.00218 vs Cloudflare/clef-2 BF16 reference). Optional k4p5 profile fits 32 GB with 7.55 GB headroom.",
+  "tessera": {
+    "arch": "sm_120",
+    "backend": "cuda",
+    "bytes": 23620758016,
+    "tesserax": ">=0.8.0"
+  },
+  "title": "Clef-2",
+  "variant": "Tessera CUDA · EXLR8 k4, BF16 compute, FP8 KV, 4 slots",
+  "version": 1,
+  "weights_commit": "0ef6acd9184038f641a74d91151bd54fd01ba25e"
+}

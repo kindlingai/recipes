@@ -61,11 +61,11 @@
     "yolo26x/mac-studio/1x/fp16-tessera": "fc613ada78216370f46e37a182f6b2af15b4484955c78b58c8c935660046140b",
     "yolo26x/rtx-2080/1x/fp16-tessera": "fc613ada78216370f46e37a182f6b2af15b4484955c78b58c8c935660046140b",
     "yolo26x/strix-halo/1x/fp16-tessera": "fc613ada78216370f46e37a182f6b2af15b4484955c78b58c8c935660046140b",
-    "yoloe-26l/cpu-arm64/1x/fp32-tessera": "ebbb65abb4a992dcc7814870aa92488d94e4f38cd52abd8e5626003b9b290adc",
-    "yoloe-26l/cpu-x86-64/1x/fp32-tessera": "ebbb65abb4a992dcc7814870aa92488d94e4f38cd52abd8e5626003b9b290adc",
-    "yoloe-26l/dgx-spark/1x/fp16-tessera": "ebbb65abb4a992dcc7814870aa92488d94e4f38cd52abd8e5626003b9b290adc",
-    "yoloe-26l/mac-studio/1x/fp16-tessera": "ebbb65abb4a992dcc7814870aa92488d94e4f38cd52abd8e5626003b9b290adc",
-    "yoloe-26l/rtx-2080/1x/fp16-tessera": "ebbb65abb4a992dcc7814870aa92488d94e4f38cd52abd8e5626003b9b290adc",
-    "yoloe-26l/strix-halo/1x/fp16-tessera": "ebbb65abb4a992dcc7814870aa92488d94e4f38cd52abd8e5626003b9b290adc"
+    "yoloe-26l/cpu-arm64/1x/fp32-tessera": "91e15451af11c229b575276e772276583a132eb9f0d2e0bc5f90694d58cdea93",
+    "yoloe-26l/cpu-x86-64/1x/fp32-tessera": "91e15451af11c229b575276e772276583a132eb9f0d2e0bc5f90694d58cdea93",
+    "yoloe-26l/dgx-spark/1x/fp16-tessera": "91e15451af11c229b575276e772276583a132eb9f0d2e0bc5f90694d58cdea93",
+    "yoloe-26l/mac-studio/1x/fp16-tessera": "91e15451af11c229b575276e772276583a132eb9f0d2e0bc5f90694d58cdea93",
+    "yoloe-26l/rtx-2080/1x/fp16-tessera": "91e15451af11c229b575276e772276583a132eb9f0d2e0bc5f90694d58cdea93",
+    "yoloe-26l/strix-halo/1x/fp16-tessera": "91e15451af11c229b575276e772276583a132eb9f0d2e0bc5f90694d58cdea93"
   }
 }

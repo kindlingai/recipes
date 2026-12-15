@@ -4,9 +4,16 @@
   "status": "stable",
   "title": "Qwen4-35B-A3B",
   "variant": "Tessera · FP8→MXFP8 (56 GB / 20 GB FP8 PLE), DFlash2, 4.0M FP8 KV",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, native 20 GB FP8 PLE n-gram table, ViT, native 1M context) from official Qwen/Qwen4-35B-A3B-FP8 weights (56 GB download — half the disk and host RAM of BF16) with Blackwell MXFP8 repacking of all 256 routed 3D MoE experts and MXFP8 lm_head, DFlash2 speculative decoding (ec4c13c2), 4.0M pooled FP8 KV across 16 slots (optional 6.5M NVFP4 KV profile via --profile kv65m), max_batch_rows=4096, spec:suffix_max=128, guided=true, reuse_prefix=true, and model sampling defaults (min_p=0.15) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with official tesserax v0.7.2 (e798c2714, 226/226 0/0 B spills): 116.8 code / 54.3 prose / 170.9 structured / 164.3 counting tok/s, C=1..16 76.0 / 121.8 / 135.2 / 189.9 / 247.1 tok/s, 3,327 / 3,867 / 3,926 tok/s cold prefill (0.15 s cached 128K TTFT), official RealMark RIPAL 1,665.8 Grade B- (48/48 tasks, 0 API errors, 0 loops, 4,071 t/s C=1 prefill floor, 96.29% prefix cache), 3/3 Vision parity, 110/110 coding-agent harness tasks OK (0 server/wire errors, inherited afe14d58f), and full-vocab 248K FP64 KL 0.02688 vs native BF16 exact teacher (native head 0.02503; 93.85% top-1, +0.24% dPPL; kv65m NVFP4 KV 0.03189).",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, native 20 GB FP8 PLE n-gram table, ViT, native 1M context) from official Qwen/Qwen4-35B-A3B-FP8 weights (56 GB download — half the disk and host RAM of BF16) with Blackwell MXFP8 repacking of all 256 routed 3D MoE experts and MXFP8 lm_head, DFlash2 speculative decoding (ec4c13c2), 4.0M pooled FP8 KV across 16 slots (optional 6.5M NVFP4 KV profile via --profile kv65m), max_batch_rows=4096, 4 sm_121-scoped decode/verify launch knobs (default suffix_max=15), guided=true, reuse_prefix=true, and locked model sampling defaults (T=0.7, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.15) on 1x NVIDIA DGX Spark (GB10, 128 GB unified, sm_121a) with official tesserax v0.8.0 (cebe80fc7, 228/228 0/0 B spills): 117.7 code / 55.4 prose (+41.0% vs same-SHA no-drafter 39.3) / 167.2 structured / 163.5 counting tok/s, C=1..16 79.0 / 126.8 / 138.1 / 188.7 / 245.5 tok/s, 3,172 / 3,636 / 3,904 tok/s cold prefill (0.14 s cached 128K TTFT), official RealMark RIPAL 1,745.6 Grade A- (+79.8 pts vs v0.7.2; 48/48 load-completed, 0 API errors, 0 loops, 99.44% measured / 96.26% overall prefix cache, 4,071 t/s C=1 prefill floor; ripal-v19 valid=false on strict exact-match), BusinessMark Light 94.84% (94.79% ± 3.4 predicted Quality, 5/6 solved, 0 API errors), 3/3 Vision parity, 110/110 coding-agent harness tasks OK (0 server/wire errors), cold anonymous HF pull & 5-min C=4 soak PASS (191/191 OK, 18.05 GiB min avail), and inherited full-vocab 248K FP64 KL 0.02688 vs native BF16 exact teacher (native head 0.02503; 93.85% top-1, +0.24% dPPL; kv65m NVFP4 KV 0.03189).",
   "model": "Qwen/Qwen4-35B-A3B-FP8",
   "weights_commit": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+  "supports_vision": true,
+  "tessera": {
+    "backend": "cuda",
+    "arch": "sm_121",
+    "bytes": 93550405760,
+    "tesserax": ">=0.8.0"
+  },
   "hardware": "DGX Spark (GB10)",
   "stack": [
     "Tessera",
@@ -27,122 +34,138 @@
       "max_context": 1048576,
       "kv_pool_tokens": 4194304,
       "max_concurrent": 16,
-      "lowest_mem_available_gib": 19.48,
+      "lowest_mem_available_gib": 18.05,
       "decode": {
-        "code": 116.8,
-        "prose": 54.3,
-        "structured": 170.9
+        "code": 117.7,
+        "prose": 55.4,
+        "structured": 167.2
       },
       "decode_ci95": {
         "code": [
-          108.7,
-          128.5
+          111.7,
+          126.9
         ],
         "prose": [
-          52.1,
-          56.8
+          53.1,
+          58.4
         ],
         "structured": [
-          163.2,
-          176.0
+          156.3,
+          174.9
         ]
       },
       "decode_extra": {
-        "counting": 164.3
+        "counting": 163.5
       },
+      "decode_prompt_tokens": [
+        65,
+        74
+      ],
       "prefill": [
         {
           "context": 8192,
-          "tps": 3327
+          "tps": 3172
         },
         {
           "context": 32768,
-          "tps": 3867
+          "tps": 3636
         },
         {
           "context": 131072,
-          "tps": 3926
+          "tps": 3904
         }
       ],
       "concurrency": [
         {
           "streams": 1,
-          "aggregate_tps": 76.0,
-          "per_stream_tps": 84.7,
+          "aggregate_tps": 79.0,
+          "per_stream_tps": 87.5,
           "ttft_p50_s": 0.19
         },
         {
           "streams": 2,
-          "aggregate_tps": 121.8,
-          "per_stream_tps": 84.8,
-          "ttft_p50_s": 0.44
+          "aggregate_tps": 126.8,
+          "per_stream_tps": 82.0,
+          "ttft_p50_s": 0.54
         },
         {
           "streams": 4,
-          "aggregate_tps": 135.2,
-          "per_stream_tps": 52.7,
-          "ttft_p50_s": 0.7
+          "aggregate_tps": 138.1,
+          "per_stream_tps": 44.7,
+          "ttft_p50_s": 0.6
         },
         {
           "streams": 8,
-          "aggregate_tps": 189.9,
+          "aggregate_tps": 188.7,
           "per_stream_tps": 37.4,
-          "ttft_p50_s": 0.52
+          "ttft_p50_s": 0.51
         },
         {
           "streams": 16,
-          "aggregate_tps": 247.1,
-          "per_stream_tps": 21.4,
-          "ttft_p50_s": 0.78
+          "aggregate_tps": 245.5,
+          "per_stream_tps": 21.0,
+          "ttft_p50_s": 0.86
         }
+      ],
+      "concurrency_prompt_tokens": [
+        66,
+        76
       ],
       "quality": [
         {
-          "name": "RealMark RIPAL (tesserax v0.7.2, C=1, 2, 4, server-default T, thinking off)",
-          "value": "1,665.8 Grade B- (48/48 tasks, 0 API errors, 0 loops: C=1 1,312.0 [73.9% C], C=2 1,640.6 [86.8% B], C=4 2,147.4 [87.8% B+]; 96.29% prefix cache [15,076,030/15,657,104]; 4,071 t/s C=1 prefill floor [3,741 t/s probe])"
+          "name": "RealMark RIPAL (ripal-v19, tesserax v0.8.0, C=1, 2, 4 --probe, server-default T, thinking off)",
+          "value": "1,745.6 Grade A- (+79.8 pts vs v0.7.2; 48/48 load-completed, 0 API errors, 0 response_failures, 0 loops: C=1 1,369.2 [90.5% A-, acc-adj 1,287.8], C=2 1,768.3 [89.6% B+, acc-adj 1,684.0], C=4 2,197.0 [91.2% A-, acc-adj 2,097.8]; 99.44% measured [12,350,302/12,419,876] / 96.26% overall [14,860,364/15,438,293] prefix cache; 4,071 t/s C=1 prefill floor [3,837 t/s probe]; ripal-v19 marks all 3 lanes valid=false, incl. C=4 L1/T4 0% word overlap)"
+        },
+        {
+          "name": "bench.py raw result (tesserax v0.8.0)",
+          "value": "FAIL (suspect characters: code run 0, 1 C=4 and 1 C=16 stream; 0 HTTP errors; kv65m FAIL: code run 0, 1 C=1 and 1 C=2 stream; correct.t0 replies clean; nodraft PASS)"
+        },
+        {
+          "name": "BusinessMark Light (bm-light-v1, tesserax v0.8.0, C=2, locked sampling, --preserve-reasoning)",
+          "value": "94.84% Light / 94.79% (±3.4) predicted Quality (headline 93.81%, 5/6 pass/solved 83.3%, 0.0% hard-fail, 0 api_errors, Speed 28.5, 49.5 output tok/s, 27.9 min wall / 55.3 min serial, 94.25% cache [3,118,072/3,308,389], 71/734 [9.67%] hallucinated tool args; failure modes: missed_trap x2 [bm-appt-03, bm-ops-02], policy_violation x1 [bm-appt-03]; 0 tasks flagged tool_arg_hallucination/unsafe_action/math_error/premature_stop)"
         },
         {
           "name": "Full-vocab (248K) FP64 KL vs native BF16 exact teacher (32x1024, inherited weights-bundle KL)",
           "value": "0.02688 (95% CI [0.02206, 0.03161]; mw-KL 0.01624; Wiki 0.03909, Code 0.01467; 93.85% top-1, 99.83% top-5, +0.24% dPPL; native head 0.02503; kv65m NVFP4 KV 0.03189; rejected int4_g32 0.03655)"
         },
         {
-          "name": "Sizing (tesserax v0.7.2, DFlash2 + 4.0M FP8 KV / 16 slots / max_batch_rows=4096)",
-          "value": "93.55 GB (87.13 GiB) need (36.26 GiB weights, 48.75 GiB KV, 1.63 GiB scratch, 0.49 GiB load_copy; +28.67 GiB headroom on 128 GB DGX Spark); kv65m 94.92 GB (+27.34 GiB headroom)"
+          "name": "Sizing (tesserax v0.8.0, DFlash2 + 4.0M FP8 KV / 16 slots / max_batch_rows=4096)",
+          "value": "93.55 GB (87.13 GiB) need (36.26 GiB weights, 48.75 GiB KV, 1.63 GiB scratch, 0.49 GiB load_copy; +30.95 GiB [33.23 GB] headroom on 126.78 GB avail DGX Spark; 1% dec / 0% pf fallbacks); kv65m 94.92 GB (+29.64 GiB [31.83 GB] headroom)"
         },
         {
-          "name": "128K needle-in-a-haystack (130,917 tok, tesserax v0.7.2)",
-          "value": "PASS (exact recall; kv65m 131,164 tok PASS)"
+          "name": "128K needle-in-a-haystack (131,312 tok, tesserax v0.8.0)",
+          "value": "PASS (exact recall; kv65m 130,669 tok PASS)"
         },
         {
-          "name": "Count-to-200 stability (tesserax v0.7.2)",
+          "name": "Count-to-200 stability (tesserax v0.8.0)",
           "value": "PASS (3/3 clean; kv65m 3/3 clean)"
         },
         {
-          "name": "Stateful prefix reuse (tesserax v0.7.2)",
-          "value": "PASS (447/448 cached in bench; 96.29% across RealMark [15,076,030/15,657,104]; 0.15 s cached 128K TTFT)"
+          "name": "Stateful prefix reuse (tesserax v0.8.0)",
+          "value": "PASS (478/479 cached in bench; 99.44% measured / 96.26% overall across RealMark; 0.14 s cached 128K TTFT)"
         },
         {
-          "name": "Sampling sweep (sampling-sweep.py, qwen4 preset, MXFP8 head, n=24/arm, inherited afe14d58f)",
-          "value": "1.0000 composite winner at non-thinking T=0.7, top_p=0.95, top_k=20, min_p=0.15 (100% pass, 100% JSON, 0% loops; T=0.7/min_p=0.0 also 1.0000; T=0.7/min_p=0.05 had 1/24=4.2% loop)"
+          "name": "Sampling sweep (sampling-sweep.py, qwen4 preset, 17 arms x 24 prompts, tesserax v0.8.0)",
+          "value": "Tied 1.0000 composite (5 arms: greedy, 0.6/0.1, 0.7/0.0, 0.7/0.15, 0.8/0.15) at locked non-thinking T=0.7, top_p=0.95, top_k=20, min_p=0.15 (100% pass, 100% JSON, 0.0% loops, 0.0% trunc, 0.0% thinkErr, gate_ok=true; 11/17 arms PASS; think_temperature=1.0 not separately swept)"
         },
         {
-          "name": "Vision parity (real base64 PNGs, tesserax v0.7.2)",
+          "name": "Vision parity (real base64 PNGs, tesserax v0.8.0)",
           "value": "PASS (3/3: solid_red, solid_blue, solid_green)"
         },
         {
-          "name": "Coding-agent harness matrix (recipe-harness-tests, 5 installed Core harnesses + raw:all, inherited afe14d58f)",
-          "value": "0 server/wire protocol errors, 110/110 tasks OK (raw:all 33/33 PASS, pi:all 33/33 PASS, claude-code 11/11 PASS; matrix/report.md verdict FAIL 44/77 solely from 33 codex/opencode/hermes client telemetry_egress_attempt rows blocked by OS sandbox)"
+          "name": "Coding-agent harness matrix (recipe-harness-tests, 5 installed Core harnesses + raw:all, tesserax v0.8.0)",
+          "value": "0 Tessera server/wire protocol errors, 110/110 tasks OK (raw:all 33/33 PASS, pi:all 33/33 PASS, claude-code 11/11 PASS; codex 11/11, opencode 11/11, and clean hermes rerun 11/11 tasks OK with 136 client-side telemetry_egress_attempt rows blocked by macos-sandbox-exec; dsh not installed)"
         },
         {
-          "name": "Cold anonymous HF pull & 5-min C=4 stability soak (inherited afe14d58f)",
-          "value": "PASS (anon fetch 101 s, cold boot 252 s; soak 174/174 OK, 0 errors, 0 loops, 134.6 tok/s agg, 0.0 GiB swap growth, 19.65 GiB min avail)"
+          "name": "Cold anonymous HF pull & 5-min C=4 stability soak (tesserax v0.8.0)",
+          "value": "PASS (anon fetch 537 s, cold boot 288 s [251.9 s engine ready], HTTP 200 DFlash2 chat completion; 5-min C=4 soak 191/191 OK, 0 errors, 0 loops, 143.03 tok/s agg, 18.05 GiB min avail, 0.0 GiB swap growth)"
         },
         {
-          "name": "Kernel spill audit (tesserax v0.7.2 check-kernels --arch sm_121a, nvrtc 13.0, /usr/local/cuda/bin/ptxas)",
-          "value": "226/226 kernels 0/0 B spills (kv65m: 227/227 kernels 0/0 B spills)"
+          "name": "Kernel spill audit (tesserax v0.8.0 check-kernels --arch sm_121a, nvrtc 13.0, /usr/local/cuda/bin/ptxas)",
+          "value": "228/228 kernels 0/0 B spills (kv65m: 229/229 kernels 0/0 B spills)"
         }
       ],
-      "notes": "Measured 2026-12-12 on 1x NVIDIA DGX Spark (GB10, 128 GB unified / 123.79 GiB usable, sm_121a, local NVMe) with official tesserax v0.7.2 release binary (e798c2714c015e7439565c445de73d67eaf764f3, aarch64-linux, features=cuda,rocm), official Qwen/Qwen4-35B-A3B-FP8 weights (@96ea0a8503cae69ab63ba4710bce595e50d2998e, 56 GB download, native 20 GB FP8 PLE), DFlash2 drafter (@ec4c13c2345b646b92a2dcff0f6715f6da517fb8), and locked recipe.toml defaults (weight_dtype=mxfp8, head_dtype=mxfp8, kv_dtype=fp8, kv_cache_tokens=4194304, slots=16, max_batch_rows=4096, spec:suffix_max=128, zero sm_121 kernel shape overrides, default F32 activations with [lower] compute=\"bf16\", reuse_prefix=true, guided=true, sampling_defaults=model with T=0.7/think_temperature=1.0/top_p=0.95/top_k=20/min_p=0.15). Intentionally omits the kindling.json tessera auto-pick object because dgx-spark/1x/exlr8-tessera owns the default 1x Spark auto-pick. Sizing (tesserax v0.7.2 size): 93,550,405,760 B (93.55 GB / 87.13 GiB: 36.26 GiB weights, 48.75 GiB KV, 1.63 GiB scratch, 0.49 GiB load_copy; +28.67 GiB headroom); --profile kv65m (6.5M NVFP4 KV): 94,924,040,320 B (94.92 GB / 88.40 GiB; +27.34 GiB headroom). Offline check-kernels --arch sm_121a --max-spills 0 (nvrtc 13.0, /usr/local/cuda/bin/ptxas): 226/226 kernels 0/0 B spills (kv65m: 227/227 0/0 B spills). Official bench.py --effort off --runs 6 on tesserax v0.7.2 (locked_4m, warm kernel-cache boot 86 s): 116.8 code [108.7, 128.5] (summary.runs=5 of 6 after run 0 suspect characters) / 54.3 prose [52.1, 56.8] (6/6) / 170.9 structured [163.2, 176.0] (6/6) / 164.3 counting [160.9, 167.5] (summary.runs=5 of 6 after run 5 wrong count) tok/s; C=1/2/4/8/16 aggregate 76.0 / 121.8 / 135.2 / 189.9 / 247.1 tok/s; cold prefill 3,327 / 3,867 / 3,926 tok/s (0.14 / 0.14 / 0.15 s cached TTFT; post-prefill decode 41.3 / 40.9 / 37.1 tok/s); DFlash2 /metrics delta 35,539/47,571 accepted (74.71%, 3.63 tok/step across 13,515 verify steps, incl. 327/856 suffix hits); 128K needle PASS (130,917 tok), Count-200 3/3 PASS, prompt cache PASS (447/448), post-bench MemAvailable 21.44 GiB (21,959 MiB); bench.py reported RESULT: FAIL (suspect characters, decode code, decode counting, 8 streams) from 1 code run and 1 C=8 stream at 512-tok truncation matching suspect characters and 1 counting run (run 5) hitting wrong count. Optional --profile kv65m bench.py --effort off --runs 3 on tesserax v0.7.2 (warm boot 76 s): 122.9 code [117.3, 127.7] / 54.8 prose [53.2, 56.1] / 173.1 structured [170.2, 176.6] / 162.2 counting [161.2, 163.8] tok/s (3/3 clean across all 4 workloads); C=1/2/4/8/16 aggregate 76.7 / 174.2 (1 stream failed suspect characters) / 136.0 / 192.1 / 244.5 tok/s; cold prefill 3,250 / 3,804 / 3,889 tok/s (0.14 / 0.14 / 0.15 s cached TTFT; post-prefill decode 42.0 / 42.8 / 37.4 tok/s); 128K needle PASS (131,164 tok), Count-200 3/3 PASS, prompt cache PASS (438/439), DFlash2 /metrics delta 30,968/41,280 (75.02%, 3.52 tok/step), post-bench MemAvailable 19.83 GiB (20,306 MiB); kv65m bench.py reported RESULT: FAIL (suspect characters, 2 streams) from 1 C=2 stream hitting suspect characters at 512-tok truncation. Official RealMark on tesserax v0.7.2 (ripal.py, --model qwen4-35b-a3b --lanes 1 2 4 --probe, server-default T, enable_thinking=false): completed 48/48 on first run with RIPAL 1,665.8 Grade B- (C=1 1,312.0 at 44.8 t/s decode / 1,906 t/s prefill / 100K ctx / 73.9% C, C=2 1,640.6 at 66.3 t/s agg / 2,430 t/s prefill / 174K ctx / 86.8% B, C=4 2,147.4 at 109.9 t/s agg / 2,716.5 t/s prefill / 321K ctx / 87.8% B+; 0 API errors, 0 loops, 96.29% prefix cache [15,076,030/15,657,104 prompt tok across 197 responses], 4,071 t/s C=1 prefill floor [3,741 t/s probe], 44.08% DFlash2 accept [21,828/49,524, 1.88 tok/step], idle TTFT 0.19 s before / 0.19 s after, 19.48 GiB [19,948 MiB] MemAvailable post-run). Vision parity on tesserax v0.7.2: 3/3 PASS (solid_red, solid_blue, solid_green). Inherited verification from pre-tag afe14d58f (only 2 commits separate afe14d58f from v0.7.2 e798c2714: non-Qwen4 mHC fusion bea2543cf and release bump e798c2714): cold anonymous HF pull PASS (empty HOME, zero HF_TOKEN: fetch 101 s, cold boot 252 s); 5-min C=4 multi-turn soak PASS (174/174 OK, 0 errors, 0 loops, 134.6 tok/s agg, 19.65 GiB min avail, 0.0 GiB swap growth); sampling sweep on MXFP8 head (sampling-sweep.py, qwen4 preset, n=24/arm, non-thinking: T=0.7, top_p=0.95, top_k=20, min_p=0.15 won 1.0000 composite, 0% loops; T=0.7/min_p=0.0 also 1.0000; T=0.7/min_p=0.05 had 1/24=4.2% loop; think_temperature=1.0 not separately swept); coding-agent harness matrix (recipe-harness-tests, macos-sandbox-exec: raw:all 33/33 PASS, pi:all 33/33 PASS, claude-code 11/11 PASS; codex/opencode/hermes 33/33 tasks OK with 0 server/wire errors; matrix/report.md verdict FAIL 44/77 from 33 sandbox-blocked client telemetry rows; dsh not installed). Full-vocab 248K FP64 KL vs native BF16 exact teacher (32x1024, 16 Wiki + 16 Code, F32 activations, inherited weights-bundle measurement on RTX PRO 6000 sm_120 with PR #3014): mxfp8 head 0.02688 all-KL (95% CI [0.02206, 0.03161], mw-KL 0.01624, 93.85% top-1, 99.83% top-5, +0.24% dPPL) vs native head 0.02503 (94.38% top-1, -0.001% dPPL) and rejected int4_g32 head 0.03655 (91.99% top-1, +0.89% dPPL); kv65m NVFP4 KV 0.03189 (93.28% top-1, +0.23% dPPL)."
+      "notes": "Measured 2026-12-15 on 1x NVIDIA DGX Spark (GB10, 128 GB unified / 123.79 GiB usable, sm_121a, local NVMe) with official tesserax v0.8.0 release binary (cebe80fc73e289796c940bb5f0e2ec3f3ba96d00, aarch64-linux, features=cuda,rocm), official Qwen/Qwen4-35B-A3B-FP8 weights (@96ea0a8503cae69ab63ba4710bce595e50d2998e, 56 GB download, native 20 GB FP8 PLE), DFlash2 drafter (@ec4c13c2345b646b92a2dcff0f6715f6da517fb8), and locked recipe.toml defaults (weight_dtype=mxfp8, head_dtype=mxfp8, kv_dtype=fp8, kv_cache_tokens=4194304, slots=16, max_batch_rows=4096, default suffix_max=15 [dropped legacy spec:suffix_max=128], 4 sm_121-scoped decode/verify knobs [cuda_picked_bf16:grp_min_rows=8, cuda_mxfp8_verify:m16_min_blocks=2, cuda_mxfp8_verify:min_groups=48 on rows=1..256; conv_span_cuda:rtile=4 on rows=9..64], [lower] compute=\"bf16\" with default F32 activations, reuse_prefix=true, guided=true, sampling_defaults=model with T=0.7/think_temperature=1.0/top_p=0.95/top_k=20/min_p=0.15). 4-boot ABBA on tesserax v0.8.0 (combined change: locked_v080 B1/B2 [drop spec:suffix_max=128 + 4 sm_121 knobs] vs stock+spec:suffix_max=128 A1/A2, runs=3/boot): zero-overlap wins on prose +9.1% (53.55 -> 58.45 tok/s; A 52.9/54.2 vs B 59.2/57.7), C=4 +8.4% (125.60 -> 136.10 tok/s; A 122.1/129.1 vs B 137.0/135.2), and verify step time -6.5% (21.47 -> 20.07 ms/step; A 21.69/21.25 vs B 20.09/20.05); zero-overlap regressions on 8K prefill -6.5% (3,358 -> 3,139; A 3,304/3,412 vs B 3,127/3,150), 32K prefill -3.2% (3,913 -> 3,787; A 3,989/3,837 vs B 3,788/3,785), 128K prefill -0.9% (3,903 -> 3,866; A 3,921/3,885 vs B 3,877/3,855), C=16 -1.7% (249.5 -> 245.3; A 251.7/247.2 vs B 244.0/246.5), and counting -1.3% (165.2 -> 163.0; A 165.6/164.7 vs B 164.0/162.0); mean code +1.3% (114.3/121.8 -> 118.3/120.9) and engine ready -9.7% (91.7/78.2 -> 80.1/73.4 s) overlapped across boots. Sizing (tesserax v0.8.0 size): 93,550,405,760 B (93.55 GB / 87.13 GiB: 36.26 GiB weights, 48.75 GiB KV, 1.63 GiB scratch, 0.49 GiB load_copy; +30.95 GiB [33.23 GB] headroom on 126.78 GB avail; 1% dec / 0% pf fallbacks); --profile kv65m (6.5M NVFP4 KV): 94,924,040,320 B (94.92 GB / 88.40 GiB; +29.64 GiB [31.83 GB] headroom). Offline check-kernels --arch sm_121a --max-spills 0 (nvrtc 13.0, /usr/local/cuda/bin/ptxas): 228/228 kernels 0/0 B spills (kv65m: 229/229 0/0 B spills). Official bench.py --effort off --runs 6 on tesserax v0.8.0 (warm ready 82.4 s, t0 hash 7d9c5aaba373): 117.7 code [111.7, 126.9] (summary.runs=5 of 6 after run 0 suspect characters) / 55.4 prose [53.1, 58.4] (6/6, +41.0% vs same-SHA no-drafter 39.3 [39.9/39.3/39.6/41.5, RESULT: PASS]) / 167.2 structured [156.3, 174.9] (6/6) / 163.5 counting [162.3, 164.6] (6/6) tok/s; C=1/2/4/8/16 aggregate 79.0 / 126.8 / 138.1* / 188.7 / 245.5* tok/s; cold prefill 3,172 / 3,636 / 3,904 tok/s (0.14 / 0.14 / 0.14 s cached TTFT; post-prefill decode 39.2 / 37.0 / 36.3 tok/s); DFlash2 /metrics delta 36,233/47,700 accepted (75.96%, 3.70 tok/step across 13,440 verify steps, incl. 451/885 suffix hits); 128K needle PASS (131,312 tok), Count-200 3/3 PASS, prompt cache PASS (478/479), post-bench MemAvailable 21.88 GiB (22,401 MiB); disclosure: raw bench.py reported RESULT: FAIL (suspect characters, decode code, 4 streams, 16 streams) from 1 code run, 1 C=4 stream, and 1 C=16 stream flagged suspect characters (0 HTTP errors; bench.json does not store reply text for decode.runs/concurrency.streams, consistent with the known upstream Qwen4 box-drawing U+FFFD pattern in recipes#166/#168/#169; correct.t0 replies are all clean). Optional --profile kv65m bench.py --effort off --runs 3 on tesserax v0.8.0 (warm ready 78.2 s, t0 hash f7e59e2c58c3): 128.3 code (2/3) / 60.0 prose (3/3) / 171.0 structured (3/3) / 166.9 counting (3/3) tok/s; C=1..16 aggregate 60.2* / 201.1* / 137.2 / 186.2 / 245.5 tok/s; cold prefill 3,033 / 3,741 / 3,738 tok/s (0.13 / 0.13 / 0.15 s cached TTFT; post-prefill decode 39.1 / 43.9 / 40.8 tok/s); 128K needle PASS (130,669 tok), Count-200 3/3 PASS, prompt cache PASS (443/444), DFlash2 /metrics delta 31,062/40,988 (75.78%, 3.61 tok/step), post-bench MemAvailable 20.53 GiB (21,027 MiB); kv65m raw bench.py reported RESULT: FAIL (suspect characters, decode code, 1 streams, 2 streams) from 1 code run, 1 C=1 stream, and 1 C=2 stream flagged suspect characters (0 HTTP errors). Official RealMark on tesserax v0.8.0 (ripal-v19 1809867d, --model qwen4-35b-a3b --lanes 1 2 4 --probe, server-default T, enable_thinking=false): 48/48 load-completed with RIPAL 1,745.6 Grade A- (+79.8 pts vs v0.7.2 1,665.8 B-; C=1 1,369.2 at 46.7 t/s decode / 1,975 t/s prefill / 101K ctx / 90.5% A- / acc-adj 1,287.8, C=2 1,768.3 at 72.4 t/s agg / 2,507 t/s prefill / 174K ctx / 89.6% B+ / acc-adj 1,684.0, C=4 2,197.0 at 112.9 t/s agg / 1,643.5 t/s prefill / 321K ctx / 91.2% A- / acc-adj 2,097.8; 0 API errors, 0 response_failures, 0 loops, 99.44% measured [12,350,302/12,419,876 across 152 reqs] / 96.26% overall [14,860,364/15,438,293 across 194 records] prefix cache, 4,071 t/s C=1 prefill floor [3,837 t/s probe], 43.81% DFlash2 accept [22,650/51,704, 1.84 tok/step across 26,897 verify steps], idle TTFT 0.19 s before / 0.23 s after, 18.48 GiB [18,921 MiB] MemAvailable post-run; disclosure: ripal-v19 marks all 3 lanes valid=false [exact-match task_accuracy 1/16, 0/16, 0/16; mix_valid=false on C=2/C=4; footnotes cite mixed record L1/T12, lookup misses L1/T6 & L1/T8, and <70% word overlap on 4/2/4 tasks incl. C=4 L1/T4 at 0% expected-word overlap]). BusinessMark Light on tesserax v0.8.0 (bm-light-v1, C=2, locked T=0.7/think_temperature=1.0/top_p=0.95/top_k=20/min_p=0.15, --preserve-reasoning): 94.84% Light / 94.79% (±3.4) predicted Quality (headline 93.81%, 5/6 solved 83.3%, 0.0% hard-fail, 0 api_errors, Speed 28.5, 49.5 output tok/s, 27.9 min wall / 55.3 min serial, 94.25% cache [3,118,072/3,308,389], 71/734 [9.67%] hallucinated tool args; failure modes: missed_trap x2 [bm-appt-03, bm-ops-02], policy_violation x1 [bm-appt-03]; 0 tasks flagged tool_arg_hallucination/unsafe_action/math_error/premature_stop; tasks: bm-acct-03 1.0, bm-sec-03 1.0, bm-web-01 1.0, bm-web-03 1.0, bm-ops-02 0.997, bm-appt-03 0.694). Sampling sweep on tesserax v0.8.0 (sampling-sweep.py, qwen4 preset, 17 arms x 24 prompts, non-thinking): T=0.7, top_p=0.95, top_k=20, min_p=0.15 tied 1.0000 composite (5 arms: greedy, 0.6/0.1, 0.7/0.0, 0.7/0.15, 0.8/0.15; 100% pass, 100% JSON, 0.0% loops/trunc/thinkErr, gate_ok=true; 11/17 arms PASS; 0.7/0.1, 0.8/0.1, 0.6/0.15, and 1.0/{0.0,0.05,0.1} failed with 4.2%-8.3% loops; think_temperature=1.0 not separately swept). Vision parity on tesserax v0.8.0: 3/3 PASS (solid_red, solid_blue, solid_green). Coding-agent harness matrix on tesserax v0.8.0 (recipe-harness-tests c822f22a, macos-sandbox-exec, 5/6 Core harnesses installed — dsh not installed): raw:all 33/33 PASS (0 hard errors, 0 egress, 313.35 s), pi:all 33/33 PASS, claude-code 11/11 PASS, codex 11/11 OK (33 egress blocks), opencode 11/11 OK (44 egress blocks), and clean hermes rerun 11/11 OK (59 egress blocks, 481.16 s) — 110/110 tasks OK (100%) with 0 Tessera server/wire errors (disclosure: initial combined matrix run hit a 30-min server wait cap during the last 4 hermes tasks [73/77 tasks, 44/77 protocol], so hermes was rerun cleanly 11/11 on a fresh v0.8.0 Spark boot; all 136 remaining hard errors across codex/opencode/hermes are client-side telemetry_egress_attempt blocked by sandbox). Cold anonymous HF pull on tesserax v0.8.0 (empty HOME, unset HF_TOKEN): PASS (537 s fetch, 288 s boot [251.9 s engine ready], HTTP 200 chat completion at 53.2 tok/s with DFlash2 active; smoke reply was a benign safety refusal to the synthetic prompt token). 5-min C=4 multi-turn soak on tesserax v0.8.0: PASS (191/191 OK, 0 errors, 0 loops, 43,275 tokens, 143.03 tok/s agg, 302.6 s, 18.05 GiB min MemAvailable, 0.0 GiB swap growth). Full-vocab 248K FP64 KL vs native BF16 exact teacher (32x1024, 16 Wiki + 16 Code, F32 activations, inherited weights-bundle measurement on unchanged weights/head/KV precision): mxfp8 head 0.02688 all-KL (95% CI [0.02206, 0.03161], mw-KL 0.01624, 93.85% top-1, 99.83% top-5, +0.24% dPPL) vs native head 0.02503 (94.38% top-1, -0.001% dPPL) and rejected int4_g32 head 0.03655 (91.99% top-1, +0.89% dPPL); kv65m NVFP4 KV 0.03189 (93.28% top-1, +0.23% dPPL)."
     }
   ]
 }

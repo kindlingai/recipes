@@ -1,0 +1,51 @@
+{
+  "configs": [
+    {
+      "denoise_ms": 28415.7,
+      "denoise_step_ms": 710.39,
+      "id": "cuda-gb10-k4-1024",
+      "image_latency_p50_s": 29.18,
+      "image_latency_p95_s": 29.26,
+      "image_size": 1024,
+      "image_steps": 40,
+      "label": "CUDA GB10 · EXLR8 K4 · 1024px · 40 steps",
+      "nodes": 1,
+      "notes": "Measured 2026-12-14 on 1x NVIDIA DGX Spark (GB10, sm_121, aarch64-linux, CUDA 13.0) with Tessera 0.8.0 RC over live /v1/images/generations HTTP (1 warmup + 5 timed 1024x1024 RGBA prompts, 40 Euler steps: [29.18, 29.15, 29.26, 28.97, 29.25] s; text encode 110.1 ms + cached text KV 124.5 ms = 235.7 ms; denoise 28,415.7 ms = 710.39 ms/step; VAE decode 460.6 ms; 512x512 switch 8.00 s). Memory: tesserax size --task image --image-size 1024 need = 12,718,575,936 B (weights 9,258,634,240 + scratch 2,215,281,664 + load_copy 1,244,659,712; 70/70 kernels 0/0B spills on sm_121a). Quality reference: Qwen/Qwen-Image-2.1@d26bb61231c349cf6b7896fa83353113880e1ba3. License: Qwen Research License Agreement (Sept 20, 2026, Copyright Hangzhou Tongyi Laboratory Technology Co., Ltd.): non-commercial research and evaluation only.",
+      "quality": [
+        {
+          "name": "EXLR8 K4 vs unquantized BF16 base (1024px, seed 42)",
+          "value": "PSNR 30.81 dB · MAE 3.33/255 · cos 0.99877"
+        },
+        {
+          "name": "Tuned 0.8.0 BF16 vs EXLR8 K4 F32 baseline (1024px, seed 42)",
+          "value": "PSNR 42.89 dB · MAE 0.81/255 · cos 0.99992"
+        }
+      ],
+      "text_encode_ms": 235.7,
+      "vae_decode_ms": 460.6
+    }
+  ],
+  "default_config": "cuda-gb10-k4-1024",
+  "hardware": "DGX Spark (GB10)",
+  "id": "qwen-image-2.1-exlr8-tessera-1x-spark",
+  "model": "kindlingai/qwen-image-2.1-exlr8",
+  "stack": [
+    "Tessera",
+    "CUDA",
+    "EXLR8 K4",
+    "BF16 DiT+VAE",
+    "/v1/images/generations"
+  ],
+  "status": "experimental",
+  "summary": "Qwen-Image 2.1 (7B single-stream DiT + 8B Qwen3-VL text encoder, native RGBA transparency) in EXLR8 K4 on 1x NVIDIA DGX Spark (GB10, sm_121) with Tessera 0.8.0 CUDA: 29.18 s p50 at 1024x1024 (40 Euler steps, 4.68x vs baseline), 12.72 GB need (11.84 GiB, 109 GB headroom). Non-commercial research/eval only (Qwen Research License Agreement, Sept 20, 2026).",
+  "tessera": {
+    "arch": "sm_121",
+    "backend": "cuda",
+    "bytes": 12718575936,
+    "tesserax": ">=0.8.0"
+  },
+  "title": "Qwen-Image 2.1",
+  "variant": "Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA",
+  "version": 1,
+  "weights_commit": "d17cf4c5cb7b8f6d812064c4c531cee51b6af1d1"
+}

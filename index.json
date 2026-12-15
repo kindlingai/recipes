@@ -350,6 +350,380 @@
       }
     },
     {
+      "id": "clef-2-exlr8-tessera-1x-spark",
+      "path": "clef-2/dgx-spark/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/clef-2/dgx-spark/1x/exlr8-tessera",
+      "model": "clef-2",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:29:34Z",
+      "kindling": {
+        "configs": [
+          {
+            "decide_concurrency": [
+              {
+                "aggregate_dps": 5.18,
+                "latency_p50_ms": 188.28,
+                "latency_p95_ms": 214.2,
+                "streams": 1
+              },
+              {
+                "aggregate_dps": 6.78,
+                "latency_p50_ms": 290.83,
+                "latency_p95_ms": 317.7,
+                "streams": 2
+              },
+              {
+                "aggregate_dps": 5.96,
+                "latency_p50_ms": 589.06,
+                "latency_p95_ms": 914.22,
+                "streams": 4
+              },
+              {
+                "aggregate_dps": 7.37,
+                "latency_p50_ms": 797.34,
+                "latency_p95_ms": 1189.6,
+                "streams": 8
+              },
+              {
+                "aggregate_dps": 7.41,
+                "latency_p50_ms": 1977.11,
+                "latency_p95_ms": 2399.18,
+                "streams": 16
+              }
+            ],
+            "decisions_per_sec": 5.32,
+            "id": "cuda-sm121-k4-mxfp8",
+            "label": "EXLR8 k4 · MXFP8 dense · FP8 KV · 8 slots · max_batch_rows 2048",
+            "latency_p50_ms": 187.84,
+            "latency_p95_ms": 189.86,
+            "max_concurrent": 8,
+            "max_context": 16384,
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x NVIDIA DGX Spark (Blackwell GB10, sm_121a, 128 GB unified) with Tessera 0.8.0 (PR #3256 + PR #3262 + PR #3288 ragged batching/repack, --no-host-embed). S1_short (575 tok, 3 fields): 187.84 ms p50 / 189.86 ms p95 (5.32 dec/s, 3,061 tok/s, 44.4x vs 8,347.29 ms baseline); S2_medium (1,956 tok, 6 fields): 442.84 ms p50 (2.25 dec/s, 4,406 tok/s, 64.2x vs 28,425.34 ms baseline); S3_long (6,131 tok): 1,379.86 ms p50 (4,443 tok/s); S4_12k (15,907 tok): 3,655.28 ms p50 (4,352 tok/s); variable-length jitter (10 prompts 550..708 tok): 206.17 ms p50 / 207.62 ms max. Concurrency S1_short C=1..16: 5.18 / 6.78 / 5.96 / 7.37 / 7.41 dec/s (0 errors; PR #3288 HEAD 515a01e00 improved C=4 to 6.83 dec/s and C=16 to 7.47 dec/s); S2_medium C=4: 2.31 dec/s (4,516 tok/s). Boot time from NVMe: 13.9 s; tesserax size need: 22,687,642,240 bytes (19.48 GB weights + 2.19 GB FP8 KV + 1.02 GB load copy), live MemAvailable 59.14 GiB.",
+            "quality": [
+              {
+                "name": "BF16 Reference Parity (20 records, 86 fields)",
+                "value": "79/86 exact (91.9%; 18/18 realistic tasks 100%), mean field KL 0.00372 vs Cloudflare/clef-2 BF16"
+              },
+              {
+                "name": "BF16-dense profile (k4 without MXFP8)",
+                "value": "62/62 (100%) on 19 realistic tasks, mean field KL 0.00218 vs Cloudflare/clef-2 BF16"
+              },
+              {
+                "name": "CUDA kernel check (sm_121a)",
+                "value": "101/101 OK, 0 failed, 0 spilling (0/0 B lmem/spill)"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-sm121-k4-mxfp8",
+        "hardware": "DGX Spark (GB10)",
+        "id": "clef-2-exlr8-tessera-1x-spark",
+        "model": "kindlingai/clef-2-exlr8",
+        "stack": [
+          "Tessera",
+          "CUDA sm_121",
+          "EXLR8 k4",
+          "MXFP8 dense",
+          "FP8 KV",
+          "Ragged Batching",
+          "/v1/systemone"
+        ],
+        "status": "experimental",
+        "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model: Qwen4-35B-A3B MoE backbone + 109M ClefJointSchemaHead) in EXLR8 k4 with load-time MXFP8 dense repack, BF16 compute, FP8 KV across 8 concurrent slots, adaptive ragged multi-slot batching (max_batch_rows=2048), and sm_121 MoE prefill knobs on 1x NVIDIA DGX Spark (Blackwell GB10, 128 GB unified, sm_121a) with Tessera >=0.8.0: 187.84 ms p50 / 189.86 ms p95 (5.32 dec/s at C=1, 44.4x vs pre-0.8.0 baseline), 7.41 dec/s aggregate at C=16 (4,260 tok/s, 61.8x vs baseline; 7.47 dec/s on PR #3288 HEAD), 442.84 ms at 1,956 tokens (4,406 tok/s), 1,379.86 ms at 6,131 tokens (4,443 tok/s), 3,655.28 ms at 15,907 tokens (4,352 tok/s), 101/101 sm_121a kernels at 0/0 B spills, 22.69 GB size need (62.51 GB headroom), and 79/86 (91.9%, 18/18 realistic tasks 100%) / mean field KL 0.00372 vs Cloudflare/clef-2 BF16 reference.",
+        "tessera": {
+          "arch": "sm_121",
+          "backend": "cuda",
+          "bytes": 22687642240,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Clef-2",
+        "variant": "Tessera CUDA · EXLR8 k4, MXFP8 dense, FP8 KV, 8 slots",
+        "version": 1,
+        "weights_commit": "0ef6acd9184038f641a74d91151bd54fd01ba25e"
+      }
+    },
+    {
+      "id": "clef-2-exlr8-tessera-1x-rtx3090",
+      "path": "clef-2/rtx-3090/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/clef-2/rtx-3090/1x/exlr8-tessera",
+      "model": "clef-2",
+      "hardware": "rtx-3090",
+      "hardware_name": "RTX 3090 (24 GB)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:29:34Z",
+      "kindling": {
+        "configs": [
+          {
+            "decisions_per_sec": 5.03,
+            "id": "cuda-sm86-k4",
+            "label": "EXLR8 k4 · BF16 compute · FP8 KV · 2 slots",
+            "latency_p50_ms": 198.7,
+            "latency_p95_ms": 217,
+            "max_concurrent": 2,
+            "max_context": 16384,
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x NVIDIA GeForce RTX 3090 (24 GB, sm_86) with Tessera 0.8.0 (PR #3256 + PR #3262 + PR #3259 + PR #3260 scalar_wy GDN, --no-host-embed, 3-field incident schema, warmup + 3 timed runs). 751 tokens: 198.7 ms p50 (runs 194.5/198.7/217.0 ms; 5.03 dec/s; 41.6x vs 8,261.6 ms baseline; 20,218 MiB / 19.74 GiB live VRAM); 2,651 tokens: 827.8 ms p50 (1.21 dec/s; 35.8x vs 29,599.0 ms baseline; 21,046 MiB / 20.55 GiB); 10,351 tokens: 2,717.2 ms p50 (3,809 tok/s; 21,682 MiB / 21.17 GiB vs baseline HTTP 500 OOM). tesserax size need (k4, ctx=4096, slots=4): 23,083,883,520 bytes. Optional k3 profile drops weights to 16.04 GB (mean field KL 0.00479) for higher concurrency on 24 GB VRAM. Runs with --no-host-embed (disabling the 40.96 GB host PLE table; verified 100% realistic-task parity without it).",
+            "quality": [
+              {
+                "name": "BF16 Reference Parity (EXLR8 k4, 20 records / 86 fields)",
+                "value": "62/62 (100%) on 19 realistic tasks (77/86 total), mean field KL 0.00218 vs Cloudflare/clef-2 BF16"
+              },
+              {
+                "name": "CUDA kernel check (sm_86)",
+                "value": "97/97 OK, 0 failed, 0 spilling (0/0 B lmem/spill)"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-sm86-k4",
+        "hardware": "RTX 3090 (24 GB)",
+        "id": "clef-2-exlr8-tessera-1x-rtx3090",
+        "model": "kindlingai/clef-2-exlr8",
+        "stack": [
+          "Tessera",
+          "CUDA sm_86",
+          "EXLR8 k4",
+          "BF16",
+          "FP8 KV",
+          "/v1/systemone"
+        ],
+        "status": "experimental",
+        "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model) in EXLR8 k4 on 1x NVIDIA GeForce RTX 3090 (24 GB GDDR6X, Ampere sm_86) with Tessera >=0.8.0: 198.7 ms p50 (5.03 dec/s at 751 tokens, 41.6x vs 8,262 ms pre-0.8.0 baseline), 827.8 ms at 2,651 tokens (35.8x), 2,717.2 ms at 10,351 tokens (3,809 tok/s, 21.17 GiB live peak VRAM vs pre-0.8.0 OOM), 97/97 sm_86 kernels at 0/0 B spills, 23.08 GB size need, and 62/62 (100%) on realistic decision tasks (mean field KL 0.00218 vs Cloudflare/clef-2 BF16 reference). Optional k3 profile (16.04 GB weights) adds >7 GB headroom for 4 concurrent slots.",
+        "tessera": {
+          "arch": "sm_86",
+          "backend": "cuda",
+          "bytes": 23083883520,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Clef-2",
+        "variant": "Tessera CUDA · EXLR8 k4, BF16 compute, FP8 KV, 2 slots",
+        "version": 1,
+        "weights_commit": "0ef6acd9184038f641a74d91151bd54fd01ba25e"
+      }
+    },
+    {
+      "id": "clef-2-exlr8-tessera-1x-rtx4090",
+      "path": "clef-2/rtx-4090/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/clef-2/rtx-4090/1x/exlr8-tessera",
+      "model": "clef-2",
+      "hardware": "rtx-4090",
+      "hardware_name": "RTX 4090 (24 GB)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:29:34Z",
+      "kindling": {
+        "configs": [
+          {
+            "decisions_per_sec": 9.48,
+            "id": "cuda-sm89-k4",
+            "label": "EXLR8 k4 · BF16 compute · FP8 KV · 2 slots",
+            "latency_p50_ms": 105.5,
+            "latency_p95_ms": 106.7,
+            "max_concurrent": 2,
+            "max_context": 16384,
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x NVIDIA GeForce RTX 4090 (24 GB, sm_89) with Tessera 0.8.0 (PR #3256 + PR #3262 + PR #3259 + PR #3260 scalar_wy GDN, --no-host-embed, 3-field incident schema, warmup + 3 timed runs). 751 tokens: 105.5 ms p50 (runs 105.2/105.5/106.7 ms; 9.48 dec/s; 36.9x vs 3,891.4 ms baseline; 20,352 MiB / 19.88 GiB live VRAM); 2,651 tokens: 451.3 ms p50 (2.22 dec/s; 30.8x vs 13,896.2 ms baseline; 20,794 MiB / 20.31 GiB); 10,351 tokens: 1,398.8 ms p50 (7,400 tok/s; 21,302 MiB / 20.80 GiB vs baseline HTTP 500 OOM). tesserax size need (k4, ctx=4096, slots=4): 23,083,883,520 bytes. Optional k3 profile drops weights to 16.04 GB (mean field KL 0.00479) for higher concurrency on 24 GB VRAM. Runs with --no-host-embed (disabling the 40.96 GB host PLE table; verified 100% realistic-task parity without it).",
+            "quality": [
+              {
+                "name": "BF16 Reference Parity (EXLR8 k4, 20 records / 86 fields)",
+                "value": "62/62 (100%) on 19 realistic tasks (77/86 total), mean field KL 0.00218 vs Cloudflare/clef-2 BF16"
+              },
+              {
+                "name": "CUDA kernel check (sm_89)",
+                "value": "98/98 OK, 0 failed, 0 spilling (0/0 B lmem/spill)"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-sm89-k4",
+        "hardware": "RTX 4090 (24 GB)",
+        "id": "clef-2-exlr8-tessera-1x-rtx4090",
+        "model": "kindlingai/clef-2-exlr8",
+        "stack": [
+          "Tessera",
+          "CUDA sm_89",
+          "EXLR8 k4",
+          "BF16",
+          "FP8 KV",
+          "/v1/systemone"
+        ],
+        "status": "experimental",
+        "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model) in EXLR8 k4 on 1x NVIDIA GeForce RTX 4090 (24 GB GDDR6X, Ada Lovelace sm_89) with Tessera >=0.8.0: 105.5 ms p50 (9.48 dec/s at 751 tokens, 36.9x vs 3,891 ms pre-0.8.0 baseline), 451.3 ms at 2,651 tokens (30.8x), 1,398.8 ms at 10,351 tokens (7,400 tok/s, 20.80 GiB live peak VRAM vs pre-0.8.0 OOM), 98/98 sm_89 kernels at 0/0 B spills, 23.08 GB size need, and 62/62 (100%) on realistic decision tasks (mean field KL 0.00218 vs Cloudflare/clef-2 BF16 reference). Optional k3 profile (16.04 GB weights) adds >7 GB headroom for 4 concurrent slots.",
+        "tessera": {
+          "arch": "sm_89",
+          "backend": "cuda",
+          "bytes": 23083883520,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Clef-2",
+        "variant": "Tessera CUDA · EXLR8 k4, BF16 compute, FP8 KV, 2 slots",
+        "version": 1,
+        "weights_commit": "0ef6acd9184038f641a74d91151bd54fd01ba25e"
+      }
+    },
+    {
+      "id": "clef-2-exlr8-tessera-1x-rtx5090",
+      "path": "clef-2/rtx-5090/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/clef-2/rtx-5090/1x/exlr8-tessera",
+      "model": "clef-2",
+      "hardware": "rtx-5090",
+      "hardware_name": "RTX 5090",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:29:34Z",
+      "kindling": {
+        "configs": [
+          {
+            "decisions_per_sec": 15.06,
+            "id": "cuda-sm120-k4",
+            "label": "EXLR8 k4 · BF16 compute · FP8 KV · 4 slots",
+            "latency_p50_ms": 66.4,
+            "latency_p95_ms": 67.5,
+            "max_concurrent": 4,
+            "max_context": 16384,
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x NVIDIA GeForce RTX 5090 (32 GB, sm_120) with Tessera 0.8.0 (PR #3256 + PR #3262 + PR #3259 + PR #3260, --no-host-embed, 3-field incident schema, warmup + 3 timed runs). 751 tokens: 66.4 ms p50 (runs 66.1/66.4/67.5 ms; alt run 79.1 ms; 15.06 dec/s; 41.3x vs 2,739.4 ms baseline; 20,458 MiB / 19.98 GiB live VRAM); 2,651 tokens: 267.1 ms p50 (3.74 dec/s; 36.7x vs 9,812.2 ms baseline; 21,282 MiB / 20.78 GiB); 10,351 tokens: 926.6 ms p50 (11,171 tok/s; 42.1x vs 39,044.1 ms baseline; 21,900 MiB / 21.39 GiB). tesserax size need (k4, ctx=4096, slots=4): 23,620,758,016 bytes; optional k4p5 profile size need: 25,634,023,936 bytes (+7.55 GB headroom on 32 GB VRAM). Runs with --no-host-embed (disabling the 40.96 GB host PLE table; verified 100% realistic-task parity without it).",
+            "quality": [
+              {
+                "name": "BF16 Reference Parity (EXLR8 k4, 20 records / 86 fields)",
+                "value": "62/62 (100%) on 19 realistic tasks (77/86 total), mean field KL 0.00218 vs Cloudflare/clef-2 BF16"
+              },
+              {
+                "name": "CUDA kernel check (sm_120)",
+                "value": "96/96 OK, 0 failed, 0 spilling (0/0 B lmem/spill)"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-sm120-k4",
+        "hardware": "RTX 5090 (32 GB)",
+        "id": "clef-2-exlr8-tessera-1x-rtx5090",
+        "model": "kindlingai/clef-2-exlr8",
+        "stack": [
+          "Tessera",
+          "CUDA sm_120",
+          "EXLR8 k4",
+          "BF16",
+          "FP8 KV",
+          "/v1/systemone"
+        ],
+        "status": "experimental",
+        "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model) in EXLR8 k4 on 1x NVIDIA GeForce RTX 5090 (32 GB GDDR7, Blackwell sm_120) with Tessera >=0.8.0: 66.4 ms p50 (15.06 dec/s at 751 tokens, 41.3x vs 2,739 ms pre-0.8.0 baseline), 267.1 ms at 2,651 tokens (36.7x), 926.6 ms at 10,351 tokens (11,171 tok/s, 42.1x, 21.39 GiB live peak VRAM), 96/96 sm_120 kernels at 0/0 B spills, 23.62 GB size need, and 62/62 (100%) on realistic decision tasks (mean field KL 0.00218 vs Cloudflare/clef-2 BF16 reference). Optional k4p5 profile fits 32 GB with 7.55 GB headroom.",
+        "tessera": {
+          "arch": "sm_120",
+          "backend": "cuda",
+          "bytes": 23620758016,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Clef-2",
+        "variant": "Tessera CUDA · EXLR8 k4, BF16 compute, FP8 KV, 4 slots",
+        "version": 1,
+        "weights_commit": "0ef6acd9184038f641a74d91151bd54fd01ba25e"
+      }
+    },
+    {
+      "id": "clef-2-exlr8-tessera-1x-strix-halo",
+      "path": "clef-2/strix-halo/1x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/clef-2/strix-halo/1x/exlr8-tessera",
+      "model": "clef-2",
+      "hardware": "strix-halo",
+      "hardware_name": "Strix Halo (Ryzen AI Max+ 395)",
+      "count": 1,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-15T02:29:34Z",
+      "kindling": {
+        "configs": [
+          {
+            "decide_concurrency": [
+              {
+                "aggregate_dps": 1.57,
+                "latency_p50_ms": 631,
+                "latency_p95_ms": 652.2,
+                "streams": 1
+              },
+              {
+                "aggregate_dps": 1.5,
+                "latency_p50_ms": 1328.2,
+                "latency_p95_ms": 1368.8,
+                "streams": 2
+              },
+              {
+                "aggregate_dps": 1.74,
+                "latency_p50_ms": 1658.6,
+                "latency_p95_ms": 3314.6,
+                "streams": 4
+              },
+              {
+                "aggregate_dps": 1.67,
+                "latency_p50_ms": 3543.1,
+                "latency_p95_ms": 5317.6,
+                "streams": 8
+              },
+              {
+                "aggregate_dps": 1.63,
+                "latency_p50_ms": 5485.9,
+                "latency_p95_ms": 9138.1,
+                "streams": 16
+              }
+            ],
+            "decisions_per_sec": 1.55,
+            "id": "rocm-gfx1151-k4",
+            "label": "EXLR8 k4 · BF16 compute · BF16 KV · 8 slots · max_batch_rows 2048",
+            "latency_p50_ms": 644.1,
+            "latency_p95_ms": 650.1,
+            "max_concurrent": 8,
+            "max_context": 16384,
+            "nodes": 1,
+            "notes": "Measured 2026-12-14 on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera 0.8.0 (PR #3256 + PR #3262 + PR #3288 + ROCm EXLR8 MoE kernel support, --no-host-embed). S1_short (575 tok, 3 fields): 644.1 ms p50 / 650.1 ms p95 (1.55 dec/s, 892.8 tok/s, 42.5x vs 27,390.7 ms pre-0.8.0 ROCm fallback); S2_medium (1,956 tok, 9 fields): 1,830.1 ms p50 / 1,898.6 ms p95 (0.55 dec/s, 1,068.8 tok/s, 43.6x); S3_long (6,131 tok, 18 fields): 5,583.7 ms p50 (1,098.0 tok/s); S4_12k (15,907 tok, 24 fields): 14,984.8 ms p50 (1,061.5 tok/s). Concurrency S1_short C=1..16: 1.57 / 1.50 / 1.74 / 1.67 / 1.63 dec/s (0 errors); S2_medium C=4: 0.50 dec/s (971.1 tok/s). Boot time from NVMe: 13 s; tesserax size need: 25,802,822,272 bytes (21.09 GB weights + 3.70 GB BF16 KV + 1.02 GB load copy, +94.46 GB headroom), live MemAvailable 88.5 GB (86.4 GiB). Runs with --no-host-embed (disabling the 40.96 GB host PLE table; verified 100% realistic-task parity without it).",
+            "quality": [
+              {
+                "name": "BF16 Reference Parity (20 records, 86 fields)",
+                "value": "62/62 (100%) on 19 realistic tasks (78/86 overall), mean field KL 0.002583, mean prob L1 0.01203 vs Cloudflare/clef-2 BF16"
+              },
+              {
+                "name": "ROCm gfx1151 Kernel Parity (EXLR8 MoE + GLU)",
+                "value": "45/45 live gfx1151 cases PASS (cos 0.999999-1.000000 across EXLR8 k2/k3/k4/mix MoE kernels)"
+              }
+            ]
+          }
+        ],
+        "default_config": "rocm-gfx1151-k4",
+        "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+        "id": "clef-2-exlr8-tessera-1x-strix-halo",
+        "model": "kindlingai/clef-2-exlr8",
+        "stack": [
+          "Tessera",
+          "ROCm gfx1151",
+          "EXLR8 k4",
+          "BF16",
+          "Ragged Batching",
+          "/v1/systemone"
+        ],
+        "status": "experimental",
+        "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model: Qwen4-35B-A3B MoE backbone + 109M ClefJointSchemaHead) in EXLR8 k4 with native RDNA 3.5 EXLR8 WMMA MoE kernels, BF16 compute, BF16 KV across 8 concurrent slots, and ragged multi-slot batching (max_batch_rows=2048) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera >=0.8.0: 644.1 ms p50 / 650.1 ms p95 (1.55 dec/s at C=1, 892.8 tok/s, 42.5x vs pre-0.8.0 ROCm fallback), 1.74 dec/s aggregate at C=4 (999.9 tok/s), 1,830.1 ms at 1,956 tokens (1,068.8 tok/s), 5,583.7 ms at 6,131 tokens (1,098.0 tok/s), 14,984.8 ms at 15,907 tokens (1,061.5 tok/s), 25.80 GB size need (+94.46 GB headroom, 13 s NVMe boot), and 62/62 (100%) on all 19 realistic decision tasks (78/86 overall, mean field KL 0.00258 vs Cloudflare/clef-2 BF16 reference).",
+        "tessera": {
+          "arch": "gfx1151",
+          "backend": "rocm",
+          "bytes": 25802822272,
+          "tesserax": ">=0.8.0"
+        },
+        "title": "Clef-2",
+        "variant": "Tessera ROCm · EXLR8 k4, BF16 compute, BF16 KV, 8 slots",
+        "version": 1,
+        "weights_commit": "0ef6acd9184038f641a74d91151bd54fd01ba25e"
+      }
+    },
+    {
       "id": "deepseek-v4.1-flash-exlr8-4x-spark",
       "path": "deepseek-v4.1-flash/dgx-spark/4x/exlr8-gr8",
       "url": "https://github.com/kindlingai/recipes/tree/main/deepseek-v4.1-flash/dgx-spark/4x/exlr8-gr8",

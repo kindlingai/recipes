@@ -242,6 +242,45 @@ class LintRecipeSafetyTests(unittest.TestCase):
                 self.write(f'{REL}/recipe.toml', _base_toml(serve=f'{key} = {val}\n'))
                 self.assertTrue(any(f'serve.{key}' in m for _, m in self.hard_findings()))
 
+    def test_live_workload_lint_headline_and_card(self):
+        import build_index as bi  # noqa: E402
+        import card as card_mod  # noqa: E402
+
+        self.write('models.json', json.dumps({'qwen4-35b-a3b-live': {'params': '35B-A3B', 'workload': 'live'}}))
+        rel = 'qwen4-35b-a3b-live/dgx-spark/1x/exlr8-tessera'
+        k = {
+            'version': 1,
+            'id': 'qwen4-35b-a3b-live-exlr8-tessera-1x-spark',
+            'status': 'experimental',
+            'title': 'Qwen4 35B-A3B Live Voice',
+            'tessera': {'backend': 'cuda', 'bytes': 40_771_321_856, 'tesserax': '>=0.8.0', 'arch': 'sm_121'},
+            'default_config': 'default',
+            'configs': [{
+                'id': 'default',
+                'nodes': 1,
+                'max_context': 32768,
+                'max_concurrent': 2,
+                'first_audio_p50_ms': 411.0,
+                'first_audio_p95_ms': 734.0,
+                'quality': [{'name': 'Transcript parity', 'value': '24/24 clips match standalone ASR'}],
+            }],
+        }
+        self.write(f'{rel}/kindling.json', json.dumps(k))
+        self.write(f'{rel}/README.md', _base_readme(f'cd {rel}\n'))
+        self.write(f'{rel}/AGENTS.md', '# Notes\nUse `tesserax --recipe . serve`.\n')
+        self.write(f'{rel}/.env.example', '# pins\n')
+        self.write(f'{rel}/.gitignore', '.env\n')
+        self.write(f'{rel}/docs/card.png', 'png')
+        self.write(f'{rel}/recipe.toml', _base_toml(serve='asr_manifest = "k4"\nasr_priority = true\n').replace('task = "generate"', 'task = "live"'))
+        self.assertEqual(lr.findings_for(rel), [])
+        self.assertEqual(bi.fmt_c1({'model': 'qwen4-35b-a3b-live'}, k['configs'][0]), '411 ms to first audio')
+        rows = card_mod.card_rows(k, k['configs'][0], hardware_label='DGX Spark (GB10)')
+        self.assertTrue(any(r[0] == 'section' and 'Voice to first audio' in r[1] for r in rows))
+
+        del k['configs'][0]['first_audio_p50_ms']
+        self.write(f'{rel}/kindling.json', json.dumps(k))
+        self.assertTrue(any('first_audio_p50_ms' in str(f) for f in lr.findings_for(rel)))
+
     def test_image_and_decide_workload_lint_and_card_rendering(self):
         import build_index as bi  # noqa: E402
         import card as card_mod  # noqa: E402

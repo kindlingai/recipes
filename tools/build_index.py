@@ -24,7 +24,7 @@ INDEX = ROOT / 'index.json'
 README = ROOT / 'README.md'
 START = '<!-- recipes:index:start -->'
 END = '<!-- recipes:index:end -->'
-WORKLOADS = {'llm', 'embed', 'transcribe', 'diarize', 'image', 'speech', 'detect', 'decide'}
+WORKLOADS = {'llm', 'embed', 'transcribe', 'diarize', 'image', 'speech', 'detect', 'decide', 'live'}
 SLUG = re.compile(r'^[a-z0-9][a-z0-9.-]*$')
 COUNT = re.compile(r'^([1-9][0-9]*)x$')
 NOT_RECIPES = {'tools', 'schema', 'cli'}
@@ -194,6 +194,9 @@ def fmt_c1(e, c):
         if isinstance(imgsz, int) and not isinstance(imgsz, bool):
             return f'{fmt_tps(img_s)} s/img ({imgsz}px)'
         return f'{fmt_tps(img_s)} s/img'
+    first = c.get('first_audio_p50_ms')
+    if isinstance(first, (int, float)) and not isinstance(first, bool):
+        return f'{fmt_tps(first)} ms to first audio'
     dps = c.get('decisions_per_sec')
     lat = c.get('latency_p50_ms')
     if isinstance(dps, (int, float)) and not isinstance(dps, bool):

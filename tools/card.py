@@ -293,6 +293,13 @@ def card_rows(doc, c, hardware_label=None, title_split=False):
     ]
     bars('Pipeline stages · ms', stage_items)
 
+    first_items = [
+        (label, c[k], f'{num(c[k])} ms')
+        for k, label in (('first_audio_p50_ms', 'p50'), ('first_audio_p95_ms', 'p95'))
+        if is_num(c.get(k))
+    ]
+    bars('Voice to first audio · ms', first_items)
+
     lat_items = [
         (label, c[k], f'{num(c[k])} ms')
         for k, label in (

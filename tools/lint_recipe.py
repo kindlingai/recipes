@@ -46,6 +46,7 @@ NEEDLE_MIN_CONTEXT = 131072 + 1000
 DETECT_KEYS = ('image_size', 'latency_p50_ms', 'latency_p95_ms', 'inference_p50_ms', 'throughput_fps', 'detect_concurrency')
 IMAGE_KEYS = ('image_steps', 'image_latency_p50_s', 'image_latency_p95_s', 'denoise_step_ms', 'text_encode_ms', 'denoise_ms', 'vae_decode_ms')
 DECIDE_KEYS = ('decisions_per_sec', 'decide_concurrency')
+LIVE_KEYS = ('first_audio_p50_ms', 'first_audio_p95_ms')
 DIGEST = re.compile(r'@sha256:[0-9a-f]{40,}')
 VAR = re.compile(r'\$(?!\$)\{([A-Za-z_][A-Za-z0-9_]*)(?::?[-=+?][^}]*)?\}')
 RECIPE_FILE_ARG = re.compile(r'--recipe(?:=|[ \t]+)\S+\.toml\b')
@@ -160,6 +161,8 @@ def _workload(rel, kindling, models):
         return 'image'
     if any(cfg.get(k) is not None for k in DECIDE_KEYS):
         return 'decide'
+    if any(cfg.get(k) is not None for k in LIVE_KEYS):
+        return 'live'
     if any(cfg.get(k) is not None for k in DETECT_KEYS):
         return 'detect'
     return 'llm'
@@ -179,6 +182,16 @@ def _check_image_benchmarks(cfg, cid, add):
     qual = [q for q in (cfg.get('quality') or []) if isinstance(q, dict) and q.get('name') and q.get('value')]
     if not qual:
         add('kindling.json', f'default config `{cid}` quality has no accuracy or parity entry (e.g. BF16 cosine / PSNR parity)')
+
+
+def _check_live_benchmarks(cfg, cid, add):
+    if not _is_pos_num(cfg.get('first_audio_p50_ms')):
+        add('kindling.json', f'default config `{cid}` is missing positive `first_audio_p50_ms` (voice to first reply audio)')
+    if 'first_audio_p95_ms' in cfg and not _is_pos_num(cfg['first_audio_p95_ms']):
+        add('kindling.json', f'default config `{cid}` `first_audio_p95_ms` must be a positive number')
+    qual = [q for q in (cfg.get('quality') or []) if isinstance(q, dict) and q.get('name') and q.get('value')]
+    if not qual:
+        add('kindling.json', f'default config `{cid}` quality has no accuracy or parity entry (e.g. transcript match vs standalone ASR)')
 
 
 def _check_decide_benchmarks(cfg, cid, add):
@@ -241,6 +254,9 @@ def _check_benchmarks(rel, kindling, models, add):
         return
     if workload == 'decide':
         _check_decide_benchmarks(cfg, cid, add)
+        return
+    if workload == 'live':
+        _check_live_benchmarks(cfg, cid, add)
         return
 
     decode = cfg.get('decode') if isinstance(cfg.get('decode'), dict) else {}

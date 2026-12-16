@@ -121,7 +121,7 @@ jobs:
       - name: Commit the index when it changed, and push
         run: |
           # the index commit touches no recipe folder, so it changes no recipe's updated_at
-          git add index.json README.md
+          git add index.json index.v2.json overlays.v2.json README.md
           git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
             -c user.email='${{ steps.bot.outputs.email }}' \
             commit -q -m "Update the recipe index" -m "tools/build_index.py after ${GITHUB_SHA:0:7}."

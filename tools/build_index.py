@@ -17,6 +17,7 @@ from collections import Counter
 from pathlib import Path
 
 import managed
+import v2
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = 'kindlingai/recipes'
@@ -339,12 +340,19 @@ def main():
     args = ap.parse_args()
 
     hardware, entries, problems = collect()
+    schema_v2, models_v2, overlays_v2, problems_v2 = v2.collect_v2(ROOT)
+    problems += problems_v2
     for p in problems:
         print(f'build_index: {p}', file=sys.stderr)
     if problems:
         sys.exit(1)
     block = render(hardware, entries)
-    want = {INDEX: index_text(hardware, entries), README: readme_text(block)}
+    want = {
+        INDEX: index_text(hardware, entries),
+        README: readme_text(block),
+        v2.INDEX_V2: v2.index_v2_text(schema_v2, models_v2),
+        v2.OVERLAYS_V2: v2.overlays_v2_text(schema_v2, overlays_v2),
+    }
     if args.summary:
         with open(args.summary, 'a') as f:
             f.write(block + '\n')
@@ -357,7 +365,10 @@ def main():
         for p, t in want.items():
             if p.name in stale:
                 p.write_text(t)
-    print(f'build_index: {len(entries)} recipes ok' + (f', wrote {", ".join(stale)}' if stale and not args.check else ''))
+    print(
+        f'build_index: {len(entries)} v1 recipes, {len(models_v2)} v2 models ok'
+        + (f', wrote {", ".join(stale)}' if stale and not args.check else '')
+    )
 
 
 if __name__ == '__main__':

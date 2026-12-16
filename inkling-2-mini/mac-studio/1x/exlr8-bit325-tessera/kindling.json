@@ -188,5 +188,5 @@
   "title": "Inkling-2-Mini",
   "variant": "Tessera Metal · EXLR8 bit325, BF16 KV, DFlash2, 8 slots up to 1M context",
   "version": 1,
-  "weights_commit": "a29a38d931bb06eacd10059f372932fb3a749019"
+  "weights_commit": "8f6cef158b591e7dbad8e11a8e325eb76ffcd033"
 }

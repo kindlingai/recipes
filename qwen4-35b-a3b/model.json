@@ -1,0 +1,216 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "schema": "2.0.0",
+  "kind": "model",
+  "model": {
+    "id": "qwen4-35b-a3b",
+    "title": "Qwen4 35B-A3B",
+    "owner": 3,
+    "summary": "35B-A3B mixture-of-experts model for coding, reasoning, vision, and long context.",
+    "params": "35B-A3B",
+    "workload": "llm",
+    "default_model_name": "qwen4-35b-a3b",
+    "gated": false,
+    "available": true,
+    "sort": 10,
+    "native_max_model_len": 1048576,
+    "min_context": 131072,
+    "target_context": 262144,
+    "max_slots": 16
+  },
+  "base": {
+    "serve": {
+      "task": "generate",
+      "served_model_name": "qwen4-35b-a3b",
+      "reuse_prefix": true,
+      "guided": true,
+      "sampling_defaults": "model"
+    },
+    "config": {
+      "generation_config.json": {
+        "temperature": 0.8,
+        "think_temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.05
+      }
+    }
+  },
+  "kv": {
+    "ladder": ["bf16", "fp8"],
+    "opt_in": ["int4"],
+    "bytes_per_token": {
+      "bf16": 23692,
+      "fp8": 12172,
+      "int4": 7692
+    }
+  },
+  "components": [
+    {
+      "name": "ple",
+      "note": "Host-side PLE table shared by the EXLR8 variants.",
+      "for": {
+        "variant": ["k4", "k3", "bit275", "bit250", "k2"]
+      },
+      "required": true,
+      "ladder": [
+        {
+          "name": "bf16",
+          "note": "Full 40.96 GB BF16 host PLE table.",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"
+          },
+          "size": {
+            "host_bytes": 40960000000,
+            "disk_bytes": 40960919593
+          }
+        },
+        {
+          "name": "nf4_row",
+          "note": "Compact 10.56 GB nf4_row host PLE table with weaker tool calling; last resort for lower-RAM hosts.",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d3642c1435a1e1c5e685a44bdb01bc6bf125c853"
+          },
+          "size": {
+            "host_bytes": 10560000000,
+            "disk_bytes": 10560238657
+          }
+        }
+      ]
+    },
+    {
+      "name": "speculate",
+      "note": "Speculative decoding served automatically when memory allows while preserving the context bar.",
+      "ladder": [
+        {
+          "name": "dflash2",
+          "note": "DFlash2 adaptive speculative drafter.",
+          "weights": {
+            "extra": {
+              "draft": "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8"
+            }
+          },
+          "serve": {
+            "spec_adaptive": true
+          },
+          "size": {
+            "device_bytes": 1348698624,
+            "disk_bytes": 405397218
+          }
+        },
+        {
+          "name": "mtp3",
+          "note": "Native MTP-3 adaptive speculative decoding with no separate drafter weights.",
+          "serve": {
+            "mtp": 3,
+            "spec_adaptive": true
+          },
+          "size": {
+            "device_bytes": 2386068992
+          }
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "name": "bf16",
+      "label": "Official BF16 weights",
+      "status": "stable",
+      "min_tesserax": ">=0.7.7",
+      "min_kv": "fp8",
+      "weights": {
+        "hf": "Qwen/Qwen4-35B-A3B@c93e56b88723044caa5fb44d752795e41f7a0cc8"
+      },
+      "size": {
+        "device_bytes": 72241841664,
+        "disk_bytes": 113665029743
+      }
+    },
+    {
+      "name": "fp8",
+      "label": "Official FP8 weights",
+      "status": "stable",
+      "min_tesserax": ">=0.8.0",
+      "min_kv": "fp8",
+      "weights": {
+        "hf": "Qwen/Qwen4-35B-A3B-FP8@96ea0a8503cae69ab63ba4710bce595e50d2998e"
+      },
+      "size": {
+        "device_bytes": 72241841664,
+        "disk_bytes": 60191088665
+      }
+    },
+    {
+      "name": "k4",
+      "label": "EXLR8 k4, 4.00 bpw",
+      "default": true,
+      "status": "stable",
+      "min_tesserax": ">=0.7.4",
+      "min_kv": "fp8",
+      "serve": {
+        "manifest": "k4"
+      },
+      "size": {
+        "device_bytes": 21735407104,
+        "disk_bytes": 21585032001
+      }
+    },
+    {
+      "name": "k3",
+      "label": "EXLR8 k3, 3.00 bpw",
+      "status": "stable",
+      "min_tesserax": ">=0.7.4",
+      "min_kv": "fp8",
+      "serve": {
+        "manifest": "k3"
+      },
+      "size": {
+        "device_bytes": 17708875264,
+        "disk_bytes": 17558725433
+      }
+    },
+    {
+      "name": "bit275",
+      "label": "EXLR8 bit275, 2.75 bpw",
+      "status": "stable",
+      "min_tesserax": ">=0.7.7",
+      "min_kv": "fp8",
+      "serve": {
+        "manifest": "bit275"
+      },
+      "size": {
+        "device_bytes": 16702242304,
+        "disk_bytes": 19572421409
+      }
+    },
+    {
+      "name": "bit250",
+      "label": "EXLR8 bit250, 2.50 bpw",
+      "status": "experimental",
+      "min_tesserax": ">=0.7.4",
+      "min_kv": "fp8",
+      "serve": {
+        "manifest": "bit250"
+      },
+      "size": {
+        "device_bytes": 15695609344,
+        "disk_bytes": 23600489361
+      }
+    },
+    {
+      "name": "k2",
+      "label": "EXLR8 k2, 2.00 bpw",
+      "status": "stable",
+      "min_tesserax": ">=0.7.4",
+      "min_kv": "fp8",
+      "serve": {
+        "manifest": "k2"
+      },
+      "size": {
+        "device_bytes": 13682343424,
+        "disk_bytes": 25614410553
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 - Verify **2× NVIDIA DGX Spark (GB10 `sm_121a`, 128 GB unified each / 256 GB total)** linked over dual-rail 200GbE ConnectX-7 RoCEv2 (`show_gids` for HCA/GID indices).
 - Verify at least **~190 GB** free NVMe per node for default `bit429` + DFlash2 (`~290 GB` for `--profile fast` `bit349` alone, `~405 GB` if fetching both `bit429` and `bit349`) and run `sudo tesserax compact-memory --force` before serving.
-- Confirm per-rank sizing before boot: `tesserax --recipe . size` (`111.27 GB` / `103.63 GiB` need/Spark for default `bit429`, `fits=true`).
+- Confirm per-rank sizing before boot: `tesserax --recipe . size` (`111.60 GB` / `103.94 GiB` need/Spark for default `bit429` on Tessera `v0.8.2`, `fits=true`).
 
 ## Health & Readiness Check
 

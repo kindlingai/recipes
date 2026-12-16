@@ -4,7 +4,7 @@
 
 Native tensor-parallel (`TP=2`) CUDA inference for **Z.ai GLM-5.3-Flash (320B-A18B MoE, native `glm53v` vision encoder, native 1M context)** across **2× NVIDIA DGX Spark (GB10, 256 GB unified total)** linked over dual-rail 200GbE ConnectX-7 RoCEv2 using stock [Tessera](https://github.com/kindlingai/tessera) (**zero env vars required**).
 
-The default profile serves the unified **EXLR8 `bit429`** new weights (`4.29 bpw` K4/K4.5 24L routed experts + K6 shared experts + **BF16 dense layers**, native `fp8_g128` LM head, BF16 compute/activations, BF16 ARX all-reduce wire) from [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`@8e1c3b7d`) with **full `1M` (`1,048,576`) per-chat context**, **`2M` (`2,097,152`) pure FP8 KV** across `8` concurrent slots (`111.27 GB` / `103.63 GiB` per Spark, `+14.56 GB` sizing headroom, **`240/240` `0`-spill kernels**), **adaptive `INT4_G32` DFlash2** speculative decoding with exact 0-TV Gumbel coupling, landmark prefix caching, native **Vision (`glm53v`)**, and model sampling defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`).
+The default profile serves the unified **EXLR8 `bit429`** new weights (`4.29 bpw` K4/K4.5 24L routed experts + K6 shared experts + **BF16 dense layers**, native `fp8_g128` LM head, BF16 compute/activations, BF16 ARX all-reduce wire) from [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`@8e1c3b7d`) with **full `1M` (`1,048,576`) per-chat context**, **`2M` (`2,097,152`) pure FP8 KV** across `8` concurrent slots (`111.60 GB` / `103.94 GiB` per Spark on Tessera `v0.8.2`), **adaptive `INT4_G32` DFlash2** speculative decoding with exact 0-TV Gumbel coupling, **native TP=2 guided decoding (`guided = true`)**, **concurrent decode-friendly prefill chunking (`batch:prefill_rows = 1024`)**, landmark prefix caching, native **Vision (`glm53v`)**, and model sampling defaults (`T=0.8`, `top_p=0.95`, `top_k=20`, `min_p=0.0`).
 
 Three built-in profiles require zero manual flag changes:
 - **`--profile fast` (`bit349`, 3.49 bpw, 2M FP8 KV):** faster single-stream decode (**`84.5` code / `44.6` prose / `101.6` structured / `108.4` counting tok/s**), **`128.6 tok/s` at `C=8`**, and **`1,708 / 2,513 / 2,555 tok/s`** cold prefill (`8K/32K/128K`, `+28.74 GB` headroom/Spark, `21.46 GiB` free post-SparkDash) at `0.06992` inherited weights-bundle KL.
@@ -27,6 +27,15 @@ Measured 2026-12-13 on 2× NVIDIA DGX Spark (GB10 `sm_121a`, 128 GB unified each
 ‡Lossless BF16 KV (`0.00000` KV quantization drift on `bit429` weights; not separately re-measured in `kl-eval`; FP8 KV reference `0.04447` on full recipe stack).  
 §INT4 KV quantization delta was not separately re-measured on `bit429 @8e1c3b7d` (on `bit349 @8e1c3b7d` 2× RTX PRO 6000, INT4 KV added `+0.00207` KL vs FP8 KV).
 
+### Tessera `v0.8.2` Upgrade & Live 2× Spark A/B Verification (2026-12-16)
+
+Rebased `recipe.toml` onto released **Tessera `v0.8.2`** (`73714f42`) with `batch:prefill_rows = 1024` (`#3270`), native TP=2+DFlash2 `guided = true` (`#3348`), and `v0.7.5+` GB10 `sm_121` kernel tuning (`down_btab_l1 = 0`, `mhc_post_rms:enable = 0` for `rows=1..512`, `fast_mla_attend_64:kv_l1 = 1`, `score_batch = 1024`, `trellis_turned:prefill_swizzle = 16`, `trellis_turned:splits,rows=1..1 = 3`). Direct side-by-side A/B on 2× DGX Spark TP=2 over dual-rail 200GbE ConnectX-7 RoCEv2 (`MTU 9000`, `v0.8.2`):
+
+- **Concurrent decode during overlapping `14.6K` cold prefill (`batch:prefill_rows = 1024`):** max inter-token freeze dropped **`-78%`** from **`3,478.6 ms`** (`3` stalls > 1 s) to **`770.2 ms`** (**`0` stalls > 1 s**), while keeping active decode at `21.4 tok/s`.
+- **Solo cold prefill & decode parity:** solo `58.4K` cold prefill improved **`+2.9%`** (`28,894 ms` / `2,020 tok/s` → **`28,078 ms` / `2,078 tok/s`**), solo `14.6K` prefill held parity (`6,731 ms` → `6,728 ms` / `2,173 tok/s`), matched 2-run code `C=1` improved `39.1` → **`41.9 tok/s`** (`+7.2%`), prose (`38.4 tok/s`) and structured (`71.8 tok/s`) held parity, and `C=4` server aggregate held parity (`89.0` → `88.0 tok/s`, `77.1 tok/s` client wall).
+- **Native TP=2 guided decoding (`guided = true`):** strict `json_schema` completions pass natively over TP=2 + adaptive DFlash2 at **`48.1 tok/s`**, resolving the prior `v0.7.3` `HTTP 400` limitation on structured outputs.
+- **Sizing (`tesserax v0.8.2 size`):** **`111.60 GB` (`103.94 GiB`)** need/Spark (`91.34 GB` weights + `13.40 GB` KV + `6.17 GB` scratch [unchanged] + `0.68 GB` load copy), with `8.85 / 9.67 GiB` free post-58K prefill. Full SparkDash, Vision, KL, and RealMark tables below retain their certified `v0.7.3` provenance on identical `@8e1c3b7d` weights and DFlash2 drafter.
+
 ### Default: `bit429` (4.29 bpw, BF16 dense, 2M FP8 KV, 1M ctx, 8 slots, DFlash2) · `bench.py --runs 3` (released `v0.7.3` `f06c54f9`)
 
 - **Decode (`C=1`, `74.37%` DFlash2 accept `16,717 / 22,479`, `4.43 tok/step`):** **`71.8 tok/s`** code (`CI 70.6–73.4`), **`37.3 tok/s`** prose (`34.3–40.1`), **`88.0 tok/s`** structured (`76.8–96.6`), **`89.1 tok/s`** counting (`86.5–91.0`).
@@ -47,10 +56,10 @@ Measured 2026-12-13 on 2× NVIDIA DGX Spark (GB10 `sm_121a`, 128 GB unified each
 
 ## Quickstart
 
-1. Install **Tessera** (`v0.7.3+`, required for `#3091` `bm=128` / `down_acc=2` prefill knobs) on **both** DGX Sparks:
+1. Install **Tessera** (`v0.8.2+`, required for `#3270` `batch:prefill_rows` and `#3348` TP=2+DFlash2 `guided = true`) on **both** DGX Sparks:
 
 ```bash
-curl -LsSf https://tessera.kindlingai.dev/install | TESSERA_VERSION=0.7.3 sh
+curl -LsSf https://tessera.kindlingai.dev/install | TESSERA_VERSION=0.8.2 sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -108,7 +117,7 @@ curl -s http://localhost:8100/v1/chat/completions -H 'Content-Type: application/
 
 - **2× NVIDIA DGX Spark (GB10, 128 GB unified memory each, 256 GB total)** linked over dual-rail 200GbE ConnectX-7 RoCEv2 (`sm_121a`)
 - **~190 GB** free local NVMe per node for default `bit429` (`186.36 GB` / `173.56 GiB` selective fetch per Hugging Face manifest) + DFlash2 (`2.34 GB` / `2.18 GiB` = `188.70 GB` total), **`~290 GB`** (`289.16 GB`) for `--profile fast` (`bit349` alone), or **`~405 GB`** (`400.42 GB` / `372.92 GiB`) if fetching both `bit429` and `bit349`
-- **Tessera** (`kindlingai/tessera` `v0.7.3+`; Tiers 0–1 across all 4 profiles, Vision `3/3`, and TP=2 full-vocab KL measured on released `v0.7.3` `f06c54f9`; RealMark, sampling sweep, Tier-4 harness, and 5-min soak measured on `main` `2f56e4bbd`)
+- **Tessera** (`kindlingai/tessera` `v0.8.2+`; `v0.8.2` `73714f42` verified for sizing, `batch:prefill_rows=1024` concurrent decode latency, native TP=2 `guided=true`, and 14.6K/58.4K prefill + decode A/B; full Tiers 0–1 across all 4 profiles, Vision `3/3`, and TP=2 full-vocab KL inherited from released `v0.7.3` `f06c54f9`; RealMark, sampling sweep, Tier-4 harness, and 5-min soak from `main` `2f56e4bbd`)
 
 ## Settings
 
@@ -118,8 +127,9 @@ curl -s http://localhost:8100/v1/chat/completions -H 'Content-Type: application/
 | `head_dtype` | `fp8_g128` | Native `fp8_g128` LM head (`0.04447` full-recipe / `0.04344` parity TP=2 KL on released `v0.7.3`) |
 | `[lower] compute` / `activations` | `bf16` / `bf16` | Full BF16 Blackwell Tensor Core compute and activations |
 | `[lower] barred` | `["tiled_32x32_w16_mxfp8", "bf16_64x64_mxfp8"]` | Avoids slower MXFP8 prefill kernels on 48-SM GB10 |
-| `[lower] shape` (prefill) | `bm=128`, `down_acc=2`, `down_swizzle=4`, `fp8_q=1`, `kv_l1=1`, `score_batch=512`, `tile_groups=256` | Enables `#3091` WG2 `BM=128` MXFP8 MoE prefill + BF16 direct atomics (`down_acc=2`) and tuned MLA/indexer tiles |
-| `[lower] shape` (TP=2 decode) | `mhc_post_rms:enable=0` (`rows=1..255`), `min_rows_per_expert=1` (`rows=33..127`), `ranks:own_rows=256` | Eliminates 1-CTA `mhc_post_rms` stall, `rows=33..63` unfused MoE dead zone, and `C=8` `reduce_scatter` skew |
+| `[lower] shape` (prefill) | `bm=128`, `down_acc=2`, `down_swizzle=4`, `down_btab_l1=0`, `fp8_q=1`, `fast_mla_attend_64:kv_l1=1`, `score_batch=1024`, `tile_groups=256`, `trellis_turned:prefill_swizzle=16` | Enables `#3091` WG2 `BM=128` MXFP8 MoE prefill + BF16 direct atomics (`down_acc=2`), direct-L2 book-table loads, and GB10 `sm_121` MLA/indexer/shared-expert tiles |
+| `[lower] shape` (TP=2 decode & concurrency) | `batch:prefill_rows=1024`, `mhc_post_rms:enable=0` (`rows=1..512`), `min_rows_per_expert=1` (`rows=33..127`), `ranks:own_rows=256`, `trellis_turned:splits=3` (`rows=1..1`) | Caps concurrent prefill chunks during active decode (cutting max freeze `-78%` without capping solo `8192`-row prefill) and tunes TP=2 GB10 decode kernels |
+| `guided` | `true` | Native structured outputs (`json_object` / `json_schema`) over TP=2 + adaptive DFlash2 (`v0.8.2+`, `#3348`) |
 | `kv_dtype` / `kv_cache_tokens` | `fp8` / `2097152` | `2M` pure FP8 KV (`12.48 GiB`/Spark; `1M` BF16 in `bf16-kv`, `4M` INT4 in `int4-kv`) |
 | `max_model_len` / `max_batch_rows` | `1048576` / `8192` | Full native `1M` context per request with balanced `5.75 GiB` scratch footprint |
 | `slots` | `8` | `8` concurrent continuous-batched slots |
@@ -141,7 +151,7 @@ Measured 2026-12-12 on the locked default profile (`kindlingai/tessera` `main` `
 
 ## Verification & Known Notes
 
-- **Zero-telemetry coding-agent matrix (`recipe-harness-tests`, `raw:all` + 5/6 Core 6 harnesses; `dsh` absent on macOS test host):** **`110/110` tasks completed `OK` (`100%`)**. Protocol results were **`33/33` zero-error PASS** on `raw:all` (`openai_chat`, `openai_responses`, `anthropic_messages`), **`33/33` zero-error PASS** on `pi:all`, **`11/11` zero-error PASS** on `claude-code`, and `0` server/wire errors on `codex` (`11/11` OK) and `opencode` (`11/11` OK). `hermes` completed `11/11` tasks `OK`, recording `11` expected `HTTP 400` responses only on its background session-title `response_format` request because multi-rank speculative decoding does not support `--guided` / `response_format` (`speculative decoding over ranks does not support formats or penalties`), plus `1` self-corrected model-side `invalid_tool_schema`. The matrix report headline is **`FAIL` (`44/77` protocol clean)** due to `119` client-CLI `telemetry_egress_attempt` connections blocked by the macOS loopback sandbox (`codex`, `opencode`, `hermes`) plus the expected `hermes` `response_format` `HTTP 400`s.
+- **Zero-telemetry coding-agent matrix (`recipe-harness-tests`, `raw:all` + 5/6 Core 6 harnesses; `dsh` absent on macOS test host; measured on `2f56e4bbd` prior to `v0.8.2`):** **`110/110` tasks completed `OK` (`100%`)**. Protocol results were **`33/33` zero-error PASS** on `raw:all` (`openai_chat`, `openai_responses`, `anthropic_messages`), **`33/33` zero-error PASS** on `pi:all`, **`11/11` zero-error PASS** on `claude-code`, and `0` server/wire errors on `codex` (`11/11` OK) and `opencode` (`11/11` OK). On `v0.7.3`/`2f56e4bbd`, `hermes` completed `11/11` tasks `OK` with `11` expected `HTTP 400` responses on its background session-title `response_format` request because multi-rank speculative decoding did not yet support `--guided` / `response_format`; **Tessera `v0.8.2` (`#3348`) enables `guided = true` natively over TP=2 + DFlash2** (verified with strict `json_schema` returning `HTTP 200` at `48.1 tok/s`). The prior matrix report headline was **`FAIL` (`44/77` protocol clean)** due to `119` client-CLI `telemetry_egress_attempt` connections blocked by the macOS loopback sandbox (`codex`, `opencode`, `hermes`) plus those pre-`v0.8.2` `hermes` `HTTP 400`s.
 - **Sampling sweep (`sampling-sweep.py --preset quick`, 11 arms):** **`0.0%` loops, `0.0%` truncations, and `0.0%` unclosed `<think>`** across all 11 arms, **but all 11 arms failed the `>=95%` unguided `json_rate` gate** (`NO PASSING PROFILE FOUND`: greedy and upstream `generation_config` scored `0.8292` with `91.7%` pass / `66.7%` unguided JSON; `T=0.6..1.0` arms scored `0.7437` with `87.5%` pass / `50.0%` unguided JSON). `T=0.8, top_p=0.95, top_k=20, min_p=0.0` is retained from verified Spark defaults.
 
 ## Other sizes
@@ -157,7 +167,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 
 ## Engine pin
 
-- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) (released **`v0.7.3`** `f06c54f9af836a3db6ce72f171008b6a52236af3`, Linux ARM64 binary SHA256 `ef3686dcaa59f9c484de1abddc4e1f6f37b5bb2b1e18597cb896e4ae40a14fda` — used for all Tier 0 sizing/kernel checks, all 4 profiles' Tier 1 SparkDash `bench.py --runs 3`, Vision `3/3`, and Default `bit429` TP=2 full-vocab KL; RealMark, sampling sweep, Tier-4 harness, and 5-min soak measured on `main` `2f56e4bbd0acb4a452af450ae56b212691953215`)
+- Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) (released **`v0.8.2`** `73714f42a7314370980f99fac662b37c3b572839`, Linux ARM64 binary SHA256 `3ecd30780f52014ec74245b368402c25d491be673437b1384347b6f735eb172a` — verified for `tesserax size`, `batch:prefill_rows=1024` concurrent decode stall A/B, native TP=2 `guided=true`, and 14.6K/58.4K prefill + decode A/B; prior full Tier 0–1 SparkDash across all 4 profiles, Vision `3/3`, and Default `bit429` TP=2 full-vocab KL inherited from released **`v0.7.3`** `f06c54f9af836a3db6ce72f171008b6a52236af3`, Linux ARM64 SHA256 `ef3686dcaa59f9c484de1abddc4e1f6f37b5bb2b1e18597cb896e4ae40a14fda`; RealMark, sampling sweep, Tier-4 harness, and 5-min soak from `main` `2f56e4bbd0acb4a452af450ae56b212691953215`)
 - Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`)
 - Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
 

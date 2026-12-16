@@ -6,7 +6,7 @@
   "variant": "Tessera · EXLR8 bit201, 1M ctx / 1M INT4 KV, 8 slots, DFlash2",
   "summary": "GLM-5.3-Flash (320B-A18B MoE, Vision) EXLR8 bit201 new weights (2.01 bpw routed + K4 shared, fp8_g128 head, BF16 compute/operand, KL 0.25288 vs BF16, no precision reduction) on 1x NVIDIA RTX PRO 6000 Blackwell (96 GB, 300 W stock) with Tessera v0.7.3 and sm_120-tuned lossless recipe knobs: full 1M (1,048,576) per-chat context, 1M resident INT4 KV across 8 slots (zero weight streaming, zero env vars), lossless INT4_G32 adaptive DFlash2 with coupled Gumbel draft sampling, guided decoding, and Vision (glm53v). Reaches 246.1 code / 129.3 prose / 302.6 structured / 304.8 counting tok/s decode, 276.4 (C=4) / 359.4 (C=8) tok/s aggregate concurrency, 4,025 / 3,787 / 3,957 / 3,995 tok/s cold prefill (8K/32K/128K/256K; +5.8% at 256K, 0.08-0.09s cached TTFT), Official RealMark RIPAL 2,645.0 Grade B (+21.2 pts; C=1 2,386.5 / 79.3% C+, C=2 2,640.3 / 89.2% B+, C=4 2,936.8 / 87.9% B+, 48/48 done, 99.54% prefix cache, 64.1% DFlash2 accept, 4,245 t/s C=1 prefill floor), 1M 6-needle recall 6/6 PASS (1,002,249 tok at 3,213.3 tok/s prefill, +17.2% / 53.8s faster), 128K needle PASS, Vision 3/3 PASS, 5-min C=2 soak 249/249 PASS, and 109/110 (99.1%) coding-agent harness tasks OK.",
   "model": "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4",
-  "weights_commit": "8e1c3b7d817f294734cdd9cc013f5a8b118f27b7",
+  "weights_commit": "1d9fa2832184da76a0262f100caf67140db03bca",
   "tessera": {
     "backend": "cuda",
     "bytes": 94773897984,

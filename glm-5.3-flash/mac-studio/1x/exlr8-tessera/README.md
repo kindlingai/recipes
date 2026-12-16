@@ -2,7 +2,7 @@
 
 ![Recipe Card](docs/card.png)
 
-Three-tier native Apple Silicon Metal 4 recipe for **Z.ai GLM-5.3-Flash (320B-A18B MoE, Vision)** from the single unified EXLR8 new-weights repository [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`@8e1c3b7d`) on **1× Mac Studio** using [Tessera](https://github.com/kindlingai/tessera) (`main` `f6989493c`, `>=0.7.4`, **zero env vars required**):
+Three-tier native Apple Silicon Metal 4 recipe for **Z.ai GLM-5.3-Flash (320B-A18B MoE, Vision)** from the single unified EXLR8 new-weights repository [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`@1d9fa283`) on **1× Mac Studio** using [Tessera](https://github.com/kindlingai/tessera) (`main` `f6989493c`, `>=0.7.4`, **zero env vars required**):
 
 - **256 GB Mac Studio (auto-selected flagship, `bit349`):** MXFP8 dense layers + K6 shared experts + 3.49 bpw routed experts (inherited weights-bundle KL **`0.06992`** 32-row FP8-KV reference vs native BF16; BF16 KV not separately measured), full **`1M` (`1,048,576`) per-chat context**, **`2M` (`2,097,152`) pooled BF16 KV across `8` slots**, native MXFP8 adaptive **DFlash2**, guided decoding, landmark prefix caching, and **Vision (`glm53v`)** (`177.42 GB` / `165.24 GiB` total Metal need; **`+80.28 GB` / `+74.76 GiB` headroom** inside the 240 GiB Metal working set on a 256 GB Mac Studio).
 - **128 GB Mac Studio (default fallback, `bit248`):** MXFP8 dense layers + K6 shared experts + 2.48 bpw routed experts (inherited weights-bundle KL **`0.16886`** 32-row / **`0.16505`** 64-row vs native BF16), full **`1M` (`1,048,576`) per-chat context**, **`1M` (`1,048,576`) pooled INT4 NoPE MLA KV across `8` slots**, native MXFP8 adaptive **DFlash2**, guided decoding, landmark prefix caching, and **Vision (`glm53v`)** (`116.83 GB` / `108.81 GiB` total Metal need via `tesserax size`, sized for a 128 GB Mac Studio; benchmarked on 256 GB hardware with `--profile bit248`).
@@ -118,7 +118,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `main` (`f6989493c`, `>=0.7.4`)
-- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`, manifests `bit349`, `bit248`, and `bit429`)
+- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`1d9fa2832184da76a0262f100caf67140db03bca`, manifests `bit349`, `bit248`, and `bit429`; measured on parent `8e1c3b7d`, only `bit414` and `README.md` added)
 - Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
 
 ## License

@@ -48,7 +48,7 @@ git clone https://github.com/kindlingai/recipes
 cd recipes/glm-5.3-flash/rtx-pro-6000/1x/exlr8-tessera
 ```
 
-2. Run directly with the pinned recipe (downloads `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7` + `incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc` automatically, zero `HF_TOKEN` required):
+2. Run directly with the pinned recipe (downloads `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@1d9fa2832184da76a0262f100caf67140db03bca` + `incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc` automatically, zero `HF_TOKEN` required):
 
 ```bash
 tesserax --recipe . serve --host 0.0.0.0 --port 8100
@@ -58,7 +58,7 @@ Or download the pinned weights manually and launch with `--recipe .` (note: `--r
 
 ```bash
 hf download kindlingai/glm-5.3-flash-exlr8-k2-k3-k4 \
-  --revision 8e1c3b7d817f294734cdd9cc013f5a8b118f27b7 \
+  --revision 1d9fa2832184da76a0262f100caf67140db03bca \
   --local-dir ./glm-5.3-flash-exlr8
 hf download incoai/GLM-5.3-Flash-DFlash2 \
   --revision 6cc6c481eee930a5139619ed919f78726371adbc \
@@ -117,7 +117,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) `v0.7.3` (`f06c54f9af836a3db6ce72f171008b6a52236af3`)
-- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`, `bit201`)
+- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`1d9fa2832184da76a0262f100caf67140db03bca`, `bit201`; measured on parent `8e1c3b7d`, only `bit414` and `README.md` added)
 - Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
 
 ## License

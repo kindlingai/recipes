@@ -6,7 +6,7 @@ name = "glm53f-pro6000"
 about = "GLM-5.3-Flash exlr8 bit201 (fp8_g128 head, BF16 compute/operand) with 1M context, 1M INT4 KV, 8 slots, adaptive DFlash2, guided decoding, and Vision for 1x RTX PRO 6000 (96 GB)"
 
 [weights]
-hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7"
+hf = "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@1d9fa2832184da76a0262f100caf67140db03bca"
 extra = { draft = "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc" }
 
 [lower]

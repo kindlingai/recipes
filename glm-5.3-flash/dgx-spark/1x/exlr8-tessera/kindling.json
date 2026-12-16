@@ -6,7 +6,7 @@
   "variant": "Tessera v0.7.5 · EXLR8 bit248 · 512K FP8 KV · 8 slots · DFlash2 · Vision (fast: bit201, 2M FP8 KV)",
   "summary": "GLM-5.3-Flash (320B-A18B MoE) new weights EXLR8 `bit248` (2.48 bpw routed + K4 shared, INT4_G32 LM head, BF16 compute/activations) from the unified `kindlingai/glm-5.3-flash-exlr8-k2-k3-k4` (`v0.3`) repo on 1× NVIDIA DGX Spark (GB10, 128 GB unified) with official Tessera v0.7.5 (`879528e4ff0d`): 512K (524,288) pure FP8 KV (8 slots, `batch:rows=8192`, `118.94 GB` unified need, `+6.86 GB` sizing headroom, `0` kernel spills across `211/211` `sm_121a` kernels, zero env vars), adaptive INT4_G32 DFlash2 (`74.87%` SparkDash accept), guided decoding, Vision (`glm53v` 3/3 PASS), `50.5` code / `27.7` prose / `67.7` structured / `67.6` counting decode, `38.7 / 54.0 / 65.8 / 87.9` tok/s at C=1/2/4/8, **`1,327 / 1,735 / 1,696` tok/s cold prefill** (8K/32K/128K; `+18.5% / +28.2% / +20.2%` vs v0.7.2, `0.31–0.36 s` cached TTFT), RealMark RIPAL `1,211.0` Grade `B` (`1,803 t/s` C=1 prefill floor `+22.9%`, `96.43%` prefix cache, `48/48`, `0` API errors), `33/33` `raw:all` PASS on official v0.7.5, and `0.1689` overall KL vs BF16 (`87.4%` top-1, `kl-eval-tp2` lineup chart). Profile `fast` (`bit201`, 1M ctx, 2M FP8 KV): `64.6` code / `34.6` prose / `78.7` structured / `80.8` counting, `107.7` tok/s at C=8, **`1,632 / 1,727 / 1,755` tok/s cold prefill** (`+39.8% / +23.4% / +19.8%`), `7.44 GiB` min free RAM with `0 MiB` swap growth.",
   "model": "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4",
-  "weights_commit": "8e1c3b7d817f294734cdd9cc013f5a8b118f27b7",
+  "weights_commit": "1d9fa2832184da76a0262f100caf67140db03bca",
   "tessera": {
     "backend": "cuda",
     "bytes": 118942332960,

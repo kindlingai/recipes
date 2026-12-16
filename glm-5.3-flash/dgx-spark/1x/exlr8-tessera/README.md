@@ -66,7 +66,7 @@ git clone https://github.com/kindlingai/recipes
 cd recipes/glm-5.3-flash/dgx-spark/1x/exlr8-tessera
 ```
 
-2. Run directly with the pinned recipe directory (downloads [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) `@8e1c3b7d` + `incoai/GLM-5.3-Flash-DFlash2@6cc6c481` automatically):
+2. Run directly with the pinned recipe directory (downloads [`kindlingai/glm-5.3-flash-exlr8-k2-k3-k4`](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) `@1d9fa283` + `incoai/GLM-5.3-Flash-DFlash2@6cc6c481` automatically):
 
 ```bash
 tesserax --recipe . serve --host 0.0.0.0 --port 8100 --served-model-name glm-5.3-flash
@@ -135,7 +135,7 @@ Open an issue on [kindlingai/tessera](https://github.com/kindlingai/tessera/issu
 ## Engine pin
 
 - Engine: [kindlingai/tessera](https://github.com/kindlingai/tessera) official released **`v0.7.5`** (`879528e4ff0d`, `TESSERA_VERSION=0.7.5`, `tesserax >= 0.7.5`)
-- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`8e1c3b7d817f294734cdd9cc013f5a8b118f27b7`)
+- Weights: [kindlingai/glm-5.3-flash-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-flash-exlr8-k2-k3-k4/tree/v0.3) (`1d9fa2832184da76a0262f100caf67140db03bca`; measured on parent `8e1c3b7d`, only `bit414` and `README.md` added)
 - Drafter: [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`6cc6c481eee930a5139619ed919f78726371adbc`)
 
 ## License

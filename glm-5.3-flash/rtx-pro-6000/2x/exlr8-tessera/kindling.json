@@ -139,34 +139,34 @@
     {
       "concurrency": [
         {
-          "aggregate_tps": 235.2,
-          "per_stream_tps": 253.8,
+          "aggregate_tps": 231.2,
+          "per_stream_tps": 248.4,
           "streams": 1,
-          "ttft_p50_s": 0.07
+          "ttft_p50_s": 0.077
         },
         {
-          "aggregate_tps": 302.8,
-          "per_stream_tps": 253.6,
+          "aggregate_tps": 320.5,
+          "per_stream_tps": 242.6,
           "streams": 2,
-          "ttft_p50_s": 0.69
+          "ttft_p50_s": 0.518
         },
         {
-          "aggregate_tps": 337.8,
-          "per_stream_tps": 134.7,
+          "aggregate_tps": 387.5,
+          "per_stream_tps": 157.4,
           "streams": 4,
-          "ttft_p50_s": 1.92
+          "ttft_p50_s": 0.52
         },
         {
-          "aggregate_tps": 496.6,
-          "per_stream_tps": 104.7,
+          "aggregate_tps": 554.5,
+          "per_stream_tps": 107.9,
           "streams": 8,
-          "ttft_p50_s": 1.44
+          "ttft_p50_s": 0.21
         },
         {
-          "aggregate_tps": 704.5,
-          "per_stream_tps": 75.4,
+          "aggregate_tps": 695.6,
+          "per_stream_tps": 66,
           "streams": 16,
-          "ttft_p50_s": 1.37
+          "ttft_p50_s": 0.578
         }
       ],
       "concurrency_prompt_tokens": [
@@ -174,26 +174,26 @@
         58
       ],
       "decode": {
-        "code": 328.7,
-        "prose": 167.7,
-        "structured": 412.2
+        "code": 318.9,
+        "prose": 172,
+        "structured": 409.4
       },
       "decode_ci95": {
         "code": [
-          303.7,
-          368.3
+          294.5,
+          363.1
         ],
         "prose": [
-          159.5,
-          177.6
+          165.8,
+          180.9
         ],
         "structured": [
-          383.4,
-          436.6
+          380.9,
+          435.3
         ]
       },
       "decode_extra": {
-        "counting": 430.9
+        "counting": 427.9
       },
       "decode_prompt_tokens": [
         46,
@@ -201,70 +201,74 @@
       ],
       "id": "bit349-2m-fp8",
       "kv_pool_tokens": 2097152,
-      "label": "Previous (v0.7.4) · EXLR8 bit349 · 2M FP8 KV · 16 slots · DFlash2 · Vision",
-      "lowest_mem_available_gib": 2.81,
+      "label": "Fast (--profile fast) · EXLR8 bit349 · 2M FP8 KV · 16 slots · DFlash2 · Vision",
+      "lowest_mem_available_gib": 3.21,
       "max_concurrent": 16,
       "max_context": 1048576,
       "nodes": 2,
-      "notes": "Measured 2026-12-12 on 2x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB each / 192 GB total, sm_120, 300 W stock TDP, direct GPU P2P) on Tessera v0.7.4 (da7e82991f8dc15494a5ca7209ef753680c6743f), zero weight streaming, zero custom env vars beyond CUDA_VISIBLE_DEVICES/TESSERA_DEVICE rank selection. Canonical unified new weights EXLR8 bit349 (kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@8e1c3b7d817f294734cdd9cc013f5a8b118f27b7, exlr8-manifest-bit349.safetensors sha256 de17284a: MXFP8 dense + K6 shared + 3.49 bpw routed), --head-dtype fp8_g128, --kv-dtype fp8, --dtype :operand=bf16, BF16 compute/activations, --moe tp --sums p2p --sum-wire bf16, --max-model-len 1048576, --kv-cache-tokens 2097152 (2M pooled FP8 KV), --slots 16, --reuse-prefix, adaptive INT4_G32 DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc, dflash_config.quant=int4_all default), KL-neutral sm_120 [lower].shape tuning (ranks:own_rows=256, fast_group_index:pool_min_blocks=10, batch:rows=4096/tail_fold=0, cuda_mxfp8_decode, picked_trellis_decode incl. rows=12..32 atomic_mix=1/fc1_split_k_wide=2/compact_chunk=4, trellis_mma:splits,rows=12..32=8, cuda_mxfp8_verify:evict=1 + splits,rows=4..16=8, picked_trellis_moe_prefill min_rows_per_expert=1 for rows=33..127 and rows=128..65536 bm=128/down_acc=2/min_rows_per_expert=2/fused_cast=1/down_swizzle=4/down_pipe_w=1/down_btab_l1=1, cuda_mm_mxfp8_prefill rows=128..65536, fast_group_index score_batch=512/tile_groups=256, fast_mla_attend kv_l1=1/fp8_q=1/fp8_db_max_rows=1048576, with mx8_f16=1 removed), and exact 0-TV suffix/Gumbel speculative shapes (gumbel_coupled=1, draft_temp_cap=400, suffix_max=64, suffix_min=4, suffix_bypass=6). Sizing (tesserax size --ranks 2): weights=74,652,216,320 B, kv=14,184,108,032 B, scratch=3,087,564,800 B, need=91,923,889,152 B (91.92 GB/GPU), headroom=9,461,089,280 B (+9.46 GB/GPU), fits=true; check-kernels --arch sm_120a --max-spills 0 (CUDA 13.3 ptxas): 208/213 kernels 0/0B spills (0 compile errors; 5 stock upstream fixed kernels 8-24 B: cuda_flash_sunk_128_fp8, cuda_mxfp8_128_m2/m3, tessera_group_batch_mx8, tessera_mla_attend_64_nope_fp8). Single-boot certification progression (196.5 s boot; 0 OOMs, 0 dropped requests): boot 87,416/86,340 MiB (9.60/10.66 GiB free) -> post-SparkDash 91,356/90,280 MiB (5.76/6.81 GiB free) -> post-1M 6-needle 93,574/92,360 MiB (3.59/4.78 GiB free) -> post-5-min soak 93,574/92,360 MiB (0 MiB growth) -> post-110-scenario Tier 4 harness 94,370/93,156 MiB (2.81/4.00 GiB free). Official SparkDash (gr8 bench/bench.py --effort low, runs=6, RESULT: PASS, 0 failed, 0 suspect, 128K needle PASS 130,726 tok, Count-200 3/3, prefix cache 428/429): 328.7 code (303.7-368.3) / 167.7 prose (159.5-177.6) / 412.2 structured (383.4-436.6) / 430.9 counting (430.0-431.6) tok/s; C=1/2/4/8/16 aggregate 235.2 / 302.8 / 337.8 / 496.6 / 704.5 tok/s; cold prefill 7,409 / 7,497 / 6,730 / 6,623 / 6,569 tok/s (4K/8K/32K/128K/256K; 0.05 s cached TTFT to 128K / 0.13 s at 256K); /metrics spec delta 70.16% accept (31,166/44,419 across 9,485 verify steps = 4.29 tok/step). Official RealMark (kindlingai/realmark 957f600d, --lanes 1 2 4 --probe, server-default T, auto tool choice, reasoning_effort=low): RIPAL 2,906.7 Grade B (+160.1 pts vs v0.7.1; C=1 2,594.6 at 149.1 t/s / 96K ctx / 79.5% C+ / 98.07% cache, C=2 3,001.7 at 206.6 t/s agg / 165K ctx / 81.5% B- / 96.67% cache, C=4 3,153.3 at 293.6 t/s agg / 306K ctx / 91.9% A- / 94.89% cache; 48/48 done, 0 API/transient errors, 96.40% overall cached_tokens [14,210,721/14,741,410 across 195 records], C=1 prefill floor 7,182 t/s + 0.08 s, probe 0.05 s + fresh 6,932 t/s + cached 1,336,594 t/s, idle TTFT 0.06 s, /metrics spec delta 61.83% accept [28,937/46,803 across 19,193 steps = 2.51 tok/step]; note RealMark logged mix_valid=False with input/output word ratios 2.49/2.55/2.56). Sampling sweep (sampling-sweep.py --preset quick, 11 arms): 0.0% loops/trunc/unclosed-think/garbage across all 11 arms; T=0.6/top_p=0.95/top_k=20/min_p=0.1 tied top composite 0.8292 (91.7% pass); 9/11 arms scored 66.7% unguided JSON while T=0.8 and T=1.0 with min_p=0.1 scored 50.0% (0.7437 composite, 87.5% pass); automated sweep gate printed NO PASSING PROFILE FOUND (json_rate<0.95 for all arms without response_format). Vision (glm53v): 3/3 PASS (5.65/1.05/0.44 s). 1M 6-needle (1,002,249 tok): 6/6 PASS (4,380.0 tok/s prefill, 228.82 s TTFT, 232.36 s wall). 5-min C=2 soak: 406/406 OK, 0 errors, 0 loops, 71,661 tok, p50=1.436 s, 0 MiB VRAM growth. Tier 4 recipe-harness-tests (raw:all + pi:all, claude-code, codex, opencode, hermes; dsh absent on macOS test host): 110/110 (100%) tasks OK; raw:all 33/33 PASS (0 err), pi:all 33/33 PASS (0 err), claude-code 11/11 PASS (0 err), codex/opencode 22/22 OK (0 server/wire errors), hermes 11/11 OK (11 expected TP=2+spec HTTP 400 only on background session-title response_format; matrix headline FAIL 44/77 protocol clean due to 107 macOS-sandbox-blocked client-CLI telemetry_egress_attempt connections plus the 11 expected hermes response_format HTTP 400s). Full-vocab KL reference (0.07060 overall / 0.04860 in-mix at 0-shape chunk=256, 91.79% top-1; 0.07281 at chunk=512; published lineup chart 0.0699 / 91.9%) is inherited from the v0.7.1 @8e1c3b7d bit349 evaluation and not re-measured on v0.7.4 shapes; v0.7.1's mx8_f16=1 (+0.00501 KL in paired 32x2048 TP=2 kl-eval on the sibling 2x DGX Spark bit429 @8e1c3b7d gate, and part of v0.7.1's 41-shape 0.07661 vs 0-shape 0.07060 delta on bit349) has been removed, while down_acc=2 (+0.00037 KL, within CI) and fp8_q=1 (-0.00020 KL) were verified KL-neutral on that same sibling 2x DGX Spark bit429 @8e1c3b7d gate.",
+      "notes": "Measured 2026-12-16 UTC (2026-12-15/16 PST) on 2x NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (96 GB each / 192 GB total, sm_120, 300 W stock TDP, direct GPU P2P) on released Tessera v0.8.0 (cebe80fc7), zero weight streaming, no custom TESSERA_* tuning env overrides beyond CUDA_VISIBLE_DEVICES/TESSERA_DEVICE rank selection. Optional --profile fast variant (glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000-fast) using EXLR8 bit349 (kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@1d9fa2832184da76a0262f100caf67140db03bca, manifests/exlr8-manifest-bit349.safetensors sha256 de17284a: 142.10 GB resident manifest footprint, 3.49 bpw routed + MXFP8 dense + K6 shared), --head-dtype fp8_g128, --kv-dtype fp8, --dtype :operand=bf16, BF16 compute/activations, --moe tp --sums p2p --sum-wire bf16, --max-model-len 1048576, --kv-cache-tokens 2097152 (2M pooled FP8 KV), --slots 16, --reuse-prefix, adaptive INT4_G32 DFlash2 (incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc, dflash_config.quant=int4_all default), and the exact same lean v0.8.0 sm_120 [lower].shape set as the default bit414 variant (stock v0.8.0 ranks:own_rows=64 and native v0.8.0 decode shapes kept; rows=256..65536 prefill tuning plus spec:gumbel_coupled=1, draft_temp_cap=400, suffix_max=128, suffix_min=4, suffix_bypass=6). Sizing (tesserax size --ranks 2): weights=74,652,216,320 B, kv=14,184,108,032 B, scratch=1,544,060,928 B, need=90,380,385,280 B (90.38 GB / 84.17 GiB per GPU), headroom=11,006,690,304 B (+11.01 GB), fits=true, warm boot 181s (cold K3 kernel compile 241s). Cold anonymous HF pull (empty HOME, zero HF_TOKEN): PASS in 712s, disk_bytes=280,158,257,585 B (277,816,086,512 B mixed K3+K4 bit349 shards + 2,342,171,073 B DFlash2; bit349 mixes K3 and K4 experts within layers, so download size exceeds resident weight size). Two identical-recipe single-boot runs on the same released v0.8.0 binary were performed on the host: (1) Clean unthrottled timing pass on the exact same two-GPU slot pair used for default bit414 (46-79C, sw_thermal_slowdown=Not Active and hw_thermal_slowdown=Not Active at every stage): Cookoff v2 pass-2 warm C=4/8/16 360.7 / 637.2 / 866.2 tok/s (p50 TTFT 1,442/203/277 ms), cold 125K 6,123.8 tok/s, repeat_125k_same 0.109s, repeat_125k_diffq 0.750s; Official SparkDash (gr8 bench/bench.py --effort low, runs=6, RESULT: PASS, 0 failed, 0 suspect, 128K needle PASS 131,607 tok, Count-200 3/3, prefix cache 429/430): 318.9 code (294.5-363.1) / 172.0 prose (165.8-180.9) / 409.4 structured (380.9-435.3) / 427.9 counting (423.6-432.4) tok/s; C=1/2/4/8/16 aggregate 231.2 / 320.5 / 387.5 / 554.5 / 695.6 tok/s (TTFT p50 77/518/520/210/578 ms); cold prefill 6,698 / 6,897 / 6,491 / 6,457 / 6,266 tok/s (4K/8K/32K/128K/256K; cached TTFT 0.06/0.06/0.05/0.06/0.07s); /metrics spec delta 74.07% accept (30,825/41,618 across 10,408 verify steps = 3.96 tok/step); Official RealMark (kindlingai/realmark 957f600, --lanes 1 2 4 --probe, server-default T, auto tool choice, reasoning_effort=low): RIPAL 2,888.0 Grade B+ (C=1 2,587.2 at 145.8 t/s / 98K ctx / 85.1% B / 99.62% cache, C=2 2,884.3 at 201.8 t/s agg / 166K ctx / 88.9% B+ / 99.53% cache, C=4 3,227.9 at 275.9 t/s agg / 305K ctx / 94.3% A / 99.53% cache; 48/48 done, 0 API/transient errors, 99.56% overall cached_tokens [11,208,998/11,258,173 across 144 responses], C=1 prefill floor 6,767 t/s + 0.08s, probe 0.05s + fresh 6,889 t/s + cached 1,396,977 t/s, idle TTFT 0.07s before / 0.08s after, /metrics spec delta 52.90% accept [31,025/58,648 across 19,776 steps = 2.57 tok/step]; RealMark logged mix_valid=False with input/output word ratios 2.34/2.37/2.49 and 9 footnote hits across 5 groups); 1M 6-needle recall (1,001,731 tok, pure FP8 KV): 6/6 PASS (4,444.5 tok/s prefill, 225.39s TTFT, 229.3s wall; VRAM boot 86,648/85,192 MiB -> post-1M 92,880/91,802 MiB, 4.27 GiB min free, 0 graph-eviction warnings). (2) Full functional, quality, and KL certification pass on the host's alternate two-GPU slot pair (where one card experienced sw_thermal_slowdown at 89-92C / 1,110-1,552 MHz, depressing throughput on that run and prompting the unthrottled timing pass above): BusinessMark Full 24x3 (kindlingai/businessmark 9739e2f, C=6, T=0.6/p=0.95/k=20/min_p=0.1, --preserve-reasoning, default_reasoning_effort=low): 81.48% ± 1.54% Quality, 4/24 (16.67%) solved pass^3 (bm-ops-03 96.3%, bm-web-02 98.8%, bm-web-03 100.0%, bm-web-04 100.0%), 33/72 (45.83%) pass, 0.0% hard fails, Speed 69.0 (41.5 out tok/s, thermally throttled), 91.62% cached prompt tokens (22,776,616/24,859,345), 6,759 tool calls (34 errors, 28 hallucinated args), 0 API errors; BusinessMark Light 6x1 (C=2): 80.14% Light (predicted 88.85% ± 3.4, 2/6 solved, 4/6 pass, 0.0% hard fails, Speed 154.4, 0 API errors); Sampling sweep (sampling-sweep.py --preset quick, 11 arms): 0.0% loops/trunc/unclosed-think across all 11 arms (0.8292 composite, 91.7% pass, 66.7% unguided JSON; gate NO PASSING PROFILE FOUND without response_format); Vision (glm53v): 3/3 PASS (0.46/0.85/0.53s); 1M 6-needle: 6/6 PASS (1,001,731 tok, 3,240.8 tok/s throttled, 92,752/93,966 MiB VRAM = 3.21 GiB min free); 5-min C=2 soak: 334/334 OK, 0 errors, 0 loops, 59,425 tok, p50=1.77s, 0 MiB VRAM growth; Tier 4 recipe-harness-tests (c822f22, raw:all + pi:all, claude-code, codex, opencode, hermes; dsh absent on macOS test host): 110/110 (100%) tasks OK (raw:all 33/33 PASS 105.47s, pi:all 33/33 PASS, claude-code 11/11 PASS, codex/opencode 22/22 OK with 0 server/wire errors, hermes 11/11 OK with 11 expected TP=2+spec HTTP 400 only on background session-title response_format and 0 invalid_tool_schema; matrix headline FAIL 44/77 protocol clean due to 105 macOS-sandbox-blocked client-CLI telemetry_egress_attempt connections plus the 11 expected hermes HTTP 400s); 0 MiB VRAM growth across 1M 6-needle -> 5-min soak -> Tier 4, 0 CUDA graph eviction warnings across the entire run. Exact TP=2 KL vs native BF16 (kl-eval-tp2-amd64, native fp8_g128 head, FP8 KV, chunk=256): 64-row 0.07333 (95% CI [0.06158, 0.08622], median 0.01106, mw-KL 0.06647, in-mix 0.05376, wiki 0.09291, top-1 91.504%, top-5 99.502%, PPL 3.2986 vs 3.2419 / +1.749% dPPL; balanced 32-row slice 0.07362).",
       "prefill": [
         {
           "context": 4096,
-          "tps": 7409
+          "tps": 6698
         },
         {
           "context": 8192,
-          "tps": 7497
+          "tps": 6897
         },
         {
           "context": 32768,
-          "tps": 6730
+          "tps": 6491
         },
         {
           "context": 131072,
-          "tps": 6623
+          "tps": 6457
         },
         {
           "context": 262144,
-          "tps": 6569
+          "tps": 6266
         }
       ],
       "quality": [
         {
-          "name": "Needle recall",
-          "value": "found at 128K (130,726 tok, 0 suspect)"
+          "name": "Full-vocab KL vs native BF16 (TP=2 kl-eval, FP8 KV, native fp8_g128 head)",
+          "value": "0.07333 64-row [0.06158, 0.08622] (median 0.01106, mw-KL 0.06647, in-mix 0.05376, wiki 0.09291, 91.50% top-1, PPL 3.2986 vs 3.2419, +1.75% dPPL; balanced 32-row slice 0.07362; default bit414 is -34.9% lower at 0.04774)"
         },
         {
-          "name": "1M 6-needle recall (1,002,249 tok, same boot)",
-          "value": "PASS (6/6 exact JSON, 4,380.0 tok/s prefill, 228.82s TTFT, 3.59 GiB min free VRAM)"
+          "name": "BusinessMark Full (24x3, C=6, T=0.6, recipe default_reasoning_effort=low)",
+          "value": "81.48% ± 1.54% Quality · 4/24 solved pass^3 (33/72 pass) · 0.0% hard fails · 91.6% cache · 0 API errors (Speed 69.0 recorded during thermally throttled pass; see notes)"
         },
         {
-          "name": "Official RealMark (RIPAL, C=1,2,4, effort=low)",
-          "value": "2,906.7 B (+160.1 pts vs v0.7.1; C=1 2,594.6 / 79.5% C+, C=2 3,001.7 / 81.5% B-, C=4 3,153.3 / 91.9% A-; 48/48 done, 0 API errors, 96.40% prefix cache, 7,182 t/s prefill floor +0.08s, 61.83% spec accept)"
+          "name": "BusinessMark Light (6x1, C=2, T=0.6, recipe default_reasoning_effort=low)",
+          "value": "80.14% Light (predicted 88.85% ± 3.4 pts, 2/6 solved pass^1, 4/6 pass, 0.0% hard fails, Speed 154.4, 0 API errors)"
         },
         {
-          "name": "Full-vocab KL vs native BF16 (inherited @8e1c3b7d, not re-measured on v0.7.4 shapes)",
-          "value": "0.07060 overall / 0.04860 in-mix (inherited v0.7.1 0-shape chunk=256, 91.79% top-1; lineup chart 0.0699 / 91.9%; mx8_f16=1 removed; down_acc=2 & fp8_q=1 KL-neutral on sibling 2x Spark bit429 gate)"
+          "name": "Official RealMark (RIPAL, C=1,2,4, effort=low, unthrottled)",
+          "value": "2,888.0 B+ (C=1 2,587.2 / 85.1% B, C=2 2,884.3 / 88.9% B+, C=4 3,227.9 / 94.3% A; 48/48 done, 0 API/transient errors, 99.56% prefix cache, 6,767 t/s prefill floor +0.08s, 52.90% spec accept)"
+        },
+        {
+          "name": "Needle recall (128K + 1M 6-needle, pure FP8 KV, 2M pool)",
+          "value": "128K PASS (131,607 tok, 0 suspect); 1M 6-needle 6/6 PASS (1,001,731 tok, 4,444.5 tok/s, 225.39s TTFT, 4.27 GiB free on unthrottled pass; also 6/6 PASS in full cert with 3.21 GiB min free)"
         },
         {
           "name": "Vision parity (glm53v, TP=2)",
-          "value": "PASS (3/3: OCR badge 5.65s, color geometry 1.05s, chart read 0.44s)"
+          "value": "PASS (3/3: OCR badge 0.46s, color geometry 0.85s, chart read 0.53s)"
         },
         {
           "name": "Prefix cache, Count-200 & 5-min C=2 soak",
-          "value": "PASS (428/429 cached, 0.05s cached TTFT to 128K / 0.13s at 256K; Count-200 3/3; soak 406/406 OK, 0 errors, 0 loops, 0 MiB VRAM growth)"
+          "value": "PASS (429/430 cached, 0.05-0.07s cached TTFT to 256K; Cookoff 125K repeat-same 0.109s / diff-question 0.750s; Count-200 3/3; soak 334/334 OK, 0 errors, 0 loops, 0 MiB VRAM growth, 0 graph-eviction warnings)"
         },
         {
           "name": "Coding-agent wire matrix (raw:all + 5/6 Core 6, zero-telemetry)",
-          "value": "110/110 tasks OK (raw:all 33/33 PASS, pi:all 33/33 PASS, claude-code 11/11 PASS, 0 wire errors on codex/opencode; expected TP=2+spec HTTP 400 on hermes background json_schema title)"
+          "value": "110/110 tasks OK (raw:all 33/33 PASS, pi:all 33/33 PASS, claude-code 11/11 PASS, 0 wire/schema errors on codex/opencode; expected TP=2+spec HTTP 400 on hermes background json_schema title)"
         },
         {
           "name": "Anti-loop sampling defaults",
-          "value": "T=0.6, top_p=0.95, top_k=20, min_p=0.1 (0.0% loops/trunc/unclosed <think> across 11-arm quick sweep; 9/11 arms 66.7% unguided JSON, T>=0.8+min_p=0.1 50.0%; gate NO PASSING PROFILE FOUND at json_rate<0.95 without response_format)"
+          "value": "T=0.6, top_p=0.95, top_k=20, min_p=0.1 (0.0% loops/trunc/unclosed <think>, 91.7% pass, 66.7% unguided JSON across all 11 arms; gate NO PASSING PROFILE FOUND at json_rate<0.95 without response_format)"
         },
         {
-          "name": "Sizing & kernels (tesserax size, check-kernels sm_120a)",
-          "value": "91.92 GB need/GPU (+9.46 GB headroom, fits=true; 208/213 kernels 0/0B spills under CUDA 13.3 ptxas, 5 stock fixed kernels 8-24B)"
+          "name": "Sizing & cold anon pull (tesserax size --ranks 2)",
+          "value": "90.38 GB need/GPU (+11.01 GB headroom, fits=true); cold anon HF pull 280.16 GB in 712s (bit349 mixes K3+K4 shards across layers, so both shard sets download alongside DFlash2)"
         }
       ]
     }
@@ -282,7 +286,7 @@
     "Vision"
   ],
   "status": "stable",
-  "summary": "GLM-5.3-Flash (320B-A18B MoE, native glm53v Vision, 1M context) EXLR8 bit414 (166.86 GB; -33.9% full-vocab KL vs bit349 at 0.04622 32-row / 0.04774 64-row FP8 KV, 93.32% top-1) tensor-parallel (TP=2 over direct GPU P2P) across 2x NVIDIA RTX PRO 6000 Blackwell (192 GB VRAM, 300 W stock) with Tessera >=0.8.0: 303.5 tok/s code, 168.4 prose, 396.2 structured, 397.0 counting decode via adaptive INT4_G32 DFlash2 (72.80% accept), 402.3 C=4 / 511.3 C=8 / 698.2 C=16 aggregate (824.1 warm Cookoff v2), 6,656 / 6,775 / 6,459 tok/s cold prefill (8K/32K/128K; 0.06-0.07s cached TTFT), RIPAL 2,899.0 (B-, 99.59% prefix cache), BusinessMark Full 24x3 81.73% ± 1.14% Quality (Speed 91.0, 0% hard fails, default_reasoning_effort=low), 768K FP8 KV across 16 slots (94.92 GB/GPU), 750K 6-needle 6/6 PASS, Vision 3/3 PASS, and 110/110 coding-agent tasks OK. Optional --profile int4-kv enables full 1M context and 1.25M pooled INT4 KV (94.83 GB/GPU, 1M 6-needle 6/6 PASS at 4,291.2 tok/s).",
+  "summary": "GLM-5.3-Flash (320B-A18B MoE, native glm53v Vision, 1M context) EXLR8 bit414 (166.86 GB; -33.9% full-vocab KL vs bit349 at 0.04622 32-row / 0.04774 64-row FP8 KV, 93.32% top-1) tensor-parallel (TP=2 over direct GPU P2P) across 2x NVIDIA RTX PRO 6000 Blackwell (192 GB VRAM, 300 W stock) with Tessera >=0.8.0: 303.5 tok/s code, 168.4 prose, 396.2 structured, 397.0 counting decode via adaptive INT4_G32 DFlash2 (72.80% accept), 402.3 C=4 / 511.3 C=8 / 698.2 C=16 aggregate (824.1 warm Cookoff v2), 6,656 / 6,775 / 6,459 tok/s cold prefill (8K/32K/128K; 0.06-0.07s cached TTFT), RIPAL 2,899.0 (B-, 99.59% prefix cache), BusinessMark Full 24x3 81.73% ± 1.14% Quality (Speed 91.0, 0% hard fails, default_reasoning_effort=low), 768K FP8 KV across 16 slots (94.92 GB/GPU), 750K 6-needle 6/6 PASS, Vision 3/3 PASS, and 110/110 coding-agent tasks OK. Optional --profile fast selects EXLR8 bit349 with full 1M context and 2M pooled FP8 KV (90.38 GB/GPU, 318.9 code / 172.0 prose / 409.4 structured, 554.5 C=8 / 695.6 C=16, 866.2 warm Cookoff v2, RIPAL 2,888.0 B+, BusinessMark Full 81.48% ± 1.54%, 0.07333 64-row KL, 1M 6-needle 6/6 PASS at 4,444.5 tok/s, 110/110 tasks OK), and --profile int4-kv enables full 1M context and 1.25M pooled INT4 KV on bit414 (94.83 GB/GPU, 1M 6-needle 6/6 PASS at 4,291.2 tok/s).",
   "supports_vision": true,
   "tessera": {
     "arch": "sm_120",

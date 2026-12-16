@@ -42,6 +42,14 @@ min_p = 0.1
 [config."draft/config.json".dflash_config]
 quant = "int4_all"
 
+[profile.fast]
+about = "Faster EXLR8 bit349 (3.49 bpw, MXFP8 dense + K6 shared) with full 1M (1,048,576) per-chat context and 2M (2,097,152) pooled FP8 KV across 2x RTX PRO 6000 Blackwell TP=2 (16 slots, no TESSERA_* tuning overrides)"
+
+[profile.fast.serve]
+manifest = "bit349"
+max_model_len = 1048576
+kv_cache_tokens = 2097152
+
 [profile.int4-kv]
 about = "Full 1M (1,048,576) per-chat context with 1.25M (1,310,720) pooled INT4 KV cache on EXLR8 bit414 (16 slots, no TESSERA_* tuning overrides)"
 

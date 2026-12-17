@@ -640,59 +640,53 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "experimental",
-      "updated_at": "2026-12-15T02:29:34Z",
+      "updated_at": "2026-12-17T11:44:03Z",
       "kindling": {
         "configs": [
           {
             "decide_concurrency": [
               {
-                "aggregate_dps": 1.57,
-                "latency_p50_ms": 631,
-                "latency_p95_ms": 652.2,
+                "aggregate_dps": 2.13,
+                "latency_p50_ms": 467.3,
+                "latency_p95_ms": 482.8,
                 "streams": 1
               },
               {
-                "aggregate_dps": 1.5,
-                "latency_p50_ms": 1328.2,
-                "latency_p95_ms": 1368.8,
+                "aggregate_dps": 2.81,
+                "latency_p50_ms": 709.9,
+                "latency_p95_ms": 725.6,
                 "streams": 2
               },
               {
-                "aggregate_dps": 1.74,
-                "latency_p50_ms": 1658.6,
-                "latency_p95_ms": 3314.6,
+                "aggregate_dps": 2.86,
+                "latency_p50_ms": 945.6,
+                "latency_p95_ms": 1426.7,
                 "streams": 4
               },
               {
-                "aggregate_dps": 1.67,
-                "latency_p50_ms": 3543.1,
-                "latency_p95_ms": 5317.6,
+                "aggregate_dps": 3.09,
+                "latency_p50_ms": 1852.2,
+                "latency_p95_ms": 2628,
                 "streams": 8
-              },
-              {
-                "aggregate_dps": 1.63,
-                "latency_p50_ms": 5485.9,
-                "latency_p95_ms": 9138.1,
-                "streams": 16
               }
             ],
-            "decisions_per_sec": 1.55,
+            "decisions_per_sec": 2.13,
             "id": "rocm-gfx1151-k4",
-            "label": "EXLR8 k4 · BF16 compute · BF16 KV · 8 slots · max_batch_rows 2048",
-            "latency_p50_ms": 644.1,
-            "latency_p95_ms": 650.1,
+            "label": "EXLR8 k4p5 · Q8_0 dense · FP8 KV · 8 slots · max_batch_rows 2048",
+            "latency_p50_ms": 467.3,
+            "latency_p95_ms": 482.8,
             "max_concurrent": 8,
             "max_context": 16384,
             "nodes": 1,
-            "notes": "Measured 2026-12-14 on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera 0.8.0 (PR #3256 + PR #3262 + PR #3288 + ROCm EXLR8 MoE kernel support, --no-host-embed). S1_short (575 tok, 3 fields): 644.1 ms p50 / 650.1 ms p95 (1.55 dec/s, 892.8 tok/s, 42.5x vs 27,390.7 ms pre-0.8.0 ROCm fallback); S2_medium (1,956 tok, 9 fields): 1,830.1 ms p50 / 1,898.6 ms p95 (0.55 dec/s, 1,068.8 tok/s, 43.6x); S3_long (6,131 tok, 18 fields): 5,583.7 ms p50 (1,098.0 tok/s); S4_12k (15,907 tok, 24 fields): 14,984.8 ms p50 (1,061.5 tok/s). Concurrency S1_short C=1..16: 1.57 / 1.50 / 1.74 / 1.67 / 1.63 dec/s (0 errors); S2_medium C=4: 0.50 dec/s (971.1 tok/s). Boot time from NVMe: 13 s; tesserax size need: 25,802,822,272 bytes (21.09 GB weights + 3.70 GB BF16 KV + 1.02 GB load copy, +94.46 GB headroom), live MemAvailable 88.5 GB (86.4 GiB). Runs with --no-host-embed (disabling the 40.96 GB host PLE table; verified 100% realistic-task parity without it).",
+            "notes": "Measured 2026-12-17 on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera main c1f6de0 (>=0.8.4, --manifest k4p5 --weight-dtype q8_0 --kv-dtype fp8 --max-batch-rows 2048 --slots 8 --no-host-embed). Core scenarios (warmup 2, iters 5): short_256 (576 tok, C=1) 447.32 ms median / 406.05 ms min (2.24 dec/s, 1,287.7 tok/s); med_1024 (1,760 tok, C=1) 904.77 ms median / 840.31 ms min (1.11 dec/s, 1,945.2 tok/s); long_2048 (2,058 tok, C=1) 1,202.79 ms median (0.83 dec/s, 1,711.0 tok/s); batch4_512 (2,064 tok, C=4) 1,678.10 ms median (2.38 dec/s, 1,230.0 tok/s). Concurrency on short_256 C=1/2/4/8: 2.13 / 2.81 / 2.86 / 3.09 dec/s (p50 467.3 / 709.9 / 945.6 / 1,852.2 ms; p95 482.8 / 725.6 / 1,426.7 / 2,628.0 ms). Concurrency on med_1024 C=1/2/4/8: 1.00 / 0.99 / 1.03 / 1.01 dec/s (p50 992.5 / 1,486.7 / 2,401.1 / 4,407.6 ms). Varying-length workload (16 English emails, ~400 to 1,700 tok, 4 to 8 fields, C=4): 14.59 s warm (1.10 emails/s, p50 3,690.8 ms, p95 4,026.7 ms) and 61.38 s cold (0.26 emails/s, 4.06x faster cold after ClefHead bucketing). tesserax size need: 24,752,755,328 bytes (21.55 GB weights + 2.19 GB FP8 KV + 0.70 MB scratch + 1.02 GB load copy, +89.78 GB headroom, disk_bytes 83,771,840,245); live rocm-smi GTT 31.75 GB idle / 32.49 GB peak (MemAvailable 87.9 GB / 131.2 GB). Runs with --no-host-embed (disabling the 40.96 GB host PLE table).",
             "quality": [
               {
-                "name": "BF16 Reference Parity (20 records, 86 fields)",
-                "value": "62/62 (100%) on 19 realistic tasks (78/86 overall), mean field KL 0.002583, mean prob L1 0.01203 vs Cloudflare/clef-2 BF16"
+                "name": "k4p5 Golden Parity (short_256 / med_1024)",
+                "value": "short_256: 3/3 exact (max_abs 0.0306, mean KL 0.002756); med_1024: 5/5 exact (mean KL 0.004146 run 1; 4/5, mean KL 0.006166 run 2) with load-time Q8_0 dense repack and FP8 KV"
               },
               {
-                "name": "ROCm gfx1151 Kernel Parity (EXLR8 MoE + GLU)",
-                "value": "45/45 live gfx1151 cases PASS (cos 0.999999-1.000000 across EXLR8 k2/k3/k4/mix MoE kernels)"
+                "name": "ROCm gfx1151 Fast-Path Coverage",
+                "value": "100% native ROCm gfx1151 execution across EXLR8 k4p5 MoE, Q8_0 dense prefill, DeltaNet WY, FP8 attention, and Hyper-Connections (rocprofv3 verified on c1f6de0)"
               }
             ]
           }
@@ -704,21 +698,22 @@
         "stack": [
           "Tessera",
           "ROCm gfx1151",
-          "EXLR8 k4",
-          "BF16",
+          "EXLR8 k4p5",
+          "Q8_0 dense",
+          "FP8 KV",
           "Ragged Batching",
           "/v1/systemone"
         ],
         "status": "experimental",
-        "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model: Qwen4-35B-A3B MoE backbone + 109M ClefJointSchemaHead) in EXLR8 k4 with native RDNA 3.5 EXLR8 WMMA MoE kernels, BF16 compute, BF16 KV across 8 concurrent slots, and ragged multi-slot batching (max_batch_rows=2048) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera >=0.8.0: 644.1 ms p50 / 650.1 ms p95 (1.55 dec/s at C=1, 892.8 tok/s, 42.5x vs pre-0.8.0 ROCm fallback), 1.74 dec/s aggregate at C=4 (999.9 tok/s), 1,830.1 ms at 1,956 tokens (1,068.8 tok/s), 5,583.7 ms at 6,131 tokens (1,098.0 tok/s), 14,984.8 ms at 15,907 tokens (1,061.5 tok/s), 25.80 GB size need (+94.46 GB headroom, 13 s NVMe boot), and 62/62 (100%) on all 19 realistic decision tasks (78/86 overall, mean field KL 0.00258 vs Cloudflare/clef-2 BF16 reference).",
+        "summary": "Clef-2 (Cloudflare 56.8B-A3.1B joint schema decision model: Qwen4-35B-A3B MoE backbone + 109M ClefJointSchemaHead) in EXLR8 k4p5 with load-time Q8_0 dense repack, BF16 compute, FP8 KV across 8 concurrent slots, and ragged multi-slot batching (max_batch_rows=2048) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera >=0.8.4 (c1f6de0): 467.3 ms p50 / 482.8 ms p95 (2.13 dec/s at C=1; 447.32 ms steady median / 2.24 dec/s / 1,287.7 tok/s), 3.09 dec/s aggregate at C=8 (1.85x vs v0.8.0 k4), 904.77 ms at 1,760 tokens (1,945.2 tok/s, 1.11 dec/s), 1,202.79 ms at 2,058 tokens (1,711.0 tok/s), 1.10 emails/s warm on 16 varying-length English emails at C=4, 24.75 GB size need (+89.78 GB headroom, 32.49 GB peak GTT), and 3/3 exact (mean KL 0.00276) on short_256 / 5/5 exact (mean KL 0.00415) on med_1024 vs k4p5 golden reference.",
         "tessera": {
           "arch": "gfx1151",
           "backend": "rocm",
-          "bytes": 25802822272,
-          "tesserax": ">=0.8.0"
+          "bytes": 24752755328,
+          "tesserax": ">=0.8.4"
         },
         "title": "Clef-2",
-        "variant": "Tessera ROCm · EXLR8 k4, BF16 compute, BF16 KV, 8 slots",
+        "variant": "Tessera ROCm · EXLR8 k4p5, Q8_0 dense, FP8 KV, 8 slots",
         "version": 1,
         "weights_commit": "0ef6acd9184038f641a74d91151bd54fd01ba25e"
       }

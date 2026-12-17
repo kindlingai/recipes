@@ -232,41 +232,14 @@
                       "for": {
                         "variant": "k4"
                       },
-                      "note": "Measured identically on RTX 5090 and RTX PRO 6000 (sm_120).",
-                      "lower": {
-                        "shape": [
-                          [
-                            "spec:suffix_max",
-                            128
-                          ],
-                          [
-                            "flash_sunk_cuda:fp8_min_blocks,chip=sm_120",
-                            2
-                          ],
-                          [
-                            "cuda_decode_sunk:max_rows,rows=1..1,chip=sm_120",
-                            1
-                          ],
-                          [
-                            "fast_gemv_mxfp8:narrow_warps,rows=1..1,chip=sm_120",
-                            5
-                          ],
-                          [
-                            "argmax:chunk_min_width,rows=4..4,chip=sm_120",
-                            16384
-                          ],
-                          [
-                            "fast_mm_mxfp8_sk:min_blocks,rows=4..4,chip=sm_120",
-                            4
-                          ],
-                          [
-                            "fast_mm_mxfp8:tall_min_groups,rows=8..8,chip=sm_120",
-                            766
-                          ]
-                        ]
-                      },
+                      "note": "EXLR8 v2 k4 on discrete Blackwell (RTX 5090 / RTX PRO 6000, sm_120): mxint8 dense, q8_0 head, max_batch_rows=1024 (tesserax v0.8.2).",
                       "size": {
-                        "device_bytes": 21195066880
+                        "device_bytes": 21874025472
+                      },
+                      "serve": {
+                        "weight_dtype": "mxint8",
+                        "head_dtype": "q8_0",
+                        "max_batch_rows": 1024
                       }
                     },
                     {
@@ -299,6 +272,17 @@
                       },
                       "size": {
                         "device_bytes": 12605132288
+                      }
+                    },
+                    {
+                      "for": {
+                        "variant": "k4-v2"
+                      },
+                      "note": "EXLR8 v2 k4 on RTX 5090 (sm_120): mxint8 dense, q8_0 head, max_batch_rows=1024 (tesserax v0.8.2).",
+                      "serve": {
+                        "weight_dtype": "mxint8",
+                        "head_dtype": "q8_0",
+                        "max_batch_rows": 1024
                       }
                     }
                   ]
@@ -384,39 +368,16 @@
                         "variant": "k4",
                         "nodes": 1
                       },
-                      "lower": {
-                        "pins": {
-                          "activations": "bf16"
-                        },
-                        "shape": [
-                          [
-                            "cuda_int8_g:pipe_min_rows,rows=16..256,chip=sm_121",
-                            16
-                          ],
-                          [
-                            "picked_trellis_decode:fc1_split_k,rows=1..64,chip=sm_121",
-                            1
-                          ],
-                          [
-                            "picked_trellis_decode:fc1_split_k_wide,rows=1..64,chip=sm_121",
-                            2
-                          ],
-                          [
-                            "picked_trellis_moe_prefill:down_acc,rows=65..4096,chip=sm_121",
-                            2
-                          ],
-                          [
-                            "conv_span_cuda:rtile,rows=9..64,chip=sm_121",
-                            4
-                          ],
-                          [
-                            "spec:suffix_max",
-                            128
-                          ]
-                        ]
-                      },
                       "size": {
-                        "device_bytes": 21198540288
+                        "device_bytes": 30859273216,
+                        "disk_bytes": 43256755293
+                      },
+                      "note": "EXLR8 v2 bit555 on 1x DGX Spark (GB10, sm_121): bit555 manifest, mxfp8 dense+head, max_batch_rows=4096 (tesserax v0.8.2).",
+                      "serve": {
+                        "manifest": "bit555",
+                        "weight_dtype": "mxfp8",
+                        "head_dtype": "mxfp8",
+                        "max_batch_rows": 4096
                       }
                     },
                     {
@@ -502,9 +463,6 @@
                       },
                       "note": "Per-rank measured size and TP=2 tuning on 2x DGX Spark.",
                       "lower": {
-                        "pins": {
-                          "activations": "bf16"
-                        },
                         "shape": [
                           [
                             "cuda_int8_g:rn,chip=sm_121",
@@ -530,6 +488,18 @@
                       },
                       "size": {
                         "device_bytes": 11958224384
+                      }
+                    },
+                    {
+                      "for": {
+                        "variant": "bit555",
+                        "nodes": 1
+                      },
+                      "note": "EXLR8 v2 bit555 on 1x DGX Spark (GB10, sm_121): mxfp8 dense+head, max_batch_rows=4096 (tesserax v0.8.2, zero activations=bf16 pin per #3002).",
+                      "serve": {
+                        "weight_dtype": "mxfp8",
+                        "head_dtype": "mxfp8",
+                        "max_batch_rows": 4096
                       }
                     }
                   ]
@@ -611,9 +581,13 @@
             "gfx1151": {
               "status": "experimental",
               "source": "hand",
-              "note": "AMD Radeon 8060S (Strix Halo unified memory): bf16 compute and measured device sizes.",
+              "min_tesserax": ">=0.8.4",
+              "note": "AMD Radeon 8060S (Strix Halo unified memory): bf16 compute, max_batch_rows 4096, and measured device sizes.",
               "lower": {
                 "compute": "bf16"
+              },
+              "serve": {
+                "max_batch_rows": 4096
               },
               "scoped": [
                 {
@@ -630,6 +604,14 @@
                 {
                   "for": {
                     "variant": "k4"
+                  },
+                  "lower": {
+                    "shape": [
+                      [
+                        "spec:suffix_max",
+                        128
+                      ]
+                    ]
                   },
                   "size": {
                     "device_bytes": 21198405248

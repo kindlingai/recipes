@@ -1,37 +1,87 @@
 {
-  "version": 1,
-  "id": "qwen4-35b-a3b-exlr8-tessera-1x-strix-halo",
-  "status": "experimental",
-  "title": "Qwen4-35B-A3B",
-  "variant": "Tessera ROCm · EXLR8 k4, INT4 head, 2M FP8 KV, DFlash2",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, ViT, native 1M context) in EXLR8 k4 (BF16 dense, INT4 head, BF16 compute) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified memory) with native Tessera ROCm >=0.6.6 and the DFlash2 drafter. Mirrors the 1x DGX Spark 128 GB configuration with 2M pooled FP8 KV (8 slots), Full 40.96 GB BF16 PLE (@161790ba, default), and Small 10.56 GB nf4_row PLE (@1466d791, --profile small), using portable ROCm dtypes without Blackwell MXFP8 or sm_121 knobs.",
-  "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
-  "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
-  "tessera": {
-    "backend": "rocm",
-    "bytes": 50500000000,
-    "tesserax": ">=0.6.6"
-  },
-  "hardware": "Strix Halo (Ryzen AI Max+ 395)",
-  "stack": [
-    "Tessera",
-    "ROCm",
-    "exlr8",
-    "INT4 head",
-    "FP8 KV",
-    "DFlash2",
-    "Vision"
-  ],
-  "default_config": "rocm-k4-dflash2-2m-fp8",
   "configs": [
     {
+      "concurrency": [
+        {
+          "aggregate_tps": 64.5,
+          "per_stream_tps": 64.5,
+          "streams": 1
+        },
+        {
+          "aggregate_tps": 95.4,
+          "per_stream_tps": 48.7,
+          "streams": 2
+        },
+        {
+          "aggregate_tps": 134.5,
+          "per_stream_tps": 34.5,
+          "streams": 4
+        },
+        {
+          "aggregate_tps": 197.6,
+          "per_stream_tps": 24.5,
+          "streams": 8
+        }
+      ],
+      "decode": {
+        "code": 52.4,
+        "prose": 64,
+        "structured": 66.8
+      },
       "id": "rocm-k4-dflash2-2m-fp8",
-      "label": "ROCm gfx1151 · EXLR8 k4 · INT4 head · DFlash2 · 2M FP8 KV · 8 slots",
-      "nodes": 1,
+      "kv_pool_tokens": 4194304,
+      "label": "ROCm gfx1151 · EXLR8 k4 · Native Q8_0 · DFlash2 · 4M FP8 KV · 16 slots",
+      "max_concurrent": 16,
       "max_context": 1048576,
-      "kv_pool_tokens": 2097152,
-      "max_concurrent": 8,
-      "notes": "Initial ROCm port of the 1x DGX Spark (128 GB unified) EXLR8 k4 + DFlash2 + 2M FP8 KV recipe for 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) on tesserax >=0.6.6. Removes sm_121 CUDA launch knobs and Blackwell MXFP8 repacking in favor of native BF16 dense linears and int4_g32 lm_head. Pending on-box Strix Halo sizing (tesserax --recipe . size) and bench/bench.py measurements before promotion to stable."
+      "nodes": 1,
+      "notes": "Measured 2026-12-17 on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera main c1f6de0 (>=0.8.4, @73fae1d0 Full BF16 PLE, @d3642c14 --profile small nf4_row PLE, DFlash2 @ec4c13c2, --manifest k4 --kv-dtype fp8 --max-batch-rows 4096 --slots 16 --spec-adaptive --shape spec:suffix_max=128). Decode C=1 tg128 (DFlash2 + spec:suffix_max=128): code 52.4 tok/s (ttft 333.7 ms), prose 64.0 tok/s (ttft 193.3 ms), structured 66.8 tok/s (ttft 175.7 ms). Concurrency C=1/2/4/8: 64.5 / 95.4 / 134.5 (171.3 quiet) / 197.6 aggregate tok/s (64.5 / 48.7 / 34.5 / 24.5 per-stream); overall spec accept 41.5% (3,001/7,236; 52.3% to 57.2% on prose C=1..4; 1.73 drafter accepted/step). Cold prefill with DFlash2: 8K 1,823.0 tok/s (4,400.5 ms TTFT), 32K 1,572.8 tok/s (20,270.1 ms TTFT). No-draft paired comparison on c1f6de0 vs fa897ebb6: pp512 1,054.1 -> 1,401.2 tok/s (+32.9%), pp2048 1,717.1 -> 2,240.7 tok/s (+30.5%), pp8192 1,695.0 -> 2,013.9 tok/s (+18.8%), tg128 C=1 41.0 -> 47.2 tok/s (+15.1%), C=4 111.3 -> 137.1 tok/s (+23.2%). Native k4.5 also runs on ROCm gfx1151 (62.0 tok/s C=1 / 163.6 tok/s C=4 with DFlash2, 57.2% accept). tesserax size: 4M KV 78,000,087,360 B need (+39.29 GB headroom), 2M KV 52,473,553,216 B need (+67.79 GB headroom). Remains experimental pending full 128K prefill, 128K needle, and multi-hour soak certification.",
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 1823
+        },
+        {
+          "context": 32768,
+          "tps": 1573
+        }
+      ],
+      "quality": [
+        {
+          "name": "Full-vocab KL vs BF16 (@73fae1d0 / @d3642c14 + FP8 KV)",
+          "value": "0.03168 mean KL (Full BF16 PLE @73fae1d0) / 0.03425 mean KL (--profile small nf4_row PLE @d3642c14) inherited from identical weights and FP8 KV"
+        },
+        {
+          "name": "Memory fit (tesserax c1f6de0 size)",
+          "value": "78.00 GB (78,000,087,360 B) device need (22.89 GB weights, 52.35 GB 4M FP8 KV, 1.74 GB scratch, 1.02 GB load_copy), +39.29 GB headroom (fits=true); live rocm-smi GTT 46.68 GB peak at 64K"
+        }
+      ]
     }
-  ]
+  ],
+  "default_config": "rocm-k4-dflash2-2m-fp8",
+  "hardware": "Strix Halo (Ryzen AI Max+ 395)",
+  "id": "qwen4-35b-a3b-exlr8-tessera-1x-strix-halo",
+  "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
+  "stack": [
+    "Tessera",
+    "ROCm gfx1151",
+    "EXLR8",
+    "Q8_0",
+    "BF16",
+    "FP8 KV",
+    "DFlash2",
+    "Prefix Reuse",
+    "Vision"
+  ],
+  "status": "experimental",
+  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute, 0.03168 full-vocab KL vs BF16) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera >=0.8.4 (c1f6de0), adaptive DFlash2 speculative decoding (spec:suffix_max=128), 4M pooled FP8 KV across 16 concurrent slots (max_batch_rows=4096), prefix reuse, and model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 78.00 GB device need (+39.29 GB headroom, fits=true): 52.4 code / 64.0 prose / 66.8 structured tok/s at C=1 (47.2 tok/s no-draft, +15.1% vs pre-0.8.4), 64.5 / 95.4 / 134.5 / 197.6 aggregate tok/s across C=1/2/4/8 (171.3 tok/s quiet C=4), 1,823 tok/s at 8K and 1,573 tok/s at 32K cold prefill (2,241 tok/s no-draft pp2048, +30.5% vs pre-0.8.4), plus --profile small (10.56 GB nf4_row PLE, @d3642c14, 0.03425 KL).",
+  "supports_vision": true,
+  "tessera": {
+    "backend": "rocm",
+    "bytes": 78000087360,
+    "tesserax": ">=0.8.4"
+  },
+  "title": "Qwen4-35B-A3B",
+  "variant": "Tessera ROCm · EXLR8 k4, Q8_0 dense, DFlash2, 4M FP8 KV",
+  "version": 1,
+  "weights_commit": "73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"
 }

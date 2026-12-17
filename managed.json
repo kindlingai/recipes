@@ -16,6 +16,7 @@
     "inkling-2-mini/dgx-spark/1x/exlr8-tessera": "8ef14c817935dd5004bf0a93647744ec831f336b82630f528efd60805a6e2ea5",
     "inkling-2-mini/mac-mini-m4/1x/exlr8-tessera": "8ef14c817935dd5004bf0a93647744ec831f336b82630f528efd60805a6e2ea5",
     "inkling-2-mini/mac-studio/1x/exlr8-bit325-tessera": "8ef14c817935dd5004bf0a93647744ec831f336b82630f528efd60805a6e2ea5",
+    "kimi-k3.1-pro/dgx-spark/4x/exlr8-tessera": "1411605b3d1f63eaffdb604684c71aa580176d28d1a7e3c1aa81aaa0882b8b22",
     "qwen-image-2.1/dgx-spark/1x/exlr8-tessera": "14b59fa32a31b55e7b64568964ba62ae9d49064f065f35e536d4a1dc17450d6a",
     "qwen-image-2.1/mac-m2-max/1x/exlr8-tessera": "14b59fa32a31b55e7b64568964ba62ae9d49064f065f35e536d4a1dc17450d6a",
     "qwen-image-2.1/rtx-3090/1x/exlr8-tessera": "14b59fa32a31b55e7b64568964ba62ae9d49064f065f35e536d4a1dc17450d6a",

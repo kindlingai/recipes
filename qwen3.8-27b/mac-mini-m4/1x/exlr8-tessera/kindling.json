@@ -3,6 +3,109 @@
     {
       "concurrency": [
         {
+          "aggregate_tps": 12.2,
+          "per_stream_tps": 12.2,
+          "streams": 1,
+          "ttft_p50_s": 2.1
+        },
+        {
+          "aggregate_tps": 19.7,
+          "per_stream_tps": 11.3,
+          "streams": 2,
+          "ttft_p50_s": 4.65
+        },
+        {
+          "aggregate_tps": 22,
+          "per_stream_tps": 6.3,
+          "streams": 4,
+          "ttft_p50_s": 7.63
+        }
+      ],
+      "concurrency_prompt_tokens": [
+        94,
+        98
+      ],
+      "decode": {
+        "code": 14,
+        "prose": 12.5,
+        "structured": 18.9
+      },
+      "decode_ci95": {
+        "code": [
+          13.4,
+          14.7
+        ],
+        "prose": [
+          12,
+          12.9
+        ],
+        "structured": [
+          17.1,
+          20.9
+        ]
+      },
+      "decode_extra": {
+        "counting": 22.6
+      },
+      "decode_prompt_tokens": [
+        90,
+        99
+      ],
+      "id": "metal-bit235-v082",
+      "kv_pool_tokens": 196608,
+      "label": "Metal · EXLR8 bit235 · int4_g32 head · FP8 KV 196K · 4 slots · MTP",
+      "max_concurrent": 4,
+      "max_context": 196608,
+      "nodes": 1,
+      "notes": "Measured 2026-12-16 and 2026-12-17 UTC on 1x Apple Mac mini (M4, 10-core applegpu_g16g, 120 GB/s, 24 GB unified memory, 19.07 GB Metal working set, macOS 26.6.2) with pinned official Tessera v0.8.2 (73714f42, Metal) for all screen, tuning, ABBA, and Tiers 0-5 runs; minimum-engine compatibility also verified on pinned official Tessera v0.8.0 (cebe80fc7: identical tesserax size 17,768,061,952 B, size --boot rc=0 in 19.26 s load / 0.648 s first step, serve ready 13.69 s, smoke reply OK, 0 fallbacks). Recipe serves stock Metal shapes, compute=bf16, head_dtype=int4_g32, kv_dtype=fp8, max_model_len=196608, kv_cache_tokens=196608, slots=4, max_batch_rows=512, mtp=7, spec_adaptive=true, reuse_prefix=true, guided=true, and sampling defaults T=0.6/top_p=0.95/top_k=20/min_p=0.1. Legacy 262,144 KV reports fits: false on v0.8.2 (20,049,796,096 B, -980.6 MB). Locked 196,608 KV tesserax size need is 17,768,061,952 B on both v0.8.0 and v0.8.2 (9.10 GB weights, 7.63 GB KV, 0.32 GB scratch, 0.72 GB load copy; +1.30 GB headroom; fits: true; measured slope 34,816.5 B/token across 131K/196K/229K, integer 34,816 B/token in linear sizing model; 0 lowering fallbacks; v0.8.2 --boot load 13.02 s, first_step 0.681 s, peak_device_used 11.35 GB). Screen (v0.8.2, 3 runs) selected int4_g32 + bf16 + b512 (13.86/13.22/20.69/22.82, C=4 23.42, 8K PF 63.4, swap_delta -136.0 MB) over b1024 (C=4 22.22, 8K PF 60.2), compute=exact (48 fallback sites at rows=32, prose 12.53, C=4 22.00), and mxfp8 head (+109 MB headroom, 13.52/12.19/19.14/20.49, C=4 20.55). No-draft tesserax tune (224 trials, 690 measures, 0 spills, 0 parity blocks) proposed 3 knobs (trellis_metal:split_cap rows=1..1=1, gather:vector rows=1..1=1, trellis_metal:split_goal rows=2..4=12), which a 4-boot ABBA (S1, T1, T2, S2; swap_delta <= 0 MB on all 4 boots) on live mtp=7 rejected: stock S beat tuned T with zero overlap on verify_ms_per_step (160.15 / 157.36, mean 158.76 vs 177.23 / 177.05, mean 177.14 ms, +11.58% slower for T), accept_pct (70.33% / 71.42%, mean 70.88% vs 69.41% / 69.03%, mean 69.22%, -2.34% rel), code (13.84 / 13.26, mean 13.55 vs 12.84 / 12.74, mean 12.79, -5.61%), and prose (12.74 / 12.74 vs 12.67 / 12.71, mean 12.69, -0.39%), while T won zero overlap on C=1 (12.36 / 12.38, mean 12.37 vs 12.10 / 12.24, mean 12.17, +1.64%) and counting (22.60 / 22.59 vs 22.39 / 22.51, +0.65%), with overlap on structured (19.93 vs 19.98), C=2 (19.57 vs 19.38), C=4 (21.51 vs 21.52), and 8K PF (60.65 vs 60.60). Official bench.py Tier 1 run (gr8 6ea97ff, --effort nothink, 165.5 min, RESULT: PASS, 0 suspect chars, 473/474 cache hit, 128K needle PASS at 131,468 tok, post-prefill decode 10.8/9.2/5.3 tok/s at 8K/32K/128K) recorded /metrics speculative delta 19,003/26,368 accepted (72.07%, 3.63 tok/step across 7,221 verify steps). Prose non-regression vs no-draft baseline (8.04 code / 8.03 prose / 8.04 structured / 8.03 counting tok/s) passed by +55.1% (12.45 vs 8.03; code +74.3%). Memory disclosure: during 128K cold prefill and needle, vmmap physical footprint rose from 11.8G to 27.0G (27.1G peak; IOAccelerator graphics 18.9G plus shared 7.4G) with macOS swap_delta +8,292.5 MB alongside host daemons, later reclaimed to 21.1G / 3,002 MB swap. Cold anonymous Hugging Face pull, boot, and smoke reply OK (empty HOME, no HF_TOKEN, exact locked recipe) succeeded in 515.31 s total (20.9 s ready, 0 fallbacks, 14,228,141,476 B disk footprint including 939,393,024 B vision shard, 13.0G ready / 16.1G peak vmmap footprint). Sampling sweep (--preset quick, 2 seeds, N=24, swap_delta -24.0 MB) won on 0.6/0.95/20/0.1 (100% pass, 100% JSON, 0% loops, 0% truncations; tied with 0.8/0.05 and 0.8/0.1; upstream 1.0/0.0 scored 0.9250 with 8.3% truncations; 1.0/0.05, 1.0/0.1, 0.6/0.0, and 0.6/0.05 failed 4.2% loops; greedy failed 8.3% loops). BusinessMark Light (commit 9739e2f, C=2, T=0.6, top_p=0.95, top_k=20, min_p=0.10, --preserve-reasoning) scored 60.90% Light (81.08% predicted full quality, +/- 3.4 pts, 65.74% headline, 2/6 solved: bm-ops-02 0.980, bm-web-03 0.988; 3/6 pass including bm-acct-03 0.935; bm-appt-03 0.231, bm-sec-03 0.520, bm-web-01 0.0 in light_score / 25.4% raw; 0 hard fails, 0 unsafe actions, 0 API errors, 90.80% prefix cache across 1,823,294 prompt tokens, 6.4 out tok/s, 297.2 min wall / 573.9 min serial, swap_delta +520.88 MB, 18.5G / 21.0G peak; 2 episodes completed and 4 hit the per-episode wall-clock timeout around 5,400 s). Coding-agent wire matrix (recipe-harness-tests c822f22) passed raw:all 33/33 protocol clean and 33/33 tasks (100%, 0 hard errors, 6,282.3 s; forced_long_context took 1,158-1,180 s each). Core 5 initial C=2 (--timeout 480) plus targeted C=1 (--timeout 720) retry had 0 server HTTP/SSE/parser errors on pi:all (18/33 clean / 21/33 tasks OK initially; pi:openai_chat retry added 4/6 PASS for 9/11 clean on openai_chat) and opencode (6/11 OK initially + 2/5 on retry = 8/11 OK; OS sandbox blocked external egress checks only); remaining pi/opencode misses were slow-host harness_timeout. Upstream chat template returned HTTP 400 on claude-code (11/11: Unexpected reasoning effort high; template supports xhigh, medium, low) and codex (11/11: System message must be at the beginning). hermes timed out 11/11 at C=2 --timeout 480 (and its retry exited on Python shutil.rmtree Errno 66 on .hermes). Vision passed 3/3 (3.54 s OCR, 3.30 s geometry, 3.54 s bar chart). 5-minute C=2 soak passed 56/56 requests (5,544 tokens, 17.71 agg tok/s, 0 errors, 0 loops, swap_delta -40.0 MB). RealMark probe (ripal v19, commit 1809867, enable_thinking=false, --timeout 600, swap_delta +4,109.25 MB, 21.4G peak) passed 12/12 API checks (0 errors, 0 retries, idle TTFT 1.15 s median, fit 1.16 s + 62 t/s fresh / 33 at 72K deep, 71,564 of 71,630 cached = 99.91% restore in 3.48 s); C=1 load warmup at 71,583 tokens stopped (0/16) after missing the 600 s response deadline twice because priming 71,632 fresh tokens takes ~1,610 s on M4 (C=2/C=4 not measured).",
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 61
+        },
+        {
+          "context": 32768,
+          "tps": 53
+        },
+        {
+          "context": 131072,
+          "tps": 35
+        }
+      ],
+      "quality": [
+        {
+          "name": "Needle recall (bench.py, 128K)",
+          "value": "PASS (131,468 tokens)"
+        },
+        {
+          "name": "Count to 200 (bench.py, greedy)",
+          "value": "3/3 clean"
+        },
+        {
+          "name": "Prompt cache (bench.py)",
+          "value": "473 of 474 cached · 8K 1.19 s / 32K 1.56 s / 128K 3.27 s cached TTFT"
+        },
+        {
+          "name": "BusinessMark Light v1 (C=2, 0.6/0.95/20/0.10)",
+          "value": "60.90% Light (81.08% predicted Quality, 2/6 solved, 0 API errors, 4/6 timed out)"
+        },
+        {
+          "name": "Sampling sweep (N=24, 0.6/0.95/20/0.10)",
+          "value": "100% pass, 100% JSON, 0% loops, 0% truncations"
+        },
+        {
+          "name": "Vision parity (3 checks)",
+          "value": "3/3 PASS (3.54 s OCR, 3.30 s geometry, 3.54 s bar chart)"
+        },
+        {
+          "name": "RealMark probe (ripal v19, enable_thinking=false)",
+          "value": "12/12 API checks PASS, 99.91% 72K cache hit (3.48 s restore); C=1 warmup exceeded 600 s deadline"
+        }
+      ]
+    },
+    {
+      "concurrency": [
+        {
           "aggregate_tps": 10.7,
           "per_stream_tps": 10.7,
           "streams": 1
@@ -74,7 +177,7 @@
       ]
     }
   ],
-  "default_config": "metal-bit235",
+  "default_config": "metal-bit235-v082",
   "hardware": "Mac mini (M4)",
   "id": "qwen3.8-27b-exlr8-tessera-1x-mac-mini-m4",
   "model": "kindlingai/qwen3.8-27b-exlr8-bit235",
@@ -83,17 +186,20 @@
     "Metal",
     "exlr8",
     "MTP",
-    "Vision"
+    "Vision",
+    "FP8 KV",
+    "Prefix Reuse"
   ],
-  "status": "stable",
-  "summary": "Dense Qwen3.8-27B EXLR8 bit235 on a stock 24 GB Apple Mac mini (M4) with native Tessera Metal, 262K context, 4 slots, headless MTP speculative decoding, and native BF16 vision on by default: 15.3 tok/s code, 18.6 tok/s structured, 24.3 tok/s 4-stream aggregate, and 10/10 thinking QA (0.1216 KLD vs BF16).",
+  "status": "experimental",
+  "summary": "Dense Qwen3.8-27B EXLR8 bit235 on 24 GB Apple Silicon Macs (measured on Mac mini M4, 10-core applegpu_g16g, 19.07 GB Metal working set) with Tessera >=0.8.0 (certified on v0.8.2), BF16 compute, int4_g32 output head, 196K FP8 KV across 4 slots (17.77 GB size need, +1.30 GB headroom; replaces 262K which reports fits: false at 20.05 GB), prefix reuse, guided decoding, adaptive MTP, and native BF16 vision: 14.0 code / 12.5 prose / 18.9 structured tok/s single-stream decode (+55.1% prose vs 8.03 tok/s without MTP), 12.2 / 19.7 / 22.0 aggregate tok/s at C=1 / 2 / 4, 61 / 53 / 35 tok/s cold prefill at 8K / 32K / 128K (1.19 / 1.56 / 3.27 s cached), 128K needle recall PASS, 3/3 vision PASS, 100% sampling sweep (0% loops), 33/33 raw wire tests PASS, and 60.90% BusinessMark Light (81.08% predicted full quality, 2/6 solved, 0 API errors, 4/6 hit per-episode timeout on 24 GB M4). Marked experimental due to slow dense prefill, long-context macOS swap growth, and upstream chat template restrictions on reasoning_effort=high and non-leading system messages.",
+  "supports_vision": true,
   "tessera": {
     "backend": "metal",
-    "bytes": 19214414848,
-    "tesserax": ">=0.4.16"
+    "bytes": 17768061952,
+    "tesserax": ">=0.8.0"
   },
   "title": "Qwen3.8-27B",
-  "variant": "Tessera Metal · EXLR8 bit235, MTP, Vision",
+  "variant": "Tessera Metal · EXLR8 bit235, int4_g32 head, FP8 KV 196K, MTP, Vision",
   "version": 1,
   "weights_commit": "f107b46b49451e785425f5bc4eee62289b5d5a1e"
 }

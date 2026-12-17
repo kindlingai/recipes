@@ -7129,6 +7129,125 @@
       }
     },
     {
+      "id": "kimi-k3.1-pro-exlr8-tessera-4x-spark",
+      "path": "kimi-k3.1-pro/dgx-spark/4x/exlr8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/kimi-k3.1-pro/dgx-spark/4x/exlr8-tessera",
+      "model": "kimi-k3.1-pro",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 4,
+      "variant": "exlr8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-17T22:09:15Z",
+      "kindling": {
+        "configs": [
+          {
+            "concurrency": [
+              {
+                "aggregate_tps": 32.83,
+                "streams": 1
+              },
+              {
+                "aggregate_tps": 42.61,
+                "streams": 2
+              },
+              {
+                "aggregate_tps": 59.8,
+                "streams": 4
+              }
+            ],
+            "decode": {
+              "code": 21.85,
+              "prose": 15.74,
+              "structured": 32.83
+            },
+            "decode_extra": {
+              "json": 18.46,
+              "structured_ctx32k": 26.23
+            },
+            "id": "tp4-exlr8-k1",
+            "kv_pool_tokens": 196608,
+            "label": "TP=4 · EXLR8 K1.0+K3 · DSpark · 196K int4 KV (4x128K)",
+            "lowest_mem_available_gib": 0.13,
+            "max_concurrent": 4,
+            "max_context": 131072,
+            "nodes": 4,
+            "notes": "Measured on 4x NVIDIA DGX Spark over 200G ConnectX-7 RoCEv2 with stock tesserax v0.8.2 and zero custom environment variables. recipe.toml sets manifest=k1, weight_dtype=mxint8, head_dtype=bf16, dtype=:operand=bf16, kv_dtype=int4, max_model_len=131072, slots=4, kv_cache_tokens=196608, max_batch_rows=512, reuse_prefix=true, moe=tp2, sums=arx, reads=direct, sampling_defaults=model (temperature=0.6, top_p=0.95, top_k=20, min_p=0.05), and DSpark drafter. Official SparkDash decode (prose/code/structured/json, C=1/2/4, 0 failed streams), cold uncached prefill (1K to 64K), Quality v2 (95.6% on 1,238 items, 0 errors), Tool Eval (96/100), RealMark C=1,2,4 with enable_thinking=false (345.2 A; C=1 715.3 100% A+, C=2 955.2 100% A+, C=4 60.2 99.9% A with 324K > 196K pooled KV evictions; 0 errors, 0 resets, all 3 lanes mix_valid=True), and BusinessMark Light C=4 with think_on T=0.6 (97.51%, 6/6 tasks completed, 743 tool calls with 0 errors and 0 hallucinated args). Observed sustained memory floor across full suite: 0.13 GiB min MemAvailable (swap up to 8.06 GiB under C=4 thinking load, 0 OOM).",
+            "prefill": [
+              {
+                "context": 1024,
+                "tps": 743.2
+              },
+              {
+                "context": 2048,
+                "tps": 615.3
+              },
+              {
+                "context": 4096,
+                "tps": 554.15
+              },
+              {
+                "context": 8192,
+                "tps": 519.29
+              },
+              {
+                "context": 16384,
+                "tps": 505.15
+              },
+              {
+                "context": 32768,
+                "tps": 492.8
+              },
+              {
+                "context": 65536,
+                "tps": 483.89
+              }
+            ],
+            "quality": [
+              {
+                "name": "SparkDash Quality v2 (1,238 items, model default)",
+                "value": "95.6% overall (QA 94%, Reason 99.5%, Arith 94%, Track 98.5%, GSM8K 96.8%, MMLU-Pro 90.8%)"
+              },
+              {
+                "name": "SparkDash Tool Eval (69 scenarios, regular)",
+                "value": "96/100 (65 pass, 2 partial, 2 fail)"
+              },
+              {
+                "name": "RealMark C=1,2,4 (enable_thinking=false, auto tool choice)",
+                "value": "345.2  A"
+              },
+              {
+                "name": "BusinessMark Light (6 tasks, C=4, think_on T=0.6)",
+                "value": "97.51% (6/6 completed, 0 tool errors, 0 hallucinated args; Predicted Quality 95.87%)"
+              }
+            ]
+          }
+        ],
+        "default_config": "tp4-exlr8-k1",
+        "hardware": "DGX Spark (GB10)",
+        "id": "kimi-k3.1-pro-exlr8-tessera-4x-spark",
+        "model": "kindlingai/kimi-k3.1-pro-exlr8",
+        "stack": [
+          "Tessera",
+          "exlr8",
+          "TP=4",
+          "int4 KV",
+          "DSpark"
+        ],
+        "status": "experimental",
+        "summary": "Kimi-K3.1-Pro EXLR8 K1.0+K3 on four NVIDIA DGX Sparks (TP=4, moe tp2, ARX sums over 200G RoCE), mxint8 dense with bf16 head and compute, 196K pooled 128K int4 KV, and DSpark drafter: 32.83 tok/s structured C=1, 21.85 tok/s code C=1, 59.80 tok/s structured C=4 aggregate, 743.20 tok/s cold 1K prefill (483.89 tok/s at 64K), 4 concurrent 128K slots (196,608 int4 KV tokens), 95.6% SparkDash Quality v2, 96/100 Tool Eval, 345.2 A RealMark (C=1,2,4, enable_thinking=false), 97.51% BusinessMark Light (6/6 tasks, think_on T=0.6, 0 tool errors), and 0.13 GiB minimum free memory observed across sustained full-suite C=4 load (0 OOM).",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 106545234304,
+          "tesserax": ">=0.8.2"
+        },
+        "title": "Kimi K3.1 Pro",
+        "variant": "TP=4 · EXLR8 K1.0+K3 · 196K int4 KV · DSpark",
+        "version": 1,
+        "weights_commit": "9b96d44e1ed37694ae227dfb8a804061b25933cd"
+      }
+    },
+    {
       "id": "kimi-k3.1-pro-exlr8-tessera-6x-spark",
       "path": "kimi-k3.1-pro/dgx-spark/6x/exlr8-tessera",
       "url": "https://github.com/kindlingai/recipes/tree/main/kimi-k3.1-pro/dgx-spark/6x/exlr8-tessera",

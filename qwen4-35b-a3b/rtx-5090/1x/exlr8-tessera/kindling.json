@@ -3,6 +3,86 @@
     {
       "concurrency": [
         {
+          "aggregate_tps": 280.44,
+          "streams": 1
+        },
+        {
+          "aggregate_tps": 340.84,
+          "streams": 2
+        },
+        {
+          "aggregate_tps": 419.25,
+          "streams": 4
+        }
+      ],
+      "decode": {
+        "code": 205.33,
+        "prose": 187.41,
+        "structured": 280.44
+      },
+      "decode_extra": {
+        "json": 242.33
+      },
+      "id": "qwen4-35b-a3b-exlr8-v2-1x-rtx5090",
+      "kv_pool_tokens": 655360,
+      "label": "1x RTX 5090 | k4 + MXINT8 + Q8_0 | FP8 KV (4x160K) | MTP-3",
+      "lowest_mem_available_gib": 99.16,
+      "max_concurrent": 4,
+      "max_context": 163840,
+      "nodes": 1,
+      "notes": "Measured on 1x NVIDIA GeForce RTX 5090 (32 GB) with official tesserax v0.8.2 (73714f42) and zero custom environment variables. Frozen recipe.toml uses k4 + mxint8 + q8_0, fp8 KV cache (655,360 tokens, 4 slots x 163,840 max context), MTP depth 3, locked sampling defaults (temperature=1.0, top_p=0.95, top_k=20, min_p=0.0). 128K needle PASS (132,301 tokens in 13.79s, 9,594.1 tok/s). Zero swap growth (0.00 GiB delta), zero OOMs. RealMark C=1,2,4 N=3 (enable_thinking=false, auto tool choice): mean 3,244.8 +- 133.7 B, median 3,309.9 B (runs: 3,091.1 B, 3,333.5 B, 3,309.9 B; 48/48 tasks per run, 0 API errors).",
+      "prefill": [
+        {
+          "context": 1024,
+          "tps": 14152.31
+        },
+        {
+          "context": 2048,
+          "tps": 12485.87
+        },
+        {
+          "context": 4096,
+          "tps": 11661.41
+        },
+        {
+          "context": 8192,
+          "tps": 10950.6
+        },
+        {
+          "context": 16384,
+          "tps": 10617.75
+        },
+        {
+          "context": 32768,
+          "tps": 10506.35
+        },
+        {
+          "context": 65536,
+          "tps": 9678.82
+        },
+        {
+          "context": 131072,
+          "tps": 9459.74
+        }
+      ],
+      "quality": [
+        {
+          "name": "SparkDash Quality v2 (1,238 items, model default)",
+          "value": "96.6% overall (QA 98%, Reason 97.5%, Arith 100%, Track 99%, GSM8K 99.5%, MMLU-Pro 85.5%)"
+        },
+        {
+          "name": "SparkDash Tool Eval (69 scenarios, regular)",
+          "value": "92/100 (59 pass, 9 partial, 1 fail)"
+        },
+        {
+          "name": "RealMark C=1,2,4 (enable_thinking=false, auto tool choice)",
+          "value": "3,309.9  B"
+        }
+      ]
+    },
+    {
+      "concurrency": [
+        {
           "aggregate_tps": 485.7,
           "streams": 1
         },
@@ -269,29 +349,29 @@
       ]
     }
   ],
-  "default_config": "k4-mxfp8-dflash2-160k-fp8",
+  "default_config": "qwen4-35b-a3b-exlr8-v2-1x-rtx5090",
   "hardware": "RTX 5090 (32 GB)",
   "id": "qwen4-35b-a3b-exlr8-tessera-1x-rtx5090",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "stack": [
     "Tessera",
     "exlr8",
-    "MXFP8",
-    "MXFP8 head",
+    "k4",
+    "MXINT8",
     "FP8 KV",
-    "DFlash2",
-    "Vision"
+    "MTP-3"
   ],
   "status": "stable",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, host-resident PLE n-gram table, ViT) in EXLR8 k4 (4.00 bpw pmul1x-f16 routed experts, Blackwell MXFP8 dense and MXFP8 lm_head, BF16 compute) on 1x NVIDIA RTX 5090 (32 GB, sm_120) with official Tessera, DFlash2 speculative decoding (ec4c13c2), 160K pooled FP8 KV across 4 slots (optional 256K profile at 22.983 GiB), auto host-RAM PLE selection (Full 40.96 GB BF16 PLE >= 64 GB RAM; Small 10.56 GB nf4_row PLE on 16-48 GB hosts), guided=true, reuse_prefix=true, and model sampling defaults (T=1.0, top_p=0.95, top_k=20, min_p=0.0). On tesserax v0.7.2 it sizes at 23.48 GB (21.869 GiB; 22,865 MiB boot / 24,125 MiB peak VRAM) and gr8 bench (not 1:1 with the older SparkDash configs) measures 694.2 code / 357.4 prose / 985.1 structured tok/s C=1, 792.5 C=2 / 972.9 C=4 aggregate, 9,911 / 13,876 / 14,865 tok/s cold prefill (8K-128K), and 128K needle PASS. Historical v0.6.6 NVFP4 KV results (SparkDash, Quality v2, Tool Eval, RealMark) are kept in the older config.",
+  "summary": "Qwen4-35B-A3B EXLR8 v2 on RTX 5090 (32 GB) with official tesserax v0.8.2: 205.33 tok/s code C=1, 280.44 tok/s structured C=1, 419.25 tok/s structured C=4 aggregate, 11661.41 tok/s cold 4K prefill (9459.74 tok/s at 128K), 96.6% SparkDash Quality v2, 92/100 Tool Eval, RealMark 3,309.9  B (C=1,2,4, 48/48 tasks, 0 errors).",
+  "supports_vision": true,
   "tessera": {
     "arch": "sm_120",
     "backend": "cuda",
-    "bytes": 23481594048,
-    "tesserax": ">=0.7.4"
+    "bytes": 30978864128,
+    "tesserax": ">=0.8.2"
   },
-  "title": "Qwen4-35B-A3B",
-  "variant": "Tessera · EXLR8 k4, MXFP8, DFlash2, 160K FP8 KV (32 GB RTX)",
+  "title": "Qwen4-35B-A3B EXLR8 v2",
+  "variant": "EXLR8 k4 + MXINT8 + Q8_0 | 655K FP8 KV | MTP-3",
   "version": 1,
-  "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761"
+  "weights_commit": "d6134ef55ec96d81ea226208105d63dbee8b08f8"
 }

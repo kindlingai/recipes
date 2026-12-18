@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = Path(__file__).resolve().parent / 'fonts'
 NOT_RECIPES = {'tools', 'schema', 'cli', 'template'}
+REALMARK_REPO_URL = 'github.com/kindlingai/realmark'
 
 
 def _rgb(h):
@@ -206,8 +207,8 @@ def ordered_decode(dec):
 def card_rows(doc, c, hardware_label=None, title_split=False):
     """A config of a kindling.json as rows to draw, in theme color names.
 
-    A row is ('title', text, right text), ('text', color, text), ('section', heading) or
-    ('bar', label, value, section maximum, value text, section). Only fields present show.
+    A row is ('title', text, right text), ('text', color, text), ('section', heading),
+    ('bar', label, value, section maximum, value text, section) or ('footer', text). Only fields present show.
     """
     nodes = c.get('nodes')
     right = ' · '.join(x for x in (c.get('label'), nodes and f"{nodes} node{'s' if nodes != 1 else ''}") if x)
@@ -378,6 +379,11 @@ def card_rows(doc, c, hardware_label=None, title_split=False):
         per_chat.append(str(c['max_tokens_per_chat_note']))
     quality = [f"{q['name']}: {q['value']}" for q in c.get('quality') or []
                if isinstance(q, dict) and 'name' in q and 'value' in q]
+    has_realmark = any(
+        'realmark' in str(q.get('name', '')).lower()
+        for q in (c.get('quality') or [])
+        if isinstance(q, dict)
+    )
     if limits or per_chat or quality:
         rows.append(('section', 'Limits' if (limits or per_chat) else 'Quality'))
         if limits:
@@ -385,6 +391,8 @@ def card_rows(doc, c, hardware_label=None, title_split=False):
         if per_chat:
             rows.append(('text', 'text', 'Max tokens per active chat: ' + ' · '.join(per_chat)))
         rows.extend(('text', 'text', q) for q in quality)
+    if has_realmark:
+        rows.append(('footer', REALMARK_REPO_URL))
     return rows
 
 
@@ -521,6 +529,9 @@ def render_card_bytes(kindling_path, *, config=None, all_configs=False, across=1
                     label = f' {row[1]} '
                     d.rectangle([x0, y0, x0 + len(label) * cw, y0 + lh - 1], fill=surface)
                     paint.text(d, x0, y0, label, theme['muted'])
+                elif row[0] == 'footer':
+                    d.line([(box[0], y0 - 2), (box[2], y0 - 2)], fill=theme['line'])
+                    paint.text(d, x0 + (cols - len(row[1])) * cw, y0 + 2, row[1], theme['muted'])
                 else:
                     _, label, v, peak, text, _ = row
                     paint.text(d, x0, y0, label[:max(1, lw - 1)], theme['muted'])

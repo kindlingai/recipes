@@ -133,6 +133,18 @@ class Case(unittest.TestCase):
                      '.github/workflows/index.yml', 'tools/guard_managed.py'):
             self.assertBad(bad, f'{path}: ')
 
+    def test_release_writes_v2_model_documents(self):
+        self.write('demo2/model.json', '{}\n')
+        self.write('demo2/overlays.json', '{}\n')
+        self.assertEqual(self.release(), [])
+
+    def test_release_cannot_write_other_model_files(self):
+        self.write('demo2/vectors.json', '{}\n')
+        self.write('demo2/x/model.json', '{}\n')
+        bad = self.release()
+        self.assertBad(bad, 'demo2/vectors.json: not a path a release changes')
+        self.assertBad(bad, 'demo2/x/model.json: not a path a release changes')
+
     def test_release_cannot_delete_or_remove_a_key(self):
         self.write('managed.json', managed_json())
         (self.root / REL / 'recipe.toml').unlink()

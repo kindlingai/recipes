@@ -9,8 +9,8 @@ the one in the pull request. managed.json is read from the base, so a change can
 
 A release pull request is: authored by kindling-release-bot[bot], from a branch of this repo named mirror/<64 hex>
 (the release id). It may change managed.json, the files recipe.toml, kindling.json and docs/*.png
-(not docs/card.png) of folders whose managed.json value is that release id, and add keys to models.json and
-hardware.json. It may not delete anything, remove a managed.json key, or touch any other path (the Index workflow
+(not docs/card.png) of folders whose managed.json value is that release id, add keys to models.json and
+hardware.json, and write a model's <model>/model.json and <model>/overlays.json (schema v2). It may not delete anything, remove a managed.json key, or touch any other path (the Index workflow
 writes index.json, the README tables and the cards after the merge). A release that only changes owners changes
 managed.json alone.
 
@@ -35,6 +35,7 @@ import managed  # noqa: E402
 BOT = 'kindling-release-bot[bot]'
 BRANCH = re.compile(r'^mirror/([0-9a-f]{64})$')
 RELEASE_FILE = re.compile(r'^(recipe\.toml|kindling\.json|docs/[A-Za-z0-9][A-Za-z0-9._-]*\.png)$')
+V2_DOC = re.compile(r'^[a-z0-9][a-z0-9.-]*/(model|overlays)\.json$')
 REGISTRIES = {'models.json': 0, 'hardware.json': 1}  # file -> index of the folder segment that keys it
 MODES = ('100644', '000000')
 
@@ -199,7 +200,7 @@ def release_problems(repo, base, head, changes, was_paths, now_paths, touched, r
 
     allowed = {'managed.json', *REGISTRIES}
     for path in sorted(changes):
-        if path not in allowed and folder(path) not in touched:
+        if path not in allowed and folder(path) not in touched and not V2_DOC.match(path):
             bad.append(f'{path}: not a path a release changes')
     new = used_keys(bumped)
     return bad + registry_problems(repo, base, head, set(was_paths), new)

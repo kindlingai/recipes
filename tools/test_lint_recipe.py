@@ -12,6 +12,11 @@ REL = 'demo/rtx-pro-6000/1x/exlr8-tessera'
 SHA = 'a' * 40
 HF = f'kindlingai/demo@{SHA}'
 DRAFT = f'kindlingai/demo-draft@{SHA}'
+MAGNET_V2 = 'magnet:?xt=urn:btmh:1220' + 'a' * 64
+MAGNET_V1_HEX = 'magnet:?xt=urn:btih:' + 'b' * 40
+MAGNET_V1_B32 = 'magnet:?xt=urn:btih:' + 'A' * 32
+MAGNET_HYBRID = f'magnet:?xt=urn:btih:{"c" * 40}&xt=urn:btmh:1220{"d" * 64}&dn=demo'
+MAGNET_DRAFT = 'magnet:?xt=urn:btmh:1220' + 'e' * 64
 
 
 def _base_readme(extra=''):
@@ -119,6 +124,80 @@ class LintRecipeSafetyTests(unittest.TestCase):
         self.write(f'{REL}/recipe.toml',
                    f'name = "demo"\n[weights]\nhf = "{HF}"\nextra = {{ draft = "incoai/draft@main" }}\n')
         self.assertTrue(any('weights.extra.draft' in m for _, m in self.hard_findings()))
+
+    def test_allows_p2p_magnet_dual_and_p2p_only_with_revision(self):
+        # Peer-to-peer magnet alone (v2, v1 hex, v1 base32, hybrid).
+        for mag in (MAGNET_V2, MAGNET_V1_HEX, MAGNET_V1_B32, MAGNET_HYBRID):
+            with self.subTest(mag=mag):
+                self.write(f'{REL}/recipe.toml', f'name = "demo"\n[weights]\nmagnet = "{mag}"\n[serve]\ntask = "generate"\n')
+                self.assertEqual(self.hard_findings(), [])
+
+        # Peer-to-peer-only magnet + revision + extra_magnets.
+        self.write(
+            f'{REL}/recipe.toml',
+            f'name = "demo"\n[weights]\nmagnet = "{MAGNET_V2}"\nrevision = "2026-12-18/rev1"\n'
+            f'extra_magnets = {{ draft = "{MAGNET_DRAFT}" }}\n[serve]\ntask = "generate"\n',
+        )
+        self.assertEqual(self.hard_findings(), [])
+
+        # Dual Hugging Face + peer-to-peer magnet (base + profile override).
+        self.write(
+            f'{REL}/recipe.toml',
+            f'name = "demo"\n[weights]\nhf = "{HF}"\nmagnet = "{MAGNET_HYBRID}"\n'
+            f'extra = {{ draft = "{DRAFT}" }}\nextra_magnets = {{ draft = "{MAGNET_DRAFT}" }}\n'
+            '[serve]\ntask = "generate"\n'
+            f'[profile.alt.weights]\nmagnet = "{MAGNET_V1_HEX}"\nrevision = "alt-v1"\n'
+            f'extra_magnets = {{ draft = "{MAGNET_V2}" }}\n',
+        )
+        self.assertEqual(self.hard_findings(), [])
+
+    def test_rejects_invalid_p2p_magnets_and_missing_weight_source(self):
+        for bad_mag in (
+            'https://example.com/weights',
+            'magnet:?dn=no-xt',
+            'magnet:?xt=urn:btih:short',
+            'magnet:?xt=urn:btih:' + 'a' * 39,
+            'magnet:?xt=urn:btih:' + 'a' * 41,
+            'magnet:?xt=urn:btmh:1220' + 'a' * 63,
+            'magnet:?xt=urn:btmh:1220' + 'a' * 65,
+        ):
+            with self.subTest(bad_mag=bad_mag):
+                self.write(f'{REL}/recipe.toml', f'name = "demo"\n[weights]\nmagnet = "{bad_mag}"\n')
+                self.assertTrue(any('weights.magnet' in m for _, m in self.hard_findings()))
+
+        # Invalid extra_magnets in base and profile.
+        self.write(
+            f'{REL}/recipe.toml',
+            f'name = "demo"\n[weights]\nhf = "{HF}"\nextra_magnets = {{ draft = "magnet:?dn=bad" }}\n',
+        )
+        self.assertTrue(any('weights.extra_magnets.draft' in m for _, m in self.hard_findings()))
+
+        self.write(
+            f'{REL}/recipe.toml',
+            f'name = "demo"\n[weights]\nhf = "{HF}"\n[profile.alt.weights]\nmagnet = "not-a-magnet"\n',
+        )
+        self.assertTrue(any('profile.alt.weights.magnet' in m for _, m in self.hard_findings()))
+
+        # Invalid revision and missing weight source.
+        self.write(
+            f'{REL}/recipe.toml',
+            f'name = "demo"\n[weights]\nmagnet = "{MAGNET_V2}"\nrevision = "bad rev!"\n',
+        )
+        self.assertTrue(any('weights.revision' in m for _, m in self.hard_findings()))
+
+        self.write(f'{REL}/recipe.toml', 'name = "demo"\n[weights]\nrevision = "v1"\n')
+        self.assertTrue(any('missing weight source' in m for _, m in self.hard_findings()))
+
+    def test_kindling_v1_schema_weights_magnet(self):
+        import build_index as bi  # noqa: E402
+
+        validator = bi.load_validator()
+        doc = json.loads(_base_kindling())
+        doc['weights_magnet'] = MAGNET_HYBRID
+        self.assertEqual(list(validator.iter_errors(doc)), [])
+
+        doc['weights_magnet'] = 'https://example.com/not-a-magnet'
+        self.assertTrue(list(validator.iter_errors(doc)))
 
     def test_rejects_unsafe_serve_keys(self):
         for key, val in (

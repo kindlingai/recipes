@@ -6,6 +6,7 @@ cross-field rules documented in schema/model.v2.json's $comment.
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,6 +17,18 @@ OVERLAYS_V2 = ROOT / 'overlays.v2.json'
 NOT_MODELS = {'tools', 'schema', 'cli', 'template'}
 RESOLVER_SERVE_KEYS = ('max_model_len', 'kv_cache_tokens', 'slots', 'kv_dtype')
 SEMVER_RE = re.compile(r'^(\d+)\.(\d+)\.(\d+)$')
+MAGNET_URI = re.compile(
+    r'^magnet:\?([^\s]*&)?xt=urn:(btmh:1220[0-9a-fA-F]{64}|btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32}))(&[^\s]*)?\Z'
+)
+
+
+def _has_weights_pin(weights):
+    if not isinstance(weights, dict):
+        return False
+    if weights.get('hf'):
+        return True
+    mag = weights.get('magnet')
+    return isinstance(mag, str) and bool(MAGNET_URI.match(mag))
 
 
 def parse_semver(v):
@@ -158,13 +171,13 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
             if mk is not None and mk not in ladder:
                 problems.append(f'variants.{v["name"]}.min_kv: {mk!r} is not in kv.ladder {ladder}')
 
-    # Rule 6: each variant resolves to a weights pin (its own, base's, or a required component's)
-    base_hf = ((doc.get('base') or {}).get('weights') or {}).get('hf')
+    # Rule 6: each variant resolves to a weights pin (weights.hf or peer-to-peer weights.magnet):
+    # its own, base's, or every rung of a matching required component's.
+    base_has_pin = _has_weights_pin((doc.get('base') or {}).get('weights'))
     for v in variants:
         if v.get('status') == 'retired':
             continue
-        v_hf = (v.get('weights') or {}).get('hf')
-        if base_hf or v_hf:
+        if base_has_pin or _has_weights_pin(v.get('weights')):
             continue
         req_provides = False
         for c in components:
@@ -173,11 +186,12 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
             for_v = (c.get('for') or {}).get('variant')
             if for_v is not None and v['name'] not in _names(for_v):
                 continue
-            if all((r.get('weights') or {}).get('hf') for r in c.get('ladder') or []):
+            ladder = c.get('ladder') or []
+            if ladder and all(_has_weights_pin(r.get('weights')) for r in ladder):
                 req_provides = True
                 break
         if not req_provides:
-            problems.append(f'variants.{v["name"]}: resolves to no weights.hf pin')
+            problems.append(f'variants.{v["name"]}: resolves to no weights.hf or weights.magnet pin')
 
     # Rule 7: target_context >= min_context
     model_meta = doc.get('model') or {}
@@ -356,3 +370,16 @@ def overlays_v2_text(schema_version, overlays):
         'overlays': {k: overlays[k] for k in sorted(overlays)},
     }
     return json.dumps(doc, indent=2, ensure_ascii=False) + '\n'
+
+
+def main():
+    schema_version, models, overlays, problems = collect_v2(ROOT)
+    for p in problems:
+        print(f'v2: {p}', file=sys.stderr)
+    if problems:
+        sys.exit(1)
+    print(f'v2: {len(models)} model(s), {len(overlays)} overlay(s) ok (schema {schema_version})')
+
+
+if __name__ == '__main__':
+    main()

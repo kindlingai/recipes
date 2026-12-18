@@ -4,7 +4,7 @@
   python3 tools/lint_recipe.py [DIR ...] [--strict]
 
 Without DIRs, every non-external, non-retired recipe. Any Dockerfile, any unsafe/unpinned recipe.toml entry (module,
-script, names, weights.path, disallowed [serve] flags, or unpinned HF refs), any `--recipe <file>.toml`
+script, names, weights.path, disallowed [serve] flags, unpinned HF refs, or invalid peer-to-peer magnet URIs), any `--recipe <file>.toml`
 CLI invocation in README.md/AGENTS.md/.env.example, and any mismatched 4-segment `cd` path in README.md are always
 hard errors (`::error`, exit 1). Without --strict (the mode CI runs until issue #2's conversions land), other findings
 print as `::warning` annotations and exit 0; --strict prints `::error` annotations and exits 1.
@@ -17,7 +17,8 @@ Checks:
                    Help, Engine pin, License; extra H2 sections only between Settings and Other sizes; no
                    `--recipe <file>.toml` invocations (use a recipe directory such as `--recipe .`)
   recipe.toml      valid TOML, declarative-only (no module/script/names/weights.path or serve.trust_chat_template/
-                   tune/host at top-level or under [profile.*]), and every HF ref pinned to a 40-char commit SHA
+                   tune/host at top-level or under [profile.*]), every HF ref pinned to a 40-char commit SHA, and
+                   every peer-to-peer magnet URI (`magnet`, `extra_magnets`) valid with a pinned info-hash
   compose          one service on the host network running a published engine image pinned by digest, the OpenAI API
                    on port 8100, no `build:` key; every ${VAR} it references is documented in .env.example
   no builds        no Dockerfile in the folder, no `build` object in kindling.json
@@ -373,19 +374,52 @@ def _check_readme_cd(rel, text, add):
             add('README.md', f'{WRONG_CD_PREFIX}{m.group(1)}` does not match this recipe folder `{rel}`')
 
 
+def _check_weights_table(weights, prefix, add):
+    if not isinstance(weights, dict):
+        add('recipe.toml', f'`{prefix}weights` must be a TOML table')
+        return
+    if weights.get('path') is not None:
+        add('recipe.toml', f'sets `{prefix}weights.path`; published recipes must pin weights via `hf` or peer-to-peer `magnet`')
+    if 'hf' in weights:
+        ref = weights['hf']
+        if not isinstance(ref, str) or not managed.HF_PIN.match(ref):
+            add('recipe.toml', f'`{prefix}weights.hf` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
+    if 'extra' in weights:
+        extra = weights['extra']
+        if not isinstance(extra, dict):
+            add('recipe.toml', f'`{prefix}weights.extra` must be a table mapping component names to pinned Hugging Face repos')
+        else:
+            for k, ref in sorted(extra.items()):
+                if not isinstance(ref, str) or not managed.HF_PIN.match(ref):
+                    add('recipe.toml', f'`{prefix}weights.extra.{k}` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
+    if 'magnet' in weights:
+        mag = weights['magnet']
+        if not isinstance(mag, str) or not managed.MAGNET_URI.match(mag):
+            add('recipe.toml', f'`{prefix}weights.magnet` ({mag!r}) is not a valid peer-to-peer magnet URI')
+    if 'revision' in weights:
+        rev = weights['revision']
+        if not isinstance(rev, str) or not managed.REVISION_PIN.match(rev):
+            add('recipe.toml', f'`{prefix}weights.revision` ({rev!r}) must be a non-empty revision pin matching `^[A-Za-z0-9._/-]+$`')
+    if 'extra_magnets' in weights:
+        extra_mags = weights['extra_magnets']
+        if not isinstance(extra_mags, dict):
+            add('recipe.toml', f'`{prefix}weights.extra_magnets` must be a table mapping component names to peer-to-peer magnet URIs')
+        else:
+            for k, mag in sorted(extra_mags.items()):
+                if not managed.EXTRA_KEY.match(k):
+                    add('recipe.toml', f'`{prefix}weights.extra_magnets.{k}` has invalid key name {k!r}')
+                if not isinstance(mag, str) or not managed.MAGNET_URI.match(mag):
+                    add('recipe.toml', f'`{prefix}weights.extra_magnets.{k}` ({mag!r}) is not a valid peer-to-peer magnet URI')
+
+
 def _check_recipe_table(table, prefix, add):
     if not isinstance(table, dict):
         return
     for key in FORBIDDEN_RECIPE_KEYS:
         if table.get(key) is not None:
             add('recipe.toml', f'sets `{prefix}{key}`; published recipes must stay declarative with no code or helper hooks')
-    weights = table.get('weights')
-    if isinstance(weights, dict):
-        if weights.get('path') is not None:
-            add('recipe.toml', f'sets `{prefix}weights.path`; published recipes must pin Hugging Face weights via `hf`')
-        for where, ref in managed._hf_refs(weights, f'{prefix}weights.'):
-            if not managed.HF_PIN.match(ref):
-                add('recipe.toml', f'`{where}` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
+    if 'weights' in table:
+        _check_weights_table(table['weights'], prefix, add)
     serve = table.get('serve')
     if isinstance(serve, dict):
         for key, val in serve.items():
@@ -426,6 +460,16 @@ def _check_recipe_toml(d, add):
     if isinstance(profiles, dict):
         for name, profile in profiles.items():
             _check_recipe_table(profile, f'profile.{name}.', add)
+    base_weights = doc.get('weights') if isinstance(doc.get('weights'), dict) else {}
+    has_base_source = 'hf' in base_weights or 'magnet' in base_weights
+    if not has_base_source and base_weights.get('path') is None:
+        profile_dicts = [p for p in profiles.values() if isinstance(p, dict)] if isinstance(profiles, dict) else []
+        all_profiles_have_source = bool(profile_dicts) and all(
+            isinstance(p.get('weights'), dict) and ('hf' in p['weights'] or 'magnet' in p['weights'])
+            for p in profile_dicts
+        )
+        if not all_profiles_have_source:
+            add('recipe.toml', 'missing weight source: specify `weights.hf` and/or peer-to-peer `weights.magnet`')
 
 
 def is_hard_finding(file, msg):

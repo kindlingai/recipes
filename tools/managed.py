@@ -17,6 +17,11 @@ NOT_RECIPES = {'tools', 'schema', 'cli'}
 RELEASE_ID = re.compile(r'^[0-9a-f]{64}$')
 PATH = re.compile(r'^[a-z0-9][a-z0-9.-]*/[a-z0-9][a-z0-9.-]*/[1-9][0-9]*x/[a-z0-9][a-z0-9.-]*-[a-z0-9.-]+$')
 HF_PIN = re.compile(r'^[\w.-]+/[\w.-]+@[0-9a-f]{40}$')
+MAGNET_URI = re.compile(
+    r'^magnet:\?([^\s]*&)?xt=urn:(btmh:1220[0-9a-fA-F]{64}|btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32}))(&[^\s]*)?\Z'
+)
+REVISION_PIN = re.compile(r'^[A-Za-z0-9._/-]+\Z')
+EXTRA_KEY = re.compile(r'^[a-z][a-z0-9_]*\Z')
 GATE = re.compile(r'^>=(\d+)\.(\d+)\.(\d+)$')
 
 
@@ -70,6 +75,19 @@ def _hf_refs(table, where=''):
     return out
 
 
+def _magnet_refs(table, where=''):
+    """Every peer-to-peer magnet URI in a recipe.toml weights table: magnet, and the values of extra_magnets."""
+    out = []
+    if not isinstance(table, dict):
+        return out
+    if 'magnet' in table and table['magnet'] is not None:
+        out.append((f'{where}magnet', table['magnet']))
+    extra_magnets = table.get('extra_magnets')
+    if isinstance(extra_magnets, dict):
+        out += [(f'{where}extra_magnets.{k}', v) for k, v in sorted(extra_magnets.items())]
+    return out
+
+
 def dir_problems(kindling_text, toml_text):
     """What a generated folder's kindling.json and recipe.toml must satisfy, as strings (empty when fine)."""
     bad = []
@@ -95,10 +113,14 @@ def dir_problems(kindling_text, toml_text):
     if t.get('default_profile') is not None and t['default_profile'] not in profiles:
         bad.append(f'recipe.toml default_profile {t["default_profile"]!r} names no [profile.*]')
     refs = _hf_refs(t.get('weights') or {}, 'weights.')
+    mags = _magnet_refs(t.get('weights') or {}, 'weights.')
     for name, p in profiles.items():
         refs += _hf_refs((p or {}).get('weights') or {}, f'profile.{name}.weights.')
+        mags += _magnet_refs((p or {}).get('weights') or {}, f'profile.{name}.weights.')
     bad += [f'recipe.toml {where} {ref!r} is not <owner>/<repo>@<40 hex commit>' for where, ref in refs
             if not HF_PIN.match(ref)]
+    bad += [f'recipe.toml {where} {ref!r} is not a valid peer-to-peer magnet URI' for where, ref in mags
+            if not isinstance(ref, str) or not MAGNET_URI.match(ref)]
     return bad
 
 

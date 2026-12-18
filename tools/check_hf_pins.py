@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Verify every pinned Hugging Face repo/SHA, weight file, and EXLR8 manifest is reachable anonymously.
+"""Verify every pinned Hugging Face repo/SHA, weight file, and EXLR8 manifest is reachable anonymously,
+and validate peer-to-peer magnet URIs in recipe.toml.
 
   python3 tools/check_hf_pins.py [--workers 4] [DIR ...]
 
 Without DIRs, checks every active (non-external, non-retired) recipe that has a recipe.toml.
 Never sends Authorization / HF_TOKEN so private or gated weights fail immediately (HTTP 401/403 or API gated/private flags),
 and force-pushed or missing SHAs fail immediately (HTTP 404). Retries transient 429/5xx/network errors.
+Peer-to-peer-only recipes (using `weights.magnet` without `weights.hf`) have their magnet URI syntax validated and skip
+Hugging Face API checks.
 """
 import argparse
 import concurrent.futures
@@ -72,6 +75,27 @@ def collect_checks(rel, root=None):
         repo, sha = ref.split('@', 1)
         checks.append((where, repo, sha, manifest, file_name))
 
+    def check_magnet(where, ref):
+        if not isinstance(ref, str) or not managed.MAGNET_URI.match(ref):
+            errors.append(f'`{where}` ({ref!r}) is not a valid peer-to-peer magnet URI')
+
+    def check_p2p_fields(weights, prefix):
+        if 'magnet' in weights:
+            check_magnet(f'{prefix}magnet', weights['magnet'])
+        if 'revision' in weights:
+            rev = weights['revision']
+            if not isinstance(rev, str) or not managed.REVISION_PIN.match(rev):
+                errors.append(f'`{prefix}revision` ({rev!r}) must be a non-empty revision pin matching `^[A-Za-z0-9._/-]+$`')
+        if 'extra_magnets' in weights:
+            extra_mags = weights['extra_magnets']
+            if not isinstance(extra_mags, dict):
+                errors.append(f'`{prefix}extra_magnets` must be a table mapping component names to peer-to-peer magnet URIs')
+            else:
+                for name, ref in sorted(extra_mags.items()):
+                    if not managed.EXTRA_KEY.match(name):
+                        errors.append(f'`{prefix}extra_magnets.{name}` has invalid key name {name!r}')
+                    check_magnet(f'{prefix}extra_magnets.{name}', ref)
+
     base_weights = doc.get('weights') if isinstance(doc.get('weights'), dict) else {}
     base_serve = doc.get('serve') if isinstance(doc.get('serve'), dict) else {}
     base_manifest = base_serve.get('manifest') if isinstance(base_serve.get('manifest'), str) else None
@@ -82,6 +106,7 @@ def collect_checks(rel, root=None):
     if isinstance(base_weights.get('extra'), dict):
         for name, ref in sorted(base_weights['extra'].items()):
             add_ref(f'weights.extra.{name}', ref)
+    check_p2p_fields(base_weights, 'weights.')
 
     profiles = doc.get('profile') if isinstance(doc.get('profile'), dict) else {}
     for pname, profile in sorted(profiles.items()):
@@ -97,6 +122,7 @@ def collect_checks(rel, root=None):
         if isinstance(p_weights.get('extra'), dict):
             for name, ref in sorted(p_weights['extra'].items()):
                 add_ref(f'profile.{pname}.weights.extra.{name}', ref)
+        check_p2p_fields(p_weights, f'profile.{pname}.weights.')
 
     return checks, errors
 

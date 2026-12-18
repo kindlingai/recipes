@@ -110,5 +110,8 @@
   },
   "mistral-5-nano": {
     "params": "95B-A7B"
+  },
+  "mistral-5-flash": {
+    "params": "422B-A24B"
   }
 }

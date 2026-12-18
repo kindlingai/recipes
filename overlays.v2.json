@@ -2,6 +2,133 @@
   "schema": "2.0.0",
   "repo": "kindlingai/recipes",
   "overlays": {
+    "embeddinggemma-2": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "embeddinggemma-2",
+      "note": "Hardware overlays for EmbeddingGemma 2 across CUDA, ROCm, Metal, and CPU host backends.",
+      "overlays": {
+        "cuda": {
+          "note": "CUDA backend root with measured device footprints for bit400, bit300, and bit200.",
+          "overlays": {
+            "sm_12*": {
+              "note": "Blackwell CUDA family uses Tessera default BF16 GPU embedder lowering.",
+              "overlays": {
+                "sm_121": {
+                  "note": "DGX Spark (GB10 unified memory): validated with default int8 trellis activations and listed-key flash attention.",
+                  "source": "hand",
+                  "status": "experimental"
+                }
+              }
+            }
+          },
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit400"
+              },
+              "note": "Measured on DGX Spark GB10 (tesserax size: weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 96).",
+              "size": {
+                "device_bytes": 347092832
+              }
+            },
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Derived from DGX Spark GB10 bit400 measurement minus 17,088,512 B exact text and global trellis code reduction.",
+              "size": {
+                "device_bytes": 330004320
+              }
+            },
+            {
+              "for": {
+                "variant": "bit200"
+              },
+              "note": "Derived from DGX Spark GB10 bit400 measurement minus 34,177,024 B exact text and global trellis code reduction.",
+              "size": {
+                "device_bytes": 312915808
+              }
+            }
+          ]
+        },
+        "host": {
+          "note": "CPU host backend for standalone text embeddings without a GPU.",
+          "overlays": {
+            "aarch64": {
+              "note": "ARM64 CPU (validated on Apple Silicon with NEON sdot trellis kernels).",
+              "source": "hand",
+              "status": "experimental"
+            },
+            "x86_64": {
+              "note": "x86-64 CPU (validated on Intel AVX-VNNI and AMD Zen 5 AVX-512 VNNI).",
+              "source": "hand",
+              "status": "experimental"
+            }
+          }
+        },
+        "metal": {
+          "note": "Metal backend root; baseline device footprints match Apple M2 Max measurements (weights 208,549,120 + load copy 138,412,032 + scratch 524,800).",
+          "overlays": {
+            "applegpu_g14*": {
+              "note": "Apple M2 family (validated on M2 Max): default BF16 compute, pipelined trellis prefill, GeGLU epilogue fusion, and listed-key flash attention.",
+              "source": "hand",
+              "status": "experimental"
+            },
+            "applegpu_g16*": {
+              "note": "Apple M4 family uses default Metal embedder lowering.",
+              "source": "hand",
+              "status": "experimental"
+            },
+            "applegpu_g17*": {
+              "note": "Apple M5 family uses default Metal embedder lowering.",
+              "source": "hand",
+              "status": "experimental"
+            }
+          }
+        },
+        "rocm": {
+          "note": "ROCm backend root with measured device footprints for bit400, bit300, and bit200.",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Radeon 8060S (Strix Halo unified memory): validated with default BF16 compute, int8 trellis activations, and listed-key flash attention.",
+              "source": "hand",
+              "status": "experimental"
+            }
+          },
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit400"
+              },
+              "note": "Measured on AMD Strix Halo gfx1151 (tesserax size: weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 64).",
+              "size": {
+                "device_bytes": 347092800
+              }
+            },
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Derived from Strix Halo bit400 measurement minus 17,088,512 B exact text and global trellis code reduction.",
+              "size": {
+                "device_bytes": 330004288
+              }
+            },
+            {
+              "for": {
+                "variant": "bit200"
+              },
+              "note": "Derived from Strix Halo bit400 measurement minus 34,177,024 B exact text and global trellis code reduction.",
+              "size": {
+                "device_bytes": 312915776
+              }
+            }
+          ]
+        }
+      },
+      "schema": "2.0.0"
+    },
     "qwen4-35b-a3b": {
       "$schema": "../schema/model.v2.json",
       "schema": "2.0.0",

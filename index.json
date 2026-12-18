@@ -7374,6 +7374,86 @@
       }
     },
     {
+      "id": "mistral-5-flash-tessera-4x-spark",
+      "path": "mistral-5-flash/dgx-spark/4x/mxfp8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/mistral-5-flash/dgx-spark/4x/mxfp8-tessera",
+      "model": "mistral-5-flash",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 4,
+      "variant": "mxfp8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-18T01:26:32Z",
+      "kindling": {
+        "configs": [
+          {
+            "concurrency": [
+              {
+                "aggregate_tps": 30.27,
+                "per_stream_tps": 30.27,
+                "streams": 1
+              },
+              {
+                "aggregate_tps": 78.73,
+                "per_stream_tps": 21.07,
+                "streams": 4
+              }
+            ],
+            "decode": {
+              "code": 30.27
+            },
+            "id": "cuda-4x-tp4-mxfp8-bf16kv-2p5m",
+            "kv_pool_tokens": 2621440,
+            "label": "4x Spark TP=4 · ARX FP8 · MXFP8 · 2.5M BF16 KV · 16 slots · 1M context · Guided",
+            "lowest_mem_available_gib": 10.79,
+            "max_concurrent": 16,
+            "max_context": 1048576,
+            "nodes": 4,
+            "notes": "Measured 2026-12-17 on 4x NVIDIA DGX Spark (GB10, sm_121, 200G ConnectX-7 RoCEv2, moe=tp, sums=arx, sum_wire=fp8) with Tessera v0.8.7 release candidate (7c6301dfe, including native Tekken v15 chat format and #3641/#3643 CUDA kernels) serving pinned mistralai/NemoChonk-Flash-422B-A24B-Preview@418b84aa0a1f4c912fe220f544f515a44b259389 (258,306,156,645 B disk). Exact tesserax size per rank (1M ctx, 16 slots, 2,621,440 BF16 KV, guided): 106,848,085,728 B total (60.32 GB weights, 40.55 GB KV, 4.36 GB scratch, 1.52 GB load copy, 0.09 GB PLE; 16.16 GiB headroom, fits: true; linear KV slope 15,360 B/token). Ready in 96 s (warm page cache over 200G NFS). Live /v1/chat/completions probes (T=0.0): C=1 decode 30.27 tok/s mean (29.79 / 30.75 across 2x256-tok runs), C=4 concurrent 78.73 tok/s aggregate (21.07 tok/s per stream), cold 7,741-token prefill 1,470.9 tok/s (5.26 s TTFT). Live Tekken v15 verification passed 7/7 checks with model-recommended sampling defaults (temperature=1.0, top_p=1.0, min_p=0.005): multi-turn recall, strict JSON, [TOOL_CALLS] function call, [TOOL_RESULTS] round-trip, reasoning_effort=none (0 reasoning tokens), prefix cache reuse (2,341/2,405 = 97.34% cached), and long generation (0 loops). Observed minimum live MemAvailable across the 4 ranks: 12.06 GiB (rank 0), 10.79 GiB (rank 1), 13.31 GiB (rank 2), 13.42 GiB (rank 3), 0 OOM.",
+            "prefill": [
+              {
+                "context": 7741,
+                "tps": 1470.9
+              }
+            ],
+            "quality": [
+              {
+                "name": "Live Tekken v15 verification (7 checks)",
+                "value": "7/7 PASS (multi-turn, strict JSON, tool call, tool round-trip, reasoning_effort=none, 97.34% prefix cache hit, zero-loop generation)"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-4x-tp4-mxfp8-bf16kv-2p5m",
+        "hardware": "DGX Spark (GB10)",
+        "id": "mistral-5-flash-tessera-4x-spark",
+        "model": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+        "stack": [
+          "Tessera",
+          "CUDA sm_121",
+          "TP=4",
+          "RoCEv2 ARX",
+          "MXFP8",
+          "BF16 KV",
+          "Prefix Reuse",
+          "Guided",
+          "Tekken v15"
+        ],
+        "status": "experimental",
+        "summary": "Mistral 5 Flash (NemoChonk-Flash-422B-A24B-Preview) on four NVIDIA DGX Sparks (TP=4, ARX FP8 sums over 200G RoCEv2) with Tessera >=0.8.7, MXFP8 dense/head weights over native MXFP4 MoE experts, lossless 2.5M pooled BF16 KV across 16 slots up to 1M context, prefix reuse, guided decoding, and native Tekken v15 reasoning and tool calling: 30.27 tok/s C=1 decode, 78.73 tok/s C=4 aggregate (21.07 tok/s per stream), 1,470.9 tok/s cold ~8K prefill (7,741 tokens, 5.26 s TTFT), 7/7 live chat/tool/prefix-cache/zero-loop verification checks PASS (97.34% prefix cache hit), 99.51 GiB per-rank sized footprint (16.16 GiB headroom), and 10.79 GiB minimum live MemAvailable observed across all four nodes (0 OOM).",
+        "tessera": {
+          "arch": "sm_121",
+          "backend": "cuda",
+          "bytes": 106848085728,
+          "tesserax": ">=0.8.7"
+        },
+        "title": "Mistral 5 Flash",
+        "variant": "4x Spark TP=4 · MXFP8 · 2.5M BF16 KV · 1M Context",
+        "version": 1,
+        "weights_commit": "418b84aa0a1f4c912fe220f544f515a44b259389"
+      }
+    },
+    {
       "id": "mistral-5-nano-tessera-1x-spark",
       "path": "mistral-5-nano/dgx-spark/1x/mxfp8-tessera",
       "url": "https://github.com/kindlingai/recipes/tree/main/mistral-5-nano/dgx-spark/1x/mxfp8-tessera",

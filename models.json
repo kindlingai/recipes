@@ -107,5 +107,8 @@
   },
   "qwen4-35b-a3b-live": {
     "params": "35B-A3B"
+  },
+  "mistral-5-nano": {
+    "params": "95B-A7B"
   }
 }

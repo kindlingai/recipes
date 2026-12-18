@@ -7374,6 +7374,164 @@
       }
     },
     {
+      "id": "mistral-5-nano-tessera-1x-spark",
+      "path": "mistral-5-nano/dgx-spark/1x/mxfp8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/mistral-5-nano/dgx-spark/1x/mxfp8-tessera",
+      "model": "mistral-5-nano",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 1,
+      "variant": "mxfp8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-18T01:06:50Z",
+      "kindling": {
+        "configs": [
+          {
+            "concurrency": [
+              {
+                "aggregate_tps": 39.75,
+                "per_stream_tps": 39.75,
+                "streams": 1
+              },
+              {
+                "aggregate_tps": 99.48,
+                "per_stream_tps": 25.97,
+                "streams": 4
+              }
+            ],
+            "decode": {
+              "code": 39.75
+            },
+            "id": "cuda-1x-mxfp8-bf16kv-5m",
+            "kv_pool_tokens": 5242880,
+            "label": "1x Spark · MXFP8 · 5M BF16 KV · 16 slots · 1M context · Guided",
+            "lowest_mem_available_gib": 9.45,
+            "max_concurrent": 16,
+            "max_context": 1048576,
+            "nodes": 1,
+            "notes": "Measured 2026-12-17 on 1x NVIDIA DGX Spark (GB10, sm_121, 128 GB unified memory) with Tessera v0.8.7 release candidate (7c6301dfe, including native Tekken v15 chat format and #3641/#3643 CUDA kernels) serving pinned mistralai/NemoChonk-Nano-95B-A7B-Preview@734979ee6f2e51b194a223139ce58b00f7a6dde2 (63,329,304,190 B disk). Exact tesserax size (1M ctx, 16 slots, 5,242,880 BF16 KV, guided): 111,754,925,696 B total (52.29 GB weights, 54.23 GB KV, 4.33 GB scratch, 0.86 GB load copy, 0.05 GB PLE; 13.59 GiB headroom, fits: true; linear KV slope 10,240 B/token). Ready in 37 s. Live /v1/chat/completions probes (T=0.0): C=1 decode 39.75 tok/s mean (39.43 / 40.07 across 2x256-tok runs), C=4 concurrent 99.48 tok/s aggregate (25.97 tok/s per stream), cold 7,741-token prefill 1,971.9 tok/s (3.93 s TTFT). Live Tekken v15 verification passed 7/7 checks with model-recommended sampling defaults (temperature=1.0, top_p=1.0, min_p=0.005): multi-turn recall, strict JSON, [TOOL_CALLS] function call, [TOOL_RESULTS] round-trip, reasoning_effort=none (0 reasoning tokens), prefix cache reuse (2,341/2,405 = 97.34% cached), and long generation (0 loops). Observed minimum live MemAvailable: 9.45 GiB (0 OOM).",
+            "prefill": [
+              {
+                "context": 7741,
+                "tps": 1971.9
+              }
+            ],
+            "quality": [
+              {
+                "name": "Live Tekken v15 verification (7 checks)",
+                "value": "7/7 PASS (multi-turn, strict JSON, tool call, tool round-trip, reasoning_effort=none, 97.34% prefix cache hit, zero-loop generation)"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-1x-mxfp8-bf16kv-5m",
+        "hardware": "DGX Spark (GB10)",
+        "id": "mistral-5-nano-tessera-1x-spark",
+        "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "stack": [
+          "Tessera",
+          "CUDA sm_121",
+          "MXFP8",
+          "BF16 KV",
+          "Prefix Reuse",
+          "Guided",
+          "Tekken v15"
+        ],
+        "status": "experimental",
+        "summary": "Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview) on one NVIDIA DGX Spark (GB10, sm_121) with Tessera >=0.8.7, MXFP8 dense/head weights over native MXFP4 MoE experts, lossless 5M pooled BF16 KV across 16 slots up to 1M context, prefix reuse, guided decoding, and native Tekken v15 reasoning and tool calling: 39.75 tok/s C=1 decode, 99.48 tok/s C=4 aggregate (25.97 tok/s per stream), 1,971.9 tok/s cold ~8K prefill (7,741 tokens, 3.93 s TTFT), 7/7 live chat/tool/prefix-cache/zero-loop verification checks PASS (97.34% prefix cache hit), 104.08 GiB sized footprint (13.59 GiB headroom), and 9.45 GiB minimum live MemAvailable observed (0 OOM).",
+        "tessera": {
+          "arch": "sm_121",
+          "backend": "cuda",
+          "bytes": 111754925696,
+          "tesserax": ">=0.8.7"
+        },
+        "title": "Mistral 5 Nano",
+        "variant": "1x Spark · MXFP8 · 5M BF16 KV · 1M Context",
+        "version": 1,
+        "weights_commit": "734979ee6f2e51b194a223139ce58b00f7a6dde2"
+      }
+    },
+    {
+      "id": "mistral-5-nano-tessera-2x-spark",
+      "path": "mistral-5-nano/dgx-spark/2x/mxfp8-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/mistral-5-nano/dgx-spark/2x/mxfp8-tessera",
+      "model": "mistral-5-nano",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 2,
+      "variant": "mxfp8-tessera",
+      "status": "experimental",
+      "updated_at": "2026-12-18T01:06:50Z",
+      "kindling": {
+        "configs": [
+          {
+            "concurrency": [
+              {
+                "aggregate_tps": 59.27,
+                "per_stream_tps": 59.27,
+                "streams": 1
+              },
+              {
+                "aggregate_tps": 162.44,
+                "per_stream_tps": 42.99,
+                "streams": 4
+              }
+            ],
+            "decode": {
+              "code": 59.27
+            },
+            "id": "cuda-2x-tp2-mxfp8-bf16kv-7m",
+            "kv_pool_tokens": 7340032,
+            "label": "2x Spark TP=2 · ARX FP8 · MXFP8 · 7M BF16 KV · 16 slots · 1M context · Guided",
+            "lowest_mem_available_gib": 11.46,
+            "max_concurrent": 16,
+            "max_context": 1048576,
+            "nodes": 2,
+            "notes": "Measured 2026-12-17 on 2x NVIDIA DGX Spark (GB10, sm_121, 200G ConnectX-7 RoCEv2, moe=tp, sums=arx, sum_wire=fp8) with Tessera v0.8.7 release candidate (7c6301dfe, including native Tekken v15 chat format and #3641/#3643 CUDA kernels) serving pinned mistralai/NemoChonk-Nano-95B-A7B-Preview@734979ee6f2e51b194a223139ce58b00f7a6dde2 (63,329,304,190 B disk). Exact tesserax size per rank (1M ctx, 16 slots, 7,340,032 BF16 KV, guided): 107,504,588,416 B total (26.86 GB weights, 75.43 GB KV, 4.33 GB scratch, 0.83 GB load copy, 0.05 GB PLE; 17.56 GiB headroom, fits: true; linear KV slope 10,240 B/token). Ready in 52 s. Live /v1/chat/completions probes (T=0.0): C=1 decode 59.27 tok/s mean (59.16 / 59.39 across 2x256-tok runs), C=4 concurrent 162.44 tok/s aggregate (42.99 tok/s per stream), cold 7,742-token prefill 2,411.4 tok/s (3.21 s TTFT). Live Tekken v15 verification passed 7/7 checks with model-recommended sampling defaults (temperature=1.0, top_p=1.0, min_p=0.005): multi-turn recall, strict JSON, [TOOL_CALLS] function call, [TOOL_RESULTS] round-trip, reasoning_effort=none (0 reasoning tokens), prefix cache reuse (2,341/2,405 = 97.34% cached), and long generation (0 loops). Observed minimum live MemAvailable: 11.46 GiB (rank 0) / 11.48 GiB (rank 1), 0 OOM.",
+            "prefill": [
+              {
+                "context": 7742,
+                "tps": 2411.4
+              }
+            ],
+            "quality": [
+              {
+                "name": "Live Tekken v15 verification (7 checks)",
+                "value": "7/7 PASS (multi-turn, strict JSON, tool call, tool round-trip, reasoning_effort=none, 97.34% prefix cache hit, zero-loop generation)"
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-2x-tp2-mxfp8-bf16kv-7m",
+        "hardware": "DGX Spark (GB10)",
+        "id": "mistral-5-nano-tessera-2x-spark",
+        "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "stack": [
+          "Tessera",
+          "CUDA sm_121",
+          "TP=2",
+          "RoCEv2 ARX",
+          "MXFP8",
+          "BF16 KV",
+          "Prefix Reuse",
+          "Guided",
+          "Tekken v15"
+        ],
+        "status": "experimental",
+        "summary": "Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview) on two NVIDIA DGX Sparks (TP=2, ARX FP8 sums over 200G RoCEv2) with Tessera >=0.8.7, MXFP8 dense/head weights over native MXFP4 MoE experts, lossless 7M pooled BF16 KV across 16 slots up to 1M context, prefix reuse, guided decoding, and native Tekken v15 reasoning and tool calling: 59.27 tok/s C=1 decode, 162.44 tok/s C=4 aggregate (42.99 tok/s per stream), 2,411.4 tok/s cold ~8K prefill (7,742 tokens, 3.21 s TTFT), 7/7 live chat/tool/prefix-cache/zero-loop verification checks PASS (97.34% prefix cache hit), 100.12 GiB per-rank sized footprint (17.56 GiB headroom), and 11.46 GiB minimum live MemAvailable observed across both nodes (0 OOM).",
+        "tessera": {
+          "arch": "sm_121",
+          "backend": "cuda",
+          "bytes": 107504588416,
+          "tesserax": ">=0.8.7"
+        },
+        "title": "Mistral 5 Nano",
+        "variant": "2x Spark TP=2 · MXFP8 · 7M BF16 KV · 1M Context",
+        "version": 1,
+        "weights_commit": "734979ee6f2e51b194a223139ce58b00f7a6dde2"
+      }
+    },
+    {
       "id": "nemotron-3.5-bolt-rtx5090",
       "path": "nemotron-3.5-bolt/rtx-5090/1x/nvidia-24gb-vllm",
       "url": "https://github.com/kindlingai/recipes/tree/main/nemotron-3.5-bolt/rtx-5090/1x/nvidia-24gb-vllm",

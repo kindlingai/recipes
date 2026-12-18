@@ -11,6 +11,11 @@ import v2  # noqa: E402
 PIN_A = 'kindlingai/Test-Model@' + 'a' * 40
 PIN_B = 'kindlingai/Test-Model@' + 'b' * 40
 PIN_D = 'kindlingai/Test-Draft@' + 'd' * 40
+MAGNET_V2 = 'magnet:?xt=urn:btmh:1220' + 'a' * 64
+MAGNET_V1_HEX = 'magnet:?xt=urn:btih:' + 'b' * 40
+MAGNET_V1_B32 = 'magnet:?xt=urn:btih:' + 'A' * 32
+MAGNET_HYBRID = f'magnet:?xt=urn:btih:{"c" * 40}&xt=urn:btmh:1220{"d" * 64}&dn=test-model&tr=https%3A%2F%2Ftracker.example.com%2Fannounce'
+MAGNET_DRAFT = 'magnet:?xt=urn:btmh:1220' + 'e' * 64
 
 
 def valid_model():
@@ -167,7 +172,96 @@ class V2ValidationTests(unittest.TestCase):
         m = valid_model()
         del m['variants'][0]['weights']
         bad = v2.check_model_doc(m, self.validator, self.schema_ver)
-        self.assertTrue(any('no weights.hf pin' in p for p in bad), bad)
+        self.assertTrue(any('no weights.hf or weights.magnet pin' in p for p in bad), bad)
+
+    def test_p2p_magnet_alone_and_with_revision(self):
+        for magnet in (MAGNET_V2, MAGNET_V1_HEX, MAGNET_V1_B32, MAGNET_HYBRID):
+            with self.subTest(magnet=magnet):
+                m = valid_model()
+                m['variants'][0]['weights'] = {'magnet': magnet}
+                self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver), [])
+
+        # Peer-to-peer-only with optional revision on base and on required component rungs.
+        m = valid_model()
+        m['base']['weights'] = {'magnet': MAGNET_V2, 'revision': '2026-12-18/rev1'}
+        del m['variants'][0]['weights']
+        m['components'][0]['ladder'][0]['weights'] = {'magnet': MAGNET_V2, 'revision': 'ple-bf16-v1'}
+        m['components'][0]['ladder'][1]['weights'] = {'magnet': MAGNET_V1_HEX, 'revision': 'ple-nf4-v1'}
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver), [])
+
+        # Required component providing peer-to-peer magnet on every rung satisfies Rule 6 without base.weights.
+        m = valid_model()
+        m['variants'][0]['weights'] = {'magnet': MAGNET_V2}
+        m['components'][0]['ladder'][0]['weights'] = {'magnet': MAGNET_V2}
+        m['components'][0]['ladder'][1]['weights'] = {'magnet': MAGNET_HYBRID}
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver), [])
+
+    def test_p2p_dual_source_and_extra_magnets(self):
+        m = valid_model()
+        m['variants'][0]['weights'] = {
+            'hf': PIN_A,
+            'magnet': MAGNET_HYBRID,
+            'extra': {'draft': PIN_D},
+            'extra_magnets': {'draft': MAGNET_DRAFT},
+        }
+        m['components'][1]['ladder'][0]['weights'] = {
+            'extra': {'draft': PIN_D},
+            'extra_magnets': {'draft': MAGNET_DRAFT},
+        }
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver), [])
+
+        o = valid_overlays()
+        o['overlays']['cuda']['overlays']['sm_8*']['weights'] = {
+            'magnet': MAGNET_V2,
+            'extra_magnets': {'draft': MAGNET_DRAFT},
+        }
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver), [])
+
+    def test_p2p_rejects_invalid_magnets_path_and_revision_only(self):
+        invalid_magnets = (
+            'https://example.com/weights.safetensors',
+            'magnet:?dn=missing-xt',
+            'magnet:xt=urn:btih:' + 'a' * 40,
+            'magnet:?xt=urn:btih:1234',
+            'magnet:?xt=urn:btih:' + 'a' * 39,
+            'magnet:?xt=urn:btih:' + 'a' * 41,
+            'magnet:?xt=urn:btmh:1220' + 'a' * 63,
+            'magnet:?xt=urn:btmh:1220' + 'a' * 65,
+            'magnet:?xt=urn:btmh:1219' + 'a' * 64,
+            'magnet:?xt=urn:btih:' + '0' * 32,
+            'magnet:?xt=urn:btih:' + 'a' * 40 + ' trailing',
+            'magnet:?fooxt=urn:btih:' + 'a' * 40,
+        )
+        for bad_mag in invalid_magnets:
+            with self.subTest(bad_mag=bad_mag):
+                m = valid_model()
+                m['variants'][0]['weights'] = {'magnet': bad_mag}
+                self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
+
+        # Invalid extra_magnets value and key name.
+        m = valid_model()
+        m['variants'][0]['weights'] = {'hf': PIN_A, 'extra_magnets': {'draft': 'not-a-magnet'}}
+        self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
+
+        m = valid_model()
+        m['variants'][0]['weights'] = {'hf': PIN_A, 'extra_magnets': {'BadKey': MAGNET_DRAFT}}
+        self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
+
+        # weights.path remains disallowed.
+        m = valid_model()
+        m['variants'][0]['weights'] = {'magnet': MAGNET_V2, 'path': '/tmp/local'}
+        self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
+
+        # revision alone without hf or magnet fails Rule 6.
+        m = valid_model()
+        m['variants'][0]['weights'] = {'revision': 'v1'}
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver)
+        self.assertTrue(any('no weights.hf or weights.magnet pin' in p for p in bad), bad)
+
+        # Invalid revision pattern fails schema.
+        m = valid_model()
+        m['variants'][0]['weights'] = {'magnet': MAGNET_V2, 'revision': 'bad revision!'}
+        self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
 
     def test_rule7_target_below_min(self):
         m = valid_model()

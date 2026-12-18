@@ -3,7 +3,7 @@
   "$id": "https://github.com/kindlingai/recipes/blob/main/schema/model.v2.json",
   "title": "Kindling model definition and overlay document",
   "description": "Two kinds of document, told apart by `kind`. A model definition (`model.json`) says what the model is: base recipe, weight variants in quality order, optional components. It never names hardware. An overlay document (`overlays.json`) holds the tuning for that model on particular hardware, as a tree keyed by backend, then chip architecture. They are separate files so that the model definition can ship without any model-by-hardware content, and so that more overlay documents can be plugged in after the official one. The resolver turns a definition, an ordered list of overlay documents, a machine and an ask into at most two options with a context-versus-sessions envelope.",
-  "$comment": "Rules this schema cannot express, which release lint must check: (1) variant names and component names are unique, and rung names are unique within a component; (2) sibling overlay keys must not match the same device_arch; (3) every non-retired variant has a size or an evidence file, never both, and the same holds for a rung that takes memory; (4) min_kv appears in the effective ladder, no dtype is in both ladder and opt_in, and every ladder and opt_in dtype has a bytes_per_token; (5) every variant named in a `for`, in either document, is a real variant of the model; (6) each variant resolves to a weights pin: its own, the base's or a required component's; (7) target_context is not below min_context; (8) when the model has a `kv` table, no overlay document sets max_model_len, kv_cache_tokens, slots or kv_dtype in a serve patch; (9) context_exception.approved_by is a recipe gatekeeper, and that person approved the change; (10) a document's `schema` is not higher than `$defs.schema_version`.",
+  "$comment": "Rules this schema cannot express, which release lint must check: (1) variant names and component names are unique, and rung names are unique within a component; (2) sibling overlay keys must not match the same device_arch; (3) every non-retired variant has a size or an evidence file, never both, and the same holds for a rung that takes memory; (4) min_kv appears in the effective ladder, no dtype is in both ladder and opt_in, and every ladder and opt_in dtype has a bytes_per_token; (5) every variant named in a `for`, in either document, is a real variant of the model; (6) each variant resolves to a weights pin (`weights.hf` or peer-to-peer `weights.magnet`): its own, the base's or a required component's; (7) target_context is not below min_context; (8) when the model has a `kv` table, no overlay document sets max_model_len, kv_cache_tokens, slots or kv_dtype in a serve patch; (9) context_exception.approved_by is a recipe gatekeeper, and that person approved the change; (10) a document's `schema` is not higher than `$defs.schema_version`.",
   "type": "object",
   "required": ["schema", "kind"],
   "properties": {
@@ -171,6 +171,11 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[0-9a-f]{40}$"
     },
+    "magnet": {
+      "description": "Peer-to-peer magnet URI pinning a v2 SHA-256 and/or v1 SHA-1 info-hash.",
+      "type": "string",
+      "pattern": "^magnet:\\?([^\\s]*&)?xt=urn:(btmh:1220[0-9a-fA-F]{64}|btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32}))(&[^\\s]*)?$"
+    },
     "tesserax_gate": {
       "description": "The first tesserax release that can use this, e.g. `>=0.7.4`.",
       "type": "string",
@@ -196,6 +201,13 @@
       "additionalProperties": false,
       "properties": {
         "hf": { "$ref": "#/$defs/pin" },
+        "magnet": { "$ref": "#/$defs/magnet" },
+        "revision": {
+          "description": "Optional pin string for peer-to-peer-only weights without a Hugging Face commit.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._/-]+$"
+        },
         "file": { "description": "One weight file inside the repository.", "type": "string", "minLength": 1 },
         "width": { "description": "The expert width an exlr8 release is fetched at.", "type": "integer", "minimum": 1 },
         "extra": {
@@ -203,6 +215,12 @@
           "type": "object",
           "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
           "additionalProperties": { "$ref": "#/$defs/pin" }
+        },
+        "extra_magnets": {
+          "description": "Peer-to-peer magnet URIs for extra weight repositories, keyed like `extra` (e.g. `draft`).",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+          "additionalProperties": { "$ref": "#/$defs/magnet" }
         }
       }
     },

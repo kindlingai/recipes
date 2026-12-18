@@ -13,6 +13,9 @@ import check_hf_pins as chf  # noqa: E402
 REL = 'demo/rtx-pro-6000/1x/exlr8-tessera'
 SHA = 'a' * 40
 SHA2 = 'b' * 40
+MAGNET_V2 = 'magnet:?xt=urn:btmh:1220' + 'a' * 64
+MAGNET_V1 = 'magnet:?xt=urn:btih:' + 'b' * 40
+MAGNET_DRAFT = 'magnet:?xt=urn:btmh:1220' + 'c' * 64
 
 
 class _FakeResp(io.BytesIO):
@@ -133,6 +136,56 @@ class CheckHfPinsTests(unittest.TestCase):
             chf.fetch_siblings('org/m', SHA, retries=2, opener=ok_public, sleep=lambda _: None),
             {'model.safetensors'},
         )
+
+    def test_p2p_only_recipe_skips_hf_api_and_validates_magnets(self):
+        self.write(
+            f'{REL}/recipe.toml',
+            f'name = "demo"\n[weights]\nmagnet = "{MAGNET_V2}"\nrevision = "2026-12-18"\n'
+            f'extra_magnets = {{ draft = "{MAGNET_DRAFT}" }}\n'
+            f'[profile.alt.weights]\nmagnet = "{MAGNET_V1}"\n',
+        )
+        called = []
+
+        def fail_if_called(repo, sha):
+            called.append((repo, sha))
+            raise AssertionError('HF API should not be called for peer-to-peer-only recipes')
+
+        errs, n_refs = chf.check_dirs([REL], root=self.root, fetcher=fail_if_called)
+        self.assertEqual(errs, [])
+        self.assertEqual(n_refs, 0)
+        self.assertEqual(called, [])
+
+    def test_dual_source_checks_hf_and_validates_magnet(self):
+        self.write(
+            f'{REL}/recipe.toml',
+            f'name = "demo"\n[weights]\nhf = "org/m@{SHA}"\nmagnet = "{MAGNET_V2}"\n'
+            f'extra_magnets = {{ draft = "{MAGNET_DRAFT}" }}\n',
+        )
+        called = []
+
+        def fake_fetch(repo, sha):
+            called.append((repo, sha))
+            return {'model.safetensors'}
+
+        errs, n_refs = chf.check_dirs([REL], root=self.root, fetcher=fake_fetch)
+        self.assertEqual(errs, [])
+        self.assertEqual(n_refs, 1)
+        self.assertEqual(called, [('org/m', SHA)])
+
+    def test_invalid_magnet_reports_error_without_hf_call(self):
+        self.write(
+            f'{REL}/recipe.toml',
+            'name = "demo"\n[weights]\nmagnet = "https://example.com/bad"\n'
+            '[profile.alt.weights]\nextra_magnets = { draft = "magnet:?dn=missing-xt" }\n',
+        )
+
+        def fail_if_called(repo, sha):
+            raise AssertionError('HF API should not be called when there are no HF refs')
+
+        errs, n_refs = chf.check_dirs([REL], root=self.root, fetcher=fail_if_called)
+        self.assertEqual(n_refs, 0)
+        self.assertTrue(any('weights.magnet' in m for _, m in errs), errs)
+        self.assertTrue(any('profile.alt.weights.extra_magnets.draft' in m for _, m in errs), errs)
 
 
 if __name__ == '__main__':

@@ -1,19 +1,22 @@
-# Qwen4-35B-A3B EXLR8 k4 (INT4 head, FP8 KV, native MTP-1, 8K ctx, 2 slots) across 4x V100-SXM2-32GB (sm_70, NVLink P2P, TP=4).
+# Qwen4-35B-A3B EXLR8 k4 (INT4 head, FP8 KV, BF16 compute, native MTP-1, 256K ctx, 2 slots) across 4x V100-SXM2-32GB (sm_70, NVLink P2P, TP=4).
 # Auto-selects Full 40.96 GB BF16 PLE (@161790ba) when host RAM >= 56 GiB, or Small 10.56 GB nf4_row PLE (@1466d791) on 16-48 GB hosts.
-# The sm_70 attention/linear kernels and the MTP TP shard need tesserax >=0.6.7 (unreleased at recipe publication; the 2026-12-07 measurements used the `6c26fe26` branch build).
+# The sm_70 attention/linear kernels and the MTP TP shard need tesserax >=0.6.7.
 name = "qwen4-35b-a3b-exlr8-v100x4"
-about = "Qwen4-35B-A3B EXLR8 k4 (INT4 head, FP8 KV) across 4x V100-SXM2-32GB TP=4 over NVLink P2P with native MTP-1 speculative decoding, 8K ctx / 2 slots, auto host-RAM PLE selection, and model sampling defaults"
+about = "Qwen4-35B-A3B EXLR8 k4 (INT4 head, FP8 KV, BF16 compute) across 4x V100-SXM2-32GB TP=4 over NVLink P2P with native MTP-1 speculative decoding, 256K ctx / 2 slots, auto host-RAM PLE selection, and model sampling defaults"
 default_profile = "small"
 
 [weights]
 hf = "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@161790ba2d977a2e954fbef3b63a50f693418761"
+
+[lower]
+compute = "bf16"
 
 [serve]
 task = "generate"
 served_model_name = "qwen4-35b-a3b"
 manifest = "k4"
 kv_dtype = "fp8"
-max_model_len = 8192
+max_model_len = 262144
 slots = 2
 mtp = 1
 sampling_defaults = "model"

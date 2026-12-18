@@ -3,86 +3,64 @@
   "id": "qwen4-35b-a3b-exlr8-tessera-4x-v100",
   "status": "experimental",
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera · EXLR8 k4, INT4 head, FP8 KV, MTP-1, 8K ctx (4× 32 GB V100)",
-  "summary": "Qwen4-35B-A3B EXLR8 k4 (INT4 head, FP8 KV) across 4× V100-SXM2-32GB (sm_70, NVLink P2P) at TP=4 with Tessera (>=0.6.7): 2,824 tok/s prefill at 3K, 123.2 tok/s MTP-1 decode on structured output, 106.0 tok/s MTP-1 essay decode, and 4,527 tok/s no-MTP prefill; auto-selected Full 40.96 GB BF16 PLE in host RAM (>=56 GiB), 8K context across 2 slots. The sm_70 kernels and MTP TP shard need tesserax >=0.6.7 (unreleased at recipe publication; measured with the 6c26fe26 branch build).",
+  "variant": "Tessera · EXLR8 k4, INT4 head, FP8 KV, BF16 compute, MTP-1, 256K ctx (4× 32 GB V100)",
+  "summary": "Qwen4-35B-A3B EXLR8 k4 (INT4 head, FP8 KV, BF16 compute) across 4× V100-SXM2-32GB (sm_70, NVLink P2P) at TP=4 with Tessera (>=0.6.7): 3,527 tok/s prefill at 3K, 127.3 tok/s MTP-1 decode on a 59-token structured answer, 109.3 tok/s MTP-1 essay decode; auto-selected Full 40.96 GB BF16 PLE in host RAM (>=56 GiB), 256K context across 2 slots. BF16 compute is required on sm_70: the k4 `pmul1x-f16` experts use the trellis kernels under `compute = \"bf16\"`, and fall back to the generic elementwise path under the default `Exact` operand mode.",
   "model": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4",
   "weights_commit": "161790ba2d977a2e954fbef3b63a50f693418761",
   "tessera": {
     "backend": "cuda",
-    "bytes": 10043280896,
+    "bytes": 16725132704,
     "tesserax": ">=0.6.7"
   },
-  "default_config": "k4-mtp1-8k",
+  "default_config": "k4-mtp1-256k",
   "configs": [
     {
-      "id": "k4-mtp1-8k",
-      "label": "TP=4 · EXLR8 k4 · MTP-1 · 8K ctx · 2 slots",
+      "id": "k4-mtp1-256k",
+      "label": "TP=4 · EXLR8 k4 · BF16 compute · MTP-1 · 256K ctx · 2 slots",
       "nodes": 4,
       "decode": {
-        "prose": 106.0,
-        "structured": 105.0
+        "prose": 109.3
       },
       "decode_extra": {
-        "primes_59": 123.2
+        "primes_59": 127.3
       },
       "prefill": [
         {
           "context": 3030,
-          "tps": 2823.7
-        },
-        {
-          "context": 7030,
-          "tps": 2511.5
+          "tps": 3527.4
         }
       ],
-      "max_context": 8192,
-      "kv_pool_tokens": 8192,
+      "max_context": 262144,
+      "kv_pool_tokens": 262144,
       "max_concurrent": 2,
       "quality": [
         {
-          "name": "Correctness (2026-12-07)",
-          "value": "primes `2, 3, 5, 7, 11 DONE`; speculative stats 26 steps / 46 drafted / 33 accepted (identical to V100 TP=2 and 3090 TP=2)"
+          "name": "Correctness (2026-12-11)",
+          "value": "primes `2, 3, 5, 7, 11 DONE`; speculative stats 28 steps / 46 drafted / 31 accepted"
         },
         {
-          "name": "Live VRAM (2026-12-09, 8K ctx, MTP-1)",
-          "value": "9.9 GiB (rank 0) + 9.1 GiB (ranks 1-3)"
+          "name": "Live VRAM (2026-12-11, 256K ctx, MTP-4)",
+          "value": "15.4 GiB per GPU (4 ranks)"
         },
         {
-          "name": "Sizing (tesserax, V100-SXM2-32GB, TP=4)",
-          "value": "10,043,280,896 B (10.04 GB / 9.36 GiB) per rank: weights 8,630,141,952 B + KV 269,634,048 B + scratch 1,143,504,896 B; fits with 21.5 GiB headroom"
+          "name": "Sizing (tesserax size, V100-SXM2-32GB, TP=4, 256K)",
+          "value": "16,725,132,704 B (16.73 GB / 15.58 GiB) per rank: weights 8,510,014,464 B + KV 7,069,516,192 B + scratch 1,145,602,048 B; fits with 17.02 GiB headroom. KV is not sharded: 2 KV heads do not divide by TP=4, so every rank holds the full FP8 pool"
         },
         {
-          "name": "Validation (tesserax, 2026-12-09)",
-          "value": "recipe booted via `tesserax --recipe . serve` on the same node (four ranks, all GPUs visible, NVRTC container): health after 60 s warm kernel cache, `sums over direct GPU P2P` (25.00 GB/s), `/v1/models` reports `qwen4-35b-a3b` / `max_model_len 8192`; primes smoke `2, 3, 5, 7, 11 DONE` PASS (spec 28 / 46 / 31)"
+          "name": "Validation (tesserax, 2026-12-11)",
+          "value": "recipe booted via `tesserax --recipe . serve` on a 4× V100-SXM2-32GB node (four ranks, all GPUs visible): health after 29 s on the warm kernel cache, `/v1/models` reports `qwen4` / `max_model_len 262144`; primes smoke PASS (spec 28 / 46 / 31)"
         }
       ],
-      "notes": "Measured 2026-12-07 on a 4× NVIDIA Tesla V100-SXM2-32GB node: (32,768 MiB each, sm_70, NVLink P2P 25.00 GB/s, 300 W power limit) with Tessera `6c26fe26` (branch build `feat/qwen4-mtp-tp-shard`, parent `3e6f077e`) on the local `qwen4-35b-a3b-exlr8-k4` snapshot (Full 40.96 GB BF16 PLE in host RAM). Flags: `--manifest k4 --kv-dtype fp8 --max-model-len 8192 --slots 2 --mtp 1`, four ranks (`--rank 0..3 --peers 127.0.0.1:9200..9203`), all-reduce over GPU P2P. Bench: single stream, temp 0, streaming, warm runs (2nd run onward), PP 3030 / 7030 prompt tokens, TG 59 tokens (primes) / 512 tokens (essay) / 512 tokens (counting). MTP-1: PP 3030 2823.7, PP 7030 2511.5, TG 59 123.2, TG 512 essay 106.0, TG 512 counting 105.0. Spec stats: primes 26 / 46 / 33; essay 292 / 304 / 218. MTP-1 costs ~41% prefill vs no-MTP and buys +44% TG 59 / +24% TG 512 essay. The MTP head and the QSA layers' q/k/v/o stay whole at TP=4 (expected, logged at boot)."
+      "notes": "Measured 2026-12-11 on a 4× NVIDIA Tesla V100-SXM2-32GB node (32,768 MiB each, sm_70, NVLink P2P 25.00 GB/s) with Tessera build `6a1a055ab` (upstream `d0316a400` plus the sm_70 `fast_gemv` selection fix, which does not change these numbers) on the local `qwen4-35b-a3b-exlr8-k4` snapshot (Full 40.96 GB BF16 PLE in host RAM). Flags: `--manifest k4 --kv-dtype fp8 --max-model-len 262144 --slots 2 --mtp 1` and `[lower] compute = \"bf16\"` from the recipe, four ranks (`--rank 0..3 --peers 127.0.0.1:9200..9203`), all-reduce over GPU P2P. Bench: single stream, temp 0, streaming, warm runs (second run onward), PP 3030 prompt tokens, TG 59 tokens (primes) / 512 tokens (essay). MTP-1: PP 3030 3527.4, TG 59 127.3, TG 512 essay 109.3. Spec stats: primes 28 / 46 / 31; essay 296 / 305 / 214. Without `compute = \"bf16\"` the same card falls back to the generic elementwise path: 216 tok/s prefill at 3K and 18.3 tok/s essay decode at TP=4 (measured 2026-12-11). `max_model_len` does not change decode speed at short contexts: 8192 and 262144 measured identical (primes 126.9/127.1 tok/s, essay 101.8/102.1 tok/s)."
     },
     {
-      "id": "k4-nomtp-8k",
-      "label": "TP=4 · EXLR8 k4 · no MTP · 8K ctx · 2 slots",
+      "id": "k4-nomtp-256k",
+      "label": "TP=4 · EXLR8 k4 · BF16 compute · no MTP · 256K ctx · 2 slots",
       "nodes": 4,
-      "decode": {
-        "prose": 85.7,
-        "structured": 82.3
-      },
-      "decode_extra": {
-        "primes_59": 85.9
-      },
-      "prefill": [
-        {
-          "context": 3030,
-          "tps": 4526.9
-        },
-        {
-          "context": 7030,
-          "tps": 4549.0
-        }
-      ],
-      "max_context": 8192,
-      "kv_pool_tokens": 8192,
+      "max_context": 262144,
+      "kv_pool_tokens": 262144,
       "max_concurrent": 2,
-      "notes": "Measured 2026-12-07 on the same node under the same conditions as `k4-mtp1-8k`; `--mtp` omitted. PP 3030 4526.9, PP 7030 4549.0, TG 59 85.9, TG 512 essay 85.7, TG 512 counting 82.3. No-MTP prefill is 1.60x the MTP-1 prefill; MTP-1 decode is 1.44x."
+      "notes": "`--mtp` omitted on every rank. Not measured on the 2026-12-11 build; the 2026-12-07 comparison on build `6c26fe26` at 8K measured 4,526.9 tok/s prefill at 3,030 and 85.9 tok/s decode on the 59-token primes answer, so no-MTP trades MTP-1 decode for about 1.6x prefill."
     }
   ]
 }

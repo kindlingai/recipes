@@ -1,0 +1,8 @@
+# Agent Notes
+- Native Tessera (`tesserax`) CUDA recipe for 1× V100-SXM2-32GB (`sm_70`), TP=1 (one rank, no `--rank`/`--peers`); requires `kindlingai/tessera` `>=0.6.7`. The sm_70 kernels and the MTP head are the release gate.
+- `[lower] compute = "bf16"` is required on `sm_70`. The `k4` manifest stores `pmul1x-f16` experts, which are k2-form (`book = 3`); under the default `Exact` operand mode the trellis rules decline them and the planner falls back to the generic elementwise path. Do not remove the `[lower]` block.
+- The host must have NVRTC on the library path (CUDA toolkit); without it the engine falls back to host all-reduce and refuses to load (`no NVRTC` on sm_70 kernel JIT).
+- Auto host-RAM PLE selection: `>=56 GiB` host RAM -> Full `40.96 GB` BF16 PLE `@161790ba2d977a2e954fbef3b63a50f693418761`; else Small `10.56 GB` `nf4_row` PLE `@1466d79114ed2ba5f14226b1fa79220a3531eaf7` (requires `>=0.6.6`).
+- The measured default is `max_model_len = 131072`, `slots = 2`, `mtp = 1`, `compute = "bf16"`; keep those together with the Results numbers. At TP=1 the `2` KV heads do not shard, so the whole FP8 pool sits on the one GPU: `256K` needs `32.21 GB` of `34.07 GB` (`1.53 GB` headroom), which is why the default is `128K`.
+- The MTP head stays whole at TP=1 (expected; logged at boot, not an error). Do not add `weight_dtype = "mxfp8"` (Blackwell `sm_120+` only) or `--dtype :store=bf16` (crashes `< sm_120`).
+- `tessera.bytes` (`28705007104`, `28.71 GB` / `26.73 GiB`) is `weights + kv + scratch` from `tesserax size` on a V100-SXM2-32GB for the `k4` `128K` / `2` slots / MTP-1 default. Keep `recipe.toml`, `.env.example`, and `kindling.json` synchronized.

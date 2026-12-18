@@ -84,8 +84,8 @@ jobs:
         if: steps.native.outputs.needed == 'true'
         env:
           DIRS: ${{ needs.select.outputs.check }}
-          TESSERA_CI_VERSION: v0.8.0
-          TESSERA_CI_SHA256: 29767a5aaaa39a91cbe661a082bdcab2cac29e6c071e53dcbd3be35467dd0ec3
+          TESSERA_CI_VERSION: v0.8.10
+          TESSERA_CI_SHA256: 2d0802add48b557ea28a4974ceeddf2d1053812e81745c48f03ababbf96eda99
         run: |
           bin="$RUNNER_TEMP/tesserax"
           curl -fsSL --retry 3 "https://github.com/kindlingai/tessera/releases/download/${TESSERA_CI_VERSION}/tesserax-linux-x64" -o "$bin"

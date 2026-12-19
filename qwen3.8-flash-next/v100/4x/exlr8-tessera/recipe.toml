@@ -8,13 +8,14 @@ hf = "kindlingai/Qwen3.8-Flash-Next-exlr8@9eac06b31c42a4e3a2811823d66e3dddf13ac0
 task = "generate"
 served_model_name = "qwen3.8-flash-next"
 manifest = "bit300"
-kv_dtype = "fp8"
-max_model_len = 262144
-slots = 2
 draft = "auto"
 spec_adaptive = true
 sampling_defaults = "model"
 sums = "p2p"
+kv_dtype = "fp8"
+slots = 1
+kv_cache_tokens = 262144
+max_model_len = 262144
 
 [config."generation_config.json"]
 temperature = 1

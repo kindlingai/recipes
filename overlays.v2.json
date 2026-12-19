@@ -2610,7 +2610,27 @@
         },
         "metal": {
           "min_tesserax": ">=0.6.6",
-          "note": "Metal backend root."
+          "note": "Metal backend root.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "full"
+              },
+              "note": "Metal base 6,472,818,688 B at 4 slots from tesserax size v0.8.2 (pools of 262,144 and 524,288 tokens; 32,768 B/tok BF16, 16,384 FP8).",
+              "size": {
+                "device_bytes": 6472818688
+              }
+            },
+            {
+              "for": {
+                "variant": "compact"
+              },
+              "note": "Metal base 3,893,264,384 B at 4 slots from tesserax size v0.8.2 (pools of 262,144 and 524,288 tokens; 32,768 B/tok BF16, 16,384 FP8).",
+              "size": {
+                "device_bytes": 3893264384
+              }
+            }
+          ]
         },
         "rocm": {
           "min_tesserax": ">=0.6.6",

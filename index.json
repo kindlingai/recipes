@@ -17053,7 +17053,7 @@
       "count": 1,
       "variant": "fp32-tessera",
       "status": "stable",
-      "updated_at": "2026-12-14T23:01:46Z",
+      "updated_at": "2026-12-19T20:23:57Z",
       "kindling": {
         "configs": [
           {
@@ -17161,7 +17161,7 @@
       "count": 1,
       "variant": "fp32-tessera",
       "status": "stable",
-      "updated_at": "2026-12-14T23:01:46Z",
+      "updated_at": "2026-12-19T20:23:57Z",
       "kindling": {
         "configs": [
           {
@@ -17269,7 +17269,7 @@
       "count": 1,
       "variant": "fp16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-14T23:02:09Z",
+      "updated_at": "2026-12-19T20:23:57Z",
       "kindling": {
         "configs": [
           {
@@ -17343,7 +17343,7 @@
       "count": 1,
       "variant": "fp16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-14T23:02:09Z",
+      "updated_at": "2026-12-19T20:23:57Z",
       "kindling": {
         "configs": [
           {
@@ -17415,7 +17415,7 @@
       "count": 1,
       "variant": "fp16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-14T23:01:46Z",
+      "updated_at": "2026-12-19T20:23:57Z",
       "kindling": {
         "configs": [
           {
@@ -17487,7 +17487,7 @@
       "count": 1,
       "variant": "fp16-tessera",
       "status": "stable",
-      "updated_at": "2026-12-14T23:01:46Z",
+      "updated_at": "2026-12-19T20:23:57Z",
       "kindling": {
         "configs": [
           {

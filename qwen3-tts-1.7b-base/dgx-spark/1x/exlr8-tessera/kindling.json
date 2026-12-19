@@ -1,38 +1,38 @@
 {
-  "version": 1,
-  "id": "qwen3-tts-1.7b-base-exlr8-tessera-1x-spark",
-  "status": "stable",
-  "title": "Qwen3-TTS-12Hz-1.7B-Base",
-  "variant": "Tessera CUDA, exlr8 K4, text to speech",
-  "summary": "Qwen3-TTS-12Hz-1.7B-Base in EXLR8 K4 on one NVIDIA DGX Spark (GB10) with Tessera 0.7.1 CUDA, serving streamed PCM and WAV on /v1/audio/speech and voice uploads on /v1/audio/voices. 8 slots, pinned speech tokenizer, 8 GiB memory budget.",
-  "model": "kindlingai/qwen3-tts-12hz-1.7b-base-exlr8",
-  "weights_commit": "69bb34be878c03d34f104b714a1bec349a368a89",
-  "tessera": {
-    "backend": "cuda",
-    "bytes": 8589934592,
-    "tesserax": ">=0.7.1"
-  },
+  "configs": [
+    {
+      "id": "cuda-k4",
+      "label": "CUDA GB10 · K4 · 8 slots",
+      "max_concurrent": 8,
+      "nodes": 1,
+      "notes": "Checked on one DGX Spark (GB10) with Tessera 0.7.1 (CUDA), single rank. Only smoke checks ran, and no speed or accuracy figure was measured. tessera.bytes is the memory budget the maintainers set for this recipe. It was not taken from `tesserax size`.",
+      "quality": [
+        {
+          "name": "Smoke check",
+          "value": "Streamed PCM and WAV output transcribed back by an ASR model"
+        }
+      ]
+    }
+  ],
+  "default_config": "cuda-k4",
   "hardware": "DGX Spark (GB10)",
+  "id": "qwen3-tts-1.7b-base-exlr8-tessera-1x-spark",
+  "model": "kindlingai/qwen3-tts-12hz-1.7b-base-exlr8",
   "stack": [
     "Tessera",
     "CUDA",
     "exlr8 K4",
     "/v1/audio/speech"
   ],
-  "default_config": "cuda-k4",
-  "configs": [
-    {
-      "id": "cuda-k4",
-      "label": "CUDA GB10 · K4 · 8 slots",
-      "nodes": 1,
-      "max_concurrent": 8,
-      "quality": [
-        {
-          "name": "Smoke check",
-          "value": "Streamed PCM and WAV output transcribed back by an ASR model"
-        }
-      ],
-      "notes": "Checked on one DGX Spark (GB10) with Tessera 0.7.1 (CUDA), single rank. Only smoke checks ran, and no speed or accuracy figure was measured. tessera.bytes is the memory budget the maintainers set for this recipe. It was not taken from `tesserax size`."
-    }
-  ]
+  "status": "stable",
+  "summary": "Qwen3-TTS-12Hz-1.7B-Base in EXLR8 K4 on one NVIDIA DGX Spark (GB10) with Tessera 0.7.1 CUDA, serving streamed PCM and WAV on /v1/audio/speech and voice uploads on /v1/audio/voices. 8 slots, pinned speech tokenizer, 8 GiB memory budget.",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 8589934592,
+    "tesserax": ">=0.7.1"
+  },
+  "title": "Qwen3-TTS-12Hz-1.7B-Base",
+  "variant": "Tessera CUDA, exlr8 K4, text to speech",
+  "version": 1,
+  "weights_commit": "69bb34be878c03d34f104b714a1bec349a368a89"
 }

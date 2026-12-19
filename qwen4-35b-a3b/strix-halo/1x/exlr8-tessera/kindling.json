@@ -65,23 +65,22 @@
     "Tessera",
     "ROCm gfx1151",
     "EXLR8",
-    "Q8_0",
     "BF16",
     "FP8 KV",
-    "DFlash2",
+    "MTP-3",
     "Prefix Reuse",
     "Vision"
   ],
   "status": "experimental",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute, 0.03168 full-vocab KL vs BF16) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera >=0.8.4 (c1f6de0), adaptive DFlash2 speculative decoding (spec:suffix_max=128), 4M pooled FP8 KV across 16 concurrent slots (max_batch_rows=4096), prefix reuse, and model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 78.00 GB device need (+39.29 GB headroom, fits=true): 52.4 code / 64.0 prose / 66.8 structured tok/s at C=1 (47.2 tok/s no-draft, +15.1% vs pre-0.8.4), 64.5 / 95.4 / 134.5 / 197.6 aggregate tok/s across C=1/2/4/8 (171.3 tok/s quiet C=4), 1,823 tok/s at 8K and 1,573 tok/s at 32K cold prefill (2,241 tok/s no-draft pp2048, +30.5% vs pre-0.8.4), plus --profile small (10.56 GB nf4_row PLE, @d3642c14, 0.03425 KL).",
+  "summary": "The default recipe serves Qwen4-35B-A3B in EXLR8 v2 k4 (@d6134ef5) with built-in MTP-3 on 1x AMD Strix Halo (gfx1151) and 256K FP8 KV in one slot, sized at 65.35 GB. The results below were measured on the earlier DFlash2 recipe (@73fae1d0): Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute, 0.03168 full-vocab KL vs BF16) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera >=0.8.4 (c1f6de0), adaptive DFlash2 speculative decoding (spec:suffix_max=128), 4M pooled FP8 KV across 16 concurrent slots (max_batch_rows=4096), prefix reuse, and model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 78.00 GB device need (+39.29 GB headroom, fits=true): 52.4 code / 64.0 prose / 66.8 structured tok/s at C=1 (47.2 tok/s no-draft, +15.1% vs pre-0.8.4), 64.5 / 95.4 / 134.5 / 197.6 aggregate tok/s across C=1/2/4/8 (171.3 tok/s quiet C=4), 1,823 tok/s at 8K and 1,573 tok/s at 32K cold prefill (2,241 tok/s no-draft pp2048, +30.5% vs pre-0.8.4), plus --profile small (10.56 GB nf4_row PLE, @d3642c14, 0.03425 KL).",
   "supports_vision": true,
   "tessera": {
     "backend": "rocm",
-    "bytes": 78000087360,
+    "bytes": 65350001024,
     "tesserax": ">=0.8.4"
   },
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera ROCm · EXLR8 k4, Q8_0 dense, DFlash2, 4M FP8 KV",
+  "variant": "Tessera ROCm · EXLR8 v2 k4, MTP-3, 256K FP8 KV",
   "version": 1,
-  "weights_commit": "73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"
+  "weights_commit": "d6134ef55ec96d81ea226208105d63dbee8b08f8"
 }

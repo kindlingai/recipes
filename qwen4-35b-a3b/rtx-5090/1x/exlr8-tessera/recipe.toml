@@ -51,9 +51,9 @@ draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f671
 [profile.ctx256k-small.serve]
 weight_dtype = "mxfp8"
 head_dtype = "mxfp8"
-slots = 4
-kv_cache_tokens = 262144
 max_model_len = 262144
+kv_cache_tokens = 262144
+slots = 4
 
 [profile.full]
 about = "Qwen4-35B-A3B EXLR8 v2 Full host PLE (40.96 GB BF16) for hosts with >= 64 GB RAM; 655K FP8 KV across 4 slots, MTP-3"
@@ -74,3 +74,6 @@ draft = "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f671
 [profile.small.serve]
 weight_dtype = "mxfp8"
 head_dtype = "mxfp8"
+max_model_len = 163840
+kv_cache_tokens = 163840
+slots = 4

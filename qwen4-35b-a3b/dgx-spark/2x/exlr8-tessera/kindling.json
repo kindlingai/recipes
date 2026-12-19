@@ -132,26 +132,25 @@
   "stack": [
     "Tessera",
     "EXLR8",
-    "Q8_0",
     "BF16",
     "TP=2",
     "ARX RoCEv2",
     "FP8 KV",
-    "DFlash2",
+    "MTP-3",
     "Prefix Reuse",
     "Vision"
   ],
   "status": "stable",
-  "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute/activations, 0.03168 full-vocab KL vs BF16) across 2x NVIDIA DGX Sparks (TP=2, 256 GB unified, dual-rail 200GbE ConnectX-7 RoCEv2) on official Tessera v0.8.0 (cebe80fc7) with adaptive DFlash2 speculative decoding, 5 pure chip=sm_121 launch knobs (zero rows= qualifiers; 4-boot ABBA vs stock v0.8.0 won zero-overlap up to +11.80% C16 with no zero-overlap regressions), 6M pooled FP8 KV across 16 concurrent slots, prefix reuse, and phase-aware model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 58.38 GB/rank (+67.37 GB headroom, fits=true, >=47.37 GiB live MemAvailable over 4h cert, +0.0 MiB swap, 206/206 0/0 B spills): 233.6 code / 103.7 prose (+44.0% vs v0.8.0+#3279 dev build 31fb05ebe nodraft) / 329.1 structured / 321.4 counting tok/s C=1, 149.3 / 239.2 / 285.2 / 371.1 / 525.5 tok/s C=1..16 (+8.9% C16 vs v0.7.4), 4,869 / 6,060 / 6,268 tok/s cold prefill (8K/32K/128K, +5.0%..+16.7% vs v0.7.4, 0.06 s cached TTFT), 2,076.3 B+ RealMark (6,589 t/s floor, 87.7% match, 96.36% overall / 99.46% measured cache, 48/48 load-completed; ripal-v19 valid=false, 0/16 exact-match), BusinessMark Full 24x3 93.64% +/- 0.77% (13/24 Solved pass^3, 0 API/hard/unsafe errors, Speed 26.5), 128K needle PASS, 5-min C=2 soak PASS, cold anonymous HF pull PASS, plus --profile small (10.56 GB nf4_row PLE, 0.03425 KL). Limitation: TP=2 with speculative decoding returns HTTP 400 on response_format/structured-output formats or sampling penalties.",
+  "summary": "The default recipe serves Qwen4-35B-A3B in EXLR8 v2 k4 (@d6134ef5) with built-in MTP-3 across 2x NVIDIA DGX Sparks (TP=2, ARX sums over RoCEv2 with FP8 wire) and 256K FP8 KV in one slot, sized at 54.77 GB/rank. The results below were measured on the earlier TP=2 DFlash2 recipe (@73fae1d0): Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute/activations, 0.03168 full-vocab KL vs BF16) across 2x NVIDIA DGX Sparks (TP=2, 256 GB unified, dual-rail 200GbE ConnectX-7 RoCEv2) on official Tessera v0.8.0 (cebe80fc7) with adaptive DFlash2 speculative decoding, 5 pure chip=sm_121 launch knobs (zero rows= qualifiers; 4-boot ABBA vs stock v0.8.0 won zero-overlap up to +11.80% C16 with no zero-overlap regressions), 6M pooled FP8 KV across 16 concurrent slots, prefix reuse, and phase-aware model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 58.38 GB/rank (+67.37 GB headroom, fits=true, >=47.37 GiB live MemAvailable over 4h cert, +0.0 MiB swap, 206/206 0/0 B spills): 233.6 code / 103.7 prose (+44.0% vs v0.8.0+#3279 dev build 31fb05ebe nodraft) / 329.1 structured / 321.4 counting tok/s C=1, 149.3 / 239.2 / 285.2 / 371.1 / 525.5 tok/s C=1..16 (+8.9% C16 vs v0.7.4), 4,869 / 6,060 / 6,268 tok/s cold prefill (8K/32K/128K, +5.0%..+16.7% vs v0.7.4, 0.06 s cached TTFT), 2,076.3 B+ RealMark (6,589 t/s floor, 87.7% match, 96.36% overall / 99.46% measured cache, 48/48 load-completed; ripal-v19 valid=false, 0/16 exact-match), BusinessMark Full 24x3 93.64% +/- 0.77% (13/24 Solved pass^3, 0 API/hard/unsafe errors, Speed 26.5), 128K needle PASS, 5-min C=2 soak PASS, cold anonymous HF pull PASS, plus --profile small (10.56 GB nf4_row PLE, 0.03425 KL). Limitation: TP=2 with speculative decoding returns HTTP 400 on response_format/structured-output formats or sampling penalties.",
   "supports_vision": true,
   "tessera": {
     "arch": "sm_121",
     "backend": "cuda",
-    "bytes": 58378886784,
-    "tesserax": ">=0.8.0"
+    "bytes": 54767315200,
+    "tesserax": ">=0.8.2"
   },
   "title": "Qwen4-35B-A3B",
-  "variant": "Tessera · TP=2 EXLR8 k4, Q8_0 dense, DFlash2, 6M FP8 KV",
+  "variant": "Tessera · TP=2 EXLR8 v2 k4, MTP-3, 256K FP8 KV",
   "version": 1,
-  "weights_commit": "73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"
+  "weights_commit": "d6134ef55ec96d81ea226208105d63dbee8b08f8"
 }

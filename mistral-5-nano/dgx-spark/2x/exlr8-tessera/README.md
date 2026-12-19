@@ -69,7 +69,7 @@ curl -s http://127.0.0.1:8100/v1/chat/completions -H 'Content-Type: application/
 | `--slots` / `--mtp` / `--reads` | `16` / `2` / `direct` | `16` concurrent slots, built-in MTP-2 (`128.74` Code / `126.53` Prose C=1), direct reads |
 | `--no-host-embed` / `--reuse-prefix` / `--guided` | `true` / `true` / `true` | Device-resident embeddings, `97.34%` prefix reuse, strict JSON decoding |
 | `--sampling-defaults` | `model` | Model defaults (`temperature = 1.0`, `top_p = 1.0`, `min_p = 0.005`) |
-| `zskip_max_layers` / `down_mix_max_rows` / `dmix_min_rows` | `64` / `64` / `128` | Covers all 28 target + MTP MoE layers (`+4.8%` C=1, `+14.9%` C=8 in controlled A/B; `22.5 GiB` min free) |
+| `zskip_max_layers` / `zskip_ks(1..3)` / `down_mix_max_rows` / `dmix_min_rows` | `64` / `16` / `64` / `128` | Covers all 28 target + MTP MoE layers with tuned decode split-K (`+5.5%` Code / `+9.9%` Prose C=1, `+14.6%` C=8 in controlled A/B; `22.4–22.5 GiB` min free) |
 
 ## Other sizes
 

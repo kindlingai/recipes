@@ -23,13 +23,10 @@
           "draft": "auto",
           "dtype": ":operand=bf16",
           "head_dtype": "mxfp8",
-          "kv_dtype": "fp8",
           "manifest": "exlr8-2p5",
           "max_batch_rows": 2048,
-          "max_model_len": 131072,
           "reuse_prefix": true,
           "sampling_defaults": "model",
-          "slots": 10,
           "task": "generate",
           "weight_dtype": "mxfp8"
         },
@@ -38,14 +35,28 @@
         }
       },
       "kind": "model",
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 65537,
+          "fp8": 32769
+        },
+        "ladder": [
+          "bf16",
+          "fp8"
+        ]
+      },
       "model": {
         "available": true,
         "default_model_name": "amazon-ergo",
         "gated": false,
         "id": "amazon-ergo",
+        "max_slots": 10,
+        "min_context": 131072,
+        "native_max_model_len": 1048576,
         "owner": 3,
         "sort": 0,
         "summary": "Amazon Ergo EXLR8 2.5 MoE model for 4x DGX Spark with expert parallelism, 128K context and a DFlash drafter.",
+        "target_context": 262144,
         "title": "Amazon Ergo",
         "workload": "llm"
       },
@@ -55,12 +66,12 @@
           "default": true,
           "label": "EXLR8 2.5",
           "name": "exlr8-2p5",
-          "note": "EXLR8 2.5, MXFP8 dense and head, BF16 compute, adaptive DFlash drafter. One device is sized as all four ranks together: only EP=4 was measured.",
+          "note": "EXLR8 2.5, MXFP8 dense and head, BF16 compute, adaptive DFlash drafter. One device is sized as four EP=4 rank bases together: only EP=4 was measured.",
           "requires": {
             "backend": "cuda"
           },
           "size": {
-            "device_bytes": 432206506560,
+            "device_bytes": 389251590720,
             "disk_bytes": 0
           },
           "status": "stable"

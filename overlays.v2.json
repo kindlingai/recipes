@@ -9,6 +9,7 @@
       "note": "Hardware overlays for Amazon Ergo on 4x DGX Spark (sm_121) EP=4, measured on tesserax v0.6.6.",
       "overlays": {
         "cuda": {
+          "min_tesserax": ">=0.6.6",
           "note": "CUDA backend root.",
           "overlays": {
             "sm_121": {
@@ -19,14 +20,20 @@
                     "nodes": 4,
                     "variant": "exlr8-2p5"
                   },
-                  "note": "Per-rank memory from the public 4x Spark recipe (kindling.json tessera.bytes): 108,051,626,640 B with 1,310,720 pooled FP8 KV tokens across 10 slots.",
+                  "kv": {
+                    "bytes_per_token": {
+                      "bf16": 16385,
+                      "fp8": 8193
+                    }
+                  },
+                  "note": "Per-rank base 97,312,897,680 B: the public 4x Spark per-rank memory (108,051,626,640 B) less 1,310,720 FP8 KV tokens at 8,193 B/tok, the EP=4 per-rank slope from tesserax size v0.8.2 (rank 0 of 4).",
                   "serve": {
                     "moe": "ep",
                     "sum_wire": "fp8",
                     "sums": "arx"
                   },
                   "size": {
-                    "device_bytes": 108051626640
+                    "device_bytes": 97312897680
                   }
                 }
               ],

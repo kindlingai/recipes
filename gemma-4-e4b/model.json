@@ -1,0 +1,48 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "base": {
+    "min_tesserax": ">=0.6.10",
+    "serve": {
+      "manifest": "bit309",
+      "served_model_name": "gemma-4-e4b"
+    },
+    "weights": {
+      "hf": "kindlingai/gemma-4-e4b-exlr8@0f1e200dba737d3f2162950ab04614ebce2ab501"
+    }
+  },
+  "kind": "model",
+  "model": {
+    "available": true,
+    "default_model_name": "gemma-4-e4b",
+    "gated": false,
+    "id": "gemma-4-e4b",
+    "owner": 2,
+    "params": "E4B",
+    "sort": 20,
+    "summary": "Fast everyday assistant for chat, questions, and short writing tasks.",
+    "title": "Gemma 4 E4B",
+    "workload": "llm"
+  },
+  "schema": "2.0.0",
+  "variants": [
+    {
+      "default": true,
+      "label": "Standard",
+      "name": "standard",
+      "note": "EXLR8 bit309 with vision: 128K FP8 KV across 4 parallel chats. Sized from the v1 rows' total memory.",
+      "serve": {
+        "kv_cache_tokens": 131072,
+        "kv_dtype": "fp8",
+        "max_model_len": 131072,
+        "reuse_prefix": true,
+        "slots": 4,
+        "task": "generate"
+      },
+      "size": {
+        "device_bytes": 6442450944,
+        "disk_bytes": 6635724800
+      },
+      "status": "stable"
+    }
+  ]
+}

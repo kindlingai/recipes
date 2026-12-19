@@ -23,7 +23,7 @@
     "mistral-5-nano/dgx-spark/1x/mxfp8-tessera": "ecc674897a022722b2942640845f48fd72bea2196725fadf60978748dbcc0e1c",
     "mistral-5-nano/dgx-spark/2x/mxfp8-tessera": "ecc674897a022722b2942640845f48fd72bea2196725fadf60978748dbcc0e1c",
     "mistral-5-nano/mac-studio/1x/exlr8-tessera": "ecc674897a022722b2942640845f48fd72bea2196725fadf60978748dbcc0e1c",
-    "nemotron-3.5-parse/dgx-spark/1x/exlr8-tessera": "5e229ef3ffb81e0a8f962764f2f20a77ffbea5aa1f4cdde7985decbddd4e45db",
+    "nemotron-3.5-parse/dgx-spark/1x/exlr8-tessera": "7b96fa0431920af166d7400f71a78ef142562d8dfebc8eac806ae1fb8be85866",
     "qwen-image-2.1/dgx-spark/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",
     "qwen-image-2.1/mac-m2-max/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",
     "qwen-image-2.1/rtx-3090/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",

@@ -12,12 +12,9 @@
     "min_tesserax": ">=0.6.7",
     "serve": {
       "draft": "auto",
-      "kv_dtype": "fp8",
       "manifest": "bit300",
-      "max_model_len": 262144,
       "sampling_defaults": "model",
       "served_model_name": "qwen3.8-flash-next",
-      "slots": 2,
       "spec_adaptive": true,
       "task": "generate"
     },
@@ -26,15 +23,29 @@
     }
   },
   "kind": "model",
+  "kv": {
+    "bytes_per_token": {
+      "bf16": 28417,
+      "fp8": 14593
+    },
+    "ladder": [
+      "bf16",
+      "fp8"
+    ]
+  },
   "model": {
     "available": false,
     "default_model_name": "qwen3.8-flash-next",
     "gated": false,
     "id": "qwen3.8-flash-next",
+    "max_slots": 2,
+    "min_context": 131072,
+    "native_max_model_len": 262144,
     "owner": 3,
     "params": "180B-A6B",
     "sort": 0,
     "summary": "180B-A6B MoE model with a DFlash2 drafter and 256K context for four 32 GB V100 GPUs.",
+    "target_context": 262144,
     "title": "Qwen3.8-Flash-Next",
     "workload": "llm"
   },
@@ -44,12 +55,12 @@
       "default": true,
       "label": "EXLR8 bit300",
       "name": "bit300",
-      "note": "EXLR8 3.00-bit with FP8 KV and the DFlash2 drafter. One device is sized as all four ranks together: only TP=4 on 4x V100 was measured.",
+      "note": "EXLR8 3.00-bit with the DFlash2 drafter. One device is sized as four TP=4 rank bases together: only TP=4 on 4x V100 was measured.",
       "requires": {
         "backend": "cuda"
       },
       "size": {
-        "device_bytes": 100707426320,
+        "device_bytes": 70103687184,
         "disk_bytes": 0
       },
       "status": "experimental"

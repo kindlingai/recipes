@@ -1,26 +1,24 @@
 #!/usr/bin/env python3
 """The engine's vocabulary (workloads, backends, recipe serve keys and companion weights), read from tessera's cli.json.
 
-  python3 tools/vocab.py                          print the vocabulary the tools read
-  python3 tools/vocab.py --tesserax BIN --check   exit 1 when tools/tessera-cli.json differs from `BIN --cli-json`
-  python3 tools/vocab.py --tesserax BIN --write   refresh tools/tessera-cli.json from `BIN --cli-json`
+  python3 tools/vocab.py   print the vocabulary the tools read
 
-Tessera owns these lists (`tesserax --cli-json`, committed in tessera as frontend/cli/cli.json and attached to every
-release). The tools here keep no copy of their own: they ask a tesserax binary when given one (--tesserax BIN or
-$TESSERAX), read a cli.json when given one (--cli-json FILE or $TESSERAX_CLI_JSON), and otherwise read
-tools/tessera-cli.json, the release asset at the tag .github/actions/tesserax pins. CI runs --check against that pinned
-binary, so the copy cannot go stale.
+Tessera owns these lists (`tesserax --cli-json`, also attached to every release as cli.json). This repo keeps no copy:
+the tools ask a tesserax binary when given one (--tesserax BIN or $TESSERAX), read a cli.json when given one
+(--cli-json FILE or $TESSERAX_CLI_JSON), and otherwise download the latest release's cli.json.
 """
 import argparse
+import functools
 import json
 import os
 import subprocess
 import sys
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PINNED = ROOT / 'tools' / 'tessera-cli.json'
+RELEASED = 'https://github.com/kindlingai/tessera/releases/latest/download/cli.json'
 MIN_SCHEMA = 1
 
 
@@ -98,14 +96,26 @@ def _decode(text, source):
         raise VocabError(f'{source}: not JSON: {e}') from None
 
 
+@functools.lru_cache(maxsize=None)
+def released_cli_json():
+    """The text of the latest tessera release's cli.json."""
+    try:
+        with urllib.request.urlopen(RELEASED, timeout=60) as r:
+            return r.read().decode()
+    except (OSError, ValueError) as e:
+        raise VocabError(f'{RELEASED}: {e} (or pass --tesserax BIN / --cli-json FILE)') from None
+
+
 def load(cli_json=None, tesserax=None):
-    """The vocabulary from a tesserax binary, else a cli.json file, else the environment, else the pinned copy."""
+    """The vocabulary from a tesserax binary, else a cli.json file, else the environment, else the latest release."""
     tesserax = tesserax or (None if cli_json else os.environ.get('TESSERAX'))
     cli_json = cli_json or (None if tesserax else os.environ.get('TESSERAX_CLI_JSON'))
     if tesserax:
         source = f'{tesserax} --cli-json'
         return parse(_decode(cli_json_from_binary(tesserax), source), source)
-    path = Path(cli_json) if cli_json else PINNED
+    if not cli_json:
+        return parse(_decode(released_cli_json(), RELEASED), RELEASED)
+    path = Path(cli_json)
     try:
         text = path.read_text()
     except OSError as e:
@@ -117,8 +127,8 @@ def add_arguments(ap):
     """--cli-json and --tesserax, shared by build_index.py and lint_recipe.py."""
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--cli-json', metavar='FILE',
-                   help=f'read the engine vocabulary from this cli.json (default: $TESSERAX_CLI_JSON, then '
-                        f'{PINNED.relative_to(ROOT)})')
+                   help='read the engine vocabulary from this cli.json (default: $TESSERAX_CLI_JSON, then the '
+                        'latest tessera release)')
     g.add_argument('--tesserax', metavar='BIN', help='read the engine vocabulary from `BIN --cli-json` (default: $TESSERAX)')
 
 
@@ -132,30 +142,7 @@ def from_args(args, prog):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     add_arguments(ap)
-    mode = ap.add_mutually_exclusive_group()
-    mode.add_argument('--check', action='store_true', help=f'exit 1 when {PINNED.name} differs from --tesserax')
-    mode.add_argument('--write', action='store_true', help=f'write {PINNED.name} from --tesserax')
     args = ap.parse_args()
-    if args.check or args.write:
-        bin_ = args.tesserax or os.environ.get('TESSERAX')
-        if not bin_:
-            sys.exit('vocab: --check and --write need --tesserax BIN (or $TESSERAX)')
-        try:
-            text = cli_json_from_binary(bin_)
-            parse(_decode(text, f'{bin_} --cli-json'), f'{bin_} --cli-json')
-        except VocabError as e:
-            sys.exit(f'vocab: {e}')
-        have = PINNED.read_text() if PINNED.exists() else None
-        if args.write:
-            if have != text:
-                PINNED.write_text(text)
-            print(f'vocab: {PINNED.relative_to(ROOT)} ' + ('unchanged' if have == text else 'written'))
-            return
-        if have is None or _decode(have, str(PINNED)) != _decode(text, bin_):
-            sys.exit(f'vocab: {PINNED.relative_to(ROOT)} is stale against {bin_} --cli-json '
-                     f'(run python3 tools/vocab.py --tesserax {bin_} --write)')
-        print(f'vocab: {PINNED.relative_to(ROOT)} matches {bin_} --cli-json')
-        return
     v = from_args(args, 'vocab')
     print(f'source:        {v.source}')
     print(f'workloads:     {", ".join(sorted(v.workloads))}')

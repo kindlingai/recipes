@@ -20,7 +20,8 @@ class VocabTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
-        self.doc = json.loads(vocab.PINNED.read_text())
+        self.text = vocab.released_cli_json()
+        self.doc = json.loads(self.text)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -34,7 +35,7 @@ class VocabTests(unittest.TestCase):
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
         return exe
 
-    def test_pinned_copy_is_a_schema_1_cli_json(self):
+    def test_latest_release_is_a_schema_1_cli_json(self):
         v = vocab.load()
         self.assertGreaterEqual(self.doc['schema'], 1)
         routes = {r['workload'] for r in self.doc['routes'] if r['workload']}
@@ -55,7 +56,7 @@ class VocabTests(unittest.TestCase):
 
     def test_reads_a_binary_a_file_and_the_environment(self):
         pinned = vocab.load()
-        exe = self.fake_tesserax(vocab.PINNED.read_text())
+        exe = self.fake_tesserax(self.text)
         self.assertEqual(vocab.load(tesserax=exe).workloads, pinned.workloads)
         doc = {**self.doc, 'backends': ['cuda']}
         f = self.dir / 'cli.json'
@@ -70,19 +71,6 @@ class VocabTests(unittest.TestCase):
             vocab.load(tesserax=self.fake_tesserax('{}', code=3))
         with self.assertRaises(vocab.VocabError):
             vocab.load(tesserax=self.dir / 'missing')
-
-    def run_vocab(self, *args):
-        env = {k: v for k, v in os.environ.items() if k not in ('TESSERAX', 'TESSERAX_CLI_JSON')}
-        return subprocess.run([sys.executable, str(TOOLS / 'vocab.py'), *args], capture_output=True, text=True, env=env)
-
-    def test_check_fails_when_the_pinned_copy_is_stale(self):
-        same = self.run_vocab('--tesserax', str(self.fake_tesserax(vocab.PINNED.read_text())), '--check')
-        self.assertEqual(same.returncode, 0, same.stderr)
-        doc = {**self.doc, 'backends': self.doc['backends'] + ['newgpu']}
-        stale = self.run_vocab('--tesserax', str(self.fake_tesserax(json.dumps(doc))), '--check')
-        self.assertEqual(stale.returncode, 1)
-        self.assertIn('stale', stale.stderr)
-        self.assertNotEqual(self.run_vocab('--check').returncode, 0)
 
     def test_schema_backend_enums_match_cli_json(self):
         v = vocab.load()

@@ -5,7 +5,7 @@
   python3 tools/lint_recipe.py --vectors DIR [--cli-json FILE | --tesserax BIN]
 
 The [serve] keys and [weights.extra] companions a shared recipe may set come from tessera's cli.json (tools/vocab.py:
-`BIN --cli-json`, a cli.json file, or the pinned tools/tessera-cli.json); this file keeps only the value rules for the
+`BIN --cli-json`, a cli.json file, or the latest tessera release); this file keeps only the value rules for the
 keys tessera value-checks (recipe.remote_checked). --vectors DIR runs the recipe.toml checks over the cli repo's shared
 tests/recipe_vectors: every ok/*.toml must pass, and every bad/*.toml must fail unless managed.txt lists it as one only
 managed readers (the cli, the portal) reject. It prints one line per vector.

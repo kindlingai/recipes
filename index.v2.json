@@ -1261,6 +1261,74 @@
         }
       ]
     },
+    "qwen3.8-27b": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "min_tesserax": ">=0.4.16",
+        "serve": {
+          "kv_cache_tokens": 262144,
+          "kv_dtype": "fp8",
+          "max_model_len": 262144,
+          "served_model_name": "qwen3.8-27b"
+        }
+      },
+      "kind": "model",
+      "model": {
+        "available": true,
+        "default_model_name": "qwen3.8-27b",
+        "gated": false,
+        "id": "qwen3.8-27b",
+        "owner": 1,
+        "params": "27B",
+        "sort": 50,
+        "summary": "Dense 27B chat and coding model with 256K context and native speculative decoding.",
+        "title": "Qwen3.8 27B",
+        "workload": "llm"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "label": "Full",
+          "name": "bf16",
+          "note": "Full precision BF16 weights: 256K FP8 KV across 2 parallel chats. Sized from the v1 recipes' total memory.",
+          "serve": {
+            "reuse_prefix": true,
+            "slots": 2,
+            "task": "generate"
+          },
+          "size": {
+            "device_bytes": 62813896704,
+            "disk_bytes": 55587615539
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "Qwen/Qwen3.8-27B@37561816e66b5b9153b1b64c10968c18c1e6f4a0"
+          }
+        },
+        {
+          "default": true,
+          "label": "Compact",
+          "name": "exlr8",
+          "note": "EXLR8 bit235 weights with MTP-7: 256K FP8 KV across 4 parallel chats. Sized from the v1 recipes' total memory.",
+          "serve": {
+            "head_dtype": "int4_g32",
+            "manifest": "bit235",
+            "max_batch_rows": 512,
+            "mtp": 7,
+            "slots": 4,
+            "spec_adaptive": true
+          },
+          "size": {
+            "device_bytes": 21474836480,
+            "disk_bytes": 14224446884
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/qwen3.8-27b-exlr8-bit235@f107b46b49451e785425f5bc4eee62289b5d5a1e"
+          }
+        }
+      ]
+    },
     "qwen4-35b-a3b": {
       "$schema": "../schema/model.v2.json",
       "schema": "2.0.0",

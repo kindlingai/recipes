@@ -1446,11 +1446,7 @@
           "default": true,
           "label": "EXLR8 K4",
           "name": "k4",
-          "note": "EXLR8 K4 weights for one page at a time, with no host-RAM prefix tier because every page image is unique.",
-          "requires": {
-            "arch": "sm_121",
-            "backend": "cuda"
-          },
+          "note": "EXLR8 K4 weights for one page at a time, with no host-RAM prefix tier, since every page image is unique.",
           "size": {
             "device_bytes": 3221225472
           },

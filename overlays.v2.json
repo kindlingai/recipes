@@ -2,6 +2,42 @@
   "schema": "2.0.0",
   "repo": "kindlingai/recipes",
   "overlays": {
+    "amazon-ergo": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "amazon-ergo",
+      "note": "Hardware overlays for Amazon Ergo on 4x DGX Spark (sm_121) EP=4, measured on tesserax v0.6.6.",
+      "overlays": {
+        "cuda": {
+          "note": "CUDA backend root.",
+          "overlays": {
+            "sm_121": {
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): 4x EP=4 over ConnectX-7 RoCEv2 with ARX sums and an FP8 wire.",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 4,
+                    "variant": "exlr8-2p5"
+                  },
+                  "note": "Per-rank memory from the public 4x Spark recipe (kindling.json tessera.bytes): 108,051,626,640 B with 1,310,720 pooled FP8 KV tokens across 10 slots.",
+                  "serve": {
+                    "moe": "ep",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
+                  "size": {
+                    "device_bytes": 108051626640
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "stable"
+            }
+          }
+        }
+      },
+      "schema": "2.0.0"
+    },
     "clef-2": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

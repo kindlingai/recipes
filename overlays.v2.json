@@ -2331,14 +2331,14 @@
                     "nodes": 4,
                     "variant": "k1"
                   },
-                  "note": "Per-rank memory from the v1 4x Spark recipe: 106,545,234,304 B with 196,608 pooled INT4 KV tokens across 4 slots.",
+                  "note": "Per-rank base 103,978,123,648 B: the v1 4x Spark per-rank memory (106,545,234,304 B) less 196,608 INT4 KV tokens at 13,057 B/tok. MLA KV is not split across ranks (tesserax size v0.8.2, rank 0 of 4).",
                   "serve": {
                     "moe": "tp2",
                     "reads": "direct",
                     "sums": "arx"
                   },
                   "size": {
-                    "device_bytes": 106545234304
+                    "device_bytes": 103978123648
                   }
                 }
               ],

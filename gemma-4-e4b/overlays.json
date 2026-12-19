@@ -14,7 +14,18 @@
     },
     "metal": {
       "min_tesserax": ">=0.6.10",
-      "note": "Metal backend root."
+      "note": "Metal backend root.",
+      "scoped": [
+        {
+          "for": {
+            "variant": "standard"
+          },
+          "note": "Metal base 5,450,060,800 B at 4 slots from tesserax size v0.8.2 (pools of 262,144 and 524,288 tokens; 16,384 B/tok BF16, 8,192 FP8, 4,608 INT4). The base is the BF16 intercept, which holds the sliding-window cache at its largest dtype.",
+          "size": {
+            "device_bytes": 5450060800
+          }
+        }
+      ]
     },
     "rocm": {
       "min_tesserax": ">=0.6.10",

@@ -1,0 +1,41 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "base": {
+    "min_tesserax": ">=0.6.10",
+    "serve": {
+      "manifest": "k4",
+      "served_model_name": "nemotron-3-diarization",
+      "task": "diarize"
+    },
+    "weights": {
+      "hf": "kindlingai/nemotron-3-diarization-exlr8@eceda5d4fc75a082a36a4a16e2981a22e2854aa9"
+    }
+  },
+  "kind": "model",
+  "model": {
+    "available": true,
+    "default_model_name": "nemotron-3-diarization",
+    "gated": false,
+    "id": "nemotron-3-diarization",
+    "owner": 1,
+    "params": "0.1B",
+    "sort": 310,
+    "summary": "Speaker diarization model that labels who spoke and when in audio.",
+    "title": "Nemotron 3 Diarization",
+    "workload": "diarize"
+  },
+  "schema": "2.0.0",
+  "variants": [
+    {
+      "default": true,
+      "label": "EXLR8 k4",
+      "name": "k4",
+      "note": "4-bit trellis quantization (38.16% offline DER vs 38.25% FP32 at zero collar, 0.9972 to 0.9992 probability cosine).",
+      "size": {
+        "device_bytes": 536870912,
+        "disk_bytes": 103983758
+      },
+      "status": "stable"
+    }
+  ]
+}

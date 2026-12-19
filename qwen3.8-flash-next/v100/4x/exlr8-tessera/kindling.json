@@ -1,30 +1,6 @@
 {
-  "version": 1,
-  "id": "qwen3.8-flash-next-exlr8-tessera-4x-v100",
-  "status": "experimental",
-  "title": "Qwen3.8-Flash-Next",
-  "variant": "Tessera · EXLR8 3.00-bit, FP8 KV, DFlash2, 256K ctx (4× 32 GB V100)",
-  "summary": "Qwen3.8-Flash-Next EXLR8 3.00-bit (FP8 KV) across 4× V100-SXM2-32GB (sm_70, NVLink P2P) at TP=4 with Tessera (>=0.6.7) and the bundled DFlash2 drafter: 1,758 tok/s prefill at 3K, 139.2 tok/s code decode, 99.5 tok/s prose decode, 45.9 tok/s counting decode, 256K context across 2 slots, ~24.4 GiB live VRAM per GPU. The sm_70 kernels need tesserax >=0.6.7 (unreleased at recipe publication; measured 2026-12-09 with the de464eb3 build).",
-  "model": "kindlingai/Qwen3.8-Flash-Next-exlr8",
-  "weights_commit": "9eac06b31c42a4e3a2811823d66e3dddf13ac019",
-  "tessera": {
-    "backend": "cuda",
-    "bytes": 25176856580,
-    "tesserax": ">=0.6.7"
-  },
-  "stack": [
-    "Tessera",
-    "exlr8",
-    "DFlash2",
-    "FP8 KV",
-    "TP=4"
-  ],
-  "default_config": "tp4-bit300",
   "configs": [
     {
-      "id": "tp4-bit300",
-      "label": "TP=4 · EXLR8 3.00-bit · DFlash2 · 256K ctx · 2 slots",
-      "nodes": 4,
       "decode": {
         "code": 139.2,
         "prose": 99.5,
@@ -33,6 +9,13 @@
       "decode_extra": {
         "primes": 120.1
       },
+      "id": "tp4-bit300",
+      "kv_pool_tokens": 262144,
+      "label": "TP=4 · EXLR8 3.00-bit · DFlash2 · 256K ctx · 2 slots",
+      "max_concurrent": 2,
+      "max_context": 262144,
+      "nodes": 4,
+      "notes": "Measured 2026-12-09 on a 4× NVIDIA Tesla V100-SXM2-32GB node: (32,768 MiB each, sm_70, NVLink P2P 25.00 GB/s, 300 W power limit) with Tessera `de464eb3` (the first build with the sm_70 attention/linear kernels; release >=0.6.7 pending) on the local `qwen38-flash-exlr8` snapshot (EXLR8 bit300, FP8 KV, DFlash2 drafter). Flags: `--manifest bit300 --kv-dtype fp8 --max-model-len 262144 --slots 2` plus `draft = \"auto\"` and `spec_adaptive = true` from the recipe, four ranks (`--rank 0..3 --peers 127.0.0.1:9200..9203`). Bench: single stream, temp 0, streaming, warm runs (2nd run onward): PP 3060 1758.5, PP 7060 1637.6; primes (138 completion tokens) 115.6 and 120.1 tok/s (spec 33 / 158 drafted / 106 accepted); essay (211 tokens) 81.5 and 99.5 tok/s; counting 1 to 512 45.9 tok/s (spec 140 / 605 / 370); merge-sort code 139.2 tok/s (spec 85 / 527 / 426). Counting is a DFlash2 soft spot at TP=4, matching the 2026-12-07 single-GPU finding; code and prose are the strong shapes. The QSA layers stay whole at TP=4 (expected, logged at boot).",
       "prefill": [
         {
           "context": 3060,
@@ -43,9 +26,6 @@
           "tps": 1637.6
         }
       ],
-      "max_context": 262144,
-      "kv_pool_tokens": 262144,
-      "max_concurrent": 2,
       "quality": [
         {
           "name": "Live VRAM (2026-12-09, 256K ctx, DFlash2)",
@@ -59,8 +39,28 @@
           "name": "Validation (2026-12-09)",
           "value": "recipe booted via `tesserax --recipe . serve` on the same node (four ranks, NVRTC container): health after 208 s, `sums over direct GPU P2P` (25.00 GB/s), `/v1/models` reports `qwen3.8-flash-next` / `max_model_len 262144`"
         }
-      ],
-      "notes": "Measured 2026-12-09 on a 4× NVIDIA Tesla V100-SXM2-32GB node: (32,768 MiB each, sm_70, NVLink P2P 25.00 GB/s, 300 W power limit) with Tessera `de464eb3` (the first build with the sm_70 attention/linear kernels; release >=0.6.7 pending) on the local `qwen38-flash-exlr8` snapshot (EXLR8 bit300, FP8 KV, DFlash2 drafter). Flags: `--manifest bit300 --kv-dtype fp8 --max-model-len 262144 --slots 2` plus `draft = \"auto\"` and `spec_adaptive = true` from the recipe, four ranks (`--rank 0..3 --peers 127.0.0.1:9200..9203`). Bench: single stream, temp 0, streaming, warm runs (2nd run onward): PP 3060 1758.5, PP 7060 1637.6; primes (138 completion tokens) 115.6 and 120.1 tok/s (spec 33 / 158 drafted / 106 accepted); essay (211 tokens) 81.5 and 99.5 tok/s; counting 1 to 512 45.9 tok/s (spec 140 / 605 / 370); merge-sort code 139.2 tok/s (spec 85 / 527 / 426). Counting is a DFlash2 soft spot at TP=4, matching the 2026-12-07 single-GPU finding; code and prose are the strong shapes. The QSA layers stay whole at TP=4 (expected, logged at boot)."
+      ]
     }
-  ]
+  ],
+  "default_config": "tp4-bit300",
+  "id": "qwen3.8-flash-next-exlr8-tessera-4x-v100",
+  "model": "kindlingai/Qwen3.8-Flash-Next-exlr8",
+  "stack": [
+    "Tessera",
+    "exlr8",
+    "DFlash2",
+    "FP8 KV",
+    "TP=4"
+  ],
+  "status": "experimental",
+  "summary": "Qwen3.8-Flash-Next EXLR8 3.00-bit (FP8 KV) across 4× V100-SXM2-32GB (sm_70, NVLink P2P) at TP=4 with Tessera (>=0.6.7) and the bundled DFlash2 drafter: 1,758 tok/s prefill at 3K, 139.2 tok/s code decode, 99.5 tok/s prose decode, 45.9 tok/s counting decode, 256K context across 2 slots, ~24.4 GiB live VRAM per GPU. The sm_70 kernels need tesserax >=0.6.7 (unreleased at recipe publication; measured 2026-12-09 with the de464eb3 build).",
+  "tessera": {
+    "backend": "cuda",
+    "bytes": 25176856580,
+    "tesserax": ">=0.6.7"
+  },
+  "title": "Qwen3.8-Flash-Next",
+  "variant": "Tessera · EXLR8 3.00-bit, FP8 KV, DFlash2, 256K ctx (4× 32 GB V100)",
+  "version": 1,
+  "weights_commit": "9eac06b31c42a4e3a2811823d66e3dddf13ac019"
 }

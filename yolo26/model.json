@@ -1,0 +1,163 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "base": {
+    "min_tesserax": ">=0.7.6",
+    "serve": {
+      "image_size": 640,
+      "served_model_name": "yolo26",
+      "task": "detect"
+    },
+    "weights": {
+      "file": "yolo26m.pt",
+      "hf": "Ultralytics/YOLO26@070ac3c51435984d992ba92eb3f234daf4e4500d"
+    }
+  },
+  "kind": "model",
+  "model": {
+    "available": true,
+    "default_model_name": "yolo26",
+    "gated": false,
+    "id": "yolo26",
+    "owner": 1,
+    "params": "2.4M-55.7M",
+    "sort": 610,
+    "summary": "Real-time 80-class COCO object detection across five sizes, from Nano (fastest, edge and CPU) to Extra Large (highest accuracy).",
+    "title": "YOLO26",
+    "workload": "detect"
+  },
+  "schema": "2.0.0",
+  "variants": [
+    {
+      "label": "Extra Large · 55.7M",
+      "name": "x-cuda",
+      "note": "Maximum accuracy · 80 COCO classes · Heaviest GPU load",
+      "requires": {
+        "backend": "cuda"
+      },
+      "size": {
+        "device_bytes": 424235520,
+        "disk_bytes": 0
+      },
+      "status": "stable",
+      "weights": {
+        "file": "yolo26x.pt"
+      }
+    },
+    {
+      "label": "Extra Large · 55.7M",
+      "name": "x-metal",
+      "note": "Maximum accuracy · 80 COCO classes · Heaviest GPU load",
+      "requires": {
+        "backend": "metal"
+      },
+      "size": {
+        "device_bytes": 424235520,
+        "disk_bytes": 0
+      },
+      "status": "stable",
+      "weights": {
+        "file": "yolo26x.pt"
+      }
+    },
+    {
+      "label": "Extra Large · 55.7M",
+      "name": "x-rocm",
+      "note": "Maximum accuracy · 80 COCO classes · Heaviest GPU load",
+      "requires": {
+        "backend": "rocm"
+      },
+      "size": {
+        "device_bytes": 424235520,
+        "disk_bytes": 0
+      },
+      "status": "stable",
+      "weights": {
+        "file": "yolo26x.pt"
+      }
+    },
+    {
+      "label": "Large · 24.8M",
+      "name": "l-cuda",
+      "note": "Higher accuracy · 80 COCO classes · GPU recommended",
+      "requires": {
+        "backend": "cuda"
+      },
+      "size": {
+        "device_bytes": 222222336,
+        "disk_bytes": 0
+      },
+      "status": "stable",
+      "weights": {
+        "file": "yolo26l.pt"
+      }
+    },
+    {
+      "label": "Large · 24.8M",
+      "name": "l-metal",
+      "note": "Higher accuracy · 80 COCO classes · GPU recommended",
+      "requires": {
+        "backend": "metal"
+      },
+      "size": {
+        "device_bytes": 222222336,
+        "disk_bytes": 0
+      },
+      "status": "stable",
+      "weights": {
+        "file": "yolo26l.pt"
+      }
+    },
+    {
+      "label": "Large · 24.8M",
+      "name": "l-rocm",
+      "note": "Higher accuracy · 80 COCO classes · GPU recommended",
+      "requires": {
+        "backend": "rocm"
+      },
+      "size": {
+        "device_bytes": 222222336,
+        "disk_bytes": 0
+      },
+      "status": "stable",
+      "weights": {
+        "file": "yolo26l.pt"
+      }
+    },
+    {
+      "label": "Medium · 20.4M",
+      "name": "m",
+      "note": "Balanced speed and accuracy · 80 COCO classes",
+      "size": {
+        "device_bytes": 213410048,
+        "disk_bytes": 0
+      },
+      "status": "stable"
+    },
+    {
+      "label": "Small · 9.5M",
+      "name": "s",
+      "note": "Fast general detection · 80 COCO classes · Low latency",
+      "size": {
+        "device_bytes": 189193472,
+        "disk_bytes": 0
+      },
+      "status": "stable",
+      "weights": {
+        "file": "yolo26s.pt"
+      }
+    },
+    {
+      "label": "Nano · 2.4M",
+      "name": "n",
+      "note": "Fastest · 80 COCO classes · Edge, CPU, and high-FPS video",
+      "size": {
+        "device_bytes": 106115584,
+        "disk_bytes": 0
+      },
+      "status": "stable",
+      "weights": {
+        "file": "yolo26n.pt"
+      }
+    }
+  ]
+}

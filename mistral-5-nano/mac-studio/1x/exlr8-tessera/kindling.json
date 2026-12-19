@@ -1,0 +1,117 @@
+{
+  "configs": [
+    {
+      "concurrency": [
+        {
+          "aggregate_tps": 99.4,
+          "per_stream_tps": 99.8,
+          "streams": 1,
+          "ttft_p50_s": 0.129
+        },
+        {
+          "aggregate_tps": 188.2,
+          "per_stream_tps": 105.5,
+          "streams": 2,
+          "ttft_p50_s": 0.179
+        },
+        {
+          "aggregate_tps": 242,
+          "per_stream_tps": 76.9,
+          "streams": 4,
+          "ttft_p50_s": 0.3
+        },
+        {
+          "aggregate_tps": 370.4,
+          "per_stream_tps": 52.9,
+          "streams": 8,
+          "ttft_p50_s": 0.38
+        }
+      ],
+      "decode": {
+        "code": 118,
+        "prose": 120.8,
+        "structured": 108
+      },
+      "decode_extra": {
+        "counting": 165.3
+      },
+      "id": "metal-k2-mtp-auto-4m-fp8",
+      "kv_pool_tokens": 4194304,
+      "label": "Metal 4 · EXLR8 k2 · MTP Auto · 4M FP8 KV · 8 slots · 1M context · Guided",
+      "max_concurrent": 8,
+      "max_context": 1048576,
+      "nodes": 1,
+      "notes": "Measured 2026-12-19 on 1x Mac Studio (Apple M5 Ultra, applegpu_g17d, 80 GPU cores, Metal 4, 256 GB unified RAM) with Tessera 3632e6abbde5 (>=0.8.12) serving pinned kindlingai/mistral-5-nano-95b-exlr8@413fc8f7e2d50b6a7f0bf452a5687b2116e28690 (k2 manifest, 37,872,133,037 B / 35.27 GiB across 96 files). Raw tesserax size total on Apple M5 Ultra (BF16 compute, FP8 KV, 8 slots, MTP auto, guided, prefix reuse) at 4,194,304 pooled KV tokens (4x 1M context): 67,513,327,616 B (62.88 GiB), with 43,354,133,760 B base (weights 32,412,501,248 + scratch 8,994,684,928 + load_copy 1,610,612,736 + ple 50,401,280 + fixed GDP/MTP state 285,933,568) and 5,760 B/tok FP8 KV linear slope (11,520 B/tok BF16 KV); tesserax size --boot loads in 27.92 s (first step 0.44 s, 50.92 GiB peak RSS, 43.29 GiB peak device). Official bench.py --effort low (6 runs, RESULT: PASS): 118.0 code / 120.8 prose (+54.7% vs 78.08 MTP OFF) / 108.0 structured / 165.3 counting tok/s (59.05% MTP accept, 18,206/30,831, 2.53 tok/step, 12.06 ms verify, 3.58 ms draft); concurrency C1/C2/C4/C8 99.4 / 188.2 / 242.0 / 370.4 tok/s (p50 TTFT 0.129/0.179/0.300/0.380 s, 0 failed); cold prefill 3,877 (8K, 2.11 s, cached 0.11 s) / 3,959 (32K, 8.29 s, cached 0.13 s) tok/s; 128K needle PASS at 3,786.8 tok/s; Count-200 3/3 PASS, prompt cache 440/441 PASS, 0 suspect chars, T=0 hash 6a333e3e2a28. Sampling sweep (11 arms, n=24/arm) locked T=1.0, top_p=0.95, top_k=20, min_p=0.1 at 1.000 composite (100% pass/JSON, 0% loop/trunc/unclosed think) vs upstream 1.0/1.0/0.005 (0.9313, 4.17% loop). RealMark (ripal v1.0.3, C=1,2,4 --probe, T=1.0, thinking_budget=0, tool_choice=auto): RIPAL 2,111.2 (C+), C1 1,902.9 / C2 1,824.4 / C4 2,710.4, 16/16 per lane, 0% think, 0.07 s probe (4,100 t/s fresh). BusinessMark (9739e2f, T=1.0, top_p=0.95, top_k=20, min_p=0.1, thinking ON, --preserve-reasoning): Light (6x1, C=2) 96.53% (pred 95.47% +/- 3.4 pts, 660 tool calls, 92.6% cached, 0 API errors); Full (24x3, C=4, 1M context) 93.67% +/- 1.03% Quality, 10/24 (41.7%) Solved pass^3 (8/24 at 100%), Speed 37.3, 76.4% pass (55/72), 0.0% hard fails, 8,390 tool calls, 93.42% cached (36,410,415/38,974,518 tok), 0 API errors, 49.58 GiB peak RSS. Protocol and coding-agent matrix: raw:all 33/33 PASS (0 errors); Core 5 (pi:all, claude-code, codex, opencode, hermes) 77/77 tasks OK (pi:all 33/33 PASS, claude-code 11/11 PASS, 0 wire/SSE/tool errors). 5m C=2 soak: 182 reqs, 45,809 tok, 0 errors, 0 bad chars, RSS flat 44.94 to 44.47 GiB, 0 MB swap delta. Text-only in Tessera 3632e6abbde5 (vision encoder weights exist in checkpoint but Mistral 5 vision tower is not yet lowered).",
+      "prefill": [
+        {
+          "context": 8192,
+          "tps": 3877
+        },
+        {
+          "context": 32768,
+          "tps": 3959
+        },
+        {
+          "context": 131072,
+          "tps": 3787
+        }
+      ],
+      "quality": [
+        {
+          "name": "BusinessMark Full (24x3, T=1.0)",
+          "value": "93.67% +/- 1.03% Quality · 10/24 (41.7%) Solved pass^3 · Speed 37.3 · 76.4% pass (55/72) · 0.0% hard fails · 93.4% cache · 0 API errors"
+        },
+        {
+          "name": "BusinessMark Light (6x1, T=1.0)",
+          "value": "96.53% (4/6 at 100%) · predicted 95.47% +/- 3.4 pts · 660 tool calls · 92.6% cache · 0 API errors"
+        },
+        {
+          "name": "RealMark (C=1,2,4, ripal v1.0.3, thinking_budget=0)",
+          "value": "RIPAL 2,111.2 (C+) · C1 1,902.9 / C2 1,824.4 / C4 2,710.4 · 16/16 per lane · 0% think · 0.07s probe"
+        },
+        {
+          "name": "Sampling sweep (11 arms, n=24/arm)",
+          "value": "PASS (T=1.0, top_p=0.95, top_k=20, min_p=0.1: 1.000 composite, 100% pass/JSON, 0% loop/trunc/unclosed think)"
+        },
+        {
+          "name": "128K needle-in-a-haystack",
+          "value": "PASS (exact recall at 3,786.8 tok/s prefill)"
+        },
+        {
+          "name": "Count-to-200 and T=0 determinism",
+          "value": "PASS (3/3 clean, 0 suspect chars, hash 6a333e3e2a28)"
+        },
+        {
+          "name": "Protocol and coding-agent matrix (raw + Core 5)",
+          "value": "raw:all 33/33 PASS (0 errors); Core 5 77/77 tasks OK (pi:all 33/33 PASS, claude-code 11/11 PASS, 0 wire/SSE/tool errors)"
+        }
+      ]
+    }
+  ],
+  "default_config": "metal-k2-mtp-auto-4m-fp8",
+  "hardware": "Mac Studio (Apple M5 Ultra)",
+  "id": "mistral-5-nano-exlr8-tessera-1x-mac-studio",
+  "model": "kindlingai/mistral-5-nano-95b-exlr8",
+  "stack": [
+    "Tessera",
+    "Metal",
+    "Metal 4",
+    "exlr8",
+    "FP8 KV",
+    "MTP",
+    "Prefix Reuse",
+    "Guided",
+    "Tekken v15"
+  ],
+  "status": "experimental",
+  "summary": "Mistral 5 Nano (95B-A7B hybrid-attention MoE) EXLR8 k2 on 1x Mac Studio (Apple M5 Ultra, 256 GB, Metal 4) with Tessera >=0.8.12, BF16 compute, built-in MTP auto, and 4M pooled FP8 KV across 8 slots up to 1M context. Delivers 118.0/120.8/108.0 tok/s code/prose/structured decode, 370.4 tok/s at C=8, 3,877-3,959 tok/s prefill, 93.67% BusinessMark Full Quality (0 API errors), and a 62.88 GiB sized footprint.",
+  "tessera": {
+    "backend": "metal",
+    "bytes": 67513327616,
+    "tesserax": ">=0.8.12"
+  },
+  "title": "Mistral 5 Nano",
+  "variant": "1x Mac Studio · EXLR8 k2 · 4M FP8 KV · MTP Auto · 1M Context",
+  "version": 1,
+  "weights_commit": "413fc8f7e2d50b6a7f0bf452a5687b2116e28690"
+}

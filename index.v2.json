@@ -2416,96 +2416,24 @@
       "variants": [
         {
           "label": "Extra Large · 55.7M",
-          "name": "x-cuda",
+          "name": "x",
           "note": "Maximum accuracy · 80 COCO classes · Heaviest GPU load",
-          "requires": {
-            "backend": "cuda"
-          },
           "size": {
             "device_bytes": 424235520,
             "disk_bytes": 0
           },
-          "status": "stable",
-          "weights": {
-            "file": "yolo26x.pt"
-          }
-        },
-        {
-          "label": "Extra Large · 55.7M",
-          "name": "x-metal",
-          "note": "Maximum accuracy · 80 COCO classes · Heaviest GPU load",
-          "requires": {
-            "backend": "metal"
-          },
-          "size": {
-            "device_bytes": 424235520,
-            "disk_bytes": 0
-          },
-          "status": "stable",
-          "weights": {
-            "file": "yolo26x.pt"
-          }
-        },
-        {
-          "label": "Extra Large · 55.7M",
-          "name": "x-rocm",
-          "note": "Maximum accuracy · 80 COCO classes · Heaviest GPU load",
-          "requires": {
-            "backend": "rocm"
-          },
-          "size": {
-            "device_bytes": 424235520,
-            "disk_bytes": 0
-          },
-          "status": "stable",
           "weights": {
             "file": "yolo26x.pt"
           }
         },
         {
           "label": "Large · 24.8M",
-          "name": "l-cuda",
+          "name": "l",
           "note": "Higher accuracy · 80 COCO classes · GPU recommended",
-          "requires": {
-            "backend": "cuda"
-          },
           "size": {
             "device_bytes": 222222336,
             "disk_bytes": 0
           },
-          "status": "stable",
-          "weights": {
-            "file": "yolo26l.pt"
-          }
-        },
-        {
-          "label": "Large · 24.8M",
-          "name": "l-metal",
-          "note": "Higher accuracy · 80 COCO classes · GPU recommended",
-          "requires": {
-            "backend": "metal"
-          },
-          "size": {
-            "device_bytes": 222222336,
-            "disk_bytes": 0
-          },
-          "status": "stable",
-          "weights": {
-            "file": "yolo26l.pt"
-          }
-        },
-        {
-          "label": "Large · 24.8M",
-          "name": "l-rocm",
-          "note": "Higher accuracy · 80 COCO classes · GPU recommended",
-          "requires": {
-            "backend": "rocm"
-          },
-          "size": {
-            "device_bytes": 222222336,
-            "disk_bytes": 0
-          },
-          "status": "stable",
           "weights": {
             "file": "yolo26l.pt"
           }

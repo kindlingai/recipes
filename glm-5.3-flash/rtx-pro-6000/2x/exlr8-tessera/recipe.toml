@@ -24,13 +24,13 @@ sampling_defaults = "model"
 manifest = "bit414"
 head_dtype = "fp8_g128"
 dtype = ":operand=bf16"
-kv_dtype = "fp8"
-max_model_len = 786432
-kv_cache_tokens = 786432
-slots = 16
 moe = "tp"
 sums = "p2p"
 sum_wire = "bf16"
+kv_dtype = "fp8"
+slots = 1
+kv_cache_tokens = 262208
+max_model_len = 262208
 
 [config."generation_config.json"]
 top_p = 0.95
@@ -46,13 +46,9 @@ about = "Faster EXLR8 bit349 (3.49 bpw, MXFP8 dense + K6 shared) with full 1M (1
 
 [profile.fast.serve]
 manifest = "bit349"
-max_model_len = 1048576
-kv_cache_tokens = 2097152
 
 [profile.int4-kv]
 about = "Full 1M (1,048,576) per-chat context with 1.25M (1,310,720) pooled INT4 KV cache on EXLR8 bit414 (16 slots, no TESSERA_* tuning overrides)"
 
 [profile.int4-kv.serve]
 kv_dtype = "int4"
-max_model_len = 1048576
-kv_cache_tokens = 1310720

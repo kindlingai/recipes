@@ -135,18 +135,14 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-rtx-pro-6000.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-rtx-pro-6000. Base: the v1 total (94,773,897,984 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
               "serve": {
                 "dtype": ":operand=bf16",
                 "guided": true,
-                "head_dtype": "fp8_g128",
-                "kv_cache_tokens": 1048576,
-                "kv_dtype": "int4",
-                "max_model_len": 1048576,
-                "slots": 8
+                "head_dtype": "fp8_g128"
               },
               "size": {
-                "device_bytes": 94773897984,
+                "device_bytes": 91081861888,
                 "disk_bytes": 90000000000
               }
             },
@@ -250,20 +246,16 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000. Base: the v1 total (94,917,857,792 B) less 786,432 FP8 KV tokens at 5,985 B/tok.",
               "serve": {
                 "dtype": ":operand=bf16",
                 "head_dtype": "fp8_g128",
-                "kv_cache_tokens": 786432,
-                "kv_dtype": "fp8",
-                "max_model_len": 786432,
                 "moe": "tp",
-                "slots": 16,
                 "sum_wire": "bf16",
                 "sums": "p2p"
               },
               "size": {
-                "device_bytes": 94917857792,
+                "device_bytes": 90211062272,
                 "disk_bytes": 175306268777
               }
             },
@@ -367,20 +359,16 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000-fast.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000-fast. Base: the v1 total (90,380,385,280 B) less 2,097,152 FP8 KV tokens at 5,985 B/tok.",
               "serve": {
                 "dtype": ":operand=bf16",
                 "head_dtype": "fp8_g128",
-                "kv_cache_tokens": 2097152,
-                "kv_dtype": "fp8",
-                "max_model_len": 1048576,
                 "moe": "tp",
-                "slots": 16,
                 "sum_wire": "bf16",
                 "sums": "p2p"
               },
               "size": {
-                "device_bytes": 90380385280,
+                "device_bytes": 77828930560,
                 "disk_bytes": 280158257585
               }
             },
@@ -484,19 +472,16 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000-int4-kv.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000-int4-kv. Base: the v1 total (94,825,845,248 B) less 1,310,720 INT4 KV tokens at 3,521 B/tok.",
               "serve": {
                 "dtype": ":operand=bf16",
                 "head_dtype": "fp8_g128",
-                "kv_cache_tokens": 1310720,
-                "max_model_len": 1048576,
                 "moe": "tp",
-                "slots": 16,
                 "sum_wire": "bf16",
                 "sums": "p2p"
               },
               "size": {
-                "device_bytes": 94825845248,
+                "device_bytes": 90210800128,
                 "disk_bytes": 175306268777
               }
             }
@@ -605,16 +590,13 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-spark.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-spark. Base: the v1 total (118,942,332,960 B) less 524,288 FP8 KV tokens at 5,985 B/tok.",
               "serve": {
                 "dtype": ":operand=bf16",
-                "head_dtype": "int4_g32",
-                "kv_cache_tokens": 524288,
-                "kv_dtype": "fp8",
-                "max_model_len": 524288
+                "head_dtype": "int4_g32"
               },
               "size": {
-                "device_bytes": 118942332960,
+                "device_bytes": 115804469280,
                 "disk_bytes": 109000000000
               }
             },
@@ -722,18 +704,14 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-spark-fast.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-spark-fast. Base: the v1 total (108,620,000,000 B) less 2,097,152 FP8 KV tokens at 5,985 B/tok.",
               "serve": {
                 "dtype": ":operand=bf16",
                 "guided": true,
-                "head_dtype": "int4_g32",
-                "kv_cache_tokens": 2097152,
-                "kv_dtype": "fp8",
-                "max_model_len": 1048576,
-                "slots": 8
+                "head_dtype": "int4_g32"
               },
               "size": {
-                "device_bytes": 108620000000,
+                "device_bytes": 96068545280,
                 "disk_bytes": 90000000000
               }
             },
@@ -825,22 +803,18 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark. Base: the v1 total (110,330,036,752 B) less 2,097,152 FP8 KV tokens at 5,985 B/tok.",
               "serve": {
                 "guided": true,
                 "head_dtype": "fp8_g128",
-                "kv_cache_tokens": 2097152,
-                "kv_dtype": "fp8",
                 "max_batch_rows": 8192,
-                "max_model_len": 1048576,
                 "moe": "tp",
-                "slots": 8,
                 "sum_wire": "bf16",
                 "sums": "arx",
                 "weight_dtype": "mxfp8"
               },
               "size": {
-                "device_bytes": 110330036752,
+                "device_bytes": 97778582032,
                 "disk_bytes": 183207266321
               }
             },
@@ -932,22 +906,18 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-fast.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-fast. Base: the v1 total (95,205,780,480 B) less 2,097,152 FP8 KV tokens at 5,985 B/tok.",
               "serve": {
                 "guided": true,
                 "head_dtype": "fp8_g128",
-                "kv_cache_tokens": 2097152,
-                "kv_dtype": "fp8",
                 "max_batch_rows": 8192,
-                "max_model_len": 1048576,
                 "moe": "tp",
-                "slots": 8,
                 "sum_wire": "bf16",
                 "sums": "arx",
                 "weight_dtype": "mxfp8"
               },
               "size": {
-                "device_bytes": 95205780480,
+                "device_bytes": 82654325760,
                 "disk_bytes": 280158257585
               }
             },
@@ -1039,21 +1009,18 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-bf16-kv.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-bf16-kv. Base: the v1 total (110,497,808,912 B) less 1,048,576 BF16 KV tokens at 11,969 B/tok.",
               "serve": {
                 "guided": true,
                 "head_dtype": "fp8_g128",
-                "kv_cache_tokens": 1048576,
                 "max_batch_rows": 8192,
-                "max_model_len": 1048576,
                 "moe": "tp",
-                "slots": 8,
                 "sum_wire": "bf16",
                 "sums": "arx",
                 "weight_dtype": "mxfp8"
               },
               "size": {
-                "device_bytes": 110497808912,
+                "device_bytes": 97947402768,
                 "disk_bytes": 183207266321
               }
             },
@@ -1145,21 +1112,18 @@
                   ]
                 ]
               },
-              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-int4-kv.",
+              "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-int4-kv. Base: the v1 total (112,544,629,264 B) less 4,194,304 INT4 KV tokens at 3,521 B/tok.",
               "serve": {
                 "guided": true,
                 "head_dtype": "fp8_g128",
-                "kv_cache_tokens": 4194304,
                 "max_batch_rows": 8192,
-                "max_model_len": 1048576,
                 "moe": "tp",
-                "slots": 8,
                 "sum_wire": "bf16",
                 "sums": "arx",
                 "weight_dtype": "mxfp8"
               },
               "size": {
-                "device_bytes": 112544629264,
+                "device_bytes": 97776484880,
                 "disk_bytes": 183207266321
               }
             }
@@ -1167,6 +1131,33 @@
         }
       },
       "scoped": [
+        {
+          "for": {
+            "variant": "bit429-bf16-kv"
+          },
+          "kv": {
+            "ladder": [
+              "bf16"
+            ],
+            "opt_in": []
+          },
+          "note": "This variant serves BF16 KV only."
+        },
+        {
+          "for": {
+            "variant": [
+              "bit429-int4-kv",
+              "bit414-int4-kv"
+            ]
+          },
+          "kv": {
+            "ladder": [
+              "int4"
+            ],
+            "opt_in": []
+          },
+          "note": "These variants serve INT4 KV only."
+        },
         {
           "config": {
             "draft/config.json": {
@@ -1189,17 +1180,13 @@
               "activations": "bf16"
             }
           },
-          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-cuda-portable.",
+          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-cuda-portable. Base: the v1 total (117,037,858,816 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
           "serve": {
             "guided": true,
-            "head_dtype": "fp8_g128",
-            "kv_cache_tokens": 1048576,
-            "kv_dtype": "int4",
-            "max_model_len": 1048576,
-            "slots": 8
+            "head_dtype": "fp8_g128"
           },
           "size": {
-            "device_bytes": 117037858816,
+            "device_bytes": 113345822720,
             "disk_bytes": 109000000000
           }
         }
@@ -1209,6 +1196,33 @@
       "min_tesserax": ">=0.7.3",
       "note": "Intel backend root.",
       "scoped": [
+        {
+          "for": {
+            "variant": "bit429-bf16-kv"
+          },
+          "kv": {
+            "ladder": [
+              "bf16"
+            ],
+            "opt_in": []
+          },
+          "note": "This variant serves BF16 KV only."
+        },
+        {
+          "for": {
+            "variant": [
+              "bit429-int4-kv",
+              "bit414-int4-kv"
+            ]
+          },
+          "kv": {
+            "ladder": [
+              "int4"
+            ],
+            "opt_in": []
+          },
+          "note": "These variants serve INT4 KV only."
+        },
         {
           "config": {
             "generation_config.json": {
@@ -1221,17 +1235,13 @@
             "nodes": 1,
             "variant": "bit248"
           },
-          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-intel.",
+          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-intel. Base: the v1 total (117,037,858,816 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
           "serve": {
             "guided": true,
-            "head_dtype": "fp8_g128",
-            "kv_cache_tokens": 1048576,
-            "kv_dtype": "int4",
-            "max_model_len": 1048576,
-            "slots": 8
+            "head_dtype": "fp8_g128"
           },
           "size": {
-            "device_bytes": 117037858816,
+            "device_bytes": 113345822720,
             "disk_bytes": 109000000000
           }
         }
@@ -1241,6 +1251,33 @@
       "min_tesserax": ">=0.7.4",
       "note": "Metal backend root: Mac Studio recipes by weight size.",
       "scoped": [
+        {
+          "for": {
+            "variant": "bit429-bf16-kv"
+          },
+          "kv": {
+            "ladder": [
+              "bf16"
+            ],
+            "opt_in": []
+          },
+          "note": "This variant serves BF16 KV only."
+        },
+        {
+          "for": {
+            "variant": [
+              "bit429-int4-kv",
+              "bit414-int4-kv"
+            ]
+          },
+          "kv": {
+            "ladder": [
+              "int4"
+            ],
+            "opt_in": []
+          },
+          "note": "These variants serve INT4 KV only."
+        },
         {
           "config": {
             "generation_config.json": {
@@ -1258,18 +1295,14 @@
               "lanes_bf16"
             ]
           },
-          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-metal.",
+          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-metal. Base: the v1 total (116,830,779,424 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
           "serve": {
             "guided": true,
             "head_dtype": "fp8_g128",
-            "kv_cache_tokens": 1048576,
-            "kv_dtype": "int4",
-            "max_batch_rows": 2048,
-            "max_model_len": 1048576,
-            "slots": 8
+            "max_batch_rows": 2048
           },
           "size": {
-            "device_bytes": 116830779424,
+            "device_bytes": 113138743328,
             "disk_bytes": 109000000000
           }
         },
@@ -1290,18 +1323,14 @@
               "lanes_bf16"
             ]
           },
-          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-mac-studio-256gb.",
+          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-mac-studio-256gb. Base: the v1 total (177,420,000,000 B) less 2,097,152 BF16 KV tokens at 11,969 B/tok.",
           "serve": {
             "guided": true,
             "head_dtype": "fp8_g128",
-            "kv_cache_tokens": 2097152,
-            "kv_dtype": "bf16",
-            "max_batch_rows": 2048,
-            "max_model_len": 1048576,
-            "slots": 8
+            "max_batch_rows": 2048
           },
           "size": {
-            "device_bytes": 177420000000,
+            "device_bytes": 152319187712,
             "disk_bytes": 148000000000
           }
         },
@@ -1322,18 +1351,14 @@
               "lanes_bf16"
             ]
           },
-          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-mac-studio-512gb.",
+          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-mac-studio-512gb. Base: the v1 total (212,920,000,000 B) less 2,097,152 BF16 KV tokens at 11,969 B/tok.",
           "serve": {
             "guided": true,
             "head_dtype": "fp8_g128",
-            "kv_cache_tokens": 2097152,
-            "kv_dtype": "bf16",
-            "max_batch_rows": 4096,
-            "max_model_len": 1048576,
-            "slots": 8
+            "max_batch_rows": 4096
           },
           "size": {
-            "device_bytes": 212920000000,
+            "device_bytes": 187819187712,
             "disk_bytes": 181000000000
           }
         }
@@ -1343,6 +1368,33 @@
       "min_tesserax": ">=0.7.3",
       "note": "ROCm backend root.",
       "scoped": [
+        {
+          "for": {
+            "variant": "bit429-bf16-kv"
+          },
+          "kv": {
+            "ladder": [
+              "bf16"
+            ],
+            "opt_in": []
+          },
+          "note": "This variant serves BF16 KV only."
+        },
+        {
+          "for": {
+            "variant": [
+              "bit429-int4-kv",
+              "bit414-int4-kv"
+            ]
+          },
+          "kv": {
+            "ladder": [
+              "int4"
+            ],
+            "opt_in": []
+          },
+          "note": "These variants serve INT4 KV only."
+        },
         {
           "config": {
             "generation_config.json": {
@@ -1355,17 +1407,13 @@
             "nodes": 1,
             "variant": "bit248"
           },
-          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-rocm.",
+          "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-rocm. Base: the v1 total (117,037,858,816 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
           "serve": {
             "guided": true,
-            "head_dtype": "fp8_g128",
-            "kv_cache_tokens": 1048576,
-            "kv_dtype": "int4",
-            "max_model_len": 1048576,
-            "slots": 8
+            "head_dtype": "fp8_g128"
           },
           "size": {
-            "device_bytes": 117037858816,
+            "device_bytes": 113345822720,
             "disk_bytes": 109000000000
           }
         }

@@ -26,16 +26,33 @@
     }
   },
   "kind": "model",
+  "kv": {
+    "bytes_per_token": {
+      "bf16": 11969,
+      "fp8": 5985,
+      "int4": 3521
+    },
+    "ladder": [
+      "bf16",
+      "fp8"
+    ],
+    "opt_in": [
+      "int4"
+    ]
+  },
   "model": {
     "available": true,
     "default_model_name": "glm-5.3-flash",
     "gated": false,
     "id": "glm-5.3-flash",
+    "max_slots": 16,
+    "min_context": 131072,
     "native_max_model_len": 1048576,
     "owner": 3,
     "params": "320B-A18B",
     "sort": 70,
     "summary": "320B-A18B reasoning and coding model with 1M context and vision for 96 GB+ workstations and 2-node clusters.",
+    "target_context": 262144,
     "title": "GLM-5.3-Flash",
     "workload": "llm"
   },
@@ -44,12 +61,12 @@
     {
       "label": "EXLR8 bit429",
       "name": "bit429",
-      "note": "Highest-quality EXLR8 weights (MXFP8 dense). One device is sized from the 512 GB Mac Studio recipe.",
+      "note": "Highest-quality EXLR8 weights (MXFP8 dense). Base: the 512 GB Mac Studio v1 total less 2,097,152 BF16 KV tokens at 11,969 B/tok.",
       "serve": {
         "manifest": "bit429"
       },
       "size": {
-        "device_bytes": 212920000000,
+        "device_bytes": 187819187712,
         "disk_bytes": 181000000000
       },
       "status": "stable"
@@ -64,11 +81,10 @@
         "backend": "cuda"
       },
       "serve": {
-        "kv_dtype": "bf16",
         "manifest": "bit429"
       },
       "size": {
-        "device_bytes": 220995617824,
+        "device_bytes": 195894805536,
         "disk_bytes": 183207266321
       },
       "status": "stable"
@@ -83,11 +99,10 @@
         "backend": "cuda"
       },
       "serve": {
-        "kv_dtype": "int4",
         "manifest": "bit429"
       },
       "size": {
-        "device_bytes": 225089258528,
+        "device_bytes": 195552969760,
         "disk_bytes": 183207266321
       },
       "status": "stable"
@@ -96,7 +111,7 @@
       "label": "EXLR8 bit414",
       "min_tesserax": ">=0.8.0",
       "name": "bit414",
-      "note": "EXLR8 bit414 on 2x RTX PRO 6000 TP=2. One device is sized as both ranks together because only TP=2 was measured.",
+      "note": "EXLR8 bit414 on 2x RTX PRO 6000 TP=2. One device is sized as both rank bases together because only TP=2 was measured.",
       "requires": {
         "arch": "sm_120",
         "backend": "cuda"
@@ -105,7 +120,7 @@
         "manifest": "bit414"
       },
       "size": {
-        "device_bytes": 189835715584,
+        "device_bytes": 180422124544,
         "disk_bytes": 175306268777
       },
       "status": "stable"
@@ -120,11 +135,10 @@
         "backend": "cuda"
       },
       "serve": {
-        "kv_dtype": "int4",
         "manifest": "bit414"
       },
       "size": {
-        "device_bytes": 189651690496,
+        "device_bytes": 180421600256,
         "disk_bytes": 175306268777
       },
       "status": "stable"
@@ -146,12 +160,12 @@
       "default": true,
       "label": "EXLR8 bit248",
       "name": "bit248",
-      "note": "EXLR8 bit248 with 1M context on one 128 GB device. Sized from the v1 recipes' total memory.",
+      "note": "EXLR8 bit248 with 1M context on one 128 GB device. Base: the v1 total less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
       "serve": {
         "manifest": "bit248"
       },
       "size": {
-        "device_bytes": 117037858816,
+        "device_bytes": 113345822720,
         "disk_bytes": 109000000000
       },
       "status": "stable"
@@ -159,7 +173,7 @@
     {
       "label": "EXLR8 bit201",
       "name": "bit201",
-      "note": "Smallest EXLR8 weights for one RTX PRO 6000 or DGX Spark. Sized from the v1 RTX PRO 6000 recipe's total memory.",
+      "note": "Smallest EXLR8 weights for one RTX PRO 6000 or DGX Spark. Base: the v1 RTX PRO 6000 total less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
       "requires": {
         "arch": "sm_12*",
         "backend": "cuda"
@@ -168,7 +182,7 @@
         "manifest": "bit201"
       },
       "size": {
-        "device_bytes": 94773897984,
+        "device_bytes": 91081861888,
         "disk_bytes": 90000000000
       },
       "status": "stable"

@@ -364,6 +364,52 @@
         }
       ]
     },
+    "flux3-klein": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "lower": {
+          "compute": "bf16",
+          "pins": {
+            "activations": "bf16"
+          }
+        },
+        "min_tesserax": ">=0.8.0",
+        "serve": {
+          "image_size": 1024,
+          "served_model_name": "flux3-klein",
+          "task": "image"
+        },
+        "weights": {
+          "hf": "kindlingai/flux-3-image-klein-exlr8@d35a95bfe886c8ff3570ab287816f9343e1272f0"
+        }
+      },
+      "kind": "model",
+      "model": {
+        "available": false,
+        "default_model_name": "flux3-klein",
+        "gated": false,
+        "id": "flux3-klein",
+        "owner": 3,
+        "params": "5.6B+4B",
+        "sort": 0,
+        "summary": "Fast 5.6B DiT + 4B text-encoder text-to-image model in EXLR8 K4 for 1024x1024 generation on single-GPU, Spark, Strix Halo, and Apple Silicon hosts.",
+        "title": "FLUX.3 klein",
+        "workload": "image"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "default": true,
+          "label": "EXLR8 K4",
+          "name": "k4",
+          "note": "EXLR8 K4 weights with BF16 compute and activations, 1024x1024 images in 16 steps.",
+          "size": {
+            "device_bytes": 8491055616
+          },
+          "status": "experimental"
+        }
+      ]
+    },
     "glm-5.3": {
       "$schema": "../schema/model.v2.json",
       "base": {

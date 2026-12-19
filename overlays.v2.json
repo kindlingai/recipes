@@ -468,6 +468,100 @@
       },
       "schema": "2.0.0"
     },
+    "flux3-klein": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "flux3-klein",
+      "overlays": {
+        "cuda": {
+          "overlays": {
+            "sm_120": {
+              "note": "tesserax 0.8.0 size --task image --image-size 1024 on RTX 5090 (sm_120): weights 5,493,700,096 + scratch 2,217,346,048 = 7,711,047,024 B.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "size": {
+                    "device_bytes": 7711047024
+                  }
+                }
+              ],
+              "source": "hand"
+            },
+            "sm_121": {
+              "note": "Unified memory need on DGX Spark (GB10), measured with tesserax 0.8.0 at 1024px: 8,487,123,744 B.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "size": {
+                    "device_bytes": 8487123744
+                  }
+                }
+              ],
+              "source": "hand"
+            },
+            "sm_86": {
+              "note": "tesserax 0.8.0 size --task image --image-size 1024 on RTX 3090 (sm_86): weights 5,493,700,096 + scratch 2,217,346,048 = 7,711,047,024 B.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "size": {
+                    "device_bytes": 7711047024
+                  }
+                }
+              ],
+              "source": "hand"
+            },
+            "sm_89": {
+              "note": "tesserax 0.8.0 size --task image --image-size 1024 on RTX 4090 (sm_89): weights 5,493,700,096 + scratch 2,217,346,048 = 7,711,047,024 B.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "size": {
+                    "device_bytes": 7711047024
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          }
+        },
+        "metal": {
+          "overlays": {
+            "applegpu_g14s": {
+              "note": "tesserax 0.8.0 size --task image --image-size 1024 on Apple M2 Max: weights 5,493,700,096 + scratch 2,219,443,200 + load copy 777,912,320 = 8,491,055,616 B, the variant size.",
+              "source": "hand"
+            }
+          }
+        },
+        "rocm": {
+          "overlays": {
+            "gfx1151": {
+              "note": "tesserax 0.8.0 size --task image --image-size 1024 on Strix Halo (gfx1151): weights 5,493,700,096 + kv 400 + scratch 2,215,773,184 + load copy 777,912,320 = 8,487,386,000 B.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "size": {
+                    "device_bytes": 8487386000
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          }
+        }
+      },
+      "schema": "2.0.0"
+    },
     "glm-5.3": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

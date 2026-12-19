@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """Lint recipes against the standard (template/, CONTRIBUTING.md "The recipe standard").
 
-  python3 tools/lint_recipe.py [DIR ...] [--strict]
+  python3 tools/lint_recipe.py [DIR ...] [--strict] [--cli-json FILE | --tesserax BIN]
+  python3 tools/lint_recipe.py --vectors DIR [--cli-json FILE | --tesserax BIN]
+
+The [serve] keys and [weights.extra] companions a shared recipe may set come from tessera's cli.json (tools/vocab.py:
+`BIN --cli-json`, a cli.json file, or the pinned tools/tessera-cli.json); this file keeps only the value rules for the
+keys tessera value-checks (recipe.remote_checked). --vectors DIR runs the recipe.toml checks over the cli repo's shared
+tests/recipe_vectors: every ok/*.toml must pass, and every bad/*.toml must fail unless managed.txt lists it as one only
+managed readers (the cli, the portal) reject. It prints one line per vector.
 
 Without DIRs, every non-external, non-retired recipe. Any Dockerfile, any unsafe/unpinned recipe.toml entry (module,
 script, names, weights.path, disallowed [serve] flags, unpinned HF refs, or invalid peer-to-peer magnet URIs), any `--recipe <file>.toml`
@@ -16,9 +23,12 @@ Checks:
   README           title line and card first; H2 order Results, Quickstart, What you need, Settings, Other sizes,
                    Help, Engine pin, License; extra H2 sections only between Settings and Other sizes; no
                    `--recipe <file>.toml` invocations (use a recipe directory such as `--recipe .`)
-  recipe.toml      valid TOML, declarative-only (no module/script/names/weights.path or serve.trust_chat_template/
-                   tune/host at top-level or under [profile.*]), every HF ref pinned to a 40-char commit SHA, and
-                   every peer-to-peer magnet URI (`magnet`, `extra_magnets`) valid with a pinned info-hash
+  recipe.toml      valid TOML, declarative-only (no module/script/names/weights.path at top-level or under
+                   [profile.*]), [serve] keys and [weights.extra]/extra_magnets companions that tessera's cli.json
+                   allows, tessera's value rules for draft/vision_path/kv_store and the live knobs, tessera's live
+                   companion rules (base and each profile), a default_profile that names a profile, every HF ref pinned
+                   to a 40-char commit SHA, and every peer-to-peer magnet URI (`magnet`, `extra_magnets`) valid with a
+                   pinned info-hash
   compose          one service on the host network running a published engine image pinned by digest, the OpenAI API
                    on port 8100, no `build:` key; every ${VAR} it references is documented in .env.example
   no builds        no Dockerfile in the folder, no `build` object in kindling.json
@@ -26,13 +36,16 @@ Checks:
                    cold prefill points (8K/32K/128K within max_context), concurrency points (1/2/4/8 within
                    max_concurrent), and Needle recall (when max_context >= 132072)
 """
+import argparse
 import json
+import math
 import re
 import sys
 import tomllib
 from pathlib import Path
 
 import managed
+import vocab
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -59,66 +72,9 @@ RECIPE_FILE_NEGATION = re.compile(
 FENCE_OPEN = re.compile(r'^(`{3,}|~{3,})')
 README_CD_PATH = re.compile(r'^\s*cd[ \t]+(?:recipes/)?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/?(?:[ \t]|$)')
 FORBIDDEN_RECIPE_KEYS = ('module', 'script', 'names')
-# Mirrors tessera_recipe::REMOTE_ALLOW (+ value-checked draft, kv_store, vision_path, and live::knob).
-ALLOWED_SERVE_KEYS = frozenset({
-    'allow_weight_streaming',
-    'attic',
-    'bounded_kv',
-    'bounded_kv_bias_scale',
-    'bounded_kv_prefix',
-    'classes',
-    'default_reasoning_effort',
-    'default_thinking_budget',
-    'diarizer_manifest',
-    'draft_shape',
-    'dtype',
-    'explain_lowering',
-    'guided',
-    'head_dtype',
-    'image_size',
-    'kv_cache_tokens',
-    'kv_dtype',
-    'kv_keep',
-    'kv_system_after',
-    'layers',
-    'loop_guard',
-    'manifest',
-    'max_batch_rows',
-    'max_connections',
-    'max_model_len',
-    'moe',
-    'mtp',
-    'no_host_embed',
-    'parts',
-    'prefix_marks',
-    'priority',
-    'read_threads',
-    'reads',
-    'reject_unknown_fields',
-    'require_fast_path',
-    'require_favored',
-    'reuse_prefix',
-    'sampling_defaults',
-    'served_model_name',
-    'shape',
-    'slots',
-    'spec_adaptive',
-    'spec_len',
-    'stage_weights',
-    'sum_wire',
-    'sums',
-    'swap_quantum',
-    'task',
-    'voc_strides',
-    'weight_dtype',
-})
-LIVE_MANIFEST_KEYS = frozenset({'asr_manifest', 'tts_manifest'})
-LIVE_INT_MIN_ONE = frozenset({'asr_batch', 'tts_slots', 'tts_context'})
-LIVE_INT_MIN_ZERO = frozenset({'live_tts_ahead_ms'})
-LIVE_BOOL_KEYS = frozenset({'asr_priority'})
 LIVE_COMPONENT = re.compile(r'\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z')
 U32_MAX = (1 << 32) - 1
-SAFE_MODE_VALUES = frozenset({'auto', 'off', 'none'})
+VISION_PATH_VALUES = frozenset({'auto', 'off', 'none'})
 RECIPE_FILE_ARG_MSG = (
     'passes a .toml file to `--recipe` (use a recipe directory such as `--recipe .` '
     'so it works on all tesserax versions)'
@@ -294,38 +250,145 @@ def _check_benchmarks(rel, kindling, models, add):
                                  '(bench/bench.py default level runs 128K needle)')
 
 
-def _safe_mode_val(val):
-    return val is False or (isinstance(val, str) and val in SAFE_MODE_VALUES)
+# Value rules for the [serve] keys tessera value-checks in a shared recipe (cli.json recipe.remote_checked), as in
+# tessera frontend/recipe/src/lib.rs safe_serve_entry and live.rs knob. Which keys exist comes from cli.json; a
+# value-checked key with no rule here is a finding until one is added (test_recipe_vectors.py checks the coverage).
 
-
-def _safe_kv_store_item(raw):
-    if not isinstance(raw, str):
+def _kv_bytes(s):
+    """tessera kv parse_bytes: a positive N with a M, G or T suffix."""
+    s = s.strip()
+    num, unit = s[:-1], s[-1:]
+    if unit not in ('M', 'G', 'T') or not num or num != num.strip() or '_' in num:
         return False
-    t = raw.strip()
-    if not t or t.startswith('@'):
+    try:
+        n = float(num)
+    except ValueError:
         return False
-    if t in ('off', 'none'):
-        return True
-    for part in t.split(';'):
-        p = part.strip()
-        if not p:
-            continue
-        if p in ('off', 'none'):
-            continue
-        if p.startswith('ram:') and '/' not in p and '\\' not in p:
-            continue
-        return False
-    return True
+    return math.isfinite(n) and n > 0
 
 
-def _safe_kv_store_val(val):
+def _kv_ram_tier(entry):
+    """tessera kv parse_tier + build_store + resolve_cache, true only for a valid RAM tier."""
+    parts = entry.split(',')
+    if parts[0].strip() not in ('ram:', 'mem:'):
+        return False  # ssd: and remote: tiers are not RAM; anything else does not parse
+    sized = False
+    for kv in parts[1:]:
+        kv = kv.strip()
+        if not kv:
+            continue
+        k, eq, v = kv.partition('=')
+        k, v = k.strip(), v.strip()
+        if not eq:
+            return False
+        if k == 'size':
+            if not _kv_bytes(v):
+                return False
+            sized = True
+        elif k == 'keep':
+            if v not in ('system', 'sessions', 'all'):
+                return False
+        elif k == 'name':
+            if not v:
+                return False
+        elif k in ('persist', 'spare_ram_cache'):
+            if v in ('on', 'true'):
+                return False  # persist is for ssd:, and a ram: store cannot attach a spare_ram cache
+            if v not in ('off', 'false'):
+                return False
+        elif k == 'spare_ram_floor':
+            if not _kv_bytes(v):
+                return False
+        else:
+            return False  # cache=, group=, cap=, weight= cannot apply to a ram: store; others are unknown
+    return sized
+
+
+def _kv_cache(entry):
+    """tessera kv parse_cache: cache:NAME,kind=spare_ram[,floor=N]."""
+    parts = entry.split(',')
+    if not parts[0].strip()[len('cache:'):].strip():
+        return False
+    kind = None
+    for kv in parts[1:]:
+        k, eq, v = kv.partition('=')
+        if not eq:
+            return False
+        k, v = k.strip(), v.strip()
+        if k == 'kind':
+            kind = v
+        elif k != 'floor' or not _kv_bytes(v):
+            return False
+    return kind == 'spare_ram'
+
+
+def _kv_store_item(raw):
+    """tessera safe_kv_store for one string: not @FILE, and KvConfig::parse gives only RAM tiers."""
+    if not isinstance(raw, str) or raw.lstrip().startswith('@'):
+        return False
+    disabled = tiers = False
+    for entry in raw.strip().split(';'):
+        entry = entry.strip()
+        if not entry:
+            continue
+        if entry in ('none', 'off'):
+            disabled = True
+        elif entry.startswith('cache:'):
+            if not _kv_cache(entry):
+                return False
+        elif _kv_ram_tier(entry):
+            tiers = True
+        else:
+            return False
+    return not (disabled and tiers)
+
+
+def _kv_store_ok(val):
     if val is False:
         return True
-    if isinstance(val, str):
-        return _safe_kv_store_item(val)
     if isinstance(val, list):
-        return all(_safe_kv_store_item(item) for item in val)
-    return False
+        return all(_kv_store_item(item) for item in val)
+    return _kv_store_item(val)
+
+
+def _int_in(lo):
+    return lambda v: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= U32_MAX
+
+
+_component = (lambda v: isinstance(v, str) and bool(LIVE_COMPONENT.match(v)),
+              'invalid manifest name {val!r}; must be a single path component')
+_positive = (_int_in(1), f'{{val!r}}; must be a positive integer (1..={U32_MAX})')
+CHECKED_SERVE = {
+    'draft': (lambda v: v is False or v == 'auto',
+              'non-keyword value {val!r}; use `"auto"` (the bundled drafter) or `false` '
+              '(pin a drafter repo under `[weights].extra`)'),
+    'vision_path': (lambda v: v is False or (isinstance(v, str) and v in VISION_PATH_VALUES),
+                    'non-keyword value {val!r}; use `"auto"`, `"off"`, `"none"` or `false` '
+                    '(pin extra repos under `[weights].extra`)'),
+    'kv_store': (_kv_store_ok, '{val!r}; published recipes only allow `false`, `off`, `none`, or `ram:`/`mem:` tiers'),
+    'asr_manifest': _component,
+    'tts_manifest': _component,
+    'asr_batch': _positive,
+    'tts_slots': _positive,
+    'tts_context': _positive,
+    'live_tts_ahead_ms': (_int_in(0), f'{{val!r}}; must be a non-negative integer (0..={U32_MAX})'),
+    'asr_priority': (lambda v: isinstance(v, bool), '{val!r}; must be a boolean'),
+}
+
+_VOCAB = None
+
+
+def engine_vocab():
+    """The engine vocabulary lint checks against (set by main(); the pinned cli.json otherwise)."""
+    global _VOCAB
+    if _VOCAB is None:
+        _VOCAB = vocab.load()
+    return _VOCAB
+
+
+def set_engine_vocab(v):
+    global _VOCAB
+    _VOCAB = v
 
 
 def _update_fence(fence, stripped):
@@ -384,12 +447,20 @@ def _check_weights_table(weights, prefix, add):
         ref = weights['hf']
         if not isinstance(ref, str) or not managed.HF_PIN.match(ref):
             add('recipe.toml', f'`{prefix}weights.hf` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
+    companions = engine_vocab().serve_extra
+
+    def companion(table, k):
+        if k.replace('-', '_') not in companions:
+            add('recipe.toml', f'`{prefix}weights.{table}.{k}` is not a companion tesserax accepts in a shared recipe '
+                               f'({", ".join(sorted(companions))})')
+
     if 'extra' in weights:
         extra = weights['extra']
         if not isinstance(extra, dict):
             add('recipe.toml', f'`{prefix}weights.extra` must be a table mapping component names to pinned Hugging Face repos')
         else:
             for k, ref in sorted(extra.items()):
+                companion('extra', k)
                 if not isinstance(ref, str) or not managed.HF_PIN.match(ref):
                     add('recipe.toml', f'`{prefix}weights.extra.{k}` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
     if 'magnet' in weights:
@@ -408,6 +479,8 @@ def _check_weights_table(weights, prefix, add):
             for k, mag in sorted(extra_mags.items()):
                 if not managed.EXTRA_KEY.match(k):
                     add('recipe.toml', f'`{prefix}weights.extra_magnets.{k}` has invalid key name {k!r}')
+                else:
+                    companion('extra_magnets', k)
                 if not isinstance(mag, str) or not managed.MAGNET_URI.match(mag):
                     add('recipe.toml', f'`{prefix}weights.extra_magnets.{k}` ({mag!r}) is not a valid peer-to-peer magnet URI')
 
@@ -422,28 +495,25 @@ def _check_recipe_table(table, prefix, add):
         _check_weights_table(table['weights'], prefix, add)
     serve = table.get('serve')
     if isinstance(serve, dict):
+        v = engine_vocab()
         for key, val in serve.items():
             norm = key.replace('-', '_')
-            if norm in ('draft', 'vision_path'):
-                if not _safe_mode_val(val):
-                    add('recipe.toml', f'sets `{prefix}serve.{key}` to non-keyword value {val!r}; use `auto`, `off`, or `none` (pin extra repos under `[weights].extra`)')
-            elif norm == 'kv_store':
-                if not _safe_kv_store_val(val):
-                    add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; published recipes only allow `off`, `none`, or `ram:...` tiers')
-            elif norm in LIVE_MANIFEST_KEYS:
-                if not isinstance(val, str) or not LIVE_COMPONENT.match(val):
-                    add('recipe.toml', f'sets `{prefix}serve.{key}` to invalid manifest name {val!r}; must be a single path component')
-            elif norm in LIVE_INT_MIN_ONE:
-                if not isinstance(val, int) or isinstance(val, bool) or not (1 <= val <= U32_MAX):
-                    add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; must be a positive integer (1..={U32_MAX})')
-            elif norm in LIVE_INT_MIN_ZERO:
-                if not isinstance(val, int) or isinstance(val, bool) or not (0 <= val <= U32_MAX):
-                    add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; must be a non-negative integer (0..={U32_MAX})')
-            elif norm in LIVE_BOOL_KEYS:
-                if not isinstance(val, bool):
-                    add('recipe.toml', f'sets `{prefix}serve.{key}` to {val!r}; must be a boolean')
-            elif norm not in ALLOWED_SERVE_KEYS:
+            if norm in v.serve_checked:
+                rule = CHECKED_SERVE.get(norm)
+                if rule is None:
+                    add('recipe.toml', f'sets `{prefix}serve.{key}`, whose value tesserax checks, and lint_recipe.py has no '
+                                       'rule for it yet (add one to CHECKED_SERVE)')
+                elif not rule[0](val):
+                    add('recipe.toml', f'sets `{prefix}serve.{key}` to ' + rule[1].format(val=val))
+            elif norm not in v.serve_allow:
                 add('recipe.toml', f'sets disallowed `{prefix}serve.{key}`; leave host/path/network/code flags to explicit CLI flags')
+
+
+def recipe_toml_findings(text):
+    """The recipe.toml findings for one recipe.toml text, as messages; empty when it is safe to publish."""
+    out = []
+    _check_recipe_text(text, lambda _f, m: out.append(m))
+    return out
 
 
 def _check_recipe_toml(d, add):
@@ -451,8 +521,17 @@ def _check_recipe_toml(d, add):
     if not recipe.is_file():
         return
     try:
-        doc = tomllib.loads(recipe.read_text())
-    except (OSError, tomllib.TOMLDecodeError) as e:
+        text = recipe.read_text()
+    except OSError as e:
+        add('recipe.toml', f'does not parse: {e}')
+        return
+    _check_recipe_text(text, add)
+
+
+def _check_recipe_text(text, add):
+    try:
+        doc = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
         add('recipe.toml', f'does not parse: {e}')
         return
     _check_recipe_table(doc, '', add)
@@ -470,6 +549,74 @@ def _check_recipe_toml(d, add):
         )
         if not all_profiles_have_source:
             add('recipe.toml', 'missing weight source: specify `weights.hf` and/or peer-to-peer `weights.magnet`')
+    profile_dicts = {n: p for n, p in profiles.items() if isinstance(p, dict)} if isinstance(profiles, dict) else {}
+    default = doc.get('default_profile')
+    if default is not None and default not in profile_dicts:
+        add('recipe.toml', f'`default_profile` {default!r} names no [profile.*] table '
+                           f'({", ".join(sorted(profile_dicts)) or "there are none"})')
+    for label, serve, extra in _flat_recipes(doc, profile_dicts):
+        why = _live_problem(serve, extra)
+        if why:
+            add('recipe.toml', f'{label}: {why}')
+
+
+# Cross-field rules for live companions, as in tessera frontend/recipe/src/live.rs check(), run on the base recipe and
+# on each profile applied onto it.
+LIVE_ASR_KNOBS = ('asr_manifest', 'asr_batch', 'asr_priority')
+LIVE_TTS_KNOBS = ('tts_manifest', 'tts_slots', 'tts_context', 'live_tts_ahead_ms')
+LIVE_SPEECH_KNOBS = ('voc_strides', 'codec_path')
+LIVE_PIN_PART = re.compile(r'\A[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*\Z')
+
+
+def _live_pin(spec):
+    """tessera live::pin: owner/name@<40 hex>, with no path steps."""
+    if not isinstance(spec, str) or '@' not in spec:
+        return False
+    repo, commit = spec.split('@', 1)
+    owner, slash, name = repo.partition('/')
+    return (bool(slash) and len(commit) == 40 and all(c in '0123456789abcdefABCDEF' for c in commit)
+            and bool(LIVE_PIN_PART.match(owner)) and bool(LIVE_PIN_PART.match(name)))
+
+
+def _flat_recipes(doc, profiles):
+    """(label, serve, weights.extra) for the base recipe and each profile applied onto it (tessera profile::apply)."""
+    def table(t, key):
+        v = t.get(key) if isinstance(t, dict) else None
+        return v if isinstance(v, dict) else {}
+
+    base_serve, base_extra = table(doc, 'serve'), table(table(doc, 'weights'), 'extra')
+    yield 'recipe', base_serve, base_extra
+    for name, prof in profiles.items():
+        serve = dict(base_serve)
+        unset = prof.get('unset')
+        for key in unset if isinstance(unset, list) else []:
+            if isinstance(key, str):
+                serve.pop(key, None)
+                serve.pop(key.replace('-', '_'), None)
+        serve.update(table(prof, 'serve'))
+        yield f'profile.{name}', serve, {**base_extra, **table(table(prof, 'weights'), 'extra')}
+
+
+def _live_problem(serve, extra):
+    """Why tesserax refuses this flat recipe's live settings, or None."""
+    serve_keys = {k.replace('-', '_') for k in serve}
+    extra_keys = {k.replace('-', '_') for k in extra}
+    if len(serve_keys) != len(serve) or len(extra_keys) != len(extra):
+        return 'repeats a serve or extra option (as both `-` and `_` spellings)'
+    has = lambda names: any(n in serve_keys for n in names)
+    task = next((v for k, v in serve.items() if k.replace('-', '_') == 'task'), None)
+    if task != 'live':
+        if has(LIVE_ASR_KNOBS) or has(LIVE_TTS_KNOBS) or extra_keys & {'asr', 'tts'}:
+            return 'sets live options (asr_*/tts_* knobs or an asr/tts companion) without `serve.task = "live"`'
+        return None
+    if 'asr' not in extra_keys:
+        return 'a live recipe needs a `[weights.extra]` asr companion'
+    for k, spec in extra.items():
+        if k.replace('-', '_') in ('asr', 'tts', 'vad') and not _live_pin(spec):
+            return f'live companion `weights.extra.{k}` is not `owner/name@<40 hex commit>`'
+    if 'tts' not in extra_keys and (has(LIVE_TTS_KNOBS) or has(LIVE_SPEECH_KNOBS) or extra_keys & set(LIVE_SPEECH_KNOBS)):
+        return 'live speech options (tts_* knobs, voc_strides, codec_path) need a `[weights.extra]` tts companion'
+    return None
 
 
 def is_hard_finding(file, msg):
@@ -592,15 +739,67 @@ def recipes():
     return out
 
 
+def _managed_only(base):
+    """bad/ vectors only managed readers (the cli, the portal) reject, from managed.txt; None when it is absent."""
+    path = base / 'managed.txt'
+    if not path.is_file():
+        return None
+    names = (line.split('#', 1)[0].strip() for line in path.read_text().splitlines())
+    return {n.removeprefix('bad/') for n in names if n}
+
+
+def vector_results(vectors_dir):
+    """(name, want, findings) per vector under a recipe_vectors folder. want is 'ok' (lint must accept), 'bad' (lint
+    must reject), or 'managed' (a bad vector only managed readers reject, listed in managed.txt, or every bad vector
+    when an older cli tag has no managed.txt)."""
+    base = Path(vectors_dir)
+    managed_only = _managed_only(base)
+    out = []
+    for kind in ('ok', 'bad'):
+        for f in sorted((base / kind).glob('*.toml')):
+            want = kind if kind == 'ok' or (managed_only is not None and f.name not in managed_only) else 'managed'
+            out.append((f'{kind}/{f.name}', want, recipe_toml_findings(f.read_text(errors='replace'))))
+    return out
+
+
+def lint_vectors(vectors_dir):
+    """Print one line per vector; exit 1 when lint disagrees with a vector, or there are none."""
+    results = vector_results(vectors_dir)
+    if not results:
+        sys.exit(f'lint_recipe: no ok/*.toml or bad/*.toml under {vectors_dir}')
+    listed = _managed_only(Path(vectors_dir)) is not None
+    if not listed:
+        print(f'::notice::{vectors_dir} has no managed.txt (a cli tag before it existed): checking ok/ vectors only')
+    wrong = 0
+    for name, want, found in results:
+        if want == 'ok' and found:
+            wrong += 1
+            print(f'::error file={name}::lint rejects a vector the engine accepts: {found[0]}')
+        elif want == 'bad' and not found:
+            wrong += 1
+            print(f'::error file={name}::lint accepts a vector the engine rejects (or list it in managed.txt if only '
+                  'managed readers reject it)')
+        else:
+            state = 'rejected' if found else 'accepted'
+            print(f'vectors: {name}: {state}' + (' (managed readers only)' if want == 'managed' and listed else ''))
+    print(f'vectors: {len(results)} vector(s), {wrong} wrong')
+    if wrong:
+        sys.exit(1)
+
+
 def main():
-    args = [a for a in sys.argv[1:]]
-    strict = '--strict' in args
-    dirs = [a for a in args if not a.startswith('--')]
-    for a in args:
-        if a.startswith('--') and a != '--strict':
-            raise SystemExit(f'lint_recipe: unknown option {a}')
-    if not dirs:
-        dirs = sorted(recipes())
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('dirs', nargs='*', metavar='DIR', help='recipe folders (default: every non-external, non-retired recipe)')
+    ap.add_argument('--strict', action='store_true', help='every finding is an error')
+    ap.add_argument('--vectors', metavar='DIR', help="lint the cli repo's tests/recipe_vectors instead of recipes")
+    vocab.add_arguments(ap)
+    args = ap.parse_args()
+    set_engine_vocab(vocab.from_args(args, 'lint_recipe'))
+    if args.vectors:
+        lint_vectors(args.vectors)
+        return
+    strict = args.strict
+    dirs = args.dirs or sorted(recipes())
 
     models = _load_models()
     total = 0

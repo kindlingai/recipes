@@ -1,4 +1,5 @@
 """python3 -m unittest discover -s tools: recipe.toml declarative/pin checks and --recipe directory lint."""
+import dataclasses
 import json
 import sys
 import tempfile
@@ -7,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lint_recipe as lr  # noqa: E402
+import vocab  # noqa: E402
 
 REL = 'demo/rtx-pro-6000/1x/exlr8-tessera'
 SHA = 'a' * 40
@@ -17,6 +19,8 @@ MAGNET_V1_HEX = 'magnet:?xt=urn:btih:' + 'b' * 40
 MAGNET_V1_B32 = 'magnet:?xt=urn:btih:' + 'A' * 32
 MAGNET_HYBRID = f'magnet:?xt=urn:btih:{"c" * 40}&xt=urn:btmh:1220{"d" * 64}&dn=demo'
 MAGNET_DRAFT = 'magnet:?xt=urn:btmh:1220' + 'e' * 64
+ASR = f'kindlingai/demo-asr@{SHA}'
+TTS = f'kindlingai/demo-tts@{SHA}'
 
 
 def _base_readme(extra=''):
@@ -70,6 +74,19 @@ def _base_toml(top='', serve='', tail=''):
     )
 
 
+def _live_toml(serve='', tts=True):
+    extra = f'asr = "{ASR}", tts = "{TTS}"' if tts else f'asr = "{ASR}"'
+    return (
+        'name = "demo-live"\n'
+        '[weights]\n'
+        f'hf = "{HF}"\n'
+        f'extra = {{ {extra} }}\n\n'
+        '[serve]\n'
+        'task = "live"\n'
+        f'{serve}'
+    )
+
+
 class LintRecipeSafetyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -87,6 +104,7 @@ class LintRecipeSafetyTests(unittest.TestCase):
 
     def tearDown(self):
         lr.ROOT = self.old_root
+        lr.set_engine_vocab(None)
         self.tmp.cleanup()
 
     def write(self, rel, text):
@@ -286,7 +304,7 @@ class LintRecipeSafetyTests(unittest.TestCase):
     def test_allows_080_bounded_kv_and_live_serve_keys(self):
         self.write(
             f'{REL}/recipe.toml',
-            _base_toml(
+            _live_toml(
                 serve=(
                     'bounded_kv = "merge"\n'
                     'bounded_kv_bias_scale = 1.0\n'
@@ -318,8 +336,93 @@ class LintRecipeSafetyTests(unittest.TestCase):
             ('asr_priority', '"yes"'),
         ):
             with self.subTest(key=key, val=val):
-                self.write(f'{REL}/recipe.toml', _base_toml(serve=f'{key} = {val}\n'))
+                self.write(f'{REL}/recipe.toml', _live_toml(serve=f'{key} = {val}\n'))
                 self.assertTrue(any(f'serve.{key}' in m for _, m in self.hard_findings()))
+
+    def test_live_toml_fixture_is_clean(self):
+        self.write(f'{REL}/recipe.toml', _live_toml())
+        self.assertEqual(self.hard_findings(), [])
+
+    def serve_findings(self, serve):
+        self.write(f'{REL}/recipe.toml', _base_toml(serve=serve))
+        return [m for _, m in self.hard_findings()]
+
+    def test_settled_value_rules_follow_tessera(self):
+        # Decision #4: tessera (frontend/recipe/src/lib.rs safe_serve_entry) is right.
+        for serve in (
+            'draft = false\n', 'draft = "auto"\n',
+            'vision_path = false\n', 'vision_path = "auto"\n', 'vision_path = "off"\n', 'vision_path = "none"\n',
+            'kv_store = false\n', 'kv_store = "off"\n', 'kv_store = "none"\n', 'kv_store = []\n',
+            'kv_store = "ram:,size=4G,keep=system"\n',
+            'kv_store = ["ram:,size=4G,name=hot", "mem:,size=8G,name=warm"]\n',
+            'kv_store = "cache:c,kind=spare_ram,floor=1G; ram:,size=1.5G,persist=off,spare_ram_floor=2G"\n',
+        ):
+            with self.subTest(ok=serve):
+                self.assertEqual(self.serve_findings(serve), [])
+        for serve in (
+            'draft = true\n', 'draft = "false"\n', 'draft = "off"\n', 'draft = "none"\n', 'draft = "a/b"\n',
+            'vision_path = true\n', 'vision_path = "/etc/v"\n',
+            'kv_store = true\n', 'kv_store = 1\n', 'kv_store = ["ram:,size=4G", 3]\n', 'kv_store = " @/etc/f"\n',
+            'kv_store = "ram:"\n', 'kv_store = "ram:,size=0G"\n', 'kv_store = "ram:,size=4X"\n',
+            'kv_store = "ram:,size=4G,cache=c"\n', 'kv_store = "ram:,size=4G,spare_ram_cache=on"\n',
+            'kv_store = "ram:,size=4G,group=g"\n', 'kv_store = "ram:,size=4G,persist=on"\n',
+            'kv_store = "off;ram:,size=4G"\n', 'kv_store = "cache:c,kind=other"\n',
+            'kv_store = ["ram:,size=4G", "remote:10.0.0.2:7000,size=1G"]\n',
+        ):
+            with self.subTest(bad=serve):
+                found = self.serve_findings(serve)
+                self.assertTrue(any('serve.' + serve.split(' ')[0] in m for m in found), found)
+
+    def test_allows_tessera_only_serve_keys(self):
+        self.assertEqual(self.serve_findings(
+            'diarizer_manifest = "sortformer"\ndraft_shape = "4"\ndraft_head_dtype = "bf16"\nexplain_lowering = true\n'
+            'max_connections = 64\nparts = 2\npriority = 1\nreject_unknown_fields = true\nstage_weights = true\n'
+            'swap_quantum = 8\n'), [])
+
+    def test_weights_extra_keys_come_from_cli_json(self):
+        for extra in (f'script = "{HF}"', f'vision_path = "{HF}", dense_overlay = "{HF}"'):
+            self.write(f'{REL}/recipe.toml', f'name = "demo"\n[weights]\nhf = "{HF}"\nextra = {{ {extra} }}\n')
+            found = [m for _, m in self.hard_findings()]
+            self.assertEqual(bool(found), extra.startswith('script'), found)
+        self.write(f'{REL}/recipe.toml',
+                   f'name = "demo"\n[weights]\nhf = "{HF}"\nextra_magnets = {{ bogus = "{MAGNET_DRAFT}" }}\n')
+        self.assertTrue(any('weights.extra_magnets.bogus' in m for _, m in self.hard_findings()))
+
+    def test_live_cross_field_rules(self):
+        for toml, why in (
+            (_base_toml(serve='asr_priority = true\n'), 'without `serve.task = "live"`'),
+            (_base_toml().replace(f'draft = "{DRAFT}"', f'asr = "{ASR}"'), 'without `serve.task = "live"`'),
+            (_base_toml().replace('task = "generate"', 'task = "live"'), 'needs a `[weights.extra]` asr'),
+            (_live_toml(serve='tts_slots = 2\n', tts=False), 'need a `[weights.extra]` tts'),
+            (_live_toml(tts=False).replace(f'asr = "{ASR}"', 'asr = "kindlingai/asr@main"'), 'asr'),
+            (_live_toml() + '\n[profile.text]\nunset = ["task"]\n', 'profile.text: sets live options'),
+            (_live_toml(serve='tts-slots = 1\ntts_slots = 1\n'), 'repeats'),
+        ):
+            with self.subTest(why=why):
+                self.write(f'{REL}/recipe.toml', toml)
+                found = [m for _, m in self.hard_findings()]
+                self.assertTrue(any(why in m for m in found), found)
+
+    def test_default_profile_must_name_a_profile(self):
+        self.write(f'{REL}/recipe.toml', _base_toml(top='default_profile = "fast"\n'))
+        self.assertTrue(any('default_profile' in m for _, m in self.hard_findings()))
+        self.write(f'{REL}/recipe.toml', _base_toml(top='default_profile = "fast"\n', tail='\n[profile.fast]\n'))
+        self.assertEqual(self.hard_findings(), [])
+
+    def test_serve_keys_come_from_cli_json(self):
+        pinned = vocab.load()
+        lr.set_engine_vocab(dataclasses.replace(
+            pinned,
+            serve_allow=(pinned.serve_allow - {'slots'}) | {'new_flag'},
+            serve_checked=pinned.serve_checked | {'new_checked'},
+        ))
+        found = self.serve_findings('slots = 4\nnew_flag = 1\nnew_checked = 1\n')
+        self.assertTrue(any('disallowed `serve.slots`' in m for m in found), found)
+        self.assertTrue(any('serve.new_checked' in m and 'CHECKED_SERVE' in m for m in found), found)
+        self.assertFalse(any('new_flag' in m for m in found), found)
+
+    def test_value_rules_cover_exactly_the_checked_keys(self):
+        self.assertEqual(set(lr.CHECKED_SERVE), set(vocab.load().serve_checked))
 
     def test_live_workload_lint_headline_and_card(self):
         import build_index as bi  # noqa: E402
@@ -350,7 +453,7 @@ class LintRecipeSafetyTests(unittest.TestCase):
         self.write(f'{rel}/.env.example', '# pins\n')
         self.write(f'{rel}/.gitignore', '.env\n')
         self.write(f'{rel}/docs/card.png', 'png')
-        self.write(f'{rel}/recipe.toml', _base_toml(serve='asr_manifest = "k4"\nasr_priority = true\n').replace('task = "generate"', 'task = "live"'))
+        self.write(f'{rel}/recipe.toml', _live_toml(serve='asr_manifest = "k4"\nasr_priority = true\n', tts=False))
         self.assertEqual(lr.findings_for(rel), [])
         self.assertEqual(bi.fmt_c1({'model': 'qwen4-35b-a3b-live'}, k['configs'][0]), '411 ms to first audio')
         rows = card_mod.card_rows(k, k['configs'][0], hardware_label='DGX Spark (GB10)')

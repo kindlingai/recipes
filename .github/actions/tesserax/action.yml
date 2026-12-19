@@ -1,0 +1,30 @@
+# The one tesserax pin for this repo's CI. tools/tessera-cli.json is this release's cli.json asset (tools/vocab.py
+# --check proves it), so bump the version, the sha256 and that file together:
+#   gh release download <tag> -R kindlingai/tessera -p cli.json -p SHA256SUMS
+# then copy cli.json to tools/tessera-cli.json and take the tesserax-linux-x64 line of SHA256SUMS.
+name: Pinned tesserax
+description: Download the pinned tesserax for linux-x64, check its sha256, and output its path.
+outputs:
+  bin:
+    description: Path to the tesserax binary
+    value: ${{ steps.get.outputs.bin }}
+  version:
+    description: The pinned release tag
+    value: ${{ steps.get.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - id: get
+      shell: bash
+      env:
+        TESSERA_CI_VERSION: v0.8.10
+        TESSERA_CI_SHA256: 2d0802add48b557ea28a4974ceeddf2d1053812e81745c48f03ababbf96eda99
+      run: |
+        bin="$RUNNER_TEMP/tesserax"
+        if [ ! -x "$bin" ]; then
+          curl -fsSL --retry 3 "https://github.com/kindlingai/tessera/releases/download/${TESSERA_CI_VERSION}/tesserax-linux-x64" -o "$bin"
+          echo "${TESSERA_CI_SHA256}  ${bin}" | sha256sum -c -
+          chmod +x "$bin"
+        fi
+        echo "bin=$bin" >> "$GITHUB_OUTPUT"
+        echo "version=$TESSERA_CI_VERSION" >> "$GITHUB_OUTPUT"

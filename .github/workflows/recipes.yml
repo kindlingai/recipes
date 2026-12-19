@@ -2,8 +2,9 @@
 #   check  every touched recipe's pins agree (tools/check_pin.py), its compose.yaml parses with .env.example,
 #          its recipe.toml parses cleanly with pinned tesserax (tools/check_tesserax.py), its pinned HF repos and
 #          manifests are reachable anonymously (tools/check_hf_pins.py), its pinned Docker engine image exists, and it
-#          meets the recipe standard (tools/lint_recipe.py). A change to tools/, schema/, template/, hardware.json or
-#          this workflow checks every recipe, and a nightly schedule sweeps all recipes.
+#          meets the recipe standard (tools/lint_recipe.py, with the [serve] keys tessera's cli.json allows). A change to
+#          tools/, schema/, template/, hardware.json or this workflow checks every recipe, and a nightly schedule sweeps
+#          all recipes. The tesserax pin lives in .github/actions/tesserax.
 name: Recipes
 
 on:
@@ -80,18 +81,16 @@ jobs:
           for d in $(jq -r '.[]' <<< "$DIRS"); do
             if [ -f "$d/recipe.toml" ]; then echo "needed=true" >> "$GITHUB_OUTPUT"; break; fi
           done
+      - name: Pinned tesserax
+        if: steps.native.outputs.needed == 'true'
+        id: tesserax
+        uses: ./.github/actions/tesserax
       - name: recipe.toml validates with pinned tesserax
         if: steps.native.outputs.needed == 'true'
         env:
           DIRS: ${{ needs.select.outputs.check }}
-          TESSERA_CI_VERSION: v0.8.10
-          TESSERA_CI_SHA256: 2d0802add48b557ea28a4974ceeddf2d1053812e81745c48f03ababbf96eda99
-        run: |
-          bin="$RUNNER_TEMP/tesserax"
-          curl -fsSL --retry 3 "https://github.com/kindlingai/tessera/releases/download/${TESSERA_CI_VERSION}/tesserax-linux-x64" -o "$bin"
-          echo "${TESSERA_CI_SHA256}  ${bin}" | sha256sum -c -
-          chmod +x "$bin"
-          jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$bin"
+          BIN: ${{ steps.tesserax.outputs.bin }}
+        run: jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$BIN"
       - name: Pinned Hugging Face weights and manifests exist anonymously
         env:
           DIRS: ${{ needs.select.outputs.check }}

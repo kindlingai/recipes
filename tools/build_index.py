@@ -4,6 +4,9 @@
   python3 tools/build_index.py                  validate, then write index.json and the README block
   python3 tools/build_index.py --check          validate; exit 1 when index.json or the README block is out of date
   python3 tools/build_index.py --summary FILE   also append the rendered tables to FILE (a job summary)
+  python3 tools/build_index.py --cli-json FILE | --tesserax BIN
+                                                read workloads and backends from this cli.json or `BIN --cli-json`
+                                                (default: the pinned tools/tessera-cli.json, see tools/vocab.py)
 
 A recipe is a folder <model>/<hardware>/<count>x/<variant>/ holding a kindling.json (schema/kindling.v1.json). Exit 1,
 with one line per problem, when any recipe is invalid; nothing is written then.
@@ -18,6 +21,7 @@ from pathlib import Path
 
 import managed
 import v2
+import vocab
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = 'kindlingai/recipes'
@@ -25,7 +29,6 @@ INDEX = ROOT / 'index.json'
 README = ROOT / 'README.md'
 START = '<!-- recipes:index:start -->'
 END = '<!-- recipes:index:end -->'
-WORKLOADS = {'llm', 'embed', 'transcribe', 'diarize', 'image', 'speech', 'detect', 'decide', 'live'}
 SLUG = re.compile(r'^[a-z0-9][a-z0-9.-]*$')
 COUNT = re.compile(r'^([1-9][0-9]*)x$')
 NOT_RECIPES = {'tools', 'schema', 'cli'}
@@ -104,7 +107,8 @@ def entry(rel, k, hardware):
     }
 
 
-def collect():
+def collect(engine=None):
+    engine = engine or vocab.load()
     hardware = json.loads((ROOT / 'hardware.json').read_text())
     validator = load_validator()
     entries, problems = [], []
@@ -125,11 +129,33 @@ def collect():
     problems += [f'id {v!r} is used by {n} recipes' for v, n in seen.items() if n > 1]
     problems += ties(entries)
     problems += [f'managed.json: {m}' for m in managed.problems(ROOT)]
-    problems += [f'models.json: {m}: workload {w!r} is not one of {", ".join(sorted(WORKLOADS))}'
-                 for m, v in load_models().items() if (w := v.get('workload')) is not None and w not in WORKLOADS]
+    problems += [f'models.json: {m}: workload {w!r} is not a tesserax workload ({", ".join(sorted(engine.workloads))})'
+                 for m, v in load_models().items() if (w := v.get('workload')) is not None and w not in engine.workloads]
+    problems += schema_backend_problems(engine)
     big = 1 << 31
     entries.sort(key=lambda e: ((e['kindling'].get('site') or {}).get('order', big), place(e)))
     return hardware, entries, problems
+
+
+def schema_backend_problems(engine):
+    """The schemas publish tessera's backend list as an enum; fail when it drifts from cli.json's."""
+    out = []
+    for name, path in (('kindling.v1.json', ('properties', 'tessera', 'properties', 'backend', 'enum')),
+                       ('model.v2.json', ('$defs', 'backend', 'enum'))):
+        node = json.loads((ROOT / 'schema' / name).read_text())
+        for p in path:
+            node = node.get(p) if isinstance(node, dict) else None
+        if not isinstance(node, list):
+            out.append(f'schema/{name}: has no backend enum at {"/".join(path)}')
+        elif set(node) != set(engine.backends):
+            out.append(f'schema/{name}: backend enum ({", ".join(node)}) is not the tesserax backend list '
+                       f'({", ".join(engine.backends)}) in {engine.source}')
+    return out
+
+
+def v2_workload_problems(engine, models_v2):
+    return [f'{m}/model.json: model.workload {w!r} is not a tesserax workload ({", ".join(sorted(engine.workloads))})'
+            for m, doc in models_v2.items() if (w := doc['model'].get('workload')) not in engine.workloads]
 
 
 def ties(entries):
@@ -337,11 +363,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--check', action='store_true', help='write nothing; exit 1 when the outputs are out of date')
     ap.add_argument('--summary', metavar='FILE', help='append the rendered tables to FILE')
+    vocab.add_arguments(ap)
     args = ap.parse_args()
+    engine = vocab.from_args(args, 'build_index')
 
-    hardware, entries, problems = collect()
+    hardware, entries, problems = collect(engine)
     schema_v2, models_v2, overlays_v2, problems_v2 = v2.collect_v2(ROOT)
-    problems += problems_v2
+    problems += problems_v2 + v2_workload_problems(engine, models_v2)
     for p in problems:
         print(f'build_index: {p}', file=sys.stderr)
     if problems:

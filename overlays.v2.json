@@ -2079,6 +2079,78 @@
         }
       }
     },
+    "yolo26": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "yolo26",
+      "overlays": {
+        "cuda": {
+          "lower": {
+            "pins": {
+              "activations": "f16"
+            }
+          },
+          "serve": {
+            "weight_dtype": "f16"
+          }
+        },
+        "host": {
+          "scoped": [
+            {
+              "for": {
+                "variant": "m"
+              },
+              "size": {
+                "device_bytes": 242078720,
+                "disk_bytes": 0
+              }
+            },
+            {
+              "for": {
+                "variant": "s"
+              },
+              "size": {
+                "device_bytes": 126592768,
+                "disk_bytes": 0
+              }
+            },
+            {
+              "for": {
+                "variant": "n"
+              },
+              "size": {
+                "device_bytes": 61156608,
+                "disk_bytes": 0
+              }
+            }
+          ],
+          "serve": {
+            "weight_dtype": "f32"
+          }
+        },
+        "metal": {
+          "lower": {
+            "pins": {
+              "activations": "f16"
+            }
+          },
+          "serve": {
+            "weight_dtype": "f16"
+          }
+        },
+        "rocm": {
+          "lower": {
+            "pins": {
+              "activations": "f16"
+            }
+          },
+          "serve": {
+            "weight_dtype": "f16"
+          }
+        }
+      },
+      "schema": "2.0.0"
+    },
     "yolo26l": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

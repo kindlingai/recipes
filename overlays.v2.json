@@ -230,6 +230,51 @@
       },
       "schema": "2.0.0"
     },
+    "qwen3-tts-1.7b": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "qwen3-tts-1.7b",
+      "overlays": {
+        "cuda": {
+          "min_tesserax": ">=0.6.11",
+          "source": "hand",
+          "status": "stable"
+        },
+        "intel": {
+          "min_tesserax": ">=0.6.11",
+          "source": "hand",
+          "status": "stable"
+        },
+        "metal": {
+          "min_tesserax": ">=0.6.11",
+          "overlays": {
+            "applegpu_g14s": {
+              "note": "Full tesserax 0.8.11 size total (weights 1,207,465,216 + fixed KV 3,818,635,264 at 4096 context and 8 slots + scratch 5,867,520 + load copy 67,108,864 bytes). Kept as the full total because this model has no kv table and the resolver adds no KV memory.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "size": {
+                    "device_bytes": 5099076864
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "stable"
+            }
+          },
+          "source": "hand",
+          "status": "stable"
+        },
+        "rocm": {
+          "min_tesserax": ">=0.6.11",
+          "source": "hand",
+          "status": "stable"
+        }
+      },
+      "schema": "2.0.0"
+    },
     "qwen4-35b-a3b": {
       "$schema": "../schema/model.v2.json",
       "schema": "2.0.0",

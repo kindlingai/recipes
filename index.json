@@ -7927,22 +7927,26 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-13T02:06:11Z",
+      "updated_at": "2026-12-19T21:23:41Z",
       "kindling": {
-        "version": 1,
-        "id": "nemotron-3.5-parse-exlr8-tessera-1x-spark",
-        "status": "stable",
-        "title": "Nemotron-3.5-Parse",
-        "variant": "Tessera CUDA, exlr8 K4, document parsing",
-        "summary": "Nemotron-3.5-Parse (document OCR with layout classes, bounding boxes and markdown text) in EXLR8 K4 on one NVIDIA DGX Spark (GB10) with Tessera 0.7.1 CUDA. About 0.65 GB of weights, no host-RAM prefix tier, 3 GiB memory budget.",
-        "model": "kindlingai/Nemotron-3.5-Parse-exlr8-k4",
-        "weights_commit": "f2661fd53a99f4bf042cfc24c1f581150023ce65",
-        "tessera": {
-          "backend": "cuda",
-          "bytes": 3221225472,
-          "tesserax": ">=0.7.1"
-        },
+        "configs": [
+          {
+            "id": "cuda-k4",
+            "label": "CUDA GB10 · K4",
+            "nodes": 1,
+            "notes": "Checked on one DGX Spark (GB10) with Tessera 0.7.1 (CUDA), single rank. Only smoke checks ran, and no speed or accuracy figure was measured. tessera.bytes is the memory budget the maintainers set for this recipe. It was not taken from `tesserax size`.",
+            "quality": [
+              {
+                "name": "Smoke check",
+                "value": "One synthetic page parsed with tags, bounding boxes and the text \"Kindling 428\""
+              }
+            ]
+          }
+        ],
+        "default_config": "cuda-k4",
         "hardware": "DGX Spark (GB10)",
+        "id": "nemotron-3.5-parse-exlr8-tessera-1x-spark",
+        "model": "kindlingai/Nemotron-3.5-Parse-exlr8-k4",
         "stack": [
           "Tessera",
           "CUDA",
@@ -7950,21 +7954,17 @@
           "/v1/chat/completions",
           "Vision"
         ],
-        "default_config": "cuda-k4",
-        "configs": [
-          {
-            "id": "cuda-k4",
-            "label": "CUDA GB10 · K4",
-            "nodes": 1,
-            "quality": [
-              {
-                "name": "Smoke check",
-                "value": "One synthetic page parsed with tags, bounding boxes and the text \"Kindling 428\""
-              }
-            ],
-            "notes": "Checked on one DGX Spark (GB10) with Tessera 0.7.1 (CUDA), single rank. Only smoke checks ran, and no speed or accuracy figure was measured. tessera.bytes is the memory budget the maintainers set for this recipe. It was not taken from `tesserax size`."
-          }
-        ]
+        "status": "stable",
+        "summary": "Nemotron-3.5-Parse (document OCR with layout classes, bounding boxes and markdown text) in EXLR8 K4 on one NVIDIA DGX Spark (GB10) with Tessera 0.7.1 CUDA. About 0.65 GB of weights, no host-RAM prefix tier, 3 GiB memory budget.",
+        "tessera": {
+          "backend": "cuda",
+          "bytes": 3221225472,
+          "tesserax": ">=0.7.1"
+        },
+        "title": "Nemotron-3.5-Parse",
+        "variant": "Tessera CUDA, exlr8 K4, document parsing",
+        "version": 1,
+        "weights_commit": "f2661fd53a99f4bf042cfc24c1f581150023ce65"
       }
     },
     {

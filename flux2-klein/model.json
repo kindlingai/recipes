@@ -1,0 +1,51 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "base": {
+    "config": {
+      "pipeline": {
+        "steps": 4,
+        "text_layers": [
+          9,
+          18,
+          27
+        ],
+        "text_rows": 512
+      }
+    },
+    "min_tesserax": ">=0.4.8",
+    "serve": {
+      "served_model_name": "flux2-klein",
+      "task": "image"
+    },
+    "weights": {
+      "hf": "black-forest-labs/FLUX.2-klein-4B@e7b7dc27f91deacad38e78976d1f2b499d76a294"
+    }
+  },
+  "kind": "model",
+  "model": {
+    "available": true,
+    "default_model_name": "flux2-klein",
+    "gated": false,
+    "id": "flux2-klein",
+    "owner": 2,
+    "params": "4B",
+    "sort": 510,
+    "summary": "Fast 4-step image generation model from text prompts.",
+    "title": "FLUX.2 klein 4B",
+    "workload": "image"
+  },
+  "schema": "2.0.0",
+  "variants": [
+    {
+      "default": true,
+      "label": "Standard",
+      "name": "standard",
+      "note": "Upstream black-forest-labs weights, 4 sampling steps. Sized from the v1 rows' total memory (18 GiB).",
+      "size": {
+        "device_bytes": 19327352832,
+        "disk_bytes": 23731237457
+      },
+      "status": "stable"
+    }
+  ]
+}

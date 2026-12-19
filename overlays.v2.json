@@ -2,6 +2,68 @@
   "schema": "2.0.0",
   "repo": "kindlingai/recipes",
   "overlays": {
+    "deepseek-v4.1-flash-1214": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "deepseek-v4.1-flash-1214",
+      "note": "0-GPU experimental hardware overlays for DeepSeek-V4.1-Flash-1214 EXLR8 on 2x and 4x NVIDIA DGX Spark (GB10, sm_121). Live v0.8.12 GPU smoke, sizing, and RealMark receipts follow in c337.",
+      "overlays": {
+        "cuda": {
+          "note": "CUDA backend root for DeepSeek-V4.1-Flash-1214 EXLR8.",
+          "overlays": {
+            "sm_12*": {
+              "min_tesserax": ">=0.8.12",
+              "note": "Blackwell CUDA family requiring Tessera >=0.8.12 for DS4.1 EXLR8 rotated MoE, BOS-spine guard, and planar TP-split kernels.",
+              "overlays": {
+                "sm_121": {
+                  "min_tesserax": ">=0.8.12",
+                  "note": "NVIDIA DGX Spark (GB10, sm_121, 128 GB unified memory): 0-GPU experimental 2x (k3) and 4x (k4, k3) catalog entry with MXFP8 dense weights, BF16 LM head, BF16 YOCO KV, and built-in 3L MTP. Live GPU smoke and RealMark receipts follow in c337.",
+                  "scoped": [
+                    {
+                      "for": {
+                        "nodes": 2,
+                        "variant": "k3"
+                      },
+                      "note": "Per-rank 2x DGX Spark (TP=2) sizing for uniform k3 with 3L MTP, trimmed host PLE, and fixed SWA ring (120,484,230,416 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark receipts follow in c337.",
+                      "size": {
+                        "device_bytes": 120484230416
+                      }
+                    },
+                    {
+                      "for": {
+                        "nodes": 4,
+                        "variant": "k4"
+                      },
+                      "note": "Per-rank 4x DGX Spark (TP=4) sizing for uniform k4 with 3L MTP, trimmed host PLE, and fixed SWA ring (85,112,066,160 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark receipts follow in c337.",
+                      "size": {
+                        "device_bytes": 85112066160
+                      }
+                    },
+                    {
+                      "for": {
+                        "nodes": 4,
+                        "variant": "k3"
+                      },
+                      "note": "Per-rank 4x DGX Spark (TP=4) sizing for uniform k3 with 3L MTP, trimmed host PLE, and fixed SWA ring (68,123,020,400 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark receipts follow in c337.",
+                      "size": {
+                        "device_bytes": 68123020400
+                      }
+                    }
+                  ],
+                  "serve": {
+                    "head_dtype": "bf16",
+                    "weight_dtype": "mxfp8"
+                  },
+                  "source": "hand",
+                  "status": "experimental"
+                }
+              }
+            }
+          }
+        }
+      },
+      "schema": "2.0.0"
+    },
     "embeddinggemma-2": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

@@ -5,6 +5,7 @@
   "note": "Hardware overlays for GLM-5.3 on 4x DGX Spark (sm_121) TP=4, measured on tesserax >=0.6.12.",
   "overlays": {
     "cuda": {
+      "min_tesserax": ">=0.6.12",
       "note": "CUDA backend root.",
       "overlays": {
         "sm_121": {
@@ -15,14 +16,14 @@
                 "nodes": 4,
                 "variant": "bit387"
               },
-              "note": "Per-rank memory from the public 4x Spark recipe (kindling.json tessera.bytes): 112,985,678,976 B with 163,840 FP8 KV tokens across 8 slots.",
+              "note": "Per-rank base 105,184,109,696 B: the public 4x Spark per-rank memory (112,985,678,976 B) less 163,840 FP8 KV tokens at 47,617 B/tok. MLA KV is not split across ranks (tesserax size v0.8.2, rank 0 of 4).",
               "serve": {
                 "moe": "tp",
                 "sum_wire": "fp8",
                 "sums": "arx"
               },
               "size": {
-                "device_bytes": 112985678976
+                "device_bytes": 105184109696
               }
             }
           ],

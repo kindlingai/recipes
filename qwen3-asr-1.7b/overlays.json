@@ -1,0 +1,62 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "kind": "overlays",
+  "model_id": "qwen3-asr-1.7b",
+  "overlays": {
+    "cuda": {
+      "min_tesserax": ">=0.5.1",
+      "overlays": {
+        "sm_75": {
+          "note": "Measured with tesserax size (fixed KV bytes included in device_bytes).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "size": {
+                "device_bytes": 3907836992
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        }
+      },
+      "source": "hand",
+      "status": "stable"
+    },
+    "intel": {
+      "min_tesserax": ">=0.6.10",
+      "source": "hand",
+      "status": "stable"
+    },
+    "metal": {
+      "min_tesserax": ">=0.5.1",
+      "overlays": {
+        "applegpu_g14s": {
+          "note": "Measured with tesserax 0.8.11 size (fixed KV bytes included in device_bytes).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "size": {
+                "device_bytes": 3993844480
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        }
+      },
+      "source": "hand",
+      "status": "stable"
+    },
+    "rocm": {
+      "min_tesserax": ">=0.5.1",
+      "source": "hand",
+      "status": "stable"
+    }
+  },
+  "schema": "2.0.0"
+}

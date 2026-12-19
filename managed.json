@@ -26,7 +26,7 @@
     "qwen-image-2.1/rtx-4090/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",
     "qwen-image-2.1/rtx-5090/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",
     "qwen-image-2.1/strix-halo/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",
-    "qwen3-asr-1.7b/rtx-2080/1x/exlr8-tessera": "6056664d3bbb34c6d82cbe9f152c05cf5b02d23bfdcf808d7084ccaeaf56640b",
+    "qwen3-asr-1.7b/rtx-2080/1x/exlr8-tessera": "dd9aee883f3aba92996d43807b5d95c70a84d9bcb7b3d7675a2d81a8e1e16790",
     "qwen3-vl-embedding-2b/dgx-spark/1x/exlr8-tessera": "fdbe363b48547eef00798c0da036abeea93b42be8091370d00c10141a80993d5",
     "qwen3-vl-embedding-2b/mac-mini-m4/1x/exlr8-tessera": "fdbe363b48547eef00798c0da036abeea93b42be8091370d00c10141a80993d5",
     "qwen3-vl-embedding-2b/strix-halo/1x/exlr8-tessera": "fdbe363b48547eef00798c0da036abeea93b42be8091370d00c10141a80993d5",

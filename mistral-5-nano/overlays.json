@@ -2,7 +2,7 @@
   "$schema": "../schema/model.v2.json",
   "kind": "overlays",
   "model_id": "mistral-5-nano",
-  "note": "Hardware overlays for Mistral 5 Nano on ROCm (Strix Halo gfx1151 with built-in MTP-3) and CUDA (DGX Spark sm_121).",
+  "note": "Hardware overlays for Mistral 5 Nano on ROCm (Strix Halo gfx1151 with built-in MTP-3), CUDA (DGX Spark sm_121), and Apple Silicon Metal (M4/M5 with EXLR8 k2 and built-in MTP auto).",
   "overlays": {
     "cuda": {
       "note": "CUDA backend root.",
@@ -46,6 +46,50 @@
             }
           }
         }
+      }
+    },
+    "metal": {
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 11520,
+          "fp8": 5760
+        }
+      },
+      "min_tesserax": ">=0.8.12",
+      "note": "Apple Silicon Metal backend root with built-in MTP auto speculative decoding.",
+      "overlays": {
+        "applegpu_g16*": {
+          "lower": {
+            "compute": "bf16"
+          },
+          "min_tesserax": ">=0.8.12",
+          "note": "Apple M4 family enables bf16 compute lowering.",
+          "source": "hand",
+          "status": "experimental"
+        },
+        "applegpu_g17*": {
+          "lower": {
+            "compute": "bf16"
+          },
+          "min_tesserax": ">=0.8.12",
+          "note": "Apple M5 family enables bf16 compute lowering; certified on Apple M5 Ultra (applegpu_g17d, 256 GB unified memory) with EXLR8 k2 and MTP auto (118.0 code, 120.8 prose, 108.0 structured, 165.3 counting tok/s, C=8 370.4 tok/s, RealMark RIPAL 2,111.2, BusinessMark Full 93.67% Quality, 10/24 Solved pass^3, 0 API errors).",
+          "source": "hand",
+          "status": "experimental"
+        }
+      },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k2"
+          },
+          "note": "Measured on Apple M5 Ultra (applegpu_g17d) with EXLR8 k2 and MTP auto (tesserax size: weights 32,412,501,248 + scratch 8,994,684,928 + load_copy 1,610,612,736 + ple 50,401,280 + fixed GDP and MTP state 285,933,568).",
+          "size": {
+            "device_bytes": 43354133760
+          }
+        }
+      ],
+      "serve": {
+        "mtp": "auto"
       }
     },
     "rocm": {

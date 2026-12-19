@@ -3,24 +3,45 @@
   "base": {
     "min_tesserax": ">=0.4.8",
     "serve": {
-      "kv_dtype": "fp8",
-      "served_model_name": "qwen3-0.6b",
-      "slots": 2
+      "served_model_name": "qwen3-0.6b"
     },
     "weights": {
       "hf": "Qwen/Qwen3-0.6B@c1899de289a04d12100db370d81485cdf75e47ca"
     }
   },
   "kind": "model",
+  "kv": {
+    "bytes_per_token": {
+      "bf16": 114688,
+      "fp8": 57344,
+      "int4": 32256
+    },
+    "ladder": [
+      "bf16",
+      "fp8"
+    ],
+    "opt_in": [
+      "int4"
+    ]
+  },
   "model": {
     "available": true,
+    "context_exception": {
+      "approved_by": 1,
+      "approved_on": "2026-12-19",
+      "reason": "Qwen3 0.6B has a native context of 40,960 tokens, below the 131,072 floor."
+    },
     "default_model_name": "qwen3-0.6b",
     "gated": false,
     "id": "qwen3-0.6b",
+    "max_slots": 4,
+    "min_context": 40960,
+    "native_max_model_len": 40960,
     "owner": 2,
     "params": "0.6B",
     "sort": 30,
     "summary": "Compact chat model for fast local responses on any machine.",
+    "target_context": 40960,
     "title": "Qwen3 0.6B",
     "workload": "llm"
   },
@@ -30,9 +51,9 @@
       "default": true,
       "label": "Standard",
       "name": "standard",
-      "note": "Upstream Qwen weights, FP8 KV across 2 parallel chats. Sized from the v1 rows' total memory (2.25 GiB).",
+      "note": "Upstream Qwen weights. Base size and KV bytes per token measured with tesserax size 0.8.3 on Metal at 4 sessions.",
       "size": {
-        "device_bytes": 2415919104,
+        "device_bytes": 1637548032,
         "disk_bytes": 1519182365
       },
       "status": "experimental"

@@ -3,22 +3,35 @@
   "base": {
     "min_tesserax": ">=0.6.6",
     "serve": {
-      "kv_dtype": "fp8",
       "reuse_prefix": true,
       "served_model_name": "ornith-1.5-9b",
       "task": "generate"
     }
   },
   "kind": "model",
+  "kv": {
+    "bytes_per_token": {
+      "bf16": 32768,
+      "fp8": 16384
+    },
+    "ladder": [
+      "bf16",
+      "fp8"
+    ]
+  },
   "model": {
     "available": true,
     "default_model_name": "ornith-1.5-9b",
     "gated": false,
     "id": "ornith-1.5-9b",
+    "max_slots": 4,
+    "min_context": 131072,
+    "native_max_model_len": 262144,
     "owner": 1,
     "params": "9B",
     "sort": 25,
     "summary": "Fast 9B hybrid-attention model with 128K to 256K context for 8 GB to 24 GB GPUs.",
+    "target_context": 262144,
     "title": "Ornith 1.5 9B",
     "workload": "llm"
   },
@@ -28,16 +41,13 @@
       "default": true,
       "label": "Full",
       "name": "full",
-      "note": "EXLR8 k4 with vision: 256K FP8 KV across 4 parallel chats. Sized from the v1 recipes' total memory.",
+      "note": "EXLR8 k4 with vision. Base 8,053,063,680 B: the v1 total less 262,144 FP8 KV tokens at 16,384 B/tok (tesserax size v0.8.2).",
       "serve": {
         "head_dtype": "int4_g32",
-        "kv_cache_tokens": 262144,
-        "manifest": "k4",
-        "max_model_len": 262144,
-        "slots": 4
+        "manifest": "k4"
       },
       "size": {
-        "device_bytes": 12348030976,
+        "device_bytes": 8053063680,
         "disk_bytes": 13464722473
       },
       "status": "stable",
@@ -49,15 +59,12 @@
       "label": "Compact",
       "min_tesserax": ">=0.6.11",
       "name": "compact",
-      "note": "Text-only bit215 weights: 128K FP8 KV across 2 parallel chats. Sized from the v1 recipes' total memory.",
+      "note": "Text-only bit215 weights. Base 4,831,838,208 B: the v1 total less 131,072 FP8 KV tokens at 16,384 B/tok (tesserax size v0.8.2).",
       "serve": {
-        "kv_cache_tokens": 131072,
-        "manifest": "bit215",
-        "max_model_len": 131072,
-        "slots": 2
+        "manifest": "bit215"
       },
       "size": {
-        "device_bytes": 6979321856,
+        "device_bytes": 4831838208,
         "disk_bytes": 4509715661
       },
       "status": "stable",

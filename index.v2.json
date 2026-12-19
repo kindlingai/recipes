@@ -980,6 +980,75 @@
         }
       ]
     },
+    "ornith-1.5-9b": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "min_tesserax": ">=0.6.6",
+        "serve": {
+          "kv_dtype": "fp8",
+          "reuse_prefix": true,
+          "served_model_name": "ornith-1.5-9b",
+          "task": "generate"
+        }
+      },
+      "kind": "model",
+      "model": {
+        "available": true,
+        "default_model_name": "ornith-1.5-9b",
+        "gated": false,
+        "id": "ornith-1.5-9b",
+        "owner": 1,
+        "params": "9B",
+        "sort": 25,
+        "summary": "Fast 9B hybrid-attention model with 128K to 256K context for 8 GB to 24 GB GPUs.",
+        "title": "Ornith 1.5 9B",
+        "workload": "llm"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "default": true,
+          "label": "Full",
+          "name": "full",
+          "note": "EXLR8 k4 with vision: 256K FP8 KV across 4 parallel chats. Sized from the v1 recipes' total memory.",
+          "serve": {
+            "head_dtype": "int4_g32",
+            "kv_cache_tokens": 262144,
+            "manifest": "k4",
+            "max_model_len": 262144,
+            "slots": 4
+          },
+          "size": {
+            "device_bytes": 12348030976,
+            "disk_bytes": 13464722473
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/ornith-1.5-9b-exlr8-k2-k3-k4@bbbef4027dc0d340f9391d77fe2bcd19b1cef228"
+          }
+        },
+        {
+          "label": "Compact",
+          "min_tesserax": ">=0.6.11",
+          "name": "compact",
+          "note": "Text-only bit215 weights: 128K FP8 KV across 2 parallel chats. Sized from the v1 recipes' total memory.",
+          "serve": {
+            "kv_cache_tokens": 131072,
+            "manifest": "bit215",
+            "max_model_len": 131072,
+            "slots": 2
+          },
+          "size": {
+            "device_bytes": 6979321856,
+            "disk_bytes": 4509715661
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/ornith-1.5-9b-exlr8-tessa@e3d1ebe79b5b2c17feb8ec67cb139d36408b18e6"
+          }
+        }
+      ]
+    },
     "qwen-image-2.1": {
       "$schema": "../schema/model.v2.json",
       "base": {

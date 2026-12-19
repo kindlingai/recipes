@@ -22,7 +22,7 @@
     "mistral-5-flash/dgx-spark/4x/mxfp8-tessera": "d69d4a24687a35b2e94421bb7de5af1e8a9cd52ceb2a0ccbf32277c5c26a45ab",
     "mistral-5-nano/dgx-spark/1x/mxfp8-tessera": "c24053071553423e53f089bd12ea91b0ea718da680dfdf6453542d0594ee291d",
     "mistral-5-nano/dgx-spark/2x/mxfp8-tessera": "c24053071553423e53f089bd12ea91b0ea718da680dfdf6453542d0594ee291d",
-    "nemotron-3.5-parse/dgx-spark/1x/exlr8-tessera": "3f986dba7a9e6b9bac8fd5a99f5af9f3833f0e1d37c95f6c7e10e8de10025c76",
+    "nemotron-3.5-parse/dgx-spark/1x/exlr8-tessera": "5e229ef3ffb81e0a8f962764f2f20a77ffbea5aa1f4cdde7985decbddd4e45db",
     "qwen-image-2.1/dgx-spark/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",
     "qwen-image-2.1/mac-m2-max/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",
     "qwen-image-2.1/rtx-3090/1x/exlr8-tessera": "6da45fe9b88f84b02b666e5b6f9b1fd258675896f8138b3159dd8f1464dcf462",

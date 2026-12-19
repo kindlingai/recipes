@@ -13,7 +13,7 @@
   },
   "kind": "model",
   "model": {
-    "available": false,
+    "available": true,
     "default_model_name": "nemotron-3.5-parse",
     "gated": false,
     "id": "nemotron-3.5-parse",

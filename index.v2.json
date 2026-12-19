@@ -603,14 +603,10 @@
         },
         "min_tesserax": ">=0.6.12",
         "serve": {
-          "kv_cache_tokens": 163840,
-          "kv_dtype": "fp8",
           "manifest": "bit387",
           "max_batch_rows": 8192,
-          "max_model_len": 163840,
           "reuse_prefix": true,
           "sampling_defaults": "model",
-          "slots": 8,
           "task": "generate"
         },
         "weights": {
@@ -622,15 +618,29 @@
         }
       },
       "kind": "model",
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 95233,
+          "fp8": 47617
+        },
+        "ladder": [
+          "bf16",
+          "fp8"
+        ]
+      },
       "model": {
         "available": true,
         "default_model_name": "glm-5.3",
         "gated": false,
         "id": "glm-5.3",
+        "max_slots": 8,
+        "min_context": 131072,
+        "native_max_model_len": 1048576,
         "owner": 2,
         "params": "744B",
         "sort": 0,
         "summary": "744B MoE model with vision and a KFly drafter for 4x DGX Spark clusters, 160K context.",
+        "target_context": 262144,
         "title": "GLM-5.3",
         "workload": "llm"
       },
@@ -640,12 +650,12 @@
           "default": true,
           "label": "EXLR8 bit387",
           "name": "bit387",
-          "note": "EXLR8 bit387 with FP8 KV, the KFly drafter and the vision encoder. One device is sized as all four ranks together: only TP=4 was measured.",
+          "note": "EXLR8 bit387 with the KFly drafter and the vision encoder. One device is sized as four TP=4 rank bases together: only TP=4 was measured.",
           "requires": {
             "backend": "cuda"
           },
           "size": {
-            "device_bytes": 451942715904,
+            "device_bytes": 420736438784,
             "disk_bytes": 0
           },
           "status": "stable"

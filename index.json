@@ -10502,7 +10502,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "experimental",
-      "updated_at": "2026-12-18T06:13:43Z",
+      "updated_at": "2026-12-19T20:56:43Z",
       "kindling": {
         "configs": [
           {
@@ -11350,7 +11350,7 @@
       "count": 2,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-18T06:13:43Z",
+      "updated_at": "2026-12-19T20:56:43Z",
       "kindling": {
         "configs": [
           {
@@ -13036,7 +13036,7 @@
       "count": 1,
       "variant": "exlr8-small-tessera",
       "status": "stable",
-      "updated_at": "2026-12-15T01:32:27Z",
+      "updated_at": "2026-12-19T20:56:43Z",
       "kindling": {
         "configs": [
           {
@@ -13227,7 +13227,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-18T06:13:43Z",
+      "updated_at": "2026-12-19T20:56:43Z",
       "kindling": {
         "configs": [
           {
@@ -14594,7 +14594,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "experimental",
-      "updated_at": "2026-12-17T11:46:18Z",
+      "updated_at": "2026-12-19T20:56:43Z",
       "kindling": {
         "configs": [
           {

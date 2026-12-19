@@ -1,0 +1,94 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "kind": "overlays",
+  "model_id": "mistral-5-nano",
+  "note": "Hardware overlays for Mistral 5 Nano on ROCm (Strix Halo gfx1151 with built-in MTP-3) and CUDA (DGX Spark sm_121).",
+  "overlays": {
+    "cuda": {
+      "note": "CUDA backend root.",
+      "overlays": {
+        "sm_12*": {
+          "min_tesserax": ">=0.8.7",
+          "note": "Blackwell CUDA family.",
+          "overlays": {
+            "sm_121": {
+              "min_tesserax": ">=0.8.7",
+              "note": "NVIDIA DGX Spark (GB10, sm_121, 128 GB unified memory): 1x and 2x TP=2 MXFP8 setups measured on tesserax v0.8.7.",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 1,
+                    "variant": "mxfp8"
+                  },
+                  "note": "Measured on 1x DGX Spark (tesserax size: base 58,067,834,496 B, BF16 KV slope 10,240 B/tok).",
+                  "size": {
+                    "device_bytes": 58067834496
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 2,
+                    "variant": "mxfp8"
+                  },
+                  "note": "Measured on 2x DGX Spark TP=2 over 200G RoCEv2 (tesserax size: per-rank base 32,342,660,736 B, BF16 KV slope 10,240 B/tok).",
+                  "serve": {
+                    "moe": "tp",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
+                  "size": {
+                    "device_bytes": 32342660736
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "experimental"
+            }
+          }
+        }
+      }
+    },
+    "rocm": {
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 11520,
+          "fp8": 5760
+        }
+      },
+      "min_tesserax": ">=0.8.9",
+      "note": "ROCm backend root with built-in MTP-3 speculative decoding.",
+      "overlays": {
+        "gfx1151": {
+          "min_tesserax": ">=0.8.9",
+          "note": "AMD Radeon 8060S (Strix Halo gfx1151, 128 GB unified memory): BF16 + MTP-3 (20.7 tok/s M=1, 35.8 tok/s Rust MTP) and Q8_0 + INT4 G32 + MTP-3 (34.6 tok/s M=1, 42.4 tok/s prose MTP, 52.3 tok/s Rust MTP), measured on tessera origin/main 5ad416479.",
+          "source": "hand",
+          "status": "experimental"
+        }
+      },
+      "scoped": [
+        {
+          "for": {
+            "variant": "bf16"
+          },
+          "note": "Measured on AMD Strix Halo gfx1151 with MTP-3 (tesserax size: weights 58,100,806,912 + scratch 4,347,396,096 + load_copy 1,610,612,736 + ple 50,401,280 + fixed GDP and MTP state 540,274,688).",
+          "size": {
+            "device_bytes": 64649491712
+          }
+        },
+        {
+          "for": {
+            "variant": "q8"
+          },
+          "note": "Measured on AMD Strix Halo gfx1151 with MTP-3 (tesserax size: weights 53,820,060,928 + scratch 4,347,396,096 + load_copy 855,638,016 + ple 50,401,280 + fixed GDP and MTP state 540,274,688).",
+          "size": {
+            "device_bytes": 59613771008
+          }
+        }
+      ],
+      "serve": {
+        "mtp": 3
+      }
+    }
+  },
+  "schema": "2.0.0"
+}

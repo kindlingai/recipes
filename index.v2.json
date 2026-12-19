@@ -691,6 +691,50 @@
         }
       ]
     },
+    "qwen3-asr-1.7b": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "min_tesserax": ">=0.5.1",
+        "serve": {
+          "kv_store": "off",
+          "max_batch_rows": 512,
+          "max_model_len": 2048,
+          "served_model_name": "qwen3-asr-1.7b",
+          "slots": 1,
+          "task": "generate"
+        },
+        "weights": {
+          "hf": "kindlingai/Qwen3-ASR-1.7B-exlr8-k4@af734f331e3f1d645a9a99e6478a8f5dbd39080e"
+        }
+      },
+      "kind": "model",
+      "model": {
+        "available": true,
+        "default_model_name": "qwen3-asr-1.7b",
+        "gated": false,
+        "id": "qwen3-asr-1.7b",
+        "owner": 1,
+        "params": "1.7B",
+        "sort": 210,
+        "summary": "Multilingual speech recognition model for accurate audio transcription.",
+        "title": "Qwen3-ASR 1.7B",
+        "workload": "transcribe"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "default": true,
+          "label": "EXLR8 k4, 5.47 bpw",
+          "name": "k4",
+          "note": "4-bit trellis quantization (1.61% / 3.40% LibriSpeech test-clean / test-other WER vs 1.60% / 3.29% FP16).",
+          "size": {
+            "device_bytes": 4241280205,
+            "disk_bytes": 1612131592
+          },
+          "status": "stable"
+        }
+      ]
+    },
     "qwen3-tts-1.7b": {
       "$schema": "../schema/model.v2.json",
       "base": {

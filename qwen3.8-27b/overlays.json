@@ -1,0 +1,55 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "kind": "overlays",
+  "model_id": "qwen3.8-27b",
+  "note": "Backend overlays for Qwen3.8 27B. CUDA, ROCm and Intel serve the shared recipes; Metal serves the EXLR8 weights with the 24 GB Mac recipe.",
+  "overlays": {
+    "cuda": {
+      "min_tesserax": ">=0.4.16",
+      "note": "CUDA backend root."
+    },
+    "intel": {
+      "min_tesserax": ">=0.6.10",
+      "note": "Intel backend root."
+    },
+    "metal": {
+      "min_tesserax": ">=0.4.16",
+      "note": "Metal backend root.",
+      "scoped": [
+        {
+          "config": {
+            "generation_config.json": {
+              "min_p": 0.1,
+              "temperature": 0.6,
+              "top_k": 20,
+              "top_p": 0.95
+            }
+          },
+          "for": {
+            "variant": "exlr8"
+          },
+          "lower": {
+            "compute": "bf16"
+          },
+          "note": "24 GB Apple Silicon: BF16 compute, 196K FP8 KV across 4 slots, guided decoding and prefix reuse. Total memory from the v1 recipe (17,768,061,952 B: base 10,922,957,824 B plus 34,816 B/tok over 196,608 tokens).",
+          "serve": {
+            "guided": true,
+            "kv_cache_tokens": 196608,
+            "max_model_len": 196608,
+            "reuse_prefix": true,
+            "sampling_defaults": "model"
+          },
+          "size": {
+            "device_bytes": 17768061952,
+            "disk_bytes": 14228141476
+          }
+        }
+      ]
+    },
+    "rocm": {
+      "min_tesserax": ">=0.4.16",
+      "note": "ROCm backend root."
+    }
+  },
+  "schema": "2.0.0"
+}

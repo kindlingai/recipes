@@ -11479,7 +11479,7 @@
       "count": 2,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-19T20:56:43Z",
+      "updated_at": "2026-12-19T23:06:27Z",
       "kindling": {
         "configs": [
           {
@@ -11614,28 +11614,27 @@
         "stack": [
           "Tessera",
           "EXLR8",
-          "Q8_0",
           "BF16",
           "TP=2",
           "ARX RoCEv2",
           "FP8 KV",
-          "DFlash2",
+          "MTP-3",
           "Prefix Reuse",
           "Vision"
         ],
         "status": "stable",
-        "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute/activations, 0.03168 full-vocab KL vs BF16) across 2x NVIDIA DGX Sparks (TP=2, 256 GB unified, dual-rail 200GbE ConnectX-7 RoCEv2) on official Tessera v0.8.0 (cebe80fc7) with adaptive DFlash2 speculative decoding, 5 pure chip=sm_121 launch knobs (zero rows= qualifiers; 4-boot ABBA vs stock v0.8.0 won zero-overlap up to +11.80% C16 with no zero-overlap regressions), 6M pooled FP8 KV across 16 concurrent slots, prefix reuse, and phase-aware model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 58.38 GB/rank (+67.37 GB headroom, fits=true, >=47.37 GiB live MemAvailable over 4h cert, +0.0 MiB swap, 206/206 0/0 B spills): 233.6 code / 103.7 prose (+44.0% vs v0.8.0+#3279 dev build 31fb05ebe nodraft) / 329.1 structured / 321.4 counting tok/s C=1, 149.3 / 239.2 / 285.2 / 371.1 / 525.5 tok/s C=1..16 (+8.9% C16 vs v0.7.4), 4,869 / 6,060 / 6,268 tok/s cold prefill (8K/32K/128K, +5.0%..+16.7% vs v0.7.4, 0.06 s cached TTFT), 2,076.3 B+ RealMark (6,589 t/s floor, 87.7% match, 96.36% overall / 99.46% measured cache, 48/48 load-completed; ripal-v19 valid=false, 0/16 exact-match), BusinessMark Full 24x3 93.64% +/- 0.77% (13/24 Solved pass^3, 0 API/hard/unsafe errors, Speed 26.5), 128K needle PASS, 5-min C=2 soak PASS, cold anonymous HF pull PASS, plus --profile small (10.56 GB nf4_row PLE, 0.03425 KL). Limitation: TP=2 with speculative decoding returns HTTP 400 on response_format/structured-output formats or sampling penalties.",
+        "summary": "The default recipe serves Qwen4-35B-A3B in EXLR8 v2 k4 (@d6134ef5) with built-in MTP-3 across 2x NVIDIA DGX Sparks (TP=2, ARX sums over RoCEv2 with FP8 wire) and 256K FP8 KV in one slot, sized at 54.77 GB/rank. The results below were measured on the earlier TP=2 DFlash2 recipe (@73fae1d0): Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE n-gram table, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute/activations, 0.03168 full-vocab KL vs BF16) across 2x NVIDIA DGX Sparks (TP=2, 256 GB unified, dual-rail 200GbE ConnectX-7 RoCEv2) on official Tessera v0.8.0 (cebe80fc7) with adaptive DFlash2 speculative decoding, 5 pure chip=sm_121 launch knobs (zero rows= qualifiers; 4-boot ABBA vs stock v0.8.0 won zero-overlap up to +11.80% C16 with no zero-overlap regressions), 6M pooled FP8 KV across 16 concurrent slots, prefix reuse, and phase-aware model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 58.38 GB/rank (+67.37 GB headroom, fits=true, >=47.37 GiB live MemAvailable over 4h cert, +0.0 MiB swap, 206/206 0/0 B spills): 233.6 code / 103.7 prose (+44.0% vs v0.8.0+#3279 dev build 31fb05ebe nodraft) / 329.1 structured / 321.4 counting tok/s C=1, 149.3 / 239.2 / 285.2 / 371.1 / 525.5 tok/s C=1..16 (+8.9% C16 vs v0.7.4), 4,869 / 6,060 / 6,268 tok/s cold prefill (8K/32K/128K, +5.0%..+16.7% vs v0.7.4, 0.06 s cached TTFT), 2,076.3 B+ RealMark (6,589 t/s floor, 87.7% match, 96.36% overall / 99.46% measured cache, 48/48 load-completed; ripal-v19 valid=false, 0/16 exact-match), BusinessMark Full 24x3 93.64% +/- 0.77% (13/24 Solved pass^3, 0 API/hard/unsafe errors, Speed 26.5), 128K needle PASS, 5-min C=2 soak PASS, cold anonymous HF pull PASS, plus --profile small (10.56 GB nf4_row PLE, 0.03425 KL). Limitation: TP=2 with speculative decoding returns HTTP 400 on response_format/structured-output formats or sampling penalties.",
         "supports_vision": true,
         "tessera": {
           "arch": "sm_121",
           "backend": "cuda",
-          "bytes": 58378886784,
-          "tesserax": ">=0.8.0"
+          "bytes": 54767315200,
+          "tesserax": ">=0.8.2"
         },
         "title": "Qwen4-35B-A3B",
-        "variant": "Tessera · TP=2 EXLR8 k4, Q8_0 dense, DFlash2, 6M FP8 KV",
+        "variant": "Tessera · TP=2 EXLR8 v2 k4, MTP-3, 256K FP8 KV",
         "version": 1,
-        "weights_commit": "73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"
+        "weights_commit": "d6134ef55ec96d81ea226208105d63dbee8b08f8"
       }
     },
     {
@@ -13165,7 +13164,7 @@
       "count": 1,
       "variant": "exlr8-small-tessera",
       "status": "stable",
-      "updated_at": "2026-12-19T20:56:43Z",
+      "updated_at": "2026-12-19T23:06:27Z",
       "kindling": {
         "configs": [
           {
@@ -13325,25 +13324,24 @@
           "Tessera",
           "exlr8",
           "Small PLE",
-          "MXFP8",
-          "MXFP8 head",
+          "MXINT8",
+          "Q8_0 head",
           "FP8 KV",
-          "DFlash2",
           "Vision"
         ],
         "status": "stable",
-        "summary": "Low-RAM sibling recipe for Qwen4-35B-A3B on 1x NVIDIA RTX 5090 (32 GB, sm_120) pinning the Small 10.56 GB nf4_row host PLE table (@1466d791, saving 30.40 GB host RAM and NVMe vs Full 40.96 GB BF16 PLE with 0 B GPU VRAM change) in EXLR8 k4 + DFlash2 (ec4c13c2) with Blackwell MXFP8 dense+head, BF16 compute, 160K pooled FP8 KV (4 slots; optional 256K profile at 22.983 GiB), guided=true, reuse_prefix=true, and model sampling defaults (T=1.0, top_p=0.95, top_k=20, min_p=0.0). On tesserax v0.7.2 it sizes at 23.48 GB (21.869 GiB; 22,865 MiB boot / 24,125 MiB peak VRAM) and gr8 bench (not 1:1 with the older SparkDash configs) measures 711.3 code / 367.5 prose / 1,001.6 structured tok/s C=1, 827.6 C=2 / 958.3 C=4 aggregate, 9,880 / 13,836 / 14,505 tok/s cold prefill (8K-128K), and 128K needle PASS. Historical v0.6.6 NVFP4 KV results (SparkDash, Quality v2, Tool Eval, RealMark) are kept in the older config.",
+        "summary": "The default recipe serves Qwen4-35B-A3B on 1x NVIDIA RTX 5090 in EXLR8 v2 k4 with the Small 10.56 GB nf4_row host PLE table (@d3642c14), MXINT8 dense, Q8_0 head, BF16 compute and 256K FP8 KV in one slot, sized at 25.07 GB. The results below were measured on the earlier MXFP8 DFlash2 recipe (@1466d791): Low-RAM sibling recipe for Qwen4-35B-A3B on 1x NVIDIA RTX 5090 (32 GB, sm_120) pinning the Small 10.56 GB nf4_row host PLE table (@1466d791, saving 30.40 GB host RAM and NVMe vs Full 40.96 GB BF16 PLE with 0 B GPU VRAM change) in EXLR8 k4 + DFlash2 (ec4c13c2) with Blackwell MXFP8 dense+head, BF16 compute, 160K pooled FP8 KV (4 slots; optional 256K profile at 22.983 GiB), guided=true, reuse_prefix=true, and model sampling defaults (T=1.0, top_p=0.95, top_k=20, min_p=0.0). On tesserax v0.7.2 it sizes at 23.48 GB (21.869 GiB; 22,865 MiB boot / 24,125 MiB peak VRAM) and gr8 bench (not 1:1 with the older SparkDash configs) measures 711.3 code / 367.5 prose / 1,001.6 structured tok/s C=1, 827.6 C=2 / 958.3 C=4 aggregate, 9,880 / 13,836 / 14,505 tok/s cold prefill (8K-128K), and 128K needle PASS. Historical v0.6.6 NVFP4 KV results (SparkDash, Quality v2, Tool Eval, RealMark) are kept in the older config.",
         "tessera": {
           "arch": "sm_120",
           "auto_select": false,
           "backend": "cuda",
-          "bytes": 23481594048,
-          "tesserax": ">=0.7.4"
+          "bytes": 25065621248,
+          "tesserax": ">=0.8.2"
         },
         "title": "Qwen4-35B-A3B",
-        "variant": "Tessera · EXLR8 k4 Small PLE, MXFP8, DFlash2, 160K FP8 KV (32 GB RTX)",
+        "variant": "Tessera · EXLR8 v2 k4 Small PLE, MXINT8, Q8_0 head, 256K FP8 KV (32 GB RTX)",
         "version": 1,
-        "weights_commit": "1466d79114ed2ba5f14226b1fa79220a3531eaf7"
+        "weights_commit": "d3642c1435a1e1c5e685a44bdb01bc6bf125c853"
       }
     },
     {
@@ -13356,7 +13354,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "stable",
-      "updated_at": "2026-12-19T20:56:43Z",
+      "updated_at": "2026-12-19T23:05:54Z",
       "kindling": {
         "configs": [
           {
@@ -14723,7 +14721,7 @@
       "count": 1,
       "variant": "exlr8-tessera",
       "status": "experimental",
-      "updated_at": "2026-12-19T20:56:43Z",
+      "updated_at": "2026-12-19T23:06:27Z",
       "kindling": {
         "configs": [
           {
@@ -14791,25 +14789,24 @@
           "Tessera",
           "ROCm gfx1151",
           "EXLR8",
-          "Q8_0",
           "BF16",
           "FP8 KV",
-          "DFlash2",
+          "MTP-3",
           "Prefix Reuse",
           "Vision"
         ],
         "status": "experimental",
-        "summary": "Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute, 0.03168 full-vocab KL vs BF16) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera >=0.8.4 (c1f6de0), adaptive DFlash2 speculative decoding (spec:suffix_max=128), 4M pooled FP8 KV across 16 concurrent slots (max_batch_rows=4096), prefix reuse, and model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 78.00 GB device need (+39.29 GB headroom, fits=true): 52.4 code / 64.0 prose / 66.8 structured tok/s at C=1 (47.2 tok/s no-draft, +15.1% vs pre-0.8.4), 64.5 / 95.4 / 134.5 / 197.6 aggregate tok/s across C=1/2/4/8 (171.3 tok/s quiet C=4), 1,823 tok/s at 8K and 1,573 tok/s at 32K cold prefill (2,241 tok/s no-draft pp2048, +30.5% vs pre-0.8.4), plus --profile small (10.56 GB nf4_row PLE, @d3642c14, 0.03425 KL).",
+        "summary": "The default recipe serves Qwen4-35B-A3B in EXLR8 v2 k4 (@d6134ef5) with built-in MTP-3 on 1x AMD Strix Halo (gfx1151) and 256K FP8 KV in one slot, sized at 65.35 GB. The results below were measured on the earlier DFlash2 recipe (@73fae1d0): Qwen4-35B-A3B (35B-A3B MoE, 40.96 GB host PLE, ViT, native 1M context) in EXLR8 k4 (4.00 bpw routed experts, native Q8_0 dense and LM head, BF16 compute, 0.03168 full-vocab KL vs BF16) on 1x AMD Strix Halo (Ryzen AI Max+ 395, Radeon 8060S, gfx1151, 128 GB unified) with Tessera >=0.8.4 (c1f6de0), adaptive DFlash2 speculative decoding (spec:suffix_max=128), 4M pooled FP8 KV across 16 concurrent slots (max_batch_rows=4096), prefix reuse, and model sampling defaults (T=0.8, think_temperature=1.0, top_p=0.95, top_k=20, min_p=0.05). Sizes at 78.00 GB device need (+39.29 GB headroom, fits=true): 52.4 code / 64.0 prose / 66.8 structured tok/s at C=1 (47.2 tok/s no-draft, +15.1% vs pre-0.8.4), 64.5 / 95.4 / 134.5 / 197.6 aggregate tok/s across C=1/2/4/8 (171.3 tok/s quiet C=4), 1,823 tok/s at 8K and 1,573 tok/s at 32K cold prefill (2,241 tok/s no-draft pp2048, +30.5% vs pre-0.8.4), plus --profile small (10.56 GB nf4_row PLE, @d3642c14, 0.03425 KL).",
         "supports_vision": true,
         "tessera": {
           "backend": "rocm",
-          "bytes": 78000087360,
+          "bytes": 65350001024,
           "tesserax": ">=0.8.4"
         },
         "title": "Qwen4-35B-A3B",
-        "variant": "Tessera ROCm · EXLR8 k4, Q8_0 dense, DFlash2, 4M FP8 KV",
+        "variant": "Tessera ROCm · EXLR8 v2 k4, MTP-3, 256K FP8 KV",
         "version": 1,
-        "weights_commit": "73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"
+        "weights_commit": "d6134ef55ec96d81ea226208105d63dbee8b08f8"
       }
     },
     {

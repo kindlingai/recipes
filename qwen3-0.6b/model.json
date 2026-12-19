@@ -1,0 +1,41 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "base": {
+    "min_tesserax": ">=0.4.8",
+    "serve": {
+      "kv_dtype": "fp8",
+      "served_model_name": "qwen3-0.6b",
+      "slots": 2
+    },
+    "weights": {
+      "hf": "Qwen/Qwen3-0.6B@c1899de289a04d12100db370d81485cdf75e47ca"
+    }
+  },
+  "kind": "model",
+  "model": {
+    "available": true,
+    "default_model_name": "qwen3-0.6b",
+    "gated": false,
+    "id": "qwen3-0.6b",
+    "owner": 2,
+    "params": "0.6B",
+    "sort": 30,
+    "summary": "Compact chat model for fast local responses on any machine.",
+    "title": "Qwen3 0.6B",
+    "workload": "llm"
+  },
+  "schema": "2.0.0",
+  "variants": [
+    {
+      "default": true,
+      "label": "Standard",
+      "name": "standard",
+      "note": "Upstream Qwen weights, FP8 KV across 2 parallel chats. Sized from the v1 rows' total memory (2.25 GiB).",
+      "size": {
+        "device_bytes": 2415919104,
+        "disk_bytes": 1519182365
+      },
+      "status": "experimental"
+    }
+  ]
+}

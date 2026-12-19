@@ -536,15 +536,33 @@
         }
       },
       "kind": "model",
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 16384,
+          "fp8": 8192,
+          "int4": 4608
+        },
+        "ladder": [
+          "bf16",
+          "fp8"
+        ],
+        "opt_in": [
+          "int4"
+        ]
+      },
       "model": {
         "available": true,
         "default_model_name": "gemma-4-e4b",
         "gated": false,
         "id": "gemma-4-e4b",
+        "max_slots": 4,
+        "min_context": 131072,
+        "native_max_model_len": 131072,
         "owner": 2,
         "params": "E4B",
         "sort": 20,
         "summary": "Fast everyday assistant for chat, questions, and short writing tasks.",
+        "target_context": 131072,
         "title": "Gemma 4 E4B",
         "workload": "llm"
       },
@@ -554,17 +572,13 @@
           "default": true,
           "label": "Standard",
           "name": "standard",
-          "note": "EXLR8 bit309 with vision: 128K FP8 KV across 4 parallel chats. Sized from the v1 rows' total memory.",
+          "note": "EXLR8 bit309 with vision. Base 5,368,709,120 B: the v1 total (6,442,450,944 B) less 131,072 FP8 KV tokens at 8,192 B/tok, the slope tesserax size v0.8.2 measures for these weights.",
           "serve": {
-            "kv_cache_tokens": 131072,
-            "kv_dtype": "fp8",
-            "max_model_len": 131072,
             "reuse_prefix": true,
-            "slots": 4,
             "task": "generate"
           },
           "size": {
-            "device_bytes": 6442450944,
+            "device_bytes": 5368709120,
             "disk_bytes": 6635724800
           },
           "status": "stable"

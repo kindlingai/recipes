@@ -1658,6 +1658,29 @@
         }
       },
       "schema": "2.0.0"
+    },
+    "yolo26x": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "yolo26x",
+      "overlays": {
+        "cuda": {
+          "overlays": {
+            "sm_121": {
+              "note": "DGX Spark (GB10)"
+            }
+          }
+        },
+        "metal": {},
+        "rocm": {
+          "overlays": {
+            "gfx1151": {
+              "note": "Strix Halo (Radeon 8060S)"
+            }
+          }
+        }
+      },
+      "schema": "2.0.0"
     }
   }
 }

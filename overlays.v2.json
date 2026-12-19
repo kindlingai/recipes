@@ -468,6 +468,51 @@
       },
       "schema": "2.0.0"
     },
+    "glm-5.3": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "glm-5.3",
+      "note": "Hardware overlays for GLM-5.3 on 4x DGX Spark (sm_121) TP=4, measured on tesserax >=0.6.12.",
+      "overlays": {
+        "cuda": {
+          "note": "CUDA backend root.",
+          "overlays": {
+            "sm_121": {
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): GB10 mx8_f16 and fp8_q kernel shapes, 4x TP=4 over dual-rail ConnectX-7 RoCEv2 with ARX sums and an FP8 wire.",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 4,
+                    "variant": "bit387"
+                  },
+                  "note": "Per-rank memory from the public 4x Spark recipe (kindling.json tessera.bytes): 112,985,678,976 B with 163,840 FP8 KV tokens across 8 slots.",
+                  "serve": {
+                    "moe": "tp",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
+                  "size": {
+                    "device_bytes": 112985678976
+                  }
+                }
+              ],
+              "serve": {
+                "shape": [
+                  "fast_mla_attend:fp8_q=1",
+                  "fast_mla_attend_64:fp8_q=1,rows=64..16384",
+                  "trellis_turned:mx8_f16=1,rows=64..16384",
+                  "trellis_mma:mx8_f16=1,rows=64..16384",
+                  "picked_trellis_moe_prefill:mx8_f16=1"
+                ]
+              },
+              "source": "hand",
+              "status": "stable"
+            }
+          }
+        }
+      },
+      "schema": "2.0.0"
+    },
     "glm-5.3-flash": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

@@ -4,8 +4,7 @@
 #   pull_request  validate every recipe, check that every card renders, and show the tables the merge would produce in
 #                 the job summary. Pull requests never carry the generated index files, so two recipe PRs never conflict
 #                 on them. The same `validate` job holds the folders listed in managed.json to the release bot
-#                 (tools/guard_managed.py, always the copy on the base branch), runs the tools' tests, checks that
-#                 tools/tessera-cli.json (the engine vocabulary the tools read) matches the pinned tesserax, runs the
+#                 (tools/guard_managed.py, always the copy on the base branch), runs the tools' tests, runs the
 #                 lint over the cli repo's shared recipe vectors, and rejects hand-written workload lists; the main
 #                 ruleset requires it.
 #   push to main  validate, redraw any changed docs/card.png, regenerate the index, and commit when anything changed.
@@ -62,14 +61,10 @@ jobs:
           python3 "$trusted/tools/guard_managed.py" --base "origin/$BASE_REF" --head HEAD \
             --author "$AUTHOR" --head-repo "$HEAD_REPO" --base-repo "$BASE_REPO" --head-ref "$HEAD_REF"
       - run: pip install -r tools/requirements.txt
-      - name: The tools' tests
-        run: python3 -m unittest discover -s tools
       - id: tesserax
         uses: ./.github/actions/tesserax
-      - name: tools/tessera-cli.json is the pinned tesserax's cli.json
-        env:
-          BIN: ${{ steps.tesserax.outputs.bin }}
-        run: python3 tools/vocab.py --tesserax "$BIN" --check
+      - name: The tools' tests
+        run: python3 -m unittest discover -s tools
       # The shared recipe vectors live in the cli repo. Bump this ref when the cli tags new vectors; a tag before
       # tests/recipe_vectors/managed.txt existed checks only the ok/ vectors.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

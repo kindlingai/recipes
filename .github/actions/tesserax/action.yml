@@ -1,7 +1,5 @@
-# The one tesserax pin for this repo's CI. tools/tessera-cli.json is this release's cli.json asset (tools/vocab.py
-# --check proves it), so bump the version, the sha256 and that file together:
-#   gh release download <tag> -R kindlingai/tessera -p cli.json -p SHA256SUMS
-# then copy cli.json to tools/tessera-cli.json and take the tesserax-linux-x64 line of SHA256SUMS.
+# The one tesserax pin for this repo's CI. To bump, take the version and the tesserax-linux-x64 line of SHA256SUMS:
+#   gh release download <tag> -R kindlingai/tessera -p SHA256SUMS
 name: Pinned tesserax
 description: Download the pinned tesserax for linux-x64, check its sha256, and output its path.
 outputs:

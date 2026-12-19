@@ -6,7 +6,7 @@
   python3 tools/build_index.py --summary FILE   also append the rendered tables to FILE (a job summary)
   python3 tools/build_index.py --cli-json FILE | --tesserax BIN
                                                 read workloads and backends from this cli.json or `BIN --cli-json`
-                                                (default: the pinned tools/tessera-cli.json, see tools/vocab.py)
+                                                (default: the latest tessera release, see tools/vocab.py)
 
 A recipe is a folder <model>/<hardware>/<count>x/<variant>/ holding a kindling.json (schema/kindling.v1.json). Exit 1,
 with one line per problem, when any recipe is invalid; nothing is written then.

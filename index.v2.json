@@ -1742,6 +1742,64 @@
         }
       ]
     },
+    "qwen3.8-flash-next": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "config": {
+          "generation_config.json": {
+            "min_p": 0,
+            "temperature": 1,
+            "top_k": 20,
+            "top_p": 0.95
+          }
+        },
+        "min_tesserax": ">=0.6.7",
+        "serve": {
+          "draft": "auto",
+          "kv_dtype": "fp8",
+          "manifest": "bit300",
+          "max_model_len": 262144,
+          "sampling_defaults": "model",
+          "served_model_name": "qwen3.8-flash-next",
+          "slots": 2,
+          "spec_adaptive": true,
+          "task": "generate"
+        },
+        "weights": {
+          "hf": "kindlingai/Qwen3.8-Flash-Next-exlr8@9eac06b31c42a4e3a2811823d66e3dddf13ac019"
+        }
+      },
+      "kind": "model",
+      "model": {
+        "available": false,
+        "default_model_name": "qwen3.8-flash-next",
+        "gated": false,
+        "id": "qwen3.8-flash-next",
+        "owner": 3,
+        "params": "180B-A6B",
+        "sort": 0,
+        "summary": "180B-A6B MoE model with a DFlash2 drafter and 256K context for four 32 GB V100 GPUs.",
+        "title": "Qwen3.8-Flash-Next",
+        "workload": "llm"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "default": true,
+          "label": "EXLR8 bit300",
+          "name": "bit300",
+          "note": "EXLR8 3.00-bit with FP8 KV and the DFlash2 drafter. One device is sized as all four ranks together: only TP=4 on 4x V100 was measured.",
+          "requires": {
+            "backend": "cuda"
+          },
+          "size": {
+            "device_bytes": 100707426320,
+            "disk_bytes": 0
+          },
+          "status": "experimental"
+        }
+      ]
+    },
     "qwen4-35b-a3b": {
       "$schema": "../schema/model.v2.json",
       "base": {

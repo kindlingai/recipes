@@ -11,10 +11,6 @@ vision_path = "kindlingai/glm-5.3-vision@e480535d39975357ccbb7a4398707363ca4b0c5
 [serve]
 task = "generate"
 manifest = "bit387"
-kv_dtype = "fp8"
-max_model_len = 163840
-kv_cache_tokens = 163840
-slots = 8
 max_batch_rows = 8192
 reuse_prefix = true
 sampling_defaults = "model"
@@ -22,6 +18,10 @@ shape = ["fast_mla_attend:fp8_q=1", "fast_mla_attend_64:fp8_q=1,rows=64..16384",
 moe = "tp"
 sums = "arx"
 sum_wire = "fp8"
+kv_dtype = "fp8"
+slots = 1
+kv_cache_tokens = 262208
+max_model_len = 262208
 
 [config."generation_config.json"]
 temperature = 1

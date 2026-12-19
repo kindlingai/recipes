@@ -2711,6 +2711,31 @@
       },
       "schema": "2.0.0"
     },
+    "qwen3-0.6b": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "qwen3-0.6b",
+      "note": "Backend overlays for Qwen3 0.6B. Every backend serves the same recipe with no device or arch match. Intel needs tesserax 0.6.10.",
+      "overlays": {
+        "cuda": {
+          "min_tesserax": ">=0.4.8",
+          "note": "CUDA backend root."
+        },
+        "intel": {
+          "min_tesserax": ">=0.6.10",
+          "note": "Intel backend root."
+        },
+        "metal": {
+          "min_tesserax": ">=0.4.8",
+          "note": "Metal backend root."
+        },
+        "rocm": {
+          "min_tesserax": ">=0.4.8",
+          "note": "ROCm backend root."
+        }
+      },
+      "schema": "2.0.0"
+    },
     "qwen3-asr-1.7b": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

@@ -3142,16 +3142,59 @@
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.4.16",
-          "note": "CUDA backend root."
+          "note": "CUDA backend root.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "bf16"
+              },
+              "kv": {
+                "bytes_per_token": {
+                  "bf16": 65536,
+                  "fp8": 32768
+                }
+              },
+              "note": "BF16 weights run without the MTP layer: 65,536 B/tok BF16 KV and 32,768 B/tok FP8 KV (tesserax size v0.8.3)."
+            }
+          ]
         },
         "intel": {
           "min_tesserax": ">=0.6.10",
-          "note": "Intel backend root."
+          "note": "Intel backend root.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "bf16"
+              },
+              "kv": {
+                "bytes_per_token": {
+                  "bf16": 65536,
+                  "fp8": 32768
+                }
+              },
+              "note": "BF16 weights run without the MTP layer: 65,536 B/tok BF16 KV and 32,768 B/tok FP8 KV (tesserax size v0.8.3)."
+            }
+          ]
         },
         "metal": {
           "min_tesserax": ">=0.4.16",
           "note": "Metal backend root.",
           "scoped": [
+            {
+              "for": {
+                "variant": "bf16"
+              },
+              "kv": {
+                "bytes_per_token": {
+                  "bf16": 65536,
+                  "fp8": 32768
+                }
+              },
+              "note": "BF16 weights on Metal: base 56,169,357,312 B at 4 slots from tesserax size v0.8.3 (pools of 131,072, 262,144 and 524,288 tokens), with 65,536 B/tok BF16 KV and 32,768 B/tok FP8 KV without the MTP layer.",
+              "size": {
+                "device_bytes": 56169357312
+              }
+            },
             {
               "config": {
                 "generation_config.json": {
@@ -3167,16 +3210,14 @@
               "lower": {
                 "compute": "bf16"
               },
-              "note": "24 GB Apple Silicon: BF16 compute, 196K FP8 KV across 4 slots, guided decoding and prefix reuse. Total memory from the v1 recipe (17,768,061,952 B: base 10,922,957,824 B plus 34,816 B/tok over 196,608 tokens).",
+              "note": "24 GB Apple Silicon: BF16 compute, guided decoding and prefix reuse. Base 11,191,360,512 B at 4 slots from tesserax size v0.8.3 on Metal (pools of 131,072, 262,144 and 524,288 tokens; 69,632 B/tok BF16 KV, 34,816 B/tok FP8 KV).",
               "serve": {
                 "guided": true,
-                "kv_cache_tokens": 196608,
-                "max_model_len": 196608,
                 "reuse_prefix": true,
                 "sampling_defaults": "model"
               },
               "size": {
-                "device_bytes": 17768061952,
+                "device_bytes": 11191360512,
                 "disk_bytes": 14228141476
               }
             }
@@ -3184,7 +3225,21 @@
         },
         "rocm": {
           "min_tesserax": ">=0.4.16",
-          "note": "ROCm backend root."
+          "note": "ROCm backend root.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "bf16"
+              },
+              "kv": {
+                "bytes_per_token": {
+                  "bf16": 65536,
+                  "fp8": 32768
+                }
+              },
+              "note": "BF16 weights run without the MTP layer: 65,536 B/tok BF16 KV and 32,768 B/tok FP8 KV (tesserax size v0.8.3)."
+            }
+          ]
         }
       },
       "schema": "2.0.0"

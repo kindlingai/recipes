@@ -1,0 +1,45 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "kind": "overlays",
+  "model_id": "nemotron-3-diarization",
+  "overlays": {
+    "cuda": {
+      "min_tesserax": ">=0.6.10",
+      "source": "hand",
+      "status": "stable"
+    },
+    "intel": {
+      "min_tesserax": ">=0.6.10",
+      "source": "hand",
+      "status": "stable"
+    },
+    "metal": {
+      "min_tesserax": ">=0.6.10",
+      "overlays": {
+        "applegpu_g14s": {
+          "note": "Measured with tesserax 0.8.11 size (includes fixed KV of 0 bytes).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "size": {
+                "device_bytes": 73289984
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        }
+      },
+      "source": "hand",
+      "status": "stable"
+    },
+    "rocm": {
+      "min_tesserax": ">=0.6.10",
+      "source": "hand",
+      "status": "stable"
+    }
+  },
+  "schema": "2.0.0"
+}

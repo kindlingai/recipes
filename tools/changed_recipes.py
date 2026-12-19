@@ -6,7 +6,8 @@
   python3 tools/changed_recipes.py --id ID      the recipe whose kindling.json id is ID (a dispatch)
 
 Prints a check=<json> line (append it to $GITHUB_OUTPUT) listing the folders of non-external, non-retired recipes.
-A change to tools/, schema/, template/, hardware.json or recipes.yml selects every active recipe for check.
+A change to tools/, schema/, template/, hardware.json, recipes.yml or .github/actions/ (the tesserax pin) selects every
+active recipe for check.
 """
 import argparse
 import json
@@ -14,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SHARED = ('tools/', 'schema/', 'template/', 'hardware.json', '.github/workflows/recipes.yml')
+SHARED = ('tools/', 'schema/', 'template/', 'hardware.json', '.github/workflows/recipes.yml', '.github/actions/')
 
 
 def recipes():

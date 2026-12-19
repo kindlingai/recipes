@@ -392,16 +392,14 @@
                     "nodes": 1,
                     "variant": "k4"
                   },
-                  "note": "EXLR8 v2 bit555 on 1x DGX Spark (GB10, sm_121): bit555 manifest, mxfp8 dense+head, max_batch_rows=4096 (tesserax v0.8.2).",
-                  "serve": {
-                    "head_dtype": "mxfp8",
-                    "manifest": "bit555",
-                    "max_batch_rows": 4096,
-                    "weight_dtype": "mxfp8"
+                  "kv": {
+                    "bytes_per_token": {
+                      "fp8": 13388
+                    }
                   },
+                  "note": "EXLR8 v2 k4 on 1x DGX Spark (GB10, sm_121): measured with tesserax size v0.8.10 at 262,208 and 524,416 FP8 KV tokens.",
                   "size": {
-                    "device_bytes": 30859273216,
-                    "disk_bytes": 43256755293
+                    "device_bytes": 23221916672
                   }
                 },
                 {
@@ -528,6 +526,10 @@
                     "head_dtype": "mxfp8",
                     "max_batch_rows": 4096,
                     "weight_dtype": "mxfp8"
+                  },
+                  "size": {
+                    "device_bytes": 30859273216,
+                    "disk_bytes": 43256755293
                   }
                 },
                 {

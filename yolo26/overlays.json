@@ -11,9 +11,11 @@
       },
       "serve": {
         "weight_dtype": "f16"
-      }
+      },
+      "status": "stable"
     },
     "host": {
+      "note": "x and l were not offered on host before and have no measured host size here, so their host rows stay experimental and use the GPU size.",
       "scoped": [
         {
           "for": {
@@ -55,7 +57,8 @@
       },
       "serve": {
         "weight_dtype": "f16"
-      }
+      },
+      "status": "stable"
     },
     "rocm": {
       "lower": {
@@ -65,7 +68,8 @@
       },
       "serve": {
         "weight_dtype": "f16"
-      }
+      },
+      "status": "stable"
     }
   },
   "schema": "2.0.0"

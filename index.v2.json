@@ -609,6 +609,47 @@
         }
       ]
     },
+    "nemotron-3.5-asr-0.6b": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "min_tesserax": ">=0.6.10",
+        "serve": {
+          "manifest": "k4",
+          "served_model_name": "nemotron-3.5-asr-0.6b",
+          "task": "transcribe"
+        },
+        "weights": {
+          "hf": "kindlingai/nemotron-3.5-asr-streaming-0.6b-exlr8@0f935a2bf06653f2fa7e31000c612144d0dcf394"
+        }
+      },
+      "kind": "model",
+      "model": {
+        "available": true,
+        "default_model_name": "nemotron-3.5-asr-0.6b",
+        "gated": false,
+        "id": "nemotron-3.5-asr-0.6b",
+        "owner": 1,
+        "params": "0.6B",
+        "sort": 220,
+        "summary": "Fast streaming speech-to-text model for low-latency audio transcription.",
+        "title": "Nemotron 3.5 ASR 0.6B",
+        "workload": "transcribe"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "default": true,
+          "label": "EXLR8 k4",
+          "name": "k4",
+          "note": "4-bit trellis quantization (17.76% All-142 / 5.73% EN-44 offline WER vs 17.91% / 5.56% FP32).",
+          "size": {
+            "device_bytes": 2147483648,
+            "disk_bytes": 447718574
+          },
+          "status": "stable"
+        }
+      ]
+    },
     "qwen3-tts-1.7b": {
       "$schema": "../schema/model.v2.json",
       "base": {

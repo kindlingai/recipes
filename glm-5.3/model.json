@@ -63,7 +63,7 @@
       "default": true,
       "label": "EXLR8 bit387",
       "name": "bit387",
-      "note": "EXLR8 bit387 with the KFly drafter and the vision encoder. One device is sized as four TP=4 rank bases together: only TP=4 was measured.",
+      "note": "EXLR8 bit387 with the KFly drafter and the vision encoder.",
       "requires": {
         "backend": "cuda"
       },

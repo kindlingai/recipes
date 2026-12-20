@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """Validate schema v2 model.json and overlays.json files and assemble index.v2.json / overlays.v2.json.
 
-Implements JSON Schema Draft 2020-12 validation against schema/model.v2.json plus all 10
-cross-field rules documented in schema/model.v2.json's $comment.
+Implements JSON Schema Draft 2020-12 validation against schema/model.v2.json, all 10 cross-field
+rules documented in schema/model.v2.json's $comment, and tessera's shared-recipe security rules
+([serve] allowlist / value-checked knobs and [weights.extra]/[weights.extra_magnets] companions
+read from tessera's cli.json via tools/vocab.py).
 """
+import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vocab  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = 'kindlingai/recipes'
@@ -16,10 +23,176 @@ INDEX_V2 = ROOT / 'index.v2.json'
 OVERLAYS_V2 = ROOT / 'overlays.v2.json'
 NOT_MODELS = {'tools', 'schema', 'cli', 'template'}
 RESOLVER_SERVE_KEYS = ('max_model_len', 'kv_cache_tokens', 'slots', 'kv_dtype')
-SEMVER_RE = re.compile(r'^(\d+)\.(\d+)\.(\d+)$')
+SEMVER_RE = re.compile(r'^([0-9]+)\.([0-9]+)\.([0-9]+)\Z')
 MAGNET_URI = re.compile(
     r'^magnet:\?([^\s]*&)?xt=urn:(btmh:1220[0-9a-fA-F]{64}|btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32}))(&[^\s]*)?\Z'
 )
+LIVE_COMPONENT = re.compile(r'\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z')
+U32_MAX = (1 << 32) - 1
+VISION_PATH_VALUES = frozenset({'auto', 'off', 'none'})
+
+
+# Value rules for the [serve] keys tessera value-checks in a shared recipe (cli.json recipe.remote_checked),
+# matching tessera frontend/recipe/src/lib.rs safe_serve_entry and live.rs knob. Which keys exist comes from
+# cli.json via tools/vocab.py; a value-checked key with no rule here fails validation until one is added.
+
+def _kv_bytes(s):
+    """tessera kv parse_bytes: a positive N with a M, G or T suffix."""
+    s = s.strip()
+    num, unit = s[:-1], s[-1:]
+    if unit not in ('M', 'G', 'T') or not num or num != num.strip() or '_' in num:
+        return False
+    try:
+        n = float(num)
+    except ValueError:
+        return False
+    return math.isfinite(n) and n > 0
+
+
+def _kv_ram_tier(entry):
+    """tessera kv parse_tier + build_store + resolve_cache, true only for a valid RAM tier."""
+    parts = entry.split(',')
+    if parts[0].strip() not in ('ram:', 'mem:'):
+        return False  # ssd: and remote: tiers are not RAM; anything else does not parse
+    sized = False
+    for kv in parts[1:]:
+        kv = kv.strip()
+        if not kv:
+            continue
+        k, eq, v = kv.partition('=')
+        k, v = k.strip(), v.strip()
+        if not eq:
+            return False
+        if k == 'size':
+            if not _kv_bytes(v):
+                return False
+            sized = True
+        elif k == 'keep':
+            if v not in ('system', 'sessions', 'all'):
+                return False
+        elif k == 'name':
+            if not v:
+                return False
+        elif k in ('persist', 'spare_ram_cache'):
+            if v in ('on', 'true'):
+                return False  # persist is for ssd:, and a ram: store cannot attach a spare_ram cache
+            if v not in ('off', 'false'):
+                return False
+        elif k == 'spare_ram_floor':
+            if not _kv_bytes(v):
+                return False
+        else:
+            return False  # cache=, group=, cap=, weight= cannot apply to a ram: store; others are unknown
+    return sized
+
+
+def _kv_cache(entry):
+    """tessera kv parse_cache: cache:NAME,kind=spare_ram[,floor=N]."""
+    parts = entry.split(',')
+    if not parts[0].strip()[len('cache:'):].strip():
+        return False
+    kind = None
+    for kv in parts[1:]:
+        k, eq, v = kv.partition('=')
+        if not eq:
+            return False
+        k, v = k.strip(), v.strip()
+        if k == 'kind':
+            kind = v
+        elif k != 'floor' or not _kv_bytes(v):
+            return False
+    return kind == 'spare_ram'
+
+
+def _kv_store_item(raw):
+    """tessera safe_kv_store for one string: not @FILE, and KvConfig::parse gives only RAM tiers."""
+    if not isinstance(raw, str) or raw.lstrip().startswith('@'):
+        return False
+    disabled = tiers = False
+    for entry in raw.strip().split(';'):
+        entry = entry.strip()
+        if not entry:
+            continue
+        if entry in ('none', 'off'):
+            disabled = True
+        elif entry.startswith('cache:'):
+            if not _kv_cache(entry):
+                return False
+        elif _kv_ram_tier(entry):
+            tiers = True
+        else:
+            return False
+    return not (disabled and tiers)
+
+
+def _kv_store_ok(val):
+    if val is False:
+        return True
+    if isinstance(val, list):
+        return all(_kv_store_item(item) for item in val)
+    return _kv_store_item(val)
+
+
+def _int_in(lo):
+    return lambda v: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= U32_MAX
+
+
+_component = (lambda v: isinstance(v, str) and bool(LIVE_COMPONENT.match(v)),
+              'invalid manifest name {val!r}; must be a single path component')
+_positive = (_int_in(1), f'{{val!r}}; must be a positive integer (1..={U32_MAX})')
+CHECKED_SERVE = {
+    'draft': (lambda v: v is False or v == 'auto',
+              'non-keyword value {val!r}; use `"auto"` (the bundled drafter) or `false` '
+              '(pin a drafter repo under `weights.extra`)'),
+    'vision_path': (lambda v: v is False or (isinstance(v, str) and v in VISION_PATH_VALUES),
+                    'non-keyword value {val!r}; use `"auto"`, `"off"`, `"none"` or `false` '
+                    '(pin extra repos under `weights.extra`)'),
+    'kv_store': (_kv_store_ok, '{val!r}; published recipes only allow `false`, `off`, `none`, or `ram:`/`mem:` tiers'),
+    'asr_manifest': _component,
+    'tts_manifest': _component,
+    'asr_batch': _positive,
+    'tts_slots': _positive,
+    'tts_context': _positive,
+    'live_tts_ahead_ms': (_int_in(0), f'{{val!r}}; must be a non-negative integer (0..={U32_MAX})'),
+    'asr_priority': (lambda v: isinstance(v, bool), '{val!r}; must be a boolean'),
+}
+
+
+def _check_patch_security(patch, path, engine, problems):
+    """Check [serve] allowlist/value rules and [weights.extra]/[weights.extra_magnets] companion allowlist."""
+    if engine is None or not isinstance(patch, dict):
+        return
+    weights = patch.get('weights')
+    if isinstance(weights, dict):
+        companions = engine.serve_extra
+        for table in ('extra', 'extra_magnets'):
+            mapping = weights.get(table)
+            if isinstance(mapping, dict):
+                for k in sorted(mapping):
+                    if k.replace('-', '_') not in companions:
+                        problems.append(
+                            f'{path}.weights.{table}.{k}: not a companion tesserax accepts in a shared recipe '
+                            f'({", ".join(sorted(companions))})'
+                        )
+    serve = patch.get('serve')
+    if isinstance(serve, dict):
+        for key, val in serve.items():
+            norm = key.replace('-', '_')
+            if norm in engine.serve_checked:
+                if val is None:
+                    continue  # null deletes an inherited key in a v2 patch
+                rule = CHECKED_SERVE.get(norm)
+                if rule is None:
+                    problems.append(
+                        f'{path}.serve.{key}: value-checked by tesserax, and v2.py has no rule for it yet '
+                        '(add one to CHECKED_SERVE)'
+                    )
+                elif not rule[0](val):
+                    problems.append(f'{path}.serve.{key}: ' + rule[1].format(val=val))
+            elif norm not in engine.serve_allow:
+                problems.append(
+                    f'{path}.serve.{key}: disallowed serve key; leave host/path/network/code flags to explicit CLI flags'
+                )
 
 
 def _has_weights_pin(weights):
@@ -101,8 +274,54 @@ def _check_schema_ver(doc, schema_version, label):
     return []
 
 
-def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepers=None):
-    """Validate one model.json document against schema + cross-field rules."""
+def _apply_kv_patch(cur_kv, patch):
+    eff = {
+        'ladder': list(cur_kv['ladder']),
+        'opt_in': list(cur_kv['opt_in']),
+        'bytes_per_token': dict(cur_kv['bytes_per_token']),
+    }
+    if not isinstance(patch, dict):
+        return eff
+    if 'ladder' in patch:
+        eff['ladder'] = list(patch['ladder'])
+    if 'opt_in' in patch:
+        eff['opt_in'] = list(patch['opt_in'])
+    if 'bytes_per_token' in patch:
+        eff['bytes_per_token'].update(patch['bytes_per_token'])
+    return eff
+
+
+def _variant_matches_node(variant, backend, arch_globs):
+    req = variant.get('requires')
+    if not isinstance(req, dict):
+        return True
+    req_backend = req.get('backend')
+    if req_backend and req_backend != backend:
+        return False
+    req_arch = req.get('arch')
+    if req_arch and arch_globs:
+        if any(not globs_overlap(req_arch, ag) for ag in arch_globs):
+            return False
+    return True
+
+
+def _scope_matches(scope, variant_name, nodes_val, fabric_val):
+    if not isinstance(scope, dict):
+        return False
+    if 'variant' in scope:
+        if variant_name is None or variant_name not in _names(scope['variant']):
+            return False
+    if 'nodes' in scope:
+        if nodes_val is None or nodes_val not in _names(scope['nodes']):
+            return False
+    if 'fabric' in scope:
+        if fabric_val is None or fabric_val not in _names(scope['fabric']):
+            return False
+    return True
+
+
+def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepers=None, engine=None):
+    """Validate one model.json document against schema + cross-field + security rules."""
     problems = [
         f'{"/".join(str(p) for p in e.absolute_path) or "(root)"}: {e.message}'
         for e in sorted(validator.iter_errors(doc), key=lambda e: list(e.absolute_path))
@@ -123,6 +342,8 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
         if n in seen_v:
             problems.append(f'variants: duplicate variant name {n!r}')
         seen_v.add(n)
+        if v.get('status') == 'retired' and v.get('default') is True:
+            problems.append(f'variants.{n}: retired variant cannot be default')
 
     components = doc.get('components') or []
     seen_c = set()
@@ -142,17 +363,54 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
             if vn not in seen_v:
                 problems.append(f'components.{cn}.for.variant: unknown variant {vn!r}')
 
-    # Rule 3: every non-retired variant has a size or an evidence file, never both
+    # Security checks on base, variants, and component rungs
+    _check_patch_security(doc.get('base'), 'base', engine, problems)
+    for v in variants:
+        _check_patch_security(v, f'variants.{v["name"]}', engine, problems)
+    for c in components:
+        cn = c['name']
+        for r in c.get('ladder') or []:
+            _check_patch_security(r, f'components.{cn}.ladder.{r["name"]}', engine, problems)
+
+    # Rule 3: every non-retired variant has a size or an evidence file, never both,
+    # and the same holds for a component rung that takes memory.
     ev_dir = Path(evidence_dir) if evidence_dir else None
+    ev_files = (
+        sorted(p.name for p in ev_dir.iterdir() if p.is_file() and p.name.endswith('.json'))
+        if (ev_dir and ev_dir.is_dir())
+        else []
+    )
+    all_ev_prefixes = (
+        {v['name'] + '.' for v in variants}
+        | {f'{c["name"]}.{r["name"]}.' for c in components for r in (c.get('ladder') or [])}
+    )
+
+    def _has_evidence(name):
+        prefix = name + '.'
+        longer = [p for p in all_ev_prefixes if len(p) > len(prefix) and p.startswith(prefix)]
+        for fn in ev_files:
+            if fn.startswith(prefix) and not any(fn.startswith(lp) for lp in longer):
+                return True
+        return False
+
     for v in variants:
         if v.get('status') == 'retired':
             continue
         has_size = 'size' in v
-        has_ev = bool(ev_dir and ev_dir.is_dir() and list(ev_dir.glob(f'{v["name"]}.*.json')))
+        has_ev = _has_evidence(v['name'])
         if has_size and has_ev:
             problems.append(f'variants.{v["name"]}: has both inline size and evidence file(s)')
         elif not has_size and not has_ev:
             problems.append(f'variants.{v["name"]}: non-retired variant needs size or evidence file')
+
+    for c in components:
+        cn = c['name']
+        for r in c.get('ladder') or []:
+            rn = r['name']
+            has_size = 'size' in r
+            has_ev = _has_evidence(f'{cn}.{rn}')
+            if has_size and has_ev:
+                problems.append(f'components.{cn}.ladder.{rn}: has both inline size and evidence file(s)')
 
     # Rule 4: kv ladder/opt_in disjoint, all dtypes have bytes_per_token, min_kv in ladder
     kv = doc.get('kv')
@@ -170,6 +428,10 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
             mk = v.get('min_kv')
             if mk is not None and mk not in ladder:
                 problems.append(f'variants.{v["name"]}.min_kv: {mk!r} is not in kv.ladder {ladder}')
+    else:
+        for v in variants:
+            if v.get('min_kv') is not None:
+                problems.append(f'variants.{v["name"]}.min_kv: model has no kv table')
 
     # Rule 6: each variant resolves to a weights pin (weights.hf or peer-to-peer weights.magnet):
     # its own, base's, or every rung of a matching required component's.
@@ -193,12 +455,18 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
         if not req_provides:
             problems.append(f'variants.{v["name"]}: resolves to no weights.hf or weights.magnet pin')
 
-    # Rule 7: target_context >= min_context
+    # Rule 7: target_context >= min_context, and neither exceeds native_max_model_len
     model_meta = doc.get('model') or {}
     min_ctx = model_meta.get('min_context', 131072)
     target_ctx = model_meta.get('target_context', 262144)
     if target_ctx < min_ctx:
         problems.append(f'model: target_context ({target_ctx}) is below min_context ({min_ctx})')
+    native_max = model_meta.get('native_max_model_len')
+    if native_max is not None:
+        if (kv or 'min_context' in model_meta) and min_ctx > native_max:
+            problems.append(f'model: min_context ({min_ctx}) exceeds native_max_model_len ({native_max})')
+        if (kv or 'target_context' in model_meta) and target_ctx > native_max:
+            problems.append(f'model: target_context ({target_ctx}) exceeds native_max_model_len ({native_max})')
 
     # Rule 9: context_exception.approved_by is a gatekeeper (when gatekeeper set is provided)
     exc = model_meta.get('context_exception')
@@ -208,21 +476,15 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
     return problems
 
 
-def _walk_overlay_node(node, path, model_doc, variant_names, has_kv, effective_kv, problems):
-    # Rule 4 (overlay kv): disjoint ladder/opt_in and all dtypes have bytes_per_token
+def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, variant_names,
+                       has_kv, base_kv, effective_kv, engine, problems):
+    # Security checks on overlay node
+    _check_patch_security(node, path, engine, problems)
+
+    # Rule 4 (node-level overlay kv): disjoint ladder/opt_in and all dtypes have bytes_per_token
     nkv = node.get('kv')
-    cur_kv = {
-        'ladder': list(effective_kv['ladder']),
-        'opt_in': list(effective_kv['opt_in']),
-        'bytes_per_token': dict(effective_kv['bytes_per_token']),
-    }
+    cur_kv = _apply_kv_patch(effective_kv, nkv)
     if nkv:
-        if 'ladder' in nkv:
-            cur_kv['ladder'] = list(nkv['ladder'])
-        if 'opt_in' in nkv:
-            cur_kv['opt_in'] = list(nkv['opt_in'])
-        if 'bytes_per_token' in nkv:
-            cur_kv['bytes_per_token'].update(nkv['bytes_per_token'])
         overlap = set(cur_kv['ladder']) & set(cur_kv['opt_in'])
         if overlap:
             problems.append(f'{path}.kv: dtypes in both ladder and opt_in: {sorted(overlap)}')
@@ -237,30 +499,97 @@ def _walk_overlay_node(node, path, model_doc, variant_names, has_kv, effective_k
             if k in serve:
                 problems.append(f'{path}.serve.{k}: resolver owns {k} when model has a kv table')
 
-    # Rule 5 & 8 on scoped patches
-    for idx, sp in enumerate(node.get('scoped') or []):
+    # Rule 5, 8, and security checks on scoped patches
+    scoped = node.get('scoped') or []
+    for idx, sp in enumerate(scoped):
         sp_path = f'{path}.scoped[{idx}]'
+        _check_patch_security(sp, sp_path, engine, problems)
         for vn in _names((sp.get('for') or {}).get('variant')):
-            if vn not in variant_names:
+            if variant_names and vn not in variant_names:
                 problems.append(f'{sp_path}.for.variant: unknown variant {vn!r}')
         if has_kv:
             serve = sp.get('serve') or {}
             for k in RESOLVER_SERVE_KEYS:
                 if k in serve:
                     problems.append(f'{sp_path}.serve.{k}: resolver owns {k} when model has a kv table')
-        if sp.get('kv'):
-            skv = sp['kv']
-            eff = {
-                'ladder': list(skv['ladder']) if 'ladder' in skv else list(cur_kv['ladder']),
-                'opt_in': list(skv['opt_in']) if 'opt_in' in skv else list(cur_kv['opt_in']),
-                'bytes_per_token': {**cur_kv['bytes_per_token'], **(skv.get('bytes_per_token') or {})},
-            }
-            ov = set(eff['ladder']) & set(eff['opt_in'])
-            if ov:
-                problems.append(f'{sp_path}.kv: dtypes in both ladder and opt_in: {sorted(ov)}')
-            for dt in list(eff['ladder']) + list(eff['opt_in']):
-                if dt not in eff['bytes_per_token']:
-                    problems.append(f'{sp_path}.kv.bytes_per_token: missing slope for {dt!r}')
+
+    # Rule 4 (accumulated scoped kv in list order + variant.min_kv re-check on ladder override)
+    cur_path_nodes = path_nodes + [(path, node)]
+    node_touches_kv = bool(nkv) or any(bool(sp.get('kv')) for sp in scoped)
+    if node_touches_kv:
+        node_vals = {None}
+        fabric_vals = {None}
+        for _, pn in cur_path_nodes:
+            for sp in pn.get('scoped') or []:
+                scope = sp.get('for') or {}
+                node_vals.update(_names(scope.get('nodes')))
+                fabric_vals.update(_names(scope.get('fabric')))
+        applicable = [
+            v for v in variants
+            if v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs)
+        ]
+        by_name = {v['name']: v for v in variants}
+        explicit_names = set()
+        for _, pn in cur_path_nodes:
+            for sp in pn.get('scoped') or []:
+                explicit_names.update(_names((sp.get('for') or {}).get('variant')))
+        cand_variants = list(applicable)
+        seen_cands = {v['name'] for v in cand_variants}
+        for vn in sorted(explicit_names):
+            if vn in by_name and vn not in seen_cands:
+                cand_variants.append(by_name[vn])
+                seen_cands.add(vn)
+        if not cand_variants:
+            cand_variants = [None]
+        seen_errs = set()
+
+        def emit(msg):
+            if msg not in seen_errs:
+                seen_errs.add(msg)
+                problems.append(msg)
+
+        for v in cand_variants:
+            vname = v['name'] if v is not None else None
+            vmin_kv = v.get('min_kv') if v is not None else None
+            for n_val in node_vals:
+                for f_val in fabric_vals:
+                    eff = _apply_kv_patch(base_kv, None)
+                    last_kv_where = None
+                    ladder_overridden = False
+                    scoped_touched_here = False
+                    for p_path, pn in cur_path_nodes:
+                        pkv = pn.get('kv')
+                        if pkv:
+                            eff = _apply_kv_patch(eff, pkv)
+                            last_kv_where = p_path
+                            if 'ladder' in pkv:
+                                ladder_overridden = True
+                        for si, sp in enumerate(pn.get('scoped') or []):
+                            if not _scope_matches(sp.get('for'), vname, n_val, f_val):
+                                continue
+                            skv = sp.get('kv')
+                            if skv:
+                                eff = _apply_kv_patch(eff, skv)
+                                last_kv_where = f'{p_path}.scoped[{si}]'
+                                if p_path == path:
+                                    scoped_touched_here = True
+                                if 'ladder' in skv:
+                                    ladder_overridden = True
+                    if last_kv_where is None:
+                        continue
+                    if scoped_touched_here:
+                        ov = set(eff['ladder']) & set(eff['opt_in'])
+                        if ov:
+                            emit(f'{last_kv_where}.kv: dtypes in both ladder and opt_in: {sorted(ov)}')
+                        for dt in list(eff['ladder']) + list(eff['opt_in']):
+                            if dt not in eff['bytes_per_token']:
+                                emit(f'{last_kv_where}.kv.bytes_per_token: missing slope for {dt!r}')
+                    if ladder_overridden and vmin_kv is not None and vmin_kv not in eff['ladder']:
+                        if last_kv_where == path or last_kv_where.startswith(f'{path}.scoped['):
+                            emit(
+                                f'{last_kv_where}.kv: variant {vname!r} min_kv {vmin_kv!r} '
+                                f'is not in effective kv.ladder {eff["ladder"]}'
+                            )
 
     # Rule 2: sibling overlay keys must not overlap
     children = node.get('overlays') or {}
@@ -270,11 +599,14 @@ def _walk_overlay_node(node, path, model_doc, variant_names, has_kv, effective_k
             if globs_overlap(a, b):
                 problems.append(f'{path}.overlays: sibling keys {a!r} and {b!r} can match the same device_arch')
     for k, child in children.items():
-        _walk_overlay_node(child, f'{path}.overlays.{k}', model_doc, variant_names, has_kv, cur_kv, problems)
+        _walk_overlay_node(
+            child, f'{path}.overlays.{k}', backend, arch_globs + (k,), cur_path_nodes,
+            variants, variant_names, has_kv, base_kv, cur_kv, engine, problems,
+        )
 
 
-def check_overlays_doc(doc, model_doc, validator, schema_version):
-    """Validate one overlays.json document against schema + cross-field rules against its model.json."""
+def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
+    """Validate one overlays.json document against schema + cross-field + security rules against its model.json."""
     problems = [
         f'{"/".join(str(p) for p in e.absolute_path) or "(root)"}: {e.message}'
         for e in sorted(validator.iter_errors(doc), key=lambda e: list(e.absolute_path))
@@ -287,27 +619,36 @@ def check_overlays_doc(doc, model_doc, validator, schema_version):
     # Rule 10
     problems += _check_schema_ver(doc, schema_version, 'overlays')
 
-    model_id = (model_doc.get('model') or {}).get('id')
-    if doc.get('model_id') != model_id:
+    mdoc = model_doc if isinstance(model_doc, dict) else {}
+    mmeta = mdoc.get('model') if isinstance(mdoc.get('model'), dict) else {}
+    model_id = mmeta.get('id')
+    if model_id is not None and doc.get('model_id') != model_id:
         problems.append(f'model_id: {doc.get("model_id")!r} does not match model.json id {model_id!r}')
 
-    variant_names = {v['name'] for v in model_doc.get('variants') or []}
-    has_kv = 'kv' in model_doc
+    raw_variants = mdoc.get('variants') if isinstance(mdoc.get('variants'), list) else []
+    variants = [v for v in raw_variants if isinstance(v, dict) and isinstance(v.get('name'), str)]
+    variant_names = {v['name'] for v in variants}
+    raw_kv = mdoc.get('kv') if isinstance(mdoc.get('kv'), dict) else None
+    has_kv = raw_kv is not None
     base_kv = {
-        'ladder': list((model_doc.get('kv') or {}).get('ladder') or []),
-        'opt_in': list((model_doc.get('kv') or {}).get('opt_in') or []),
-        'bytes_per_token': dict((model_doc.get('kv') or {}).get('bytes_per_token') or {}),
+        'ladder': list(raw_kv.get('ladder') or []) if has_kv and isinstance(raw_kv.get('ladder'), list) else [],
+        'opt_in': list(raw_kv.get('opt_in') or []) if has_kv and isinstance(raw_kv.get('opt_in'), list) else [],
+        'bytes_per_token': dict(raw_kv.get('bytes_per_token') or {}) if has_kv and isinstance(raw_kv.get('bytes_per_token'), dict) else {},
     }
 
     for backend, node in (doc.get('overlays') or {}).items():
-        _walk_overlay_node(node, f'overlays.{backend}', model_doc, variant_names, has_kv, base_kv, problems)
+        _walk_overlay_node(
+            node, f'overlays.{backend}', backend, (), [],
+            variants, variant_names, has_kv, base_kv, base_kv, engine, problems,
+        )
 
     return problems
 
 
-def collect_v2(root=None):
+def collect_v2(root=None, engine=None):
     """Discover, validate, and collect all v2 model.json and overlays.json files under root."""
     base = Path(root) if root else ROOT
+    engine = engine or vocab.load()
     validator, schema_version = load_v2_validator(base / 'schema' / 'model.v2.json')
     models = {}
     overlays = {}
@@ -321,15 +662,17 @@ def collect_v2(root=None):
             mdoc = json.loads(mf.read_text())
         except ValueError as e:
             problems.append(f'{slug}/model.json: not JSON: {e}')
-            continue
-        bad = check_model_doc(mdoc, validator, schema_version, evidence_dir=mf.parent / 'evidence')
-        problems += [f'{slug}/model.json: {b}' for b in bad]
-        if not bad:
-            mid = mdoc['model']['id']
-            if mid != slug:
-                problems.append(f'{slug}/model.json: model.id {mid!r} does not match folder {slug!r}')
-            else:
-                models[mid] = mdoc
+            mdoc = None
+            bad = [f'not JSON: {e}']
+        else:
+            bad = check_model_doc(mdoc, validator, schema_version, evidence_dir=mf.parent / 'evidence', engine=engine)
+            problems += [f'{slug}/model.json: {b}' for b in bad]
+            if not bad:
+                mid = mdoc['model']['id']
+                if mid != slug:
+                    problems.append(f'{slug}/model.json: model.id {mid!r} does not match folder {slug!r}')
+                else:
+                    models[mid] = mdoc
 
         of = mf.parent / 'overlays.json'
         if of.is_file():
@@ -338,11 +681,10 @@ def collect_v2(root=None):
             except ValueError as e:
                 problems.append(f'{slug}/overlays.json: not JSON: {e}')
                 continue
-            if not bad:
-                obad = check_overlays_doc(odoc, mdoc, validator, schema_version)
-                problems += [f'{slug}/overlays.json: {b}' for b in obad]
-                if not obad:
-                    overlays[odoc['model_id']] = odoc
+            obad = check_overlays_doc(odoc, mdoc, validator, schema_version, engine=engine)
+            problems += [f'{slug}/overlays.json: {b}' for b in obad]
+            if not bad and not obad:
+                overlays[odoc['model_id']] = odoc
 
     for of in sorted(base.glob('*/overlays.json')):
         slug = of.parent.name
@@ -373,7 +715,11 @@ def overlays_v2_text(schema_version, overlays):
 
 
 def main():
-    schema_version, models, overlays, problems = collect_v2(ROOT)
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    vocab.add_arguments(ap)
+    args = ap.parse_args()
+    engine = vocab.from_args(args, 'v2')
+    schema_version, models, overlays, problems = collect_v2(ROOT, engine=engine)
     for p in problems:
         print(f'v2: {p}', file=sys.stderr)
     if problems:

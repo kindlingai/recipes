@@ -74,6 +74,8 @@ def render_v2(models_v2, overlays_v2):
     all_backends = set()
     for mid in sorted(models_v2):
         doc = models_v2[mid]
+        if doc['model'].get('available') is False:
+            continue
         active = [v for v in (doc.get('variants') or []) if v.get('status') != 'retired']
         if not active:
             continue
@@ -109,7 +111,7 @@ def build(root=None, engine=None, check=False, summary=None):
     """Validate and assemble v2 index outputs under root. Returns (problems, stale, message)."""
     base = Path(root) if root else ROOT
     engine = engine or vocab.load()
-    schema_v2, models_v2, overlays_v2, problems = v2.collect_v2(base)
+    schema_v2, models_v2, overlays_v2, problems = v2.collect_v2(base, engine=engine)
     problems += schema_backend_problems(engine, base) + v2_workload_problems(engine, models_v2)
     if problems:
         return problems, [], ''

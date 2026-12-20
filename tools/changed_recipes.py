@@ -14,8 +14,8 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SHARED = ('tools/', 'schema/', '.github/workflows/recipes.yml')
-NOT_MODELS = {'tools', 'schema', 'cli'}
+SHARED = ('tools/', 'schema/', '.github/workflows/recipes.yml', '.github/actions/tesserax/')
+NOT_MODELS = {'tools', 'schema', 'cli', 'template'}
 
 
 def models(root=None):
@@ -40,7 +40,7 @@ def select(root=None, base_rev=None, all_models_flag=False, model_id=None):
             raise SystemExit(f'changed_recipes: no model has id {model_id}')
     else:
         changed = subprocess.run(['git', 'diff', '--name-only', f'{base_rev}...HEAD'], cwd=base, check=True,
-                                 capture_output=True, text=True).stdout.split()
+                                 capture_output=True, text=True).stdout.splitlines()
         touched = {p.split('/')[0] for p in changed if '/' in p}
         shared = any(p.startswith(SHARED) for p in changed)
         check_dirs = set(all_models) if shared else (touched & set(all_models))

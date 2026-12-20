@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Unit tests for schema v2 validation and the 10 cross-field lint rules."""
 import copy
+import json
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_vocab  # noqa: E402
 import v2  # noqa: E402
 
 PIN_A = 'kindlingai/Test-Model@' + 'a' * 40
@@ -112,12 +116,13 @@ class V2ValidationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.validator, cls.schema_ver = v2.load_v2_validator()
+        cls.engine = test_vocab.sample_engine()
 
     def test_valid_docs_pass(self):
         m = valid_model()
         o = valid_overlays()
-        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver), [])
-        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver), [])
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
 
     def test_rule1_duplicate_names(self):
         m = valid_model()
@@ -302,6 +307,194 @@ class V2ValidationTests(unittest.TestCase):
         m['model']['min_context'] = 65536
         bad = v2.check_model_doc(m, self.validator, self.schema_ver)
         self.assertTrue(len(bad) > 0)
+
+    def test_schema_optional_owner_and_approved_by(self):
+        m = valid_model()
+        del m['model']['owner']
+        m['model']['min_context'] = 32768
+        m['model']['context_exception'] = {'reason': 'Public export without staff ID', 'approved_on': '2026-12-20'}
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+
+    def test_schema_tightened_regexes_and_path_traversal(self):
+        # Non-ASCII digits rejected in tesserax_gate and approved_on
+        m = valid_model()
+        m['base']['min_tesserax'] = '>=0.8.\u0664'
+        self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
+
+        m = valid_model()
+        m['model']['min_context'] = 32768
+        m['model']['context_exception'] = {'reason': 'test', 'approved_on': '2026-12-\u0662\u0660'}
+        self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
+
+        # Leading / and .. rejected in weights.revision and weights.file
+        for bad_val in ('/abs/rev', '../escape', 'a/../b', 'foo..bar'):
+            with self.subTest(revision=bad_val):
+                m = valid_model()
+                m['variants'][0]['weights'] = {'magnet': MAGNET_V2, 'revision': bad_val}
+                self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
+            with self.subTest(file=bad_val):
+                m = valid_model()
+                m['variants'][0]['weights'] = {'hf': PIN_A, 'file': bad_val}
+                self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver))
+
+        # Valid relative file path accepted
+        m = valid_model()
+        m['variants'][0]['weights'] = {'hf': PIN_A, 'file': 'weights/model.safetensors'}
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+
+    def test_security_lint_serve_and_extra_allowlists(self):
+        # Disallowed serve key in base, variant, component rung, overlay node, and scoped patch
+        m = valid_model()
+        m['base']['serve']['host'] = '0.0.0.0'
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('base.serve.host' in p and 'disallowed' in p for p in bad), bad)
+
+        m = valid_model()
+        m['variants'][0]['serve'] = {'api_key': None}
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('variants.bf16.serve.api_key' in p and 'disallowed' in p for p in bad), bad)
+
+        m = valid_model()
+        m['components'][1]['ladder'][0]['serve'] = {'port': 9999}
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('components.speculate.ladder.dflash2.serve.port' in p for p in bad), bad)
+
+        m = valid_model()
+        o = valid_overlays()
+        o['overlays']['cuda']['serve'] = {'script': '/tmp/evil.js'}
+        o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['scoped'].append(
+            {'for': {'variant': 'k4'}, 'serve': {'cors_origin': '*'}}
+        )
+        bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('overlays.cuda.serve.script' in p for p in bad), bad)
+        self.assertTrue(any('scoped[1].serve.cors_origin' in p for p in bad), bad)
+
+        # Checked serve knobs: invalid rejected, valid & null accepted
+        m = valid_model()
+        m['variants'][0]['serve'] = {
+            'draft': '/etc/passwd',
+            'vision_path': '/tmp/vis',
+            'kv_store': 'ssd:/tmp/kv,size=10G',
+            'asr_manifest': '../bad',
+            'asr_batch': 0,
+            'live_tts_ahead_ms': -1,
+            'asr_priority': 'yes',
+        }
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        for key in ('draft', 'vision_path', 'kv_store', 'asr_manifest', 'asr_batch', 'live_tts_ahead_ms', 'asr_priority'):
+            self.assertTrue(any(f'serve.{key}:' in p for p in bad), (key, bad))
+
+        m = valid_model()
+        m['variants'][0]['serve'] = {
+            'draft': 'auto',
+            'vision_path': 'off',
+            'kv_store': 'ram:,size=16G,keep=sessions',
+            'guided': None,
+        }
+        m['variants'][1]['serve'] = {'manifest': 'k4', 'draft': None, 'kv_store': None}
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+
+        # Disallowed weights.extra / weights.extra_magnets companion
+        m = valid_model()
+        m['variants'][0]['weights'] = {'hf': PIN_A, 'extra': {'bogus_comp': PIN_D}}
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('weights.extra.bogus_comp' in p for p in bad), bad)
+
+        o = valid_overlays()
+        o['overlays']['cuda']['weights'] = {'extra_magnets': {'bogus_mag': MAGNET_DRAFT}}
+        bad = v2.check_overlays_doc(o, valid_model(), self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('weights.extra_magnets.bogus_mag' in p for p in bad), bad)
+
+    def test_rule4_min_kv_on_no_kv_model_and_overlay_scoped_accumulation(self):
+        # min_kv rejected when model has no kv table
+        m = valid_model()
+        del m['kv']
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('model has no kv table' in p for p in bad), bad)
+
+        # Overlay node overriding kv.ladder drops variant.min_kv
+        m = valid_model()
+        o = valid_overlays()
+        o['overlays']['cuda']['overlays']['sm_8*']['kv'] = {'ladder': ['bf16']}
+        bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any("min_kv 'fp8'" in p and 'not in effective kv.ladder' in p for p in bad), bad)
+
+        # Scoped patch overriding kv.ladder drops variant.min_kv
+        m = valid_model()
+        o = valid_overlays()
+        o['overlays']['cuda']['overlays']['sm_8*']['scoped'] = [
+            {'for': {'variant': 'k4', 'nodes': 2}, 'kv': {'ladder': ['bf16']}},
+        ]
+        bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('scoped[0].kv' in p and "min_kv 'fp8'" in p for p in bad), bad)
+
+        # Sequential scoped patches accumulate in list order: scoped[0] adds opt_in nvfp4,
+        # scoped[1] adds nvfp4 to ladder without clearing opt_in -> overlap!
+        m = valid_model()
+        o = valid_overlays()
+        o['overlays']['cuda']['overlays']['sm_8*']['scoped'] = [
+            {'for': {'nodes': 2}, 'kv': {'opt_in': ['nvfp4'], 'bytes_per_token': {'nvfp4': 6000}}},
+            {'for': {'variant': 'k4', 'nodes': 2}, 'kv': {'ladder': ['bf16', 'fp8', 'nvfp4']}},
+        ]
+        bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('scoped[1].kv' in p and 'both ladder and opt_in' in p for p in bad), bad)
+
+    def test_rule3_exact_prefix_and_component_rung_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ev = Path(tmp) / 'evidence'
+            ev.mkdir()
+            # Variant k4.v2 has evidence file; variant k4 has inline size -> must NOT collide with k4.v2!
+            m = valid_model()
+            m['variants'].append({
+                'name': 'k4.v2',
+                'label': 'EXLR8 k4.v2',
+                'weights': {'hf': PIN_A},
+            })
+            (ev / 'k4.v2.cuda.json').write_text('{}\n')
+            self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine), [])
+
+            # Component rung ple.bf16 has BOTH inline size and evidence file -> rejected!
+            (ev / 'ple.bf16.cuda.json').write_text('{}\n')
+            bad = v2.check_model_doc(m, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine)
+            self.assertTrue(any('components.ple.ladder.bf16' in p and 'both inline size and evidence' in p for p in bad), bad)
+
+    def test_rule7_contexts_within_native_max_model_len(self):
+        m = valid_model()
+        m['model']['native_max_model_len'] = 131072
+        m['model']['min_context'] = 131072
+        m['model']['target_context'] = 262144
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('target_context (262144) exceeds native_max_model_len (131072)' in p for p in bad), bad)
+
+        m = valid_model()
+        m['model']['native_max_model_len'] = 131072
+        m['model']['min_context'] = 262144
+        m['model']['target_context'] = 262144
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('min_context (262144) exceeds native_max_model_len (131072)' in p for p in bad), bad)
+
+    def test_retired_variant_cannot_be_default(self):
+        m = valid_model()
+        m['variants'][1]['status'] = 'retired'
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('retired variant cannot be default' in p for p in bad), bad)
+
+    def test_collect_v2_still_checks_overlays_when_model_has_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'schema').mkdir()
+            shutil.copy2(v2.SCHEMA_PATH, root / 'schema' / 'model.v2.json')
+            mdir = root / 'test-model'
+            mdir.mkdir()
+            m = valid_model()
+            del m['variants'][0]['size']  # model.json error
+            o = valid_overlays()
+            o['overlays']['cuda']['serve'] = {'host': '127.0.0.1'}  # overlays.json error
+            (mdir / 'model.json').write_text(json.dumps(m))
+            (mdir / 'overlays.json').write_text(json.dumps(o))
+            _, _, _, problems = v2.collect_v2(root, engine=self.engine)
+            self.assertTrue(any('test-model/model.json:' in p for p in problems), problems)
+            self.assertTrue(any('test-model/overlays.json:' in p and 'serve.host' in p for p in problems), problems)
 
 
 if __name__ == '__main__':

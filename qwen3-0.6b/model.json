@@ -51,7 +51,7 @@
       "default": true,
       "label": "Standard",
       "name": "standard",
-      "note": "Upstream Qwen weights. Base size and KV bytes per token measured with tesserax size 0.8.3 on Metal at 4 sessions.",
+      "note": "Upstream Qwen weights.",
       "size": {
         "device_bytes": 1637548032,
         "disk_bytes": 1519182365

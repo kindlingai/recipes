@@ -13,7 +13,7 @@
           "overlays": {
             "sm_121": {
               "min_tesserax": ">=0.8.12",
-              "note": "NVIDIA DGX Spark (GB10, sm_121, 128 GB unified memory): 4x native MXFP4/FP8 (Tessera >=0.8.13, NVFP4 KV, built-in 3L MTP) plus experimental 2x (k3) and 4x (k4, k3) EXLR8 entries.",
+              "note": "NVIDIA DGX Spark (GB10, sm_121, 128 GB unified memory): 4x native MXFP4/FP8 (Tessera >=0.8.13, opt-in NVFP4 KV, built-in 3L MTP) plus experimental 2x (k3) and 4x (k4, k3) EXLR8 entries.",
               "scoped": [
                 {
                   "draft": {
@@ -38,10 +38,10 @@
                     "bytes_per_token": {
                       "nvfp4": 720
                     },
-                    "ladder": [
+                    "opt_in": [
+                      "fp8",
                       "nvfp4"
-                    ],
-                    "opt_in": []
+                    ]
                   },
                   "lower": {
                     "compute": "bf16",
@@ -184,7 +184,7 @@
                       ]
                     ]
                   },
-                  "note": "Per-rank 4x DGX Spark (TP=4) native MXFP4/FP8 on Tessera >=0.8.13: 2-point tesserax size measured 102,830,949,120 B device base + 720 B/tok NVFP4 KV; scoped device_bytes=120,000,000,000 B includes measured unified-memory runtime/prefill headroom so 128 GB Sparks resolve ~9.1M NVFP4 KV with 0 swap.",
+                  "note": "Per-rank 4x DGX Spark (TP=4) native MXFP4/FP8 on Tessera >=0.8.13: 2-point tesserax size measured 102,830,949,120 B device base + 720 B/tok opt-in NVFP4 KV; scoped device_bytes=120,000,000,000 B includes measured unified-memory runtime/prefill headroom.",
                   "serve": {
                     "attic": true,
                     "default_reasoning_effort": "low",
@@ -208,7 +208,16 @@
                     "nodes": 2,
                     "variant": "k3"
                   },
+                  "lower": {
+                    "compute": "bf16"
+                  },
                   "note": "Per-rank 2x DGX Spark (TP=2) sizing for uniform k3 with 3L MTP, trimmed host PLE, and fixed SWA ring (120,484,230,416 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark verification pending.",
+                  "serve": {
+                    "attic": true,
+                    "moe": "tp",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
                   "size": {
                     "device_bytes": 120484230416
                   }
@@ -218,7 +227,16 @@
                     "nodes": 4,
                     "variant": "k4"
                   },
+                  "lower": {
+                    "compute": "bf16"
+                  },
                   "note": "Per-rank 4x DGX Spark (TP=4) sizing for uniform k4 with 3L MTP, trimmed host PLE, and fixed SWA ring (85,112,066,160 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark verification pending.",
+                  "serve": {
+                    "attic": true,
+                    "moe": "tp",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
                   "size": {
                     "device_bytes": 85112066160
                   }
@@ -228,7 +246,16 @@
                     "nodes": 4,
                     "variant": "k3"
                   },
+                  "lower": {
+                    "compute": "bf16"
+                  },
                   "note": "Per-rank 4x DGX Spark (TP=4) sizing for uniform k3 with 3L MTP, trimmed host PLE, and fixed SWA ring (68,123,020,400 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark verification pending.",
+                  "serve": {
+                    "attic": true,
+                    "moe": "tp",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
                   "size": {
                     "device_bytes": 68123020400
                   }

@@ -923,7 +923,7 @@
         "owner": 4,
         "params": "220B-A12B",
         "sort": 60,
-        "summary": "220B-A12B vision-language model with 1M context for high-memory workstations.",
+        "summary": "220B-A12B vision-language model with 1M context.",
         "target_context": 262144,
         "title": "Hy4-Flash",
         "workload": "llm"

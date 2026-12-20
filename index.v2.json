@@ -218,7 +218,7 @@
         "owner": 3,
         "params": "763B",
         "sort": 12,
-        "summary": "DeepSeek-V4.1-Flash-1214 (763B with Engram, 1M context, 3L MTP): native MXFP4/FP8 on 4x DGX Spark (Tessera >=0.8.13, NVFP4 KV) and experimental 2x/4x EXLR8 k4/k3 variants.",
+        "summary": "763B mixture-of-experts reasoning and coding model with 1M context.",
         "target_context": 262144,
         "title": "DeepSeek-V4.1-Flash-1214",
         "workload": "llm"

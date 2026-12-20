@@ -194,6 +194,123 @@ class Case(unittest.TestCase):
         self.write('hardware.json', '{"rtx-5090": {"name": "Other"}, "dgx-spark": {"name": "Spark"}}\n')
         self.assertBad(self.release(), 'belongs to a managed recipe')
 
+    def test_release_cannot_delete_managed_json(self):
+        (self.root / 'managed.json').unlink()
+        self.assertBad(self.release(), 'managed.json is deleted')
+
+    def test_release_cannot_write_non_model_v2_doc(self):
+        self.write('tools/model.json', '{}\n')
+        self.write('schema/overlays.json', '{}\n')
+        bad = self.release()
+        self.assertBad(bad, 'tools/model.json: not a path a release changes')
+        self.assertBad(bad, 'schema/overlays.json: not a path a release changes')
+
+    def test_human_can_retire_v1_artifacts(self):
+        self.write('index.json', '{}\n')
+        self.sh('add', '-A')
+        self.sh('commit', '-q', '-m', 'add index')
+        self.sh('branch', '-f', 'base')
+        for p in ('managed.json', 'models.json', 'hardware.json', 'index.json',
+                  f'{REL}/kindling.json', f'{REL}/recipe.toml',
+                  f'{OTHER}/kindling.json', f'{OTHER}/recipe.toml'):
+            (self.root / p).unlink()
+        self.assertEqual(self.run_guard(author='human'), [])
+
+    def test_human_cannot_delete_managed_json_while_managed_folders_remain(self):
+        (self.root / 'managed.json').unlink()
+        bad = self.run_guard(author='human')
+        self.assertBad(bad, 'managed.json cannot be deleted while managed v1 folders still exist')
+
+    def test_human_cannot_delete_registries_while_managed_folders_remain(self):
+        (self.root / 'models.json').unlink()
+        (self.root / 'hardware.json').unlink()
+        bad = self.run_guard(author='human')
+        self.assertBad(bad, "models.json: 'demo' belongs to a managed recipe")
+        self.assertBad(bad, "hardware.json: 'rtx-5090' belongs to a managed recipe")
+
+    def test_human_cannot_partially_delete_or_edit_managed_folder_even_when_removing_managed_json(self):
+        (self.root / 'managed.json').unlink()
+        (self.root / REL / 'recipe.toml').unlink()
+        bad = self.run_guard(author='human')
+        self.assertBad(bad, f'{REL} is generated')
+        self.assertBad(bad, 'managed.json cannot be deleted while managed v1 folders still exist')
+
+    def test_non_release_cannot_touch_v2_docs_while_managed_json_exists(self):
+        self.write('demo/model.json', '{}\n')
+        self.write('demo/overlays.json', '{}\n')
+        self.sh('add', '-A')
+        self.sh('commit', '-q', '-m', 'add v2 docs')
+        self.sh('branch', '-f', 'base')
+
+        # Human add / modify / delete
+        self.write('demo2/model.json', '{}\n')
+        self.write('demo/model.json', '{"edit": 1}\n')
+        (self.root / 'demo/overlays.json').unlink()
+        bad = self.run_guard(author='human')
+        self.assertBad(bad, 'demo2/model.json: schema v2 model documents are generated')
+        self.assertBad(bad, 'demo/model.json: schema v2 model documents are generated')
+        self.assertBad(bad, 'demo/overlays.json: schema v2 model documents are generated')
+
+    def test_v2_only_repo_without_managed_json(self):
+        for p in ('managed.json', 'models.json', 'hardware.json',
+                  f'{REL}/kindling.json', f'{REL}/recipe.toml',
+                  f'{OTHER}/kindling.json', f'{OTHER}/recipe.toml'):
+            (self.root / p).unlink()
+        self.write('demo/model.json', '{}\n')
+        self.write('demo/overlays.json', '{}\n')
+        self.sh('add', '-A')
+        self.sh('commit', '-q', '-m', 'v2-only base')
+        self.sh('branch', '-f', 'base')
+
+        # Release PR writes v2 model documents without managed.json
+        self.write('demo/model.json', '{"updated": true}\n')
+        self.write('demo2/model.json', '{}\n')
+        self.write('demo2/overlays.json', '{}\n')
+        self.assertEqual(self.release(), [])
+
+        # Release PR cannot write managed.json, registries, README, or non-model docs in v2-only mode
+        self.sh('reset', '--hard', 'base')
+        for path in ('managed.json', 'models.json', 'hardware.json', 'README.md',
+                     'index.v2.json', 'overlays.v2.json', 'tools/model.json', f'{REL}/recipe.toml'):
+            self.write(path, '{}\n')
+        bad = self.release()
+        for path in ('managed.json', 'models.json', 'hardware.json', 'README.md',
+                     'index.v2.json', 'overlays.v2.json', 'tools/model.json', f'{REL}/recipe.toml'):
+            self.assertBad(bad, f'{path}: not a path a release changes')
+
+        # Release PR cannot delete v2 docs
+        self.sh('reset', '--hard', 'base')
+        (self.root / 'demo/model.json').unlink()
+        self.assertBad(self.release(), 'never deletes')
+
+        # Non-release PRs (human, fork, look-alike branch) cannot add, modify, delete, or rename v2 docs
+        self.sh('reset', '--hard', 'base')
+        self.write('demo/model.json', '{"human": true}\n')
+        self.write('demo2/overlays.json', '{}\n')
+        self.commit()
+        for ctx in (
+            {'author': 'human'},
+            {**BOT, 'head_ref': 'mirror/' + 'g' * 64},
+            {**BOT, 'head_ref': f'mirror/{NEW}', 'head_repo': 'fork/r'},
+            {**BOT, 'head_ref': f'mirror/{NEW}', 'author': 'someone'},
+        ):
+            bad = g.guard(g.Repo(self.root), 'base', 'HEAD', **ctx)
+            self.assertBad(bad, 'demo/model.json: schema v2 model documents are generated')
+            self.assertBad(bad, 'demo2/overlays.json: schema v2 model documents are generated')
+
+        # Human rename and delete of v2 docs are rejected
+        self.sh('reset', '--hard', 'base')
+        self.sh('mv', 'demo/model.json', 'demo/model-renamed.json')
+        (self.root / 'demo/overlays.json').unlink()
+        bad = self.run_guard(author='human')
+        self.assertBad(bad, 'demo/model.json: schema v2 model documents are generated')
+        self.assertBad(bad, 'demo/overlays.json: schema v2 model documents are generated')
+
+        # Maintainer PR can edit tooling and docs without touching v2 model documents
+        self.sh('reset', '--hard', 'base')
+        self.write('README.md', 'updated\n')
+        self.assertEqual(self.run_guard(author='human'), [])
+
 
 class OnDisk(unittest.TestCase):
     def test_problems_reads_the_tree(self):

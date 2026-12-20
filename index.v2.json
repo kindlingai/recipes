@@ -1339,7 +1339,7 @@
           "label": "EXLR8 k2 (2.00 bpw)",
           "min_tesserax": ">=0.8.12",
           "name": "k2",
-          "note": "Kindling EXLR8 k2 quantized weights (BF16 dense and LM head, 2.00 bpw trellis routed experts) for Apple Silicon Metal. Base device_bytes (41,518,621,952 B) is measured without MTP; the Metal overlay enables built-in MTP auto (43,354,133,760 B).",
+          "note": "Kindling EXLR8 k2 quantized weights (BF16 dense and LM head, 2.00 bpw trellis routed experts) for Apple Silicon Metal.",
           "requires": {
             "backend": "metal"
           },

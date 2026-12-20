@@ -1251,7 +1251,7 @@
         "owner": 3,
         "params": "95B-A7B",
         "sort": 20,
-        "summary": "95B-A7B hybrid-attention MoE model (NemoChonk-Nano-95B-A7B-Preview) with native 1M context, lossless BF16 KV, built-in MTP-3, and Tekken v15 reasoning and tool calling.",
+        "summary": "95B-A7B model with 1M context, reasoning and tool calling.",
         "supported_reasoning_efforts": [
           "none",
           "low",

@@ -6,7 +6,7 @@
     "cuda": {
       "overlays": {
         "sm_120": {
-          "note": "RTX 5090 (32 GB): k4 and k4p5 at 4 slots.",
+          "note": "RTX 5090 (32 GB): k4 and k4p5 at four slots.",
           "scoped": [
             {
               "for": {
@@ -169,8 +169,7 @@
           "source": "hand"
         }
       },
-      "source": "hand",
-      "status": "experimental"
+      "source": "hand"
     },
     "rocm": {
       "overlays": {
@@ -194,8 +193,7 @@
           "source": "hand"
         }
       },
-      "source": "hand",
-      "status": "experimental"
+      "source": "hand"
     }
   },
   "schema": "2.0.0"

@@ -40,7 +40,7 @@
     "qwen3-vl-embedding-8b/mac-mini-m4/1x/exlr8-tessera": "dc3e5b4db6281d155a525a4e07ae199cb2f4ee0a542571d247f5789b703bb6a0",
     "qwen3-vl-embedding-8b/strix-halo/1x/exlr8-tessera": "dc3e5b4db6281d155a525a4e07ae199cb2f4ee0a542571d247f5789b703bb6a0",
     "qwen3.8-27b/mac-mini-m4/1x/exlr8-tessera": "be56db2bf31900d9c8ec61b31badafffd8bff2e1081b9d398bea61e7e827f8ba",
-    "qwen3.8-flash-next/v100/4x/exlr8-tessera": "c75f756786d59b2591bd4e92cd1268e3ca289f16a7c6d082ee355f46baba3402",
+    "qwen3.8-flash-next/v100/4x/exlr8-tessera": "d25d82733be5964117e62ae55ebbd3ad3f6086bdb0e41a3ba3797bce2df604b0",
     "qwen4-35b-a3b-live/dgx-spark/1x/exlr8-tessera": "97568c82fc71baaf8d334fa9fab2be2dbe9d16ec5d63b86dabebdf082570de0b",
     "qwen4-35b-a3b/dgx-spark/1x/exlr8-tessera": "5e9f431e9418b8bb8970658b701dd82304c3825a30ebfd3b0a85581000a0a885",
     "qwen4-35b-a3b/dgx-spark/2x/exlr8-tessera": "5e9f431e9418b8bb8970658b701dd82304c3825a30ebfd3b0a85581000a0a885",

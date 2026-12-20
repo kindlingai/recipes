@@ -1,7 +1,7 @@
 {
   "version": 1,
   "paths": {
-    "amazon-ergo/dgx-spark/4x/exlr8-tessera": "1bc9673e81d595abe2bba46b32abfaf0ca30d2eae0ae2dec474f5147b4beaf26",
+    "amazon-ergo/dgx-spark/4x/exlr8-tessera": "80ee4ea8cca998e7c9519f561a7310739ca5a6e9eaf3aeda95e6b87711f79b45",
     "clef-2/dgx-spark/1x/exlr8-tessera": "88217ddc779e623932012e757e8792b539549d8bbe836e321ee83e0d84008441",
     "clef-2/rtx-3090/1x/exlr8-tessera": "88217ddc779e623932012e757e8792b539549d8bbe836e321ee83e0d84008441",
     "clef-2/rtx-4090/1x/exlr8-tessera": "88217ddc779e623932012e757e8792b539549d8bbe836e321ee83e0d84008441",

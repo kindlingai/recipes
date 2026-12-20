@@ -218,7 +218,7 @@
         "owner": 3,
         "params": "763B",
         "sort": 12,
-        "summary": "0-GPU experimental v2 catalog entry for DeepSeek-V4.1-Flash-1214 EXLR8 (2x and 4x DGX Spark, 1M context, BF16 YOCO KV, 3L MTP). Live GPU smoke and RealMark receipts follow in c337.",
+        "summary": "DeepSeek-V4.1-Flash-1214 (763B with Engram, 1M context, 3L MTP): native MXFP4/FP8 on 4x DGX Spark (Tessera >=0.8.13, NVFP4 KV) and experimental 2x/4x EXLR8 k4/k3 variants.",
         "target_context": 262144,
         "title": "DeepSeek-V4.1-Flash-1214",
         "workload": "llm"
@@ -226,7 +226,32 @@
       "schema": "2.0.0",
       "variants": [
         {
+          "config": {
+            "generation_config.json": {
+              "min_p": 0.05,
+              "temperature": 0.6,
+              "top_k": 20,
+              "top_p": 0.95
+            }
+          },
           "default": true,
+          "label": "Native MXFP4/FP8",
+          "min_tesserax": ">=0.8.13",
+          "name": "native",
+          "note": "Official upstream MXFP4/FP8 weights with 3L MTP, NVMe Engram PLE, and NVFP4 KV on 4x DGX Spark (Tessera >=0.8.13).",
+          "requires": {
+            "backend": "cuda"
+          },
+          "size": {
+            "device_bytes": 322000000000,
+            "disk_bytes": 510311320090
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "deepseek-ai/DeepSeek-V4.1-Flash-1214@1589ebaad349c28fa53ee02584ff0b48c1728522"
+          }
+        },
+        {
           "label": "EXLR8 k4, 4.00 bpw",
           "min_tesserax": ">=0.8.12",
           "name": "k4",

@@ -69,52 +69,7 @@ def _leaf_overlay_paths(odoc):
 
 def _node_fabric_targets(variant, chain_nodes):
     """Return applicable (nodes, fabric) pairs for variant along chain_nodes."""
-    vname = variant['name']
-    has_1x_size = isinstance(variant.get('size'), dict) and (variant['size'].get('device_bytes') or 0) > 0
-    fabrics = {None}
-    multi_nodes = set()
-    scoped_patches = []
-
-    for node in chain_nodes:
-        for sp in node.get('scoped') or []:
-            if not isinstance(sp, dict):
-                continue
-            scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
-            if 'variant' in scope and vname not in v2._names(scope['variant']):
-                continue
-            scoped_patches.append(sp)
-            for f in v2._names(scope.get('fabric')):
-                if isinstance(f, str):
-                    fabrics.add(f)
-            for n in v2._names(scope.get('nodes')):
-                if isinstance(n, int) and n > 1:
-                    multi_nodes.add(n)
-
-    targets = []
-    sorted_fabrics = sorted(fabrics, key=lambda x: '' if x is None else str(x))
-    for f in sorted_fabrics:
-        if has_1x_size or any(
-            v2._scope_matches(sp.get('for'), vname, 1, f)
-            and isinstance(sp.get('size'), dict)
-            and (sp['size'].get('device_bytes') or 0) > 0
-            for sp in scoped_patches
-        ):
-            targets.append((1, f))
-
-    for n in sorted(multi_nodes):
-        for f in sorted_fabrics:
-            has_mn_size = any(
-                isinstance(sp.get('for'), dict)
-                and 'nodes' in sp['for']
-                and v2._scope_matches(sp['for'], vname, n, f)
-                and isinstance(sp.get('size'), dict)
-                and (sp['size'].get('device_bytes') or 0) > 0
-                for sp in scoped_patches
-            )
-            if has_mn_size:
-                targets.append((n, f))
-
-    return targets or [(1, None)]
+    return v2.node_fabric_targets(variant, chain_nodes) or [(1, None)]
 
 
 def _target_args(backend, arch=None, nodes=1, fabric=None):

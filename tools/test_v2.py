@@ -649,6 +649,42 @@ class V2ValidationTests(unittest.TestCase):
         bad = v2.check_overlays_doc(o_gated, m, self.validator, self.schema_ver, engine=self.engine)
         self.assertTrue(any('weights.extra.tts' in p for p in bad), bad)
 
+        # If parent (or variant/base) already requires >=0.9.0 and child also requires >=0.9.0,
+        # the child gate cannot be skipped -> parent cuda is NOT terminal -> passes!
+        o_same_gate = copy.deepcopy(o_gated)
+        o_same_gate['overlays']['cuda']['min_tesserax'] = '>=0.9.0'
+        self.assertEqual(v2.check_overlays_doc(o_same_gate, m, self.validator, self.schema_ver, engine=self.engine), [])
+
+    def test_iter_overlay_states_skips_impossible_multinode_fabric_combinations(self):
+        # A 2-node patch without fabric + a ring-scoped patch providing the ONLY 2-node size:
+        # (nodes=2, fabric=None) has no multi-node size (resolver rejects with missing_multinode_size),
+        # so only (1, None) and (2, 'ring') are validated!
+        m = valid_model()
+        m['model']['workload'] = 'live'
+        m['base']['serve'] = {'task': 'live'}
+        m['base']['weights'] = {'extra': {'asr': PIN_A}}
+        m['variants'] = [{
+            'name': 'k4', 'label': 'K4', 'default': True, 'status': 'stable',
+            'weights': {'hf': PIN_A},
+            'size': {'device_bytes': 1000, 'disk_bytes': 1000},
+        }]
+        o = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'scoped': [
+                        {'for': {'nodes': 2}, 'serve': {'tts_slots': 2}},
+                        {
+                            'for': {'nodes': 2, 'fabric': 'ring'},
+                            'weights': {'extra': {'tts': PIN_A}},
+                            'size': {'device_bytes': 600, 'disk_bytes': 1000},
+                        },
+                    ],
+                },
+            },
+        }
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+
 
 if __name__ == '__main__':
     unittest.main()

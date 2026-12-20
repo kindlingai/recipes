@@ -466,7 +466,25 @@ def _variant_matches_node(variant, backend, arch_globs, forbidden=()):
     return True
 
 
-def _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden):
+def _parse_gate_ver(gate):
+    if not isinstance(gate, str):
+        return None
+    s = gate.strip()
+    if s.startswith('>='):
+        s = s[2:].strip()
+    return parse_semver(s)
+
+
+def _max_gate_ver(*gates):
+    best = None
+    for g in gates:
+        v = _parse_gate_ver(g)
+        if v is not None and (best is None or v > best):
+            best = v
+    return best
+
+
+def _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden, inherited_gate=None):
     """True if some concrete machine matching (arch_globs, req_arch) stops at `node` without descending."""
     children = node.get('overlays')
     if not isinstance(children, dict) or not children:
@@ -475,8 +493,17 @@ def _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden):
     # resolve.js stops at the backend root when device_arch is empty, so an unconstrained root is terminal.
     if not patterns:
         return True
-    ungated = [k for k, c in children.items() if isinstance(c, dict) and not c.get('min_tesserax')]
-    gated = [k for k, c in children.items() if isinstance(c, dict) and c.get('min_tesserax')]
+    ungated = []
+    gated = []
+    for k, c in children.items():
+        if not isinstance(c, dict):
+            continue
+        cg = _parse_gate_ver(c.get('min_tesserax'))
+        # A child whose gate is already guaranteed by the inherited base/variant/ancestor gates cannot be skipped.
+        if cg is not None and (inherited_gate is None or cg > inherited_gate):
+            gated.append(k)
+        else:
+            ungated.append(k)
     if glob_intersection_witness(patterns, tuple(forbidden) + tuple(ungated), allow_empty=False) is not None:
         return True
     for g in gated:
@@ -484,6 +511,60 @@ def _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden):
         if glob_intersection_witness(patterns + [g], tuple(forbidden) + higher_ungated, allow_empty=False) is not None:
             return True
     return False
+
+
+def node_fabric_targets(variant, chain_nodes):
+    """Return applicable (nodes, fabric) pairs with a valid size for variant along chain_nodes."""
+    if not isinstance(variant, dict):
+        return [(1, None)]
+    vname = variant.get('name')
+    size = variant.get('size')
+    # Inline 1x size (positive device_bytes) or evidence-backed variant (no inline size dict) can run at 1x.
+    has_1x_size = (size is None) or (isinstance(size, dict) and (size.get('device_bytes') or 0) > 0)
+    fabrics = {None}
+    multi_nodes = set()
+    scoped_patches = []
+
+    for node in chain_nodes:
+        for sp in node.get('scoped') or []:
+            if not isinstance(sp, dict):
+                continue
+            scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
+            if 'variant' in scope and vname not in _names(scope['variant']):
+                continue
+            scoped_patches.append(sp)
+            for f in _names(scope.get('fabric')):
+                if isinstance(f, str):
+                    fabrics.add(f)
+            for n in _names(scope.get('nodes')):
+                if isinstance(n, int) and n > 1:
+                    multi_nodes.add(n)
+
+    targets = []
+    sorted_fabrics = sorted(fabrics, key=lambda x: '' if x is None else str(x))
+    for f in sorted_fabrics:
+        if has_1x_size or any(
+            _scope_matches(sp.get('for'), vname, 1, f)
+            and isinstance(sp.get('size'), dict)
+            and (sp['size'].get('device_bytes') or 0) > 0
+            for sp in scoped_patches
+        ):
+            targets.append((1, f))
+
+    for n in sorted(multi_nodes):
+        for f in sorted_fabrics:
+            has_mn_size = any(
+                isinstance(sp.get('for'), dict)
+                and 'nodes' in sp['for']
+                and _scope_matches(sp['for'], vname, n, f)
+                and isinstance(sp.get('size'), dict)
+                and (sp['size'].get('device_bytes') or 0) > 0
+                for sp in scoped_patches
+            )
+            if has_mn_size:
+                targets.append((n, f))
+
+    return targets
 
 
 def _scope_matches(scope, variant_name, nodes_val, fabric_val):
@@ -576,50 +657,43 @@ def iter_model_states(model_doc):
 def iter_overlay_states(model_doc, overlays_doc):
     """Yield (label, state) for every reachable terminal (variant+components, overlay path, scope) in resolver order."""
     model_states = list(iter_model_states(model_doc))
+    base_gate = (model_doc.get('base') or {}).get('min_tesserax') if isinstance(model_doc, dict) and isinstance(model_doc.get('base'), dict) else None
     for backend, arch_globs, chain, forbidden in iter_overlay_paths(overlays_doc):
         last_path, last_node = chain[-1]
-        node_vals = {1}
-        fabric_vals = {None}
-        for _, pn in chain:
-            for sp in pn.get('scoped') or []:
-                if not isinstance(sp, dict):
-                    continue
-                scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
-                for n in _names(scope.get('nodes')):
-                    if isinstance(n, int):
-                        node_vals.add(n)
-                for f in _names(scope.get('fabric')):
-                    if isinstance(f, str):
-                        fabric_vals.add(f)
+        chain_nodes = [pn for _, pn in chain]
+        chain_gates = [pn.get('min_tesserax') for pn in chain_nodes]
 
         for v, base_label, base_st in model_states:
             if v is not None and not _variant_matches_node(v, backend, arch_globs, forbidden):
                 continue
             req_arch = (v.get('requires') or {}).get('arch') if isinstance(v, dict) and isinstance(v.get('requires'), dict) else None
-            if not _node_is_reachable_terminal(last_node, arch_globs, req_arch, forbidden):
+            var_gate = v.get('min_tesserax') if isinstance(v, dict) else None
+            inherited_gate = _max_gate_ver(base_gate, var_gate, *chain_gates)
+            if not _node_is_reachable_terminal(last_node, arch_globs, req_arch, forbidden, inherited_gate):
                 continue
             vname = v.get('name') if isinstance(v, dict) else None
-            for n_val in sorted(node_vals):
-                for f_val in sorted(fabric_vals, key=lambda x: '' if x is None else str(x)):
-                    st = base_st
-                    matched_scoped = []
-                    for p_path, pn in chain:
-                        st = apply_recipe_patch(st, pn)
-                        for si, sp in enumerate(pn.get('scoped') or []):
-                            if not isinstance(sp, dict):
-                                continue
-                            if _scope_matches(sp.get('for'), vname, n_val, f_val):
-                                st = apply_recipe_patch(st, sp)
-                                if p_path == last_path:
-                                    matched_scoped.append(si)
-                    scope_desc = []
-                    if n_val != 1 or len(node_vals) > 1:
-                        scope_desc.append(f'nodes={n_val}')
-                    if f_val is not None:
-                        scope_desc.append(f'fabric={f_val}')
-                    where = f'{last_path}.scoped[{matched_scoped[-1]}]' if matched_scoped else last_path
-                    suffix = f' ({base_label}' + (f', {", ".join(scope_desc)}' if scope_desc else '') + ')'
-                    yield f'{where}{suffix}', st
+            targets = node_fabric_targets(v, chain_nodes)
+            distinct_nodes = {n for n, _ in targets}
+            for n_val, f_val in targets:
+                st = base_st
+                matched_scoped = []
+                for p_path, pn in chain:
+                    st = apply_recipe_patch(st, pn)
+                    for si, sp in enumerate(pn.get('scoped') or []):
+                        if not isinstance(sp, dict):
+                            continue
+                        if _scope_matches(sp.get('for'), vname, n_val, f_val):
+                            st = apply_recipe_patch(st, sp)
+                            if p_path == last_path:
+                                matched_scoped.append(si)
+                scope_desc = []
+                if n_val != 1 or len(distinct_nodes) > 1:
+                    scope_desc.append(f'nodes={n_val}')
+                if f_val is not None:
+                    scope_desc.append(f'fabric={f_val}')
+                where = f'{last_path}.scoped[{matched_scoped[-1]}]' if matched_scoped else last_path
+                suffix = f' ({base_label}' + (f', {", ".join(scope_desc)}' if scope_desc else '') + ')'
+                yield f'{where}{suffix}', st
 
 
 def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepers=None, engine=None):

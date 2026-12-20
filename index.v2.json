@@ -217,7 +217,6 @@
         "native_max_model_len": 1048576,
         "owner": 3,
         "params": "763B",
-        "sort": 12,
         "summary": "763B mixture-of-experts reasoning and coding model with 1M context.",
         "target_context": 262144,
         "title": "DeepSeek-V4.1-Flash-1214",

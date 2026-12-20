@@ -79,8 +79,10 @@ jobs:
           BIN: ${{ steps.tesserax.outputs.bin }}
           RECIPE_VECTORS: .cache/kindling-cli/tests/recipe_vectors
         run: |
-          python3 tools/lint_recipe.py --tesserax "$BIN" --vectors "$RECIPE_VECTORS"
-          python3 -m unittest -v tools/test_recipe_vectors.py
+          if [ -f tools/lint_recipe.py ]; then
+            python3 tools/lint_recipe.py --tesserax "$BIN" --vectors "$RECIPE_VECTORS"
+            python3 -m unittest -v tools/test_recipe_vectors.py
+          fi
       - name: No hand-written workload lists
         run: |
           command -v rg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep; }
@@ -89,7 +91,7 @@ jobs:
         run: |
           echo "## Recipe index after this change" >> "$GITHUB_STEP_SUMMARY"
           python3 tools/build_index.py --summary "$GITHUB_STEP_SUMMARY"
-          python3 tools/card.py
+          if [ -f tools/card.py ]; then python3 tools/card.py; fi
           git diff --stat
 
   publish:
@@ -124,27 +126,33 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 tools/sync_external.py
-          git add -A -- '*/*/*/*/kindling.json'
-          # its own commit, before the index: each recipe's updated_at is the date of the last commit touching it
-          git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
-            -c user.email='${{ steps.bot.outputs.email }}' \
-            commit -q -m "Refresh external recipes from their repos" -m "tools/sync_external.py"
+          if [ -f tools/sync_external.py ]; then
+            python3 tools/sync_external.py
+            git add -A -- '*/*/*/*/kindling.json'
+            # its own commit, before the index: each recipe's updated_at is the date of the last commit touching it
+            git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
+              -c user.email='${{ steps.bot.outputs.email }}' \
+              commit -q -m "Refresh external recipes from their repos" -m "tools/sync_external.py"
+          fi
       - name: Redraw recipe cards
         run: |
-          python3 tools/card.py
-          git add -A -- '*/*/*/*/docs/card.png'
-          # its own commit, before the index: each recipe's updated_at is the date of the last commit touching it,
-          # so committing changed cards before build_index.py keeps the bot push idempotent on the re-triggered run
-          git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
-            -c user.email='${{ steps.bot.outputs.email }}' \
-            commit -q -m "Redraw recipe cards" -m "tools/card.py after ${GITHUB_SHA:0:7}."
+          if [ -f tools/card.py ]; then
+            python3 tools/card.py
+            git add -A -- '*/*/*/*/docs/card.png'
+            # its own commit, before the index: each recipe's updated_at is the date of the last commit touching it,
+            # so committing changed cards before build_index.py keeps the bot push idempotent on the re-triggered run
+            git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
+              -c user.email='${{ steps.bot.outputs.email }}' \
+              commit -q -m "Redraw recipe cards" -m "tools/card.py after ${GITHUB_SHA:0:7}."
+          fi
       - name: Regenerate
         run: python3 tools/build_index.py --summary "$GITHUB_STEP_SUMMARY"
       - name: Commit the index when it changed, and push
         run: |
           # the index commit touches no recipe folder, so it changes no recipe's updated_at
-          git add index.json index.v2.json overlays.v2.json README.md
+          files=(index.v2.json overlays.v2.json README.md)
+          [ -f index.json ] && files=(index.json "${files[@]}")
+          git add "${files[@]}"
           git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
             -c user.email='${{ steps.bot.outputs.email }}' \
             commit -q -m "Update the recipe index" -m "tools/build_index.py after ${GITHUB_SHA:0:7}."

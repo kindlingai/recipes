@@ -20,7 +20,7 @@
     "owner": 3,
     "params": "7B+8B",
     "sort": 0,
-    "summary": "7B single-stream DiT + 8B Qwen3-VL text encoder text-to-image model with native RGBA transparency in EXLR8 K4 (Qwen Research License, non-commercial).",
+    "summary": "Text-to-image model with transparent (RGBA) output. Qwen Research License, non-commercial.",
     "title": "Qwen-Image 2.1",
     "workload": "image"
   },

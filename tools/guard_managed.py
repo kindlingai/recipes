@@ -104,6 +104,10 @@ def registry_problems(repo, base, head, paths, allowed_new):
     bad = []
     used = used_keys(paths)
     for name in REGISTRIES:
+        was_text, now_text = repo.show(base, name), repo.show(head, name)
+        if paths and was_text is not None and now_text is None:
+            bad.append(f'{name} cannot be deleted while managed v1 folders still exist')
+            continue
         was, now = registry(repo, base, name), registry(repo, head, name)
         if was is None or now is None:
             bad.append(f'{name} must be a JSON object')

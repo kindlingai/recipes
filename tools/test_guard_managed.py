@@ -225,8 +225,23 @@ class Case(unittest.TestCase):
         (self.root / 'models.json').unlink()
         (self.root / 'hardware.json').unlink()
         bad = self.run_guard(author='human')
-        self.assertBad(bad, "models.json: 'demo' belongs to a managed recipe")
-        self.assertBad(bad, "hardware.json: 'rtx-5090' belongs to a managed recipe")
+        self.assertBad(bad, 'models.json cannot be deleted while managed v1 folders still exist')
+        self.assertBad(bad, 'hardware.json cannot be deleted while managed v1 folders still exist')
+
+    def test_human_cannot_delete_models_json_when_remaining_managed_model_lacks_registry_key(self):
+        unlisted = 'unlisted-model/rtx-5090/1x/q4-tessera'
+        self.write(f'{unlisted}/kindling.json', kindling())
+        self.write(f'{unlisted}/recipe.toml', toml())
+        self.write('managed.json', managed_json(**{REL: OLD, unlisted: OLD}))
+        self.sh('add', '-A')
+        self.sh('commit', '-q', '-m', 'add managed model absent from models.json')
+        self.sh('branch', '-f', 'base')
+
+        (self.root / REL / 'kindling.json').unlink()
+        (self.root / REL / 'recipe.toml').unlink()
+        (self.root / 'models.json').unlink()
+        bad = self.run_guard(author='human')
+        self.assertBad(bad, 'models.json cannot be deleted while managed v1 folders still exist')
 
     def test_human_cannot_partially_delete_or_edit_managed_folder_even_when_removing_managed_json(self):
         (self.root / 'managed.json').unlink()

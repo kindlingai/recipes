@@ -11,22 +11,19 @@ A change to tools/, schema/, or recipes.yml selects every model for check.
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import v2  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SHARED = ('tools/', 'schema/', '.github/workflows/recipes.yml', '.github/actions/tesserax/')
-NOT_MODELS = {'tools', 'schema', 'cli', 'template'}
 
 
 def models(root=None):
-    base = Path(root) if root else ROOT
-    out = {}
-    for f in sorted(base.glob('*/model.json')):
-        slug = f.parent.name
-        if slug in NOT_MODELS or slug.startswith('.'):
-            continue
-        out[slug] = f
-    return out
+    base = Path(root) if root is not None else ROOT
+    return {slug: base / slug / 'model.json' for slug in v2.model_dirs(base)}
 
 
 def select(root=None, base_rev=None, all_models_flag=False, model_id=None):

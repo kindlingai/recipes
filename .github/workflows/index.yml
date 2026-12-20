@@ -73,11 +73,7 @@ jobs:
           BIN: ${{ steps.tesserax.outputs.bin }}
         run: |
           echo "## Recipe index after this change" >> "$GITHUB_STEP_SUMMARY"
-          if git diff --name-only "origin/$BASE_REF...HEAD" | grep -Eq '^[^/]+/(model|overlays)\.json$'; then
-            if git diff --name-only "origin/$BASE_REF...HEAD" | grep -Eq '^(index|overlays)\.v2\.json$'; then
-              echo "::error::PRs must not modify generated index.v2.json or overlays.v2.json"
-              exit 1
-            fi
+          if git diff --name-only "origin/$BASE_REF...HEAD" | grep -Eq '^([^/]+/(model|overlays)\.json|(tools|schema)/)'; then
             python3 tools/build_index.py --tesserax "$BIN" --summary "$GITHUB_STEP_SUMMARY"
             git diff --stat
           else

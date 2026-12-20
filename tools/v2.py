@@ -7,6 +7,8 @@ rules documented in schema/model.v2.json's $comment, and tessera's shared-recipe
 read from tessera's cli.json via tools/vocab.py).
 """
 import argparse
+import copy
+import itertools
 import json
 import math
 import re
@@ -28,8 +30,105 @@ MAGNET_URI = re.compile(
     r'^magnet:\?([^\s]*&)?xt=urn:(btmh:1220[0-9a-fA-F]{64}|btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32}))(&[^\s]*)?\Z'
 )
 LIVE_COMPONENT = re.compile(r'\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z')
+LIVE_ASR_KNOBS = ('asr_manifest', 'asr_batch', 'asr_priority')
+LIVE_TTS_KNOBS = ('tts_manifest', 'tts_slots', 'tts_context', 'live_tts_ahead_ms')
+LIVE_SPEECH_KNOBS = ('voc_strides', 'codec_path')
+LIVE_PIN_PART = re.compile(r'\A[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*\Z')
 U32_MAX = (1 << 32) - 1
 VISION_PATH_VALUES = frozenset({'auto', 'off', 'none'})
+
+
+def model_dirs(root=None):
+    """Sorted list of v2 model folder names under root (each containing model.json)."""
+    base = Path(root) if root is not None else ROOT
+    return [
+        mf.parent.name
+        for mf in sorted(base.glob('*/model.json'))
+        if mf.parent.name not in NOT_MODELS and not mf.parent.name.startswith('.')
+    ]
+
+
+def _live_pin(spec):
+    """tessera live::pin: owner/name@<40 hex>, with no path steps."""
+    if not isinstance(spec, str) or '@' not in spec:
+        return False
+    repo, commit = spec.split('@', 1)
+    owner, slash, name = repo.partition('/')
+    return (
+        bool(slash)
+        and len(commit) == 40
+        and all(c in '0123456789abcdefABCDEF' for c in commit)
+        and bool(LIVE_PIN_PART.match(owner))
+        and bool(LIVE_PIN_PART.match(name))
+    )
+
+
+def _live_problem(serve, extra):
+    """Why tesserax refuses this flat recipe's live settings, or None (tessera live::check)."""
+    serve = serve if isinstance(serve, dict) else {}
+    extra = extra if isinstance(extra, dict) else {}
+    serve_keys = {k.replace('-', '_') for k in serve}
+    extra_keys = {k.replace('-', '_') for k in extra}
+    if len(serve_keys) != len(serve) or len(extra_keys) != len(extra):
+        return 'repeats a serve or extra option (as both `-` and `_` spellings)'
+    has = lambda names: any(n in serve_keys for n in names)
+    task = next((v for k, v in serve.items() if k.replace('-', '_') == 'task'), None)
+    if task != 'live':
+        if has(LIVE_ASR_KNOBS) or has(LIVE_TTS_KNOBS) or extra_keys & {'asr', 'tts'}:
+            return 'sets live options (asr_*/tts_* knobs or an asr/tts companion) without `serve.task = "live"`'
+        return None
+    if 'asr' not in extra_keys:
+        return 'a live recipe needs a `weights.extra.asr` companion'
+    for k, spec in extra.items():
+        if k.replace('-', '_') in ('asr', 'tts', 'vad') and not _live_pin(spec):
+            return f'live companion `weights.extra.{k}` is not `owner/name@<40 hex commit>`'
+    if 'tts' not in extra_keys and (
+        has(LIVE_TTS_KNOBS) or has(LIVE_SPEECH_KNOBS) or extra_keys & set(LIVE_SPEECH_KNOBS)
+    ):
+        return 'live speech options (tts_* knobs, voc_strides, codec_path) need a `weights.extra.tts` companion'
+    return None
+
+
+def merge_patch(base, patch):
+    """Merge a v2 recipe patch into base (matching resolve.js::mergePatch).
+
+    Objects merge key-by-key, arrays and scalars replace, and None deletes a key.
+    """
+    if not isinstance(patch, dict):
+        return copy.deepcopy(patch)
+    out = copy.deepcopy(base) if isinstance(base, dict) else {}
+    for k, v in patch.items():
+        if v is None:
+            out.pop(k, None)
+        elif isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = merge_patch(out[k], v)
+        else:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
+def apply_recipe_patch(state, patch, keys=('weights', 'serve')):
+    """Apply a patch dict's `weights` and `serve` tables onto state (matching resolve.js::applyRecipePatch)."""
+    out = {k: copy.deepcopy(state[k]) for k in keys if k in state}
+    if not isinstance(patch, dict):
+        return out
+    for k in keys:
+        if k not in patch:
+            continue
+        v = patch[k]
+        if v is None:
+            out.pop(k, None)
+        else:
+            merged = merge_patch(out.get(k), v)
+            if k == 'weights' and isinstance(merged, dict):
+                for sub in ('extra', 'extra_magnets'):
+                    if isinstance(merged.get(sub), dict) and not merged[sub]:
+                        del merged[sub]
+            if isinstance(merged, dict) and not merged:
+                out.pop(k, None)
+            else:
+                out[k] = merged
+    return out
 
 
 # Value rules for the [serve] keys tessera value-checks in a shared recipe (cli.json recipe.remote_checked),
@@ -320,12 +419,127 @@ def _scope_matches(scope, variant_name, nodes_val, fabric_val):
     return True
 
 
+def iter_overlay_paths(overlays_doc):
+    """Yield (backend, arch_globs, chain) for every node in overlays_doc.
+
+    `chain` is the list of `(path_str, node_dict)` from the backend root down to the node.
+    """
+    if not isinstance(overlays_doc, dict):
+        return
+    root_overlays = overlays_doc.get('overlays')
+    if not isinstance(root_overlays, dict):
+        return
+
+    def walk(node, path, backend, arch_globs, chain):
+        if not isinstance(node, dict):
+            return
+        cur_chain = chain + [(path, node)]
+        yield backend, arch_globs, cur_chain
+        children = node.get('overlays')
+        if isinstance(children, dict):
+            for k, child in children.items():
+                yield from walk(child, f'{path}.overlays.{k}', backend, arch_globs + (k,), cur_chain)
+
+    for backend, node in root_overlays.items():
+        yield from walk(node, f'overlays.{backend}', backend, (), [])
+
+
+def iter_model_states(model_doc):
+    """Yield (variant_or_None, label, state) in resolver order: base -> variant -> applicable component rungs."""
+    if not isinstance(model_doc, dict):
+        return
+    base_state = apply_recipe_patch({}, model_doc.get('base'))
+    raw_variants = model_doc.get('variants') if isinstance(model_doc.get('variants'), list) else []
+    active_variants = [v for v in raw_variants if isinstance(v, dict) and v.get('status') != 'retired']
+    components = [c for c in (model_doc.get('components') or []) if isinstance(c, dict)]
+
+    if not active_variants:
+        yield None, 'base', base_state
+        return
+
+    for v in active_variants:
+        vname = str(v.get('name', '?'))
+        v_state = apply_recipe_patch(base_state, v)
+        app_comps = []
+        for c in components:
+            for_v = (c.get('for') or {}).get('variant') if isinstance(c.get('for'), dict) else None
+            if for_v is not None and vname not in _names(for_v):
+                continue
+            rungs = [r for r in (c.get('ladder') or []) if isinstance(r, dict)]
+            if c.get('required'):
+                choices = [(c, r) for r in rungs] or [(c, None)]
+            else:
+                choices = [(c, None)] + [(c, r) for r in rungs]
+            app_comps.append(choices)
+
+        if not app_comps:
+            yield v, f'variants.{vname}', v_state
+            continue
+
+        for combo in itertools.product(*app_comps):
+            st = v_state
+            parts = [f'variants.{vname}']
+            for c, r in combo:
+                if r is not None:
+                    st = apply_recipe_patch(st, r)
+                    parts.append(f'{c.get("name", "?")}.{r.get("name", "?")}')
+            yield v, '+'.join(parts), st
+
+
+def iter_overlay_states(model_doc, overlays_doc):
+    """Yield (label, state) for every applicable (variant+components, overlay path, scope) in resolver order."""
+    model_states = list(iter_model_states(model_doc))
+    for backend, arch_globs, chain in iter_overlay_paths(overlays_doc):
+        last_path = chain[-1][0]
+        node_vals = {1}
+        fabric_vals = {None}
+        for _, pn in chain:
+            for sp in pn.get('scoped') or []:
+                if not isinstance(sp, dict):
+                    continue
+                scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
+                for n in _names(scope.get('nodes')):
+                    if isinstance(n, int):
+                        node_vals.add(n)
+                for f in _names(scope.get('fabric')):
+                    if isinstance(f, str):
+                        fabric_vals.add(f)
+
+        for v, base_label, base_st in model_states:
+            if v is not None and not _variant_matches_node(v, backend, arch_globs):
+                continue
+            vname = v.get('name') if isinstance(v, dict) else None
+            for n_val in sorted(node_vals):
+                for f_val in sorted(fabric_vals, key=lambda x: '' if x is None else str(x)):
+                    st = base_st
+                    matched_scoped = []
+                    for p_path, pn in chain:
+                        st = apply_recipe_patch(st, pn)
+                        for si, sp in enumerate(pn.get('scoped') or []):
+                            if not isinstance(sp, dict):
+                                continue
+                            if _scope_matches(sp.get('for'), vname, n_val, f_val):
+                                st = apply_recipe_patch(st, sp)
+                                if p_path == last_path:
+                                    matched_scoped.append(si)
+                    scope_desc = []
+                    if n_val != 1 or len(node_vals) > 1:
+                        scope_desc.append(f'nodes={n_val}')
+                    if f_val is not None:
+                        scope_desc.append(f'fabric={f_val}')
+                    where = f'{last_path}.scoped[{matched_scoped[-1]}]' if matched_scoped else last_path
+                    suffix = f' ({base_label}' + (f', {", ".join(scope_desc)}' if scope_desc else '') + ')'
+                    yield f'{where}{suffix}', st
+
+
 def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepers=None, engine=None):
     """Validate one model.json document against schema + cross-field + security rules."""
     problems = [
         f'{"/".join(str(p) for p in e.absolute_path) or "(root)"}: {e.message}'
         for e in sorted(validator.iter_errors(doc), key=lambda e: list(e.absolute_path))
     ]
+    if not isinstance(doc, dict):
+        return problems or ['(root): expected a JSON object']
     if doc.get('kind') != 'model':
         problems.append(f'kind: expected "model", got {doc.get("kind")!r}')
     if problems:
@@ -411,6 +625,8 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
             has_ev = _has_evidence(f'{cn}.{rn}')
             if has_size and has_ev:
                 problems.append(f'components.{cn}.ladder.{rn}: has both inline size and evidence file(s)')
+            elif not has_size and not has_ev:
+                problems.append(f'components.{cn}.ladder.{rn}: component rung needs size or evidence file')
 
     # Rule 4: kv ladder/opt_in disjoint, all dtypes have bytes_per_token, min_kv in ladder
     kv = doc.get('kv')
@@ -468,29 +684,29 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
         if (kv or 'target_context' in model_meta) and target_ctx > native_max:
             problems.append(f'model: target_context ({target_ctx}) exceeds native_max_model_len ({native_max})')
 
-    # Rule 9: context_exception.approved_by is a gatekeeper (when gatekeeper set is provided)
+    # Rule 9: context_exception.approved_by is a gatekeeper (when present and gatekeeper set is provided)
     exc = model_meta.get('context_exception')
-    if exc and gatekeepers is not None and exc.get('approved_by') not in gatekeepers:
-        problems.append(f'model.context_exception.approved_by: {exc.get("approved_by")} is not a recipe gatekeeper')
+    if exc and gatekeepers is not None and 'approved_by' in exc and exc['approved_by'] not in gatekeepers:
+        problems.append(f'model.context_exception.approved_by: {exc["approved_by"]} is not a recipe gatekeeper')
+
+    # Effective-recipe live rules (tessera live::check) across base -> variant -> applicable component rungs
+    seen_live = set()
+    for _, label, state in iter_model_states(doc):
+        weights = state.get('weights') if isinstance(state.get('weights'), dict) else {}
+        why = _live_problem(state.get('serve'), weights.get('extra'))
+        if why:
+            msg = f'{label}: {why}'
+            if msg not in seen_live:
+                seen_live.add(msg)
+                problems.append(msg)
 
     return problems
 
 
 def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, variant_names,
-                       has_kv, base_kv, effective_kv, engine, problems):
+                       has_kv, base_kv, engine, problems):
     # Security checks on overlay node
     _check_patch_security(node, path, engine, problems)
-
-    # Rule 4 (node-level overlay kv): disjoint ladder/opt_in and all dtypes have bytes_per_token
-    nkv = node.get('kv')
-    cur_kv = _apply_kv_patch(effective_kv, nkv)
-    if nkv:
-        overlap = set(cur_kv['ladder']) & set(cur_kv['opt_in'])
-        if overlap:
-            problems.append(f'{path}.kv: dtypes in both ladder and opt_in: {sorted(overlap)}')
-        for dt in list(cur_kv['ladder']) + list(cur_kv['opt_in']):
-            if dt not in cur_kv['bytes_per_token']:
-                problems.append(f'{path}.kv.bytes_per_token: missing slope for {dt!r}')
 
     # Rule 8: no resolver-owned serve knobs when model has kv
     if has_kv:
@@ -513,7 +729,9 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
                 if k in serve:
                     problems.append(f'{sp_path}.serve.{k}: resolver owns {k} when model has a kv table')
 
-    # Rule 4 (accumulated scoped kv in list order + variant.min_kv re-check on ladder override)
+    # Rule 4 (accumulated effective kv across unscoped and scoped patches along cur_path_nodes,
+    # carrying inherited scoped KV state into child nodes)
+    nkv = node.get('kv')
     cur_path_nodes = path_nodes + [(path, node)]
     node_touches_kv = bool(nkv) or any(bool(sp.get('kv')) for sp in scoped)
     if node_touches_kv:
@@ -536,7 +754,7 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
         cand_variants = list(applicable)
         seen_cands = {v['name'] for v in cand_variants}
         for vn in sorted(explicit_names):
-            if vn in by_name and vn not in seen_cands:
+            if vn in by_name and vn not in seen_cands and _variant_matches_node(by_name[vn], backend, arch_globs):
                 cand_variants.append(by_name[vn])
                 seen_cands.add(vn)
         if not cand_variants:
@@ -556,7 +774,6 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
                     eff = _apply_kv_patch(base_kv, None)
                     last_kv_where = None
                     ladder_overridden = False
-                    scoped_touched_here = False
                     for p_path, pn in cur_path_nodes:
                         pkv = pn.get('kv')
                         if pkv:
@@ -571,21 +788,18 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
                             if skv:
                                 eff = _apply_kv_patch(eff, skv)
                                 last_kv_where = f'{p_path}.scoped[{si}]'
-                                if p_path == path:
-                                    scoped_touched_here = True
                                 if 'ladder' in skv:
                                     ladder_overridden = True
                     if last_kv_where is None:
                         continue
-                    if scoped_touched_here:
+                    if last_kv_where == path or last_kv_where.startswith(f'{path}.scoped['):
                         ov = set(eff['ladder']) & set(eff['opt_in'])
                         if ov:
                             emit(f'{last_kv_where}.kv: dtypes in both ladder and opt_in: {sorted(ov)}')
                         for dt in list(eff['ladder']) + list(eff['opt_in']):
                             if dt not in eff['bytes_per_token']:
                                 emit(f'{last_kv_where}.kv.bytes_per_token: missing slope for {dt!r}')
-                    if ladder_overridden and vmin_kv is not None and vmin_kv not in eff['ladder']:
-                        if last_kv_where == path or last_kv_where.startswith(f'{path}.scoped['):
+                        if ladder_overridden and vmin_kv is not None and vmin_kv not in eff['ladder']:
                             emit(
                                 f'{last_kv_where}.kv: variant {vname!r} min_kv {vmin_kv!r} '
                                 f'is not in effective kv.ladder {eff["ladder"]}'
@@ -601,7 +815,7 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
     for k, child in children.items():
         _walk_overlay_node(
             child, f'{path}.overlays.{k}', backend, arch_globs + (k,), cur_path_nodes,
-            variants, variant_names, has_kv, base_kv, cur_kv, engine, problems,
+            variants, variant_names, has_kv, base_kv, engine, problems,
         )
 
 
@@ -611,6 +825,8 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
         f'{"/".join(str(p) for p in e.absolute_path) or "(root)"}: {e.message}'
         for e in sorted(validator.iter_errors(doc), key=lambda e: list(e.absolute_path))
     ]
+    if not isinstance(doc, dict):
+        return problems or ['(root): expected a JSON object']
     if doc.get('kind') != 'overlays':
         problems.append(f'kind: expected "overlays", got {doc.get("kind")!r}')
     if problems:
@@ -639,8 +855,20 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
     for backend, node in (doc.get('overlays') or {}).items():
         _walk_overlay_node(
             node, f'overlays.{backend}', backend, (), [],
-            variants, variant_names, has_kv, base_kv, base_kv, engine, problems,
+            variants, variant_names, has_kv, base_kv, engine, problems,
         )
+
+    # Effective-recipe live rules (tessera live::check) across model -> overlay path + matching scoped patches
+    if mdoc:
+        seen_live = set()
+        for label, state in iter_overlay_states(mdoc, doc):
+            weights = state.get('weights') if isinstance(state.get('weights'), dict) else {}
+            why = _live_problem(state.get('serve'), weights.get('extra'))
+            if why:
+                msg = f'{label}: {why}'
+                if msg not in seen_live:
+                    seen_live.add(msg)
+                    problems.append(msg)
 
     return problems
 
@@ -654,10 +882,8 @@ def collect_v2(root=None, engine=None):
     overlays = {}
     problems = []
 
-    for mf in sorted(base.glob('*/model.json')):
-        slug = mf.parent.name
-        if slug in NOT_MODELS or slug.startswith('.'):
-            continue
+    for slug in model_dirs(base):
+        mf = base / slug / 'model.json'
         try:
             mdoc = json.loads(mf.read_text())
         except ValueError as e:

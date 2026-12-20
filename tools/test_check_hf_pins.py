@@ -79,6 +79,95 @@ class CheckHfPinsTests(unittest.TestCase):
         self.assertTrue(any('weights.file `missing.pt` not found' in e for _, e in errors), errors)
         self.assertTrue(any('manifest `k4` not found' in e for _, e in errors), errors)
 
+    def test_component_backed_scoped_manifest_override_and_null_deletion(self):
+        # Variant k4 has no weights.hf of its own; required component ple provides PIN_A and PIN_B.
+        # An overlay scoped patch overrides serve.manifest to k4_alt without touching weights.hf.
+        m = test_v2.valid_model()
+        o = test_v2.valid_overlays()
+        o['overlays']['cuda']['overlays']['sm_8*']['scoped'] = [
+            {'for': {'variant': 'k4'}, 'serve': {'manifest': 'k4_alt'}},
+        ]
+        self.write_model('test-model', m, o)
+
+        # Missing k4_alt manifest on PIN_A / PIN_B must fail!
+        siblings_only_k4 = {'model.safetensors', 'manifests/exlr8-manifest-k4.json'}
+        errors, _ = chp.check_dirs(['test-model'], root=self.root, fetcher=lambda r, s: (siblings_only_k4, False))
+        self.assertTrue(any('manifest `k4_alt` not found' in e for _, e in errors), errors)
+
+        # Providing k4_alt manifest passes
+        siblings_both = siblings_only_k4 | {'manifests/exlr8-manifest-k4_alt.json'}
+        errors, _ = chp.check_dirs(['test-model'], root=self.root, fetcher=lambda r, s: (siblings_both, False))
+        self.assertEqual(errors, [])
+
+        # Clearing manifest via null in overlay scoped patch should NOT require k4 on that overlay repo
+        pin_ov = 'kindlingai/Test-NoManifest@' + '9' * 40
+        o['overlays']['cuda']['overlays']['sm_8*']['scoped'] = [
+            {'for': {'variant': 'k4'}, 'weights': {'hf': pin_ov}, 'serve': {'manifest': None}},
+        ]
+        self.write_model('test-model', m, o)
+
+        def fetch_per_repo(repo, sha):
+            if repo == 'kindlingai/Test-NoManifest':
+                return {'model.safetensors'}, False
+            return siblings_only_k4, False
+
+        errors, _ = chp.check_dirs(['test-model'], root=self.root, fetcher=fetch_per_repo)
+        self.assertEqual(errors, [])
+
+    def test_live_asr_tts_and_diarizer_companion_manifests(self):
+        pin_asr = 'kindlingai/Test-ASR@' + '1' * 40
+        pin_tts = 'kindlingai/Test-TTS@' + '2' * 40
+        pin_diar = 'kindlingai/Test-Diar@' + '3' * 40
+        m = {
+            'schema': '2.0.0',
+            'kind': 'model',
+            'model': {
+                'id': 'live-test',
+                'title': 'Live Test',
+                'workload': 'live',
+                'default_model_name': 'live-test',
+                'gated': False,
+            },
+            'base': {
+                'serve': {
+                    'task': 'live',
+                    'manifest': 'k4',
+                    'asr_manifest': 'k4',
+                    'tts_manifest': 'bit300',
+                    'diarizer_manifest': 'diar_k4',
+                },
+                'weights': {
+                    'hf': test_v2.PIN_A,
+                    'extra': {'asr': pin_asr, 'tts': pin_tts, 'diarizer': pin_diar},
+                },
+            },
+            'variants': [{'name': 'k4', 'size': {'device_bytes': 1000000}}],
+        }
+        self.write_model('live-test', m)
+
+        # Missing companion manifests fail on each companion repo
+        errors, _ = chp.check_dirs(
+            ['live-test'],
+            root=self.root,
+            fetcher=lambda r, s: ({'model.safetensors', 'manifests/exlr8-manifest-k4.json'}, False)
+            if r == 'kindlingai/Test-Model'
+            else ({'model.safetensors'}, False),
+        )
+        self.assertTrue(any('Test-ASR' in e and 'manifest `k4` not found' in e for _, e in errors), errors)
+        self.assertTrue(any('Test-TTS' in e and 'manifest `bit300` not found' in e for _, e in errors), errors)
+        self.assertTrue(any('Test-Diar' in e and 'manifest `diar_k4` not found' in e for _, e in errors), errors)
+
+        # Present companion manifests pass
+        sib_by_repo = {
+            'kindlingai/Test-Model': {'model.safetensors', 'manifests/exlr8-manifest-k4.json'},
+            'kindlingai/Test-ASR': {'model.safetensors', 'manifests/exlr8-manifest-k4.json'},
+            'kindlingai/Test-TTS': {'model.safetensors', 'manifests/exlr8-manifest-bit300.json'},
+            'kindlingai/Test-Diar': {'model.safetensors', 'manifests/exlr8-manifest-diar_k4.json'},
+        }
+        errors, n_refs = chp.check_dirs(['live-test'], root=self.root, fetcher=lambda r, s: (sib_by_repo[r], False))
+        self.assertEqual(errors, [])
+        self.assertEqual(n_refs, 4)
+
     def test_fetch_repo_retries_transient_and_fails_on_private_or_404(self):
         calls = []
         sleeps = []
@@ -117,33 +206,89 @@ class CheckTesseraxTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def fake_bin(self, payload, code=0):
-        out = self.root / 'out.json'
-        out.write_text(json.dumps(payload))
+    def fake_bin(self, script_body):
         exe = self.root / 'tesserax'
-        exe.write_text(f'#!/bin/sh\ncat "{out}"\nexit {code}\n')
+        exe.write_text('#!/usr/bin/env python3\n' + script_body)
         exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
         return exe
 
-    def test_check_dir_validates_base_file_and_active_variants(self):
+    def test_check_dir_enumerates_targets_and_enforces_strict_variant(self):
         d = self.root / 'test-model'
         d.mkdir()
         (d / 'model.json').write_text(json.dumps(test_v2.valid_model()))
         (d / 'overlays.json').write_text(json.dumps(test_v2.valid_overlays()))
+        log_file = self.root / 'calls.jsonl'
 
-        ok_bin = self.fake_bin({'name': 'test-model', 'weights': {'hf': test_v2.PIN_A}})
+        ok_bin = self.fake_bin(f'''
+import json, sys
+args = sys.argv[1:]
+with open({str(log_file)!r}, "a") as f:
+    f.write(json.dumps(args) + "\\n")
+v = args[args.index("--variant") + 1] if "--variant" in args else "k4"
+print(json.dumps({{"name": "test-model", "chosen": {{"variant": v}}, "weights": {{"hf": {test_v2.PIN_A!r}}}, "notes": []}}))
+''')
         self.assertEqual(ct.check_dir(ok_bin, 'test-model', root=self.root), [])
 
-        bad_bin = self.fake_bin({'name': 'wrong-id', 'weights': {'hf': test_v2.PIN_A}})
-        errs = ct.check_dir(bad_bin, 'test-model', root=self.root)
+        calls = [json.loads(line) for line in log_file.read_text().splitlines()]
+        # Must cover leaf arches sm_120, sm_121 (1x & 2x for k4), and sm_80 (for sm_8*)
+        seen_arches = {c[c.index('--arch') + 1] for c in calls if '--arch' in c}
+        self.assertEqual(seen_arches, {'sm_120', 'sm_121', 'sm_80'})
+        self.assertTrue(
+            any('--variant' in c and c[c.index('--variant') + 1] == 'k4' and '--gpus' in c and c[c.index('--gpus') + 1] == '2' for c in calls),
+            calls,
+        )
+
+        # Wrong model name fails
+        bad_name = self.fake_bin(f'import json; print(json.dumps({{"name": "wrong-id", "chosen": {{"variant": "k4"}}, "weights": {{"hf": {test_v2.PIN_A!r}}}}}))\n')
+        errs = ct.check_dir(bad_name, 'test-model', root=self.root)
         self.assertTrue(any('expected' in e for e in errs), errs)
 
-        nofit_bin = self.fake_bin({'name': 'test-model', 'weights': None, 'notes': [{'kind': 'too_big'}]})
-        errs = ct.check_dir(nofit_bin, 'test-model', root=self.root)
-        self.assertTrue(any('resolved no recipe' in e for e in errs), errs)
+        # Wrong chosen variant fails even when weights is non-null
+        wrong_var = self.fake_bin(f'import json; print(json.dumps({{"name": "test-model", "chosen": {{"variant": "other"}}, "weights": {{"hf": {test_v2.PIN_A!r}}}}}))\n')
+        errs = ct.check_dir(wrong_var, 'test-model', root=self.root)
+        self.assertTrue(any('did not resolve variant' in e for e in errs), errs)
 
-        upgrade_bin = self.fake_bin({'name': 'test-model', 'weights': None, 'notes': [{'kind': 'upgrade_tesserax'}]})
-        self.assertEqual(ct.check_dir(upgrade_bin, 'test-model', root=self.root), [])
+        # Empty resolution without upgrade_tesserax fails
+        nofit = self.fake_bin('import json; print(json.dumps({"name": "test-model", "chosen": None, "weights": None, "notes": [{"kind": "too_big"}]}))\n')
+        errs = ct.check_dir(nofit, 'test-model', root=self.root)
+        self.assertTrue(any('did not resolve variant' in e for e in errs), errs)
+
+        # upgrade_tesserax note for a DIFFERENT variant must NOT excuse the requested variant!
+        other_upgrade = self.fake_bin(
+            'import json; print(json.dumps({"name": "test-model", "chosen": None, "weights": None, '
+            '"notes": [{"kind": "upgrade_tesserax", "variant": "unrelated"}]}))\n'
+        )
+        errs = ct.check_dir(other_upgrade, 'test-model', root=self.root)
+        self.assertTrue(any('did not resolve variant' in e for e in errs), errs)
+
+        # upgrade_tesserax note specifically for the requested variant passes
+        matching_upgrade = self.fake_bin('''
+import json, sys
+args = sys.argv[1:]
+v = args[args.index("--variant") + 1] if "--variant" in args else "k4"
+print(json.dumps({"name": "test-model", "chosen": None, "weights": None, "notes": [{"kind": "upgrade_tesserax", "variant": v}]}))
+''')
+        self.assertEqual(ct.check_dir(matching_upgrade, 'test-model', root=self.root), [])
+
+    def test_check_dir_empty_overlays_uses_default_backend(self):
+        d = self.root / 'no-ov'
+        d.mkdir()
+        m = test_v2.valid_model()
+        m['model']['id'] = 'no-ov'
+        (d / 'model.json').write_text(json.dumps(m))
+        (d / 'overlays.json').write_text(json.dumps({'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'no-ov', 'overlays': {}}))
+        log_file = self.root / 'no_ov_calls.jsonl'
+        ok_bin = self.fake_bin(f'''
+import json, sys
+args = sys.argv[1:]
+with open({str(log_file)!r}, "a") as f:
+    f.write(json.dumps(args) + "\\n")
+v = args[args.index("--variant") + 1] if "--variant" in args else "k4"
+print(json.dumps({{"name": "no-ov", "chosen": {{"variant": v}}, "weights": {{"hf": {test_v2.PIN_A!r}}}, "notes": []}}))
+''')
+        self.assertEqual(ct.check_dir(ok_bin, 'no-ov', root=self.root), [])
+        calls = [json.loads(line) for line in log_file.read_text().splitlines()]
+        self.assertTrue(all('--backend' in c and c[c.index('--backend') + 1] == ct.DEFAULT_BACKEND for c in calls), calls)
 
 
 if __name__ == '__main__':

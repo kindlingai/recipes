@@ -313,7 +313,104 @@ class V2ValidationTests(unittest.TestCase):
         del m['model']['owner']
         m['model']['min_context'] = 32768
         m['model']['context_exception'] = {'reason': 'Public export without staff ID', 'approved_on': '2026-12-20'}
-        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+        self.assertEqual(
+            v2.check_model_doc(m, self.validator, self.schema_ver, gatekeepers={3, 7}, engine=self.engine),
+            [],
+        )
+
+    def test_non_dict_documents_return_schema_errors_cleanly(self):
+        for bad_doc in (None, [], 'not-an-object', 42):
+            with self.subTest(bad_doc=bad_doc):
+                m_errs = v2.check_model_doc(bad_doc, self.validator, self.schema_ver, engine=self.engine)
+                self.assertTrue(m_errs)
+                o_errs = v2.check_overlays_doc(bad_doc, valid_model(), self.validator, self.schema_ver, engine=self.engine)
+                self.assertTrue(o_errs)
+
+    def test_live_rules_effective_model_and_overlays(self):
+        pin_asr = 'kindlingai/Test-ASR@' + '1' * 40
+        pin_tts = 'kindlingai/Test-TTS@' + '2' * 40
+
+        def live_model():
+            return {
+                'schema': '2.0.0',
+                'kind': 'model',
+                'model': {
+                    'id': 'test-live',
+                    'title': 'Test Live',
+                    'workload': 'live',
+                    'default_model_name': 'test-live',
+                },
+                'base': {
+                    'serve': {
+                        'task': 'live',
+                        'asr_batch': 2,
+                        'asr_manifest': 'k4',
+                        'tts_slots': 2,
+                        'tts_manifest': 'bit300',
+                    },
+                    'weights': {
+                        'hf': PIN_A,
+                        'extra': {'asr': pin_asr, 'tts': pin_tts},
+                    },
+                },
+                'variants': [
+                    {'name': 'k4', 'size': {'device_bytes': 1000000}},
+                ],
+            }
+
+        # Valid live model passes
+        lm = live_model()
+        self.assertEqual(v2.check_model_doc(lm, self.validator, self.schema_ver, engine=self.engine), [])
+
+        # Live model missing ASR companion fails
+        lm_no_asr = live_model()
+        del lm_no_asr['base']['weights']['extra']['asr']
+        bad = v2.check_model_doc(lm_no_asr, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('needs a `weights.extra.asr` companion' in p for p in bad), bad)
+
+        # Live model with TTS knobs missing TTS companion fails
+        lm_no_tts = live_model()
+        del lm_no_tts['base']['weights']['extra']['tts']
+        bad = v2.check_model_doc(lm_no_tts, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('need a `weights.extra.tts` companion' in p for p in bad), bad)
+
+        # Generate model with live-only knob (asr_batch) fails
+        gm = valid_model()
+        gm['base']['serve']['asr_batch'] = 2
+        bad = v2.check_model_doc(gm, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('without `serve.task = "live"`' in p for p in bad), bad)
+
+        # Overlay adding asr_batch to a generate model fails
+        gm_ok = valid_model()
+        ov = valid_overlays()
+        ov['overlays']['cuda']['overlays']['sm_8*']['serve'] = {'asr_batch': 2}
+        bad = v2.check_overlays_doc(ov, gm_ok, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('without `serve.task = "live"`' in p for p in bad), bad)
+
+        # Overlay clearing tts knobs with null when model has no tts passes; adding tts_slots without tts fails
+        lm_asr_only = live_model()
+        del lm_asr_only['base']['weights']['extra']['tts']
+        del lm_asr_only['base']['serve']['tts_slots']
+        del lm_asr_only['base']['serve']['tts_manifest']
+        self.assertEqual(v2.check_model_doc(lm_asr_only, self.validator, self.schema_ver, engine=self.engine), [])
+        live_ov = {
+            'schema': '2.0.0',
+            'kind': 'overlays',
+            'model_id': 'test-live',
+            'overlays': {'cuda': {'serve': {'tts_slots': 2}}},
+        }
+        bad = v2.check_overlays_doc(live_ov, lm_asr_only, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('need a `weights.extra.tts` companion' in p for p in bad), bad)
+
+        # Component rung deleting an inherited live knob with null when switching task to generate passes
+        lm_clear = live_model()
+        del lm_clear['base']['weights']['extra']['tts']
+        del lm_clear['base']['serve']['tts_slots']
+        del lm_clear['base']['serve']['tts_manifest']
+        lm_clear['base']['serve']['task'] = 'generate'
+        lm_clear['variants'][0]['serve'] = {'asr_batch': None, 'asr_manifest': None}
+        del lm_clear['base']['weights']['extra']['asr']
+        self.assertEqual(v2.check_model_doc(lm_clear, self.validator, self.schema_ver, engine=self.engine), [])
 
     def test_schema_tightened_regexes_and_path_traversal(self):
         # Non-ASCII digits rejected in tesserax_gate and approved_on
@@ -439,6 +536,21 @@ class V2ValidationTests(unittest.TestCase):
         bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
         self.assertTrue(any('scoped[1].kv' in p and 'both ladder and opt_in' in p for p in bad), bad)
 
+        # Inherited ancestor scoped kv conflicts with child unscoped kv:
+        # ancestor sm_12* scoped adds nvfp4 to opt_in, child sm_120 unscoped adds nvfp4 to ladder -> overlap!
+        m = valid_model()
+        o = valid_overlays()
+        del o['overlays']['cuda']['overlays']['sm_12*']['kv']
+        o['overlays']['cuda']['overlays']['sm_12*']['scoped'] = [
+            {'for': {'variant': 'k4'}, 'kv': {'opt_in': ['nvfp4'], 'bytes_per_token': {'nvfp4': 6086}}},
+        ]
+        o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_120']['kv'] = {
+            'ladder': ['bf16', 'fp8', 'nvfp4'],
+            'bytes_per_token': {'nvfp4': 6086},
+        }
+        bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('sm_120.kv' in p and 'both ladder and opt_in' in p for p in bad), bad)
+
     def test_rule3_exact_prefix_and_component_rung_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             ev = Path(tmp) / 'evidence'
@@ -453,8 +565,17 @@ class V2ValidationTests(unittest.TestCase):
             (ev / 'k4.v2.cuda.json').write_text('{}\n')
             self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine), [])
 
-            # Component rung ple.bf16 has BOTH inline size and evidence file -> rejected!
+            # Component rung ple.bf16 has neither size nor evidence -> rejected!
+            m_missing = copy.deepcopy(m)
+            del m_missing['components'][0]['ladder'][0]['size']
+            bad = v2.check_model_doc(m_missing, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine)
+            self.assertTrue(any('components.ple.ladder.bf16' in p and 'needs size or evidence' in p for p in bad), bad)
+
+            # Adding evidence file for ple.bf16 satisfies Rule 3 when inline size is omitted
             (ev / 'ple.bf16.cuda.json').write_text('{}\n')
+            self.assertEqual(v2.check_model_doc(m_missing, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine), [])
+
+            # Component rung ple.bf16 has BOTH inline size and evidence file -> rejected!
             bad = v2.check_model_doc(m, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine)
             self.assertTrue(any('components.ple.ladder.bf16' in p and 'both inline size and evidence' in p for p in bad), bad)
 

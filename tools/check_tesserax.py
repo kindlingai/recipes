@@ -19,17 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import v2  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-
-
-def _v2_model_dirs(root=None):
-    base = Path(root) if root is not None else ROOT
-    out = []
-    for mf in sorted(base.glob('*/model.json')):
-        slug = mf.parent.name
-        if slug in v2.NOT_MODELS or slug.startswith('.'):
-            continue
-        out.append(slug)
-    return out
+DEFAULT_BACKEND = 'cuda'
 
 
 def _clean_env(empty_home):
@@ -40,8 +30,160 @@ def _clean_env(empty_home):
     return env
 
 
-def _concrete_arch(glob):
-    return glob.replace('*', '0') if isinstance(glob, str) else None
+def _glob_match(pattern, text):
+    """Case-insensitive `*`-glob match (matching tessera resolve.js::globMatch)."""
+    p = pattern.lower()
+    t = text.lower()
+    pi = ti = 0
+    star_p = -1
+    star_t = 0
+    while ti < len(t):
+        if pi < len(p) and p[pi] == t[ti]:
+            pi += 1
+            ti += 1
+        elif pi < len(p) and p[pi] == '*':
+            star_p = pi
+            pi += 1
+            star_t = ti
+        elif star_p != -1:
+            pi = star_p + 1
+            star_t += 1
+            ti = star_t
+        else:
+            return False
+    while pi < len(p) and p[pi] == '*':
+        pi += 1
+    return pi == len(p)
+
+
+def _pick_concrete_arch(arch_globs, req_arch):
+    """Pick a concrete device_arch string matching req_arch (if any) and every glob in arch_globs."""
+    globs = [g for g in arch_globs if isinstance(g, str)]
+    if isinstance(req_arch, str):
+        globs.append(req_arch)
+    if not globs:
+        return None
+    candidates = []
+    for g in sorted(globs, key=lambda s: (s.count('*'), -len(s))):
+        candidates.append(g.replace('*', '0'))
+        candidates.append(g.replace('*', ''))
+    for cand in candidates:
+        if cand and all(_glob_match(g, cand) for g in globs):
+            return cand
+    return globs[-1].replace('*', '0')
+
+
+def _leaf_overlay_paths(odoc):
+    """Return sorted list of (backend, arch_globs, chain_nodes) for every leaf overlay node."""
+    if not isinstance(odoc, dict):
+        return []
+    root_ov = odoc.get('overlays')
+    if not isinstance(root_ov, dict):
+        return []
+    leaves = []
+
+    def walk(node, backend, arch_globs, chain):
+        if not isinstance(node, dict):
+            return
+        cur_chain = chain + [node]
+        children = node.get('overlays')
+        if isinstance(children, dict) and children:
+            for k in sorted(children):
+                walk(children[k], backend, arch_globs + (k,), cur_chain)
+        else:
+            leaves.append((backend, arch_globs, cur_chain))
+
+    for backend in sorted(root_ov):
+        walk(root_ov[backend], backend, (), [])
+    return leaves
+
+
+def _node_fabric_targets(variant, chain_nodes):
+    """Return applicable (nodes, fabric) pairs for variant along chain_nodes."""
+    vname = variant['name']
+    has_1x_size = isinstance(variant.get('size'), dict) and (variant['size'].get('device_bytes') or 0) > 0
+    fabrics = {None}
+    multi_nodes = set()
+    scoped_patches = []
+
+    for node in chain_nodes:
+        for sp in node.get('scoped') or []:
+            if not isinstance(sp, dict):
+                continue
+            scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
+            if 'variant' in scope and vname not in v2._names(scope['variant']):
+                continue
+            scoped_patches.append(sp)
+            for f in v2._names(scope.get('fabric')):
+                if isinstance(f, str):
+                    fabrics.add(f)
+            for n in v2._names(scope.get('nodes')):
+                if isinstance(n, int) and n > 1:
+                    multi_nodes.add(n)
+
+    targets = []
+    sorted_fabrics = sorted(fabrics, key=lambda x: '' if x is None else str(x))
+    for f in sorted_fabrics:
+        if has_1x_size or any(
+            v2._scope_matches(sp.get('for'), vname, 1, f)
+            and isinstance(sp.get('size'), dict)
+            and (sp['size'].get('device_bytes') or 0) > 0
+            for sp in scoped_patches
+        ):
+            targets.append((1, f))
+
+    for n in sorted(multi_nodes):
+        for f in sorted_fabrics:
+            has_mn_size = any(
+                isinstance(sp.get('for'), dict)
+                and 'nodes' in sp['for']
+                and v2._scope_matches(sp['for'], vname, n, f)
+                and isinstance(sp.get('size'), dict)
+                and (sp['size'].get('device_bytes') or 0) > 0
+                for sp in scoped_patches
+            )
+            if has_mn_size:
+                targets.append((n, f))
+
+    return targets or [(1, None)]
+
+
+def _target_args(backend, arch=None, nodes=1, fabric=None):
+    args = ['recipe', '--json', '--vram-gib', '2048', '--host-gib', '2048']
+    if backend:
+        args += ['--backend', backend]
+    if arch:
+        args += ['--arch', arch]
+    if nodes and nodes > 1:
+        args += ['--gpus', str(nodes)]
+    if fabric:
+        args += ['--fabric', fabric]
+    return args
+
+
+def _variant_targets(variant, leaves):
+    """Enumerate representative (backend, arch, nodes, fabric) targets for one active variant."""
+    req = variant.get('requires') if isinstance(variant.get('requires'), dict) else {}
+    req_arch = req.get('arch')
+    targets = []
+    seen = set()
+
+    for backend, arch_globs, chain_nodes in leaves:
+        if not v2._variant_matches_node(variant, backend, arch_globs):
+            continue
+        arch = _pick_concrete_arch(arch_globs, req_arch)
+        for nodes, fabric in _node_fabric_targets(variant, chain_nodes):
+            key = (backend, arch, nodes, fabric)
+            if key not in seen:
+                seen.add(key)
+                targets.append(key)
+
+    if not targets:
+        backend = req.get('backend') or DEFAULT_BACKEND
+        arch = _pick_concrete_arch((), req_arch)
+        targets.append((backend, arch, 1, None))
+
+    return targets
 
 
 def check_dir(binary, rel, root=None, env=None):
@@ -59,24 +201,24 @@ def check_dir(binary, rel, root=None, env=None):
         return ['model.json must be a JSON object']
 
     model_id = (doc.get('model') or {}).get('id') if isinstance(doc.get('model'), dict) else None
-    ov_backends = []
+    odoc = None
     of = d / 'overlays.json'
     if of.is_file():
         try:
             odoc = json.loads(of.read_text())
-            if isinstance(odoc, dict) and isinstance(odoc.get('overlays'), dict):
-                ov_backends = sorted(odoc['overlays'])
         except (OSError, ValueError) as e:
             return [f'overlays.json does not parse: {e}']
 
-    default_backend = ov_backends[0] if ov_backends else None
-    base_args = ['recipe', '--json', '--vram-gib', '2048', '--host-gib', '2048']
-    if default_backend:
-        base_args += ['--backend', default_backend]
+    leaves = _leaf_overlay_paths(odoc)
+    if leaves:
+        first_backend, first_globs, _ = leaves[0]
+        base_args = _target_args(first_backend, _pick_concrete_arch(first_globs, None))
+    else:
+        base_args = _target_args(DEFAULT_BACKEND)
 
     invocations = [
-        ('base', [str(binary), '--recipe', str(d), *base_args], False),
-        ('file', [str(binary), '--recipe', str(mf), *base_args], False),
+        ('base', [str(binary), '--recipe', str(d), *base_args], None),
+        ('file', [str(binary), '--recipe', str(mf), *base_args], None),
     ]
     for var in doc.get('variants') or []:
         if not isinstance(var, dict) or var.get('status') == 'retired':
@@ -84,19 +226,18 @@ def check_dir(binary, rel, root=None, env=None):
         vname = var.get('name')
         if not isinstance(vname, str):
             continue
-        req = var.get('requires') if isinstance(var.get('requires'), dict) else {}
-        backend = req.get('backend') or default_backend
-        arch = _concrete_arch(req.get('arch'))
-        cmd = [str(binary), '--recipe', str(d), '--variant', vname, 'recipe', '--json',
-               '--vram-gib', '2048', '--host-gib', '2048']
-        if backend:
-            cmd += ['--backend', backend]
-        if arch:
-            cmd += ['--arch', arch]
-        invocations.append((f'variant:{vname}', cmd, True))
+        for backend, arch, nodes, fabric in _variant_targets(var, leaves):
+            cmd = [str(binary), '--recipe', str(d), '--variant', vname,
+                   *_target_args(backend, arch, nodes, fabric)]
+            desc = backend + (f'/{arch}' if arch else '')
+            if nodes > 1:
+                desc += f'/{nodes}x'
+            if fabric:
+                desc += f'/{fabric}'
+            invocations.append((f'variant:{vname}@{desc}', cmd, vname))
 
     errors = []
-    for label, cmd, require_recipe in invocations:
+    for label, cmd, require_variant in invocations:
         proc = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=30)
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout).strip().splitlines()
@@ -113,11 +254,27 @@ def check_dir(binary, rel, root=None, env=None):
             continue
         if model_id and parsed.get('name') != model_id:
             errors.append(f'tesserax ({label}) returned name {parsed.get("name")!r}, expected {model_id!r}')
-        if require_recipe and parsed.get('weights') is None:
-            notes = parsed.get('notes') if isinstance(parsed.get('notes'), list) else []
-            gated_upgrade = any(isinstance(n, dict) and n.get('kind') == 'upgrade_tesserax' for n in notes)
-            if not gated_upgrade:
-                errors.append(f'tesserax ({label}) resolved no recipe (notes: {notes})')
+        if require_variant is not None:
+            chosen = parsed.get('chosen')
+            resolved_ok = (
+                isinstance(chosen, dict)
+                and chosen.get('variant') == require_variant
+                and parsed.get('weights') is not None
+            )
+            if not resolved_ok:
+                notes = parsed.get('notes') if isinstance(parsed.get('notes'), list) else []
+                gated_upgrade = any(
+                    isinstance(n, dict)
+                    and n.get('kind') == 'upgrade_tesserax'
+                    and n.get('variant') == require_variant
+                    for n in notes
+                )
+                if not gated_upgrade:
+                    got_var = chosen.get('variant') if isinstance(chosen, dict) else None
+                    errors.append(
+                        f'tesserax ({label}) did not resolve variant {require_variant!r} '
+                        f'(chosen={got_var!r}, notes={notes})'
+                    )
     return errors
 
 
@@ -131,7 +288,7 @@ def main():
     if not binary.is_file():
         raise SystemExit(f'check_tesserax: binary not found: {binary}')
 
-    dirs = args.dirs or _v2_model_dirs(ROOT)
+    dirs = args.dirs or v2.model_dirs(ROOT)
     checked = 0
     failed = 0
     with tempfile.TemporaryDirectory(prefix='tesserax-ci-') as tmp:

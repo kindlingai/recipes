@@ -30,30 +30,51 @@ REVISION_PIN = re.compile(r'^[A-Za-z0-9._-][A-Za-z0-9._/-]*\Z')
 EXTRA_KEY = re.compile(r'^[a-z][a-z0-9_]*\Z')
 WEIGHT_EXTS = ('.safetensors', '.bin', '.pt', '.pth', '.ckpt', '.pack')
 TRANSIENT_HTTP = frozenset({408, 429, 500, 502, 503, 504})
+COMPANION_MANIFEST_KEY = {
+    'asr': 'asr_manifest',
+    'tts': 'tts_manifest',
+    'diarizer': 'diarizer_manifest',
+}
 
 
-def _v2_model_dirs(root=None):
-    base = Path(root) if root is not None else ROOT
-    out = []
-    for mf in sorted(base.glob('*/model.json')):
-        slug = mf.parent.name
-        if slug in v2.NOT_MODELS or slug.startswith('.'):
+def _companion_manifest(extra_key, serve):
+    """Return the effective companion manifest name for `weights.extra.<extra_key>`, or None."""
+    if not isinstance(serve, dict):
+        return None
+    mkey = COMPANION_MANIFEST_KEY.get(extra_key.replace('-', '_'))
+    if not mkey:
+        return None
+    for sk, val in serve.items():
+        if sk.replace('-', '_') == mkey:
+            return val if isinstance(val, str) else None
+    return None
+
+
+def _iter_raw_weights_patches(mdoc, odoc):
+    """Yield (doc_name, where, weights_dict) for every raw weights table in model.json and overlays.json."""
+    base = mdoc.get('base')
+    if isinstance(base, dict) and isinstance(base.get('weights'), dict):
+        yield 'model.json', 'base', base['weights']
+    for v in mdoc.get('variants') or []:
+        if not isinstance(v, dict) or v.get('status') == 'retired':
             continue
-        out.append(slug)
-    return out
-
-
-def _names(spec):
-    if spec is None:
-        return []
-    return list(spec) if isinstance(spec, list) else [spec]
-
-
-def _patch_str(table, key, inherited):
-    if not isinstance(table, dict) or key not in table:
-        return inherited
-    val = table[key]
-    return val if isinstance(val, str) else None
+        if isinstance(v.get('weights'), dict):
+            yield 'model.json', f'variants.{v.get("name", "?")}', v['weights']
+    for c in mdoc.get('components') or []:
+        if not isinstance(c, dict):
+            continue
+        cname = c.get('name', '?')
+        for r in c.get('ladder') or []:
+            if isinstance(r, dict) and isinstance(r.get('weights'), dict):
+                yield 'model.json', f'components.{cname}.ladder.{r.get("name", "?")}', r['weights']
+    if isinstance(odoc, dict):
+        for _, _, chain in v2.iter_overlay_paths(odoc):
+            path, node = chain[-1]
+            if isinstance(node.get('weights'), dict):
+                yield 'overlays.json', path, node['weights']
+            for idx, sp in enumerate(node.get('scoped') or []):
+                if isinstance(sp, dict) and isinstance(sp.get('weights'), dict):
+                    yield 'overlays.json', f'{path}.scoped[{idx}]', sp['weights']
 
 
 def collect_checks(rel, root=None):
@@ -70,16 +91,35 @@ def collect_checks(rel, root=None):
     if not isinstance(mdoc, dict):
         return [], [(f'{rel}/model.json', 'model.json must be a JSON object')]
 
+    odoc = None
+    errors = []
+    seen_errors = set()
+
+    def add_error(doc_name, msg):
+        item = (f'{rel}/{doc_name}', msg)
+        if item not in seen_errors:
+            seen_errors.add(item)
+            errors.append(item)
+
+    of = d / 'overlays.json'
+    if of.is_file():
+        try:
+            odoc = json.loads(of.read_text())
+        except (OSError, ValueError) as e:
+            add_error('overlays.json', f'overlays.json does not parse: {e}')
+            odoc = None
+
     model_gated = bool((mdoc.get('model') or {}).get('gated')) if isinstance(mdoc.get('model'), dict) else False
     checks = []
     seen_checks = set()
-    errors = []
+    covered_refs = set()
 
     def add_ref(doc_name, where, ref, manifest=None, weight_file=None, is_extra=False):
         if not isinstance(ref, str) or not HF_PIN.match(ref):
-            errors.append((f'{rel}/{doc_name}', f'`{where}` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`'))
+            add_error(doc_name, f'`{where}` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
             return
         repo, sha = ref.split('@', 1)
+        covered_refs.add((repo, sha))
         dedup = (repo, sha, manifest, weight_file, is_extra, model_gated)
         if dedup in seen_checks:
             return
@@ -92,178 +132,71 @@ def collect_checks(rel, root=None):
         if 'magnet' in weights and weights['magnet'] is not None:
             mag = weights['magnet']
             if not isinstance(mag, str) or not v2.MAGNET_URI.match(mag):
-                errors.append((f'{rel}/{doc_name}', f'`{prefix}magnet` ({mag!r}) is not a valid peer-to-peer magnet URI'))
+                add_error(doc_name, f'`{prefix}magnet` ({mag!r}) is not a valid peer-to-peer magnet URI')
         if 'revision' in weights and weights['revision'] is not None:
             rev = weights['revision']
             if not isinstance(rev, str) or not REVISION_PIN.match(rev) or '..' in rev:
-                errors.append((f'{rel}/{doc_name}', f'`{prefix}revision` ({rev!r}) is not a valid revision pin'))
+                add_error(doc_name, f'`{prefix}revision` ({rev!r}) is not a valid revision pin')
         if 'extra_magnets' in weights and weights['extra_magnets'] is not None:
             em = weights['extra_magnets']
             if not isinstance(em, dict):
-                errors.append((f'{rel}/{doc_name}', f'`{prefix}extra_magnets` must be an object'))
+                add_error(doc_name, f'`{prefix}extra_magnets` must be an object')
             else:
                 for k, mag in sorted(em.items()):
                     if not EXTRA_KEY.match(k):
-                        errors.append((f'{rel}/{doc_name}', f'`{prefix}extra_magnets.{k}` has invalid key name {k!r}'))
+                        add_error(doc_name, f'`{prefix}extra_magnets.{k}` has invalid key name {k!r}')
                     if not isinstance(mag, str) or not v2.MAGNET_URI.match(mag):
-                        errors.append((f'{rel}/{doc_name}', f'`{prefix}extra_magnets.{k}` ({mag!r}) is not a valid magnet URI'))
+                        add_error(doc_name, f'`{prefix}extra_magnets.{k}` ({mag!r}) is not a valid magnet URI')
 
-    def check_extra(doc_name, weights, prefix):
-        if not isinstance(weights, dict):
-            return
+    def check_effective_state(doc_name, where, state):
+        weights = state.get('weights') if isinstance(state.get('weights'), dict) else {}
+        serve = state.get('serve') if isinstance(state.get('serve'), dict) else {}
+        manifest = serve.get('manifest') if isinstance(serve.get('manifest'), str) else None
+        weight_file = weights.get('file') if isinstance(weights.get('file'), str) else None
+        if 'hf' in weights:
+            add_ref(doc_name, f'{where}.weights.hf', weights['hf'], manifest=manifest, weight_file=weight_file)
         extra = weights.get('extra')
         if isinstance(extra, dict):
             for k, ref in sorted(extra.items()):
-                if ref is not None:
-                    add_ref(doc_name, f'{prefix}extra.{k}', ref, is_extra=True)
-
-    base_tbl = mdoc.get('base') if isinstance(mdoc.get('base'), dict) else {}
-    base_weights = base_tbl.get('weights') if isinstance(base_tbl.get('weights'), dict) else {}
-    base_serve = base_tbl.get('serve') if isinstance(base_tbl.get('serve'), dict) else {}
-    base_hf = base_weights.get('hf') if isinstance(base_weights.get('hf'), str) else None
-    base_manifest = base_serve.get('manifest') if isinstance(base_serve.get('manifest'), str) else None
-    base_file = base_weights.get('file') if isinstance(base_weights.get('file'), str) else None
-
-    if 'hf' in base_weights and base_weights['hf'] is not None and not isinstance(base_weights['hf'], str):
-        add_ref('model.json', 'base.weights.hf', base_weights['hf'])
-    check_extra('model.json', base_weights, 'base.weights.')
-    check_p2p_fields('model.json', base_weights, 'base.weights.')
-
-    raw_variants = mdoc.get('variants') if isinstance(mdoc.get('variants'), list) else []
-    active_variants = [v for v in raw_variants if isinstance(v, dict) and v.get('status') != 'retired']
-    components = [c for c in (mdoc.get('components') or []) if isinstance(c, dict)]
-
-    # Track per-variant effective (hf, manifest, file) for overlays.json resolution
-    variant_eff = {}
-
-    if not active_variants and base_hf:
-        add_ref('model.json', 'base.weights.hf', base_hf, manifest=base_manifest, weight_file=base_file)
-
-    for v in active_variants:
-        vname = str(v.get('name', '?'))
-        vw = v.get('weights') if isinstance(v.get('weights'), dict) else {}
-        vs = v.get('serve') if isinstance(v.get('serve'), dict) else {}
-        v_hf = _patch_str(vw, 'hf', base_hf)
-        v_manifest = _patch_str(vs, 'manifest', base_manifest)
-        v_file = _patch_str(vw, 'file', base_file)
-        variant_eff[vname] = (v_hf, v_manifest, v_file)
-
-        if 'hf' in vw and vw['hf'] is not None:
-            add_ref('model.json', f'variants.{vname}.weights.hf', vw['hf'], manifest=v_manifest, weight_file=v_file)
-        elif v_hf is not None:
-            add_ref('model.json', f'variants.{vname}.weights.hf', v_hf, manifest=v_manifest, weight_file=v_file)
-        check_extra('model.json', vw, f'variants.{vname}.weights.')
-        check_p2p_fields('model.json', vw, f'variants.{vname}.weights.')
-
-        for c in components:
-            cname = str(c.get('name', '?'))
-            for_v = (c.get('for') or {}).get('variant') if isinstance(c.get('for'), dict) else None
-            if for_v is not None and vname not in _names(for_v):
-                continue
-            for r in c.get('ladder') or []:
-                if not isinstance(r, dict):
-                    continue
-                rname = str(r.get('name', '?'))
-                rw = r.get('weights') if isinstance(r.get('weights'), dict) else {}
-                rs = r.get('serve') if isinstance(r.get('serve'), dict) else {}
-                r_manifest = _patch_str(rs, 'manifest', v_manifest)
-                r_file = _patch_str(rw, 'file', v_file)
-                if 'hf' in rw and rw['hf'] is not None:
-                    add_ref(
-                        'model.json',
-                        f'components.{cname}.ladder.{rname}.weights.hf',
-                        rw['hf'],
-                        manifest=r_manifest,
-                        weight_file=r_file,
-                    )
-                check_extra('model.json', rw, f'components.{cname}.ladder.{rname}.weights.')
-                check_p2p_fields('model.json', rw, f'components.{cname}.ladder.{rname}.weights.')
-
-    # Also check any component rungs not matched by active variants (e.g. standalone extra pins)
-    for c in components:
-        cname = str(c.get('name', '?'))
-        for r in c.get('ladder') or []:
-            if not isinstance(r, dict):
-                continue
-            rname = str(r.get('name', '?'))
-            rw = r.get('weights') if isinstance(r.get('weights'), dict) else {}
-            rs = r.get('serve') if isinstance(r.get('serve'), dict) else {}
-            if 'hf' in rw and rw['hf'] is not None and not active_variants:
                 add_ref(
-                    'model.json',
-                    f'components.{cname}.ladder.{rname}.weights.hf',
-                    rw['hf'],
-                    manifest=_patch_str(rs, 'manifest', base_manifest),
-                    weight_file=_patch_str(rw, 'file', base_file),
+                    doc_name,
+                    f'{where}.weights.extra.{k}',
+                    ref,
+                    manifest=_companion_manifest(k, serve),
+                    is_extra=True,
                 )
-            check_extra('model.json', rw, f'components.{cname}.ladder.{rname}.weights.')
-            check_p2p_fields('model.json', rw, f'components.{cname}.ladder.{rname}.weights.')
 
-    # Walk overlays.json if present
-    of = d / 'overlays.json'
-    if of.is_file():
-        try:
-            odoc = json.loads(of.read_text())
-        except (OSError, ValueError) as e:
-            errors.append((f'{rel}/overlays.json', f'overlays.json does not parse: {e}'))
-            odoc = None
-        if isinstance(odoc, dict):
-            def walk_overlay(node, path, inh_hf, inh_manifest, inh_file):
-                if not isinstance(node, dict):
-                    return
-                nw = node.get('weights') if isinstance(node.get('weights'), dict) else {}
-                ns = node.get('serve') if isinstance(node.get('serve'), dict) else {}
-                check_extra('overlays.json', nw, f'{path}.weights.')
-                check_p2p_fields('overlays.json', nw, f'{path}.weights.')
+    # 1. Effective merged (weights, serve) in exact resolver order: base -> variant -> applicable component rungs
+    for _, label, state in v2.iter_model_states(mdoc):
+        check_effective_state('model.json', label, state)
 
-                cur_hf = _patch_str(nw, 'hf', inh_hf)
-                cur_manifest = _patch_str(ns, 'manifest', inh_manifest)
-                cur_file = _patch_str(nw, 'file', inh_file)
+    # 2. Effective merged (weights, serve) with overlay paths + matching scoped patches
+    if isinstance(odoc, dict):
+        for label, state in v2.iter_overlay_states(mdoc, odoc):
+            check_effective_state('overlays.json', label, state)
 
-                node_changed = ('hf' in nw) or ('file' in nw) or ('manifest' in ns)
-                if node_changed:
-                    targets = list(variant_eff.items()) if variant_eff else [(None, (base_hf, base_manifest, base_file))]
-                    for _vn, (v_hf, v_manifest, v_file) in targets:
-                        eff_hf = cur_hf if cur_hf is not None else v_hf
-                        eff_manifest = cur_manifest if cur_manifest is not None else v_manifest
-                        eff_file = cur_file if cur_file is not None else v_file
-                        if 'hf' in nw and nw['hf'] is not None:
-                            add_ref('overlays.json', f'{path}.weights.hf', nw['hf'], manifest=eff_manifest, weight_file=eff_file)
-                        elif eff_hf is not None:
-                            add_ref('overlays.json', f'{path}.weights.hf', eff_hf, manifest=eff_manifest, weight_file=eff_file)
-
-                for idx, sp in enumerate(node.get('scoped') or []):
-                    if not isinstance(sp, dict):
-                        continue
-                    sp_path = f'{path}.scoped[{idx}]'
-                    sw = sp.get('weights') if isinstance(sp.get('weights'), dict) else {}
-                    ss = sp.get('serve') if isinstance(sp.get('serve'), dict) else {}
-                    check_extra('overlays.json', sw, f'{sp_path}.weights.')
-                    check_p2p_fields('overlays.json', sw, f'{sp_path}.weights.')
-
-                    sp_changed = ('hf' in sw) or ('file' in sw) or ('manifest' in ss)
-                    if sp_changed:
-                        scope_vs = _names((sp.get('for') or {}).get('variant')) if isinstance(sp.get('for'), dict) else []
-                        if scope_vs:
-                            targets = [(vn, variant_eff.get(vn, (base_hf, base_manifest, base_file))) for vn in scope_vs]
-                        elif variant_eff:
-                            targets = list(variant_eff.items())
-                        else:
-                            targets = [(None, (base_hf, base_manifest, base_file))]
-                        for _vn, (v_hf, v_manifest, v_file) in targets:
-                            eff_hf = _patch_str(sw, 'hf', cur_hf if cur_hf is not None else v_hf)
-                            eff_manifest = _patch_str(ss, 'manifest', cur_manifest if cur_manifest is not None else v_manifest)
-                            eff_file = _patch_str(sw, 'file', cur_file if cur_file is not None else v_file)
-                            if 'hf' in sw and sw['hf'] is not None:
-                                add_ref('overlays.json', f'{sp_path}.weights.hf', sw['hf'], manifest=eff_manifest, weight_file=eff_file)
-                            elif eff_hf is not None:
-                                add_ref('overlays.json', f'{sp_path}.weights.hf', eff_hf, manifest=eff_manifest, weight_file=eff_file)
-
-                for k, child in (node.get('overlays') or {}).items():
-                    walk_overlay(child, f'{path}.overlays.{k}', cur_hf, cur_manifest, cur_file)
-
-            for backend, node in (odoc.get('overlays') or {}).items():
-                walk_overlay(node, f'overlays.{backend}', None, None, None)
+    # 3. Validate P2P fields and catch any raw HF pin overridden or unreachable in effective states
+    for doc_name, where, weights in _iter_raw_weights_patches(mdoc, odoc):
+        check_p2p_fields(doc_name, weights, f'{where}.weights.')
+        if 'hf' in weights and weights['hf'] is not None:
+            ref = weights['hf']
+            if not isinstance(ref, str) or not HF_PIN.match(ref):
+                add_ref(doc_name, f'{where}.weights.hf', ref)
+            else:
+                repo, sha = ref.split('@', 1)
+                if (repo, sha) not in covered_refs:
+                    add_ref(doc_name, f'{where}.weights.hf', ref)
+        extra = weights.get('extra')
+        if isinstance(extra, dict):
+            for k, ref in sorted(extra.items()):
+                if ref is None:
+                    continue
+                if not isinstance(ref, str) or not HF_PIN.match(ref):
+                    add_ref(doc_name, f'{where}.weights.extra.{k}', ref, is_extra=True)
+                else:
+                    repo, sha = ref.split('@', 1)
+                    if (repo, sha) not in covered_refs:
+                        add_ref(doc_name, f'{where}.weights.extra.{k}', ref, is_extra=True)
 
     return checks, errors
 
@@ -386,7 +319,7 @@ def main():
     ap.add_argument('dirs', nargs='*', help='v2 model folders to check (default: all v2 models)')
     args = ap.parse_args()
 
-    dirs = args.dirs or _v2_model_dirs(ROOT)
+    dirs = args.dirs or v2.model_dirs(ROOT)
     errors, n_refs = check_dirs(dirs, root=ROOT, workers=args.workers)
     for file_rel, err in errors:
         print(f'::error file={file_rel}::{err}')

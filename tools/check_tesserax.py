@@ -4,7 +4,7 @@
   python3 tools/check_tesserax.py --bin /path/to/tesserax [DIR ...]
 
 Without DIRs, checks every active (non-external, non-retired) recipe that has a recipe.toml.
-Runs with an isolated empty HOME and unset HF_TOKEN so local state never masks parse/schema errors.
+Runs with an isolated empty HOME, TESSERA_BACKEND=cpu, and unset HF_TOKEN so local state and GPU probes never mask parse/schema errors.
 """
 import argparse
 import json
@@ -37,6 +37,7 @@ def _clean_env(empty_home):
     env = {k: v for k, v in os.environ.items() if k not in ('HF_TOKEN', 'HUGGING_FACE_HUB_TOKEN')}
     env['HOME'] = str(empty_home)
     env['TESSERA_RECIPES'] = str(Path(empty_home) / '.cache' / 'tessera')
+    env['TESSERA_BACKEND'] = 'cpu'
     return env
 
 

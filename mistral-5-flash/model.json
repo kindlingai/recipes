@@ -58,7 +58,7 @@
       "label": "MXFP8 dense and head, MXFP4 experts",
       "min_tesserax": ">=0.8.7",
       "name": "mxfp8",
-      "note": "Load-time MXFP8 dense and LM head repacking over native MXFP4 MoE experts. One rank is sized at the checkpoint's disk size because only TP=4 was measured.",
+      "note": "Load-time MXFP8 dense and LM head repacking over native MXFP4 MoE experts.",
       "requires": {
         "backend": "cuda"
       },

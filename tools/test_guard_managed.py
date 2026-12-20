@@ -135,6 +135,25 @@ class GuardTests(unittest.TestCase):
         self.write('tools/helper.py', 'pass\n')
         self.assertEqual(self.run_guard(author='human'), [])
 
+    def test_human_cannot_modify_generated_readme_table_but_may_edit_prose(self):
+        readme = (
+            '# Header\n\n'
+            '<!-- recipes:index:start -->\n'
+            '| Model |\n'
+            '<!-- recipes:index:end -->\n\n'
+            'Footer\n'
+        )
+        self.write('README.md', readme)
+        self.commit('base-readme')
+        self.sh('branch', '-f', 'base')
+        # Editing prose outside markers is allowed.
+        self.write('README.md', readme.replace('Footer', 'Updated footer'))
+        self.assertEqual(self.run_guard(author='human'), [])
+        # Editing inside generated table markers is rejected.
+        self.write('README.md', readme.replace('| Model |', '| Tampered |'))
+        bad = self.run_guard(author='human')
+        self.assertBad(bad, 'README.md: the generated model table')
+
     def test_non_release_cannot_modify_generated_index_files(self):
         self.write('index.v2.json', '{"tampered": true}\n')
         self.write('overlays.v2.json', '{"tampered": true}\n')

@@ -230,9 +230,11 @@ print(json.dumps({{"name": "test-model", "chosen": {{"variant": v}}, "weights": 
         self.assertEqual(ct.check_dir(ok_bin, 'test-model', root=self.root), [])
 
         calls = [json.loads(line) for line in log_file.read_text().splitlines()]
-        # Must cover leaf arches sm_120, sm_121 (1x & 2x for k4), and sm_80 (for sm_8*)
+        # Must cover leaf arches matching sm_120, sm_121 (1x & 2x for k4), and sm_8*
         seen_arches = {c[c.index('--arch') + 1] for c in calls if '--arch' in c}
-        self.assertEqual(seen_arches, {'sm_120', 'sm_121', 'sm_80'})
+        self.assertIn('sm_120', seen_arches)
+        self.assertIn('sm_121', seen_arches)
+        self.assertTrue(any(ct.v2.glob_match('sm_8*', a) for a in seen_arches), seen_arches)
         self.assertTrue(
             any('--variant' in c and c[c.index('--variant') + 1] == 'k4' and '--gpus' in c and c[c.index('--gpus') + 1] == '2' for c in calls),
             calls,
@@ -289,6 +291,48 @@ print(json.dumps({{"name": "no-ov", "chosen": {{"variant": v}}, "weights": {{"hf
         self.assertEqual(ct.check_dir(ok_bin, 'no-ov', root=self.root), [])
         calls = [json.loads(line) for line in log_file.read_text().splitlines()]
         self.assertTrue(all('--backend' in c and c[c.index('--backend') + 1] == ct.DEFAULT_BACKEND for c in calls), calls)
+
+    def test_glob_intersection_witness_hits_overlapping_overlay_and_req_arch(self):
+        # requires.arch = "sm_1*1" with overlay "sm_12*" must select "sm_121" (matching both).
+        arch = ct._pick_concrete_arch(('sm_12*',), 'sm_1*1')
+        self.assertEqual(arch, 'sm_121')
+        self.assertTrue(ct.v2.glob_match('sm_12*', arch))
+        self.assertTrue(ct.v2.glob_match('sm_1*1', arch))
+
+        # Sibling shadowing avoidance: for sm_12* with more-specific sibling sm_121, witness avoids sm_121.
+        arch2 = ct._pick_concrete_arch(('sm_12*',), None, forbidden=('sm_121',))
+        self.assertIsNotNone(arch2)
+        self.assertTrue(ct.v2.glob_match('sm_12*', arch2))
+        self.assertFalse(ct.v2.glob_match('sm_121', arch2))
+
+        # Unreachable parent overlay state (variant requires exact sm_121 and ungated child sm_121 overrides manifest)
+        # must NOT require parent manifest in check_hf_pins.
+        d = self.root / 'reach-model'
+        d.mkdir()
+        m = test_v2.valid_model()
+        m['model']['id'] = 'reach-model'
+        m['variants'] = [{
+            'name': 'k4', 'label': 'K4', 'default': True, 'status': 'stable',
+            'requires': {'backend': 'cuda', 'arch': 'sm_121'},
+            'weights': {'hf': test_v2.PIN_A},
+            'size': {'device_bytes': 1000, 'disk_bytes': 1000},
+        }]
+        ov = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'reach-model',
+            'overlays': {
+                'cuda': {
+                    'serve': {'manifest': 'unreachable_parent'},
+                    'overlays': {'sm_121': {'serve': {'manifest': 'k4'}}},
+                }
+            },
+        }
+        (d / 'model.json').write_text(json.dumps(m))
+        (d / 'overlays.json').write_text(json.dumps(ov))
+        checks, parse_errs = chp.collect_checks('reach-model', root=self.root)
+        self.assertEqual(parse_errs, [])
+        manifests = {c[4] for c in checks}
+        self.assertIn('k4', manifests)
+        self.assertNotIn('unreachable_parent', manifests)
 
 
 if __name__ == '__main__':

@@ -30,51 +30,18 @@ def _clean_env(empty_home):
     return env
 
 
-def _glob_match(pattern, text):
-    """Case-insensitive `*`-glob match (matching tessera resolve.js::globMatch)."""
-    p = pattern.lower()
-    t = text.lower()
-    pi = ti = 0
-    star_p = -1
-    star_t = 0
-    while ti < len(t):
-        if pi < len(p) and p[pi] == t[ti]:
-            pi += 1
-            ti += 1
-        elif pi < len(p) and p[pi] == '*':
-            star_p = pi
-            pi += 1
-            star_t = ti
-        elif star_p != -1:
-            pi = star_p + 1
-            star_t += 1
-            ti = star_t
-        else:
-            return False
-    while pi < len(p) and p[pi] == '*':
-        pi += 1
-    return pi == len(p)
-
-
-def _pick_concrete_arch(arch_globs, req_arch):
-    """Pick a concrete device_arch string matching req_arch (if any) and every glob in arch_globs."""
-    globs = [g for g in arch_globs if isinstance(g, str)]
-    if isinstance(req_arch, str):
-        globs.append(req_arch)
-    if not globs:
+def _pick_concrete_arch(arch_globs, req_arch, forbidden=()):
+    """Pick a concrete non-empty device_arch matching req_arch (if any) and every glob in arch_globs without sibling shadowing."""
+    patterns = [g for g in arch_globs if isinstance(g, str)]
+    if isinstance(req_arch, str) and req_arch:
+        patterns.append(req_arch)
+    if not patterns:
         return None
-    candidates = []
-    for g in sorted(globs, key=lambda s: (s.count('*'), -len(s))):
-        candidates.append(g.replace('*', '0'))
-        candidates.append(g.replace('*', ''))
-    for cand in candidates:
-        if cand and all(_glob_match(g, cand) for g in globs):
-            return cand
-    return globs[-1].replace('*', '0')
+    return v2.glob_intersection_witness(patterns, forbidden=forbidden, allow_empty=False)
 
 
 def _leaf_overlay_paths(odoc):
-    """Return sorted list of (backend, arch_globs, chain_nodes) for every leaf overlay node."""
+    """Return sorted list of (backend, arch_globs, chain_nodes, forbidden) for every leaf overlay node."""
     if not isinstance(odoc, dict):
         return []
     root_ov = odoc.get('overlays')
@@ -82,19 +49,21 @@ def _leaf_overlay_paths(odoc):
         return []
     leaves = []
 
-    def walk(node, backend, arch_globs, chain):
+    def walk(node, backend, arch_globs, chain, forbidden):
         if not isinstance(node, dict):
             return
         cur_chain = chain + [node]
         children = node.get('overlays')
         if isinstance(children, dict) and children:
-            for k in sorted(children):
-                walk(children[k], backend, arch_globs + (k,), cur_chain)
+            child_keys = sorted(children)
+            for k in child_keys:
+                higher = tuple(s for s in child_keys if s != k and v2._outranks_glob(s, k))
+                walk(children[k], backend, arch_globs + (k,), cur_chain, forbidden + higher)
         else:
-            leaves.append((backend, arch_globs, cur_chain))
+            leaves.append((backend, arch_globs, cur_chain, forbidden))
 
     for backend in sorted(root_ov):
-        walk(root_ov[backend], backend, (), [])
+        walk(root_ov[backend], backend, (), [], ())
     return leaves
 
 
@@ -168,10 +137,12 @@ def _variant_targets(variant, leaves):
     targets = []
     seen = set()
 
-    for backend, arch_globs, chain_nodes in leaves:
-        if not v2._variant_matches_node(variant, backend, arch_globs):
+    for backend, arch_globs, chain_nodes, forbidden in leaves:
+        if not v2._variant_matches_node(variant, backend, arch_globs, forbidden):
             continue
-        arch = _pick_concrete_arch(arch_globs, req_arch)
+        arch = _pick_concrete_arch(arch_globs, req_arch, forbidden)
+        if (arch_globs or req_arch) and arch is None:
+            continue
         for nodes, fabric in _node_fabric_targets(variant, chain_nodes):
             key = (backend, arch, nodes, fabric)
             if key not in seen:
@@ -211,8 +182,8 @@ def check_dir(binary, rel, root=None, env=None):
 
     leaves = _leaf_overlay_paths(odoc)
     if leaves:
-        first_backend, first_globs, _ = leaves[0]
-        base_args = _target_args(first_backend, _pick_concrete_arch(first_globs, None))
+        first_backend, first_globs, _, first_forb = leaves[0]
+        base_args = _target_args(first_backend, _pick_concrete_arch(first_globs, None, first_forb))
     else:
         base_args = _target_args(DEFAULT_BACKEND)
 

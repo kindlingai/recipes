@@ -617,6 +617,38 @@ class V2ValidationTests(unittest.TestCase):
             self.assertTrue(any('test-model/model.json:' in p for p in problems), problems)
             self.assertTrue(any('test-model/overlays.json:' in p and 'serve.host' in p for p in problems), problems)
 
+    def test_unreachable_parent_overlay_state_not_validated_for_live_rules(self):
+        # Variant requires exact sm_121; parent cuda sets tts_slots without tts, ungated child sm_121 deletes it.
+        # Only the reachable terminal state (sm_121) is validated -> passes!
+        m = valid_model()
+        m['model']['workload'] = 'live'
+        m['base']['serve'] = {'task': 'live'}
+        m['base']['weights'] = {'extra': {'asr': PIN_A}}
+        m['variants'] = [{
+            'name': 'k4', 'label': 'K4', 'default': True, 'status': 'stable',
+            'requires': {'backend': 'cuda', 'arch': 'sm_121'},
+            'weights': {'hf': PIN_A},
+            'size': {'device_bytes': 1000, 'disk_bytes': 1000},
+        }]
+        o = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'serve': {'tts_slots': 2},
+                    'overlays': {
+                        'sm_121': {'serve': {'tts_slots': None}},
+                    },
+                },
+            },
+        }
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+
+        # If child sm_121 is version-gated, parent cuda IS reachable on older tesserax -> rejected!
+        o_gated = copy.deepcopy(o)
+        o_gated['overlays']['cuda']['overlays']['sm_121']['min_tesserax'] = '>=0.9.0'
+        bad = v2.check_overlays_doc(o_gated, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('weights.extra.tts' in p for p in bad), bad)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -73,7 +73,20 @@ jobs:
           BIN: ${{ steps.tesserax.outputs.bin }}
         run: |
           echo "## Recipe index after this change" >> "$GITHUB_STEP_SUMMARY"
-          if git diff --name-only "origin/$BASE_REF...HEAD" | grep -Eq '^([^/]+/(model|overlays)\.json|(tools|schema)/)'; then
+          python3 - "$BASE_REF" << 'PY'
+          import subprocess, sys
+          base = f"origin/{sys.argv[1]}"
+          changed = subprocess.check_output(["git", "diff", "--name-only", f"{base}...HEAD"], text=True).splitlines()
+          if "README.md" in changed:
+              S, E = "<!-- recipes:index:start -->", "<!-- recipes:index:end -->"
+              def block(rev):
+                  t = subprocess.check_output(["git", "show", f"{rev}:README.md"], text=True)
+                  a, b = t.find(S), t.find(E)
+                  return t[a:b + len(E)] if a >= 0 and b >= a else None
+              if block(base) != block("HEAD"):
+                  sys.exit("README.md: do not modify the generated model table in a pull request")
+          PY
+          if git diff --name-only "origin/$BASE_REF...HEAD" | grep -Eq '^([^/]+/(model|overlays)\.json|tools/(build_index|v2|vocab)\.py|schema/)'; then
             python3 tools/build_index.py --tesserax "$BIN" --summary "$GITHUB_STEP_SUMMARY"
             git diff --stat
           else

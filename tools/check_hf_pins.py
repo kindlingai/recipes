@@ -68,7 +68,7 @@ def _iter_raw_weights_patches(mdoc, odoc):
             if isinstance(r, dict) and isinstance(r.get('weights'), dict):
                 yield 'model.json', f'components.{cname}.ladder.{r.get("name", "?")}', r['weights']
     if isinstance(odoc, dict):
-        for _, _, chain in v2.iter_overlay_paths(odoc):
+        for _, _, chain, _ in v2.iter_overlay_paths(odoc):
             path, node = chain[-1]
             if isinstance(node.get('weights'), dict):
                 yield 'overlays.json', path, node['weights']

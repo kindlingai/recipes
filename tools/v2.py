@@ -7,6 +7,7 @@ rules documented in schema/model.v2.json's $comment, and tessera's shared-recipe
 read from tessera's cli.json via tools/vocab.py).
 """
 import argparse
+from collections import deque
 import copy
 import itertools
 import json
@@ -318,45 +319,106 @@ def load_v2_validator(schema_path=None):
     return Draft202012Validator(schema), schema_version
 
 
+def glob_match(pattern, text):
+    """Case-insensitive `*`-glob match (matching tessera resolve.js::globMatch)."""
+    p = pattern.lower()
+    t = text.lower()
+    pi = ti = 0
+    star_p = -1
+    star_t = 0
+    while ti < len(t):
+        if pi < len(p) and p[pi] == t[ti]:
+            pi += 1
+            ti += 1
+        elif pi < len(p) and p[pi] == '*':
+            star_p = pi
+            pi += 1
+            star_t = ti
+        elif star_p != -1:
+            pi = star_p + 1
+            star_t += 1
+            ti = star_t
+        else:
+            return False
+    while pi < len(p) and p[pi] == '*':
+        pi += 1
+    return pi == len(p)
+
+
+def glob_specificity(pattern):
+    """Count literal characters in a `*`-glob (matching resolve.js::globSpecificity)."""
+    return sum(1 for c in pattern if c != '*')
+
+
+def _outranks_glob(a, b):
+    """True if overlay sibling `a` beats `b` in resolve.js when both match the same arch."""
+    return (-glob_specificity(a), a) < (-glob_specificity(b), b)
+
+
+def _glob_eps(pat, mask):
+    i = 0
+    n = len(pat)
+    while i < n:
+        if ((mask >> i) & 1) and pat[i] == '*':
+            mask |= 1 << (i + 1)
+        i += 1
+    return mask
+
+
+def _glob_step(pat, mask, ch):
+    nxt = 0
+    for i, c in enumerate(pat):
+        if (mask >> i) & 1:
+            if c == '*':
+                nxt |= 1 << i
+            elif c == ch:
+                nxt |= 1 << (i + 1)
+    return _glob_eps(pat, nxt)
+
+
+def glob_intersection_witness(patterns, forbidden=(), allow_empty=True):
+    """Return a shortest string matching every glob in `patterns` and none in `forbidden`, or None."""
+    reqs = tuple(p.lower() for p in patterns if isinstance(p, str))
+    forbs = tuple(p.lower() for p in forbidden if isinstance(p, str))
+    req_start = tuple(_glob_eps(p, 1) for p in reqs)
+    forb_start = tuple(_glob_eps(p, 1) for p in forbs)
+
+    def accepted(rm, fm):
+        return (
+            all((m >> len(p)) & 1 for m, p in zip(rm, reqs))
+            and not any((m >> len(p)) & 1 for m, p in zip(fm, forbs))
+        )
+
+    if allow_empty and accepted(req_start, forb_start):
+        return ''
+
+    literals = sorted({c for p in reqs + forbs for c in p if c != '*'})
+    filler = next((c for c in '0123456789abcdefghijklmnopqrstuvwxyz_' if c not in literals), '\x01')
+    alphabet = literals + [filler]
+
+    start = (req_start, forb_start)
+    visited = {start}
+    q = deque([(req_start, forb_start, '')])
+    while q:
+        rm, fm, s = q.popleft()
+        for ch in alphabet:
+            nrm = tuple(_glob_step(p, m, ch) for p, m in zip(reqs, rm))
+            if any(m == 0 for m in nrm):
+                continue
+            nfm = tuple(_glob_step(p, m, ch) for p, m in zip(forbs, fm))
+            ns = s + ch
+            if accepted(nrm, nfm):
+                return ns
+            state = (nrm, nfm)
+            if state not in visited:
+                visited.add(state)
+                q.append((nrm, nfm, ns))
+    return None
+
+
 def globs_overlap(a, b):
-    """True if some string can match both `*`-globs (case-insensitive) via DP over NFA product."""
-    pa = a.lower()
-    pb = b.lower()
-    memo = {}
-
-    def dfs(i, j):
-        key = (i, j)
-        if key in memo:
-            return memo[key]
-        memo[key] = False
-        if i == len(pa) and j == len(pb):
-            memo[key] = True
-            return True
-        if i < len(pa) and pa[i] == '*':
-            if dfs(i + 1, j):
-                memo[key] = True
-                return True
-            if j < len(pb) and pb[j] != '*' and dfs(i, j + 1):
-                memo[key] = True
-                return True
-        if j < len(pb) and pb[j] == '*':
-            if dfs(i, j + 1):
-                memo[key] = True
-                return True
-            if i < len(pa) and pa[i] != '*' and dfs(i + 1, j):
-                memo[key] = True
-                return True
-        if i < len(pa) and j < len(pb):
-            if pa[i] == '*' and pb[j] == '*':
-                if dfs(i + 1, j + 1):
-                    memo[key] = True
-                    return True
-            elif pa[i] == pb[j] and dfs(i + 1, j + 1):
-                memo[key] = True
-                return True
-        return False
-
-    return dfs(0, 0)
+    """True if some string can match both `*`-globs (case-insensitive)."""
+    return glob_intersection_witness((a, b)) is not None
 
 
 def _names(spec):
@@ -390,18 +452,38 @@ def _apply_kv_patch(cur_kv, patch):
     return eff
 
 
-def _variant_matches_node(variant, backend, arch_globs):
+def _variant_matches_node(variant, backend, arch_globs, forbidden=()):
     req = variant.get('requires')
     if not isinstance(req, dict):
-        return True
+        return not arch_globs or glob_intersection_witness(arch_globs, forbidden) is not None
     req_backend = req.get('backend')
     if req_backend and req_backend != backend:
         return False
     req_arch = req.get('arch')
-    if req_arch and arch_globs:
-        if any(not globs_overlap(req_arch, ag) for ag in arch_globs):
-            return False
+    patterns = list(arch_globs) + ([req_arch] if isinstance(req_arch, str) and req_arch else [])
+    if patterns and glob_intersection_witness(patterns, forbidden) is None:
+        return False
     return True
+
+
+def _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden):
+    """True if some concrete machine matching (arch_globs, req_arch) stops at `node` without descending."""
+    children = node.get('overlays')
+    if not isinstance(children, dict) or not children:
+        return True
+    patterns = list(arch_globs) + ([req_arch] if isinstance(req_arch, str) and req_arch else [])
+    # resolve.js stops at the backend root when device_arch is empty, so an unconstrained root is terminal.
+    if not patterns:
+        return True
+    ungated = [k for k, c in children.items() if isinstance(c, dict) and not c.get('min_tesserax')]
+    gated = [k for k, c in children.items() if isinstance(c, dict) and c.get('min_tesserax')]
+    if glob_intersection_witness(patterns, tuple(forbidden) + tuple(ungated), allow_empty=False) is not None:
+        return True
+    for g in gated:
+        higher_ungated = tuple(u for u in ungated if _outranks_glob(u, g))
+        if glob_intersection_witness(patterns + [g], tuple(forbidden) + higher_ungated, allow_empty=False) is not None:
+            return True
+    return False
 
 
 def _scope_matches(scope, variant_name, nodes_val, fabric_val):
@@ -420,9 +502,10 @@ def _scope_matches(scope, variant_name, nodes_val, fabric_val):
 
 
 def iter_overlay_paths(overlays_doc):
-    """Yield (backend, arch_globs, chain) for every node in overlays_doc.
+    """Yield (backend, arch_globs, chain, forbidden) for every node in overlays_doc.
 
     `chain` is the list of `(path_str, node_dict)` from the backend root down to the node.
+    `forbidden` is the tuple of sibling arch globs at ancestor levels that outrank the chosen branch.
     """
     if not isinstance(overlays_doc, dict):
         return
@@ -430,18 +513,22 @@ def iter_overlay_paths(overlays_doc):
     if not isinstance(root_overlays, dict):
         return
 
-    def walk(node, path, backend, arch_globs, chain):
+    def walk(node, path, backend, arch_globs, chain, forbidden):
         if not isinstance(node, dict):
             return
         cur_chain = chain + [(path, node)]
-        yield backend, arch_globs, cur_chain
+        yield backend, arch_globs, cur_chain, forbidden
         children = node.get('overlays')
         if isinstance(children, dict):
+            child_keys = list(children.keys())
             for k, child in children.items():
-                yield from walk(child, f'{path}.overlays.{k}', backend, arch_globs + (k,), cur_chain)
+                higher = tuple(s for s in child_keys if s != k and _outranks_glob(s, k))
+                yield from walk(
+                    child, f'{path}.overlays.{k}', backend, arch_globs + (k,), cur_chain, forbidden + higher,
+                )
 
     for backend, node in root_overlays.items():
-        yield from walk(node, f'overlays.{backend}', backend, (), [])
+        yield from walk(node, f'overlays.{backend}', backend, (), [], ())
 
 
 def iter_model_states(model_doc):
@@ -487,10 +574,10 @@ def iter_model_states(model_doc):
 
 
 def iter_overlay_states(model_doc, overlays_doc):
-    """Yield (label, state) for every applicable (variant+components, overlay path, scope) in resolver order."""
+    """Yield (label, state) for every reachable terminal (variant+components, overlay path, scope) in resolver order."""
     model_states = list(iter_model_states(model_doc))
-    for backend, arch_globs, chain in iter_overlay_paths(overlays_doc):
-        last_path = chain[-1][0]
+    for backend, arch_globs, chain, forbidden in iter_overlay_paths(overlays_doc):
+        last_path, last_node = chain[-1]
         node_vals = {1}
         fabric_vals = {None}
         for _, pn in chain:
@@ -506,7 +593,10 @@ def iter_overlay_states(model_doc, overlays_doc):
                         fabric_vals.add(f)
 
         for v, base_label, base_st in model_states:
-            if v is not None and not _variant_matches_node(v, backend, arch_globs):
+            if v is not None and not _variant_matches_node(v, backend, arch_globs, forbidden):
+                continue
+            req_arch = (v.get('requires') or {}).get('arch') if isinstance(v, dict) and isinstance(v.get('requires'), dict) else None
+            if not _node_is_reachable_terminal(last_node, arch_globs, req_arch, forbidden):
                 continue
             vname = v.get('name') if isinstance(v, dict) else None
             for n_val in sorted(node_vals):

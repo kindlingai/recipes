@@ -19,7 +19,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-33 models (72 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+40 models (79 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
@@ -30,6 +30,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 | [**EmbeddingGemma 2**](embeddinggemma-2) | 740M | embed | **`bit400`**, `bit300`, `bit200` | cuda, host, metal, rocm | – |
 | [**FLUX.2 klein 4B**](flux2-klein) | 4B | image | `standard` | cuda, intel, metal, rocm | – |
 | [**FLUX.2 klein 9B**](flux2-klein-9b) | 9B | image | `standard` | cuda, intel, metal, rocm | – |
+| [**FLUX.3 klein**](flux3-klein) | 5.6B+4B | image | `k4` | cuda, metal, rocm | – |
 | [**Gemma 4 E4B**](gemma-4-e4b) | E4B | llm | `standard` | cuda, intel, metal, rocm | 131,072 |
 | [**GLM-5.3**](glm-5.3) | 744B | llm | `bit387` | cuda | 1,048,576 |
 | [**GLM-5.3-Flash**](glm-5.3-flash) | 320B-A18B | llm | `bit429`, `bit429-bf16-kv`, `bit429-int4-kv`, `bit414`, `bit414-int4-kv`, `bit349`, **`bit248`**, `bit201` | cuda, intel, metal, rocm | 1,048,576 |
@@ -51,10 +52,16 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 | [**Qwen3-VL-Embedding 2B**](qwen3-vl-embedding-2b) | 2B | embed | `k4` | cuda, intel, metal, rocm | – |
 | [**Qwen3-VL-Embedding 8B**](qwen3-vl-embedding-8b) | 8B | embed | `k4` | cuda, intel, metal, rocm | – |
 | [**Qwen3.8 27B**](qwen3.8-27b) | 27B | llm | `bf16`, **`exlr8`** | cuda, intel, metal, rocm | 262,144 |
+| [**Qwen3.8-Flash-Next**](qwen3.8-flash-next) | 180B-A6B | llm | `bit300` | cuda | 262,144 |
 | [**Qwen4 35B-A3B**](qwen4-35b-a3b) | 35B-A3B | llm | `bf16`, `fp8`, `bit555`, `k4-v2`, **`k4`**, `k3`, `bit275`, `bit250`, `k2`, `k4-dflash2-tp2` | cuda, metal, rocm | 1,048,576 |
 | [**Qwen4 35B-A3B Live Voice**](qwen4-35b-a3b-live) | 35B-A3B | live | `k4` | cuda | – |
 | [**YOLO26**](yolo26) | 2.4M-55.7M | detect | `x`, `l`, `m`, `s`, `n` | cuda, host, metal, rocm | – |
+| [**YOLO26l**](yolo26l) | 24.8M | detect | `640` | cuda, metal, rocm | – |
+| [**YOLO26m**](yolo26m) | 20.4M | detect | `640` | cuda, host, metal, rocm | – |
+| [**YOLO26n**](yolo26n) | 2.4M | detect | `640` | cuda, host, metal, rocm | – |
+| [**YOLO26s**](yolo26s) | 9.5M | detect | `640` | cuda, host, metal, rocm | – |
 | [**YOLO26s-Pose**](yolo26s-pose) | 10.4M | detect | `640` | cuda, host, metal, rocm | – |
+| [**YOLO26x**](yolo26x) | 55.7M | detect | `640` | cuda, metal, rocm | – |
 | [**YOLOE-26L**](yoloe-26l) | 25M+63M | detect | `640` | cuda, host, metal, rocm | – |
 
 <!-- recipes:index:end -->

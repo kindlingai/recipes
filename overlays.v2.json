@@ -3765,27 +3765,35 @@
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.6.7",
-          "note": "CUDA backend root. The old catalog row had no device or arch match, so the 4x patch sits here.",
-          "scoped": [
-            {
-              "for": {
-                "nodes": 4,
-                "variant": "bit300"
-              },
-              "kv": {
-                "ladder": [
-                  "fp8"
-                ]
-              },
-              "note": "4x V100-SXM2-32GB TP=4 in one host over NVLink P2P. Per-rank base 17,525,921,796 B: the public per-rank memory (25,176,856,580 B) less 524,288 FP8 KV tokens at 14,593 B/tok, the same per rank as on one device (tesserax size v0.8.2, rank 0 of 4). The engine picked P2P sums at boot; the patch names them so the row needs no RDMA network. KV stays FP8, as measured: V100 has no BF16 support.",
-              "serve": {
-                "sums": "p2p"
-              },
-              "size": {
-                "device_bytes": 17525921796
-              }
+          "note": "CUDA backend root.",
+          "overlays": {
+            "sm_70": {
+              "min_tesserax": ">=0.6.7",
+              "note": "Volta V100-SXM2-32GB (sm_70): 4x TP=4 in one host over NVLink P2P with FP8 KV (V100 has no BF16 support).",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 4,
+                    "variant": "bit300"
+                  },
+                  "kv": {
+                    "ladder": [
+                      "fp8"
+                    ]
+                  },
+                  "note": "4x V100-SXM2-32GB TP=4 in one host over NVLink P2P. Per-rank base 17,525,921,796 B: the public per-rank memory (25,176,856,580 B) less 524,288 FP8 KV tokens at 14,593 B/tok, the same per rank as on one device (tesserax size v0.8.2, rank 0 of 4). The engine picked P2P sums at boot; the patch names them so the row needs no RDMA network. KV stays FP8, as measured: V100 has no BF16 support.",
+                  "serve": {
+                    "sums": "p2p"
+                  },
+                  "size": {
+                    "device_bytes": 17525921796
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "experimental"
             }
-          ],
+          },
           "source": "hand",
           "status": "experimental"
         }

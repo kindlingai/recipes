@@ -54,7 +54,7 @@
       "default": true,
       "label": "EXLR8 k4",
       "name": "k4",
-      "note": "EXLR8 k4 weights. One rank is sized from the 1x DGX Spark tesserax size on v0.8.0 (base 88,206,018,560 B, INT4 KV slope 5,376 B/tok).",
+      "note": "EXLR8 k4 weights.",
       "size": {
         "device_bytes": 88206018560,
         "disk_bytes": 169251425196
@@ -67,7 +67,7 @@
     {
       "label": "EXLR8 bit350-v3",
       "name": "bit350-v3",
-      "note": "EXLR8 bit350-v3 weights for CUDA. Sized from the 1x RTX PRO 6000 tesserax size on v0.8.0 (95,024,867,328 B need at 3,145,728 INT4 KV tokens, less 5,376 B/tok).",
+      "note": "EXLR8 bit350-v3 weights for CUDA.",
       "requires": {
         "backend": "cuda"
       },

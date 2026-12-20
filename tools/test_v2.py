@@ -1135,6 +1135,31 @@ class V2ValidationTests(unittest.TestCase):
             self.assertIn('1 model(s), 1 overlay(s) ok', out.getvalue())
             self.assertEqual(err.getvalue(), '')
 
+    def test_scoped_patch_components_allowed_and_checked(self):
+        m = valid_model()
+        m['components'] = [{
+            'name': 'spec',
+            'ladder': [{'name': 'draft', 'serve': {'mtp': 2}, 'size': {'device_bytes': 1_000_000_000}}],
+        }]
+        o = valid_overlays()
+        o['overlays']['cuda']['scoped'] = [{
+            'for': {'variant': 'k4', 'nodes': 2},
+            'components': {
+                'spec': {'draft': {'size': {'device_bytes': 500_000_000}}},
+            },
+        }]
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+
+        bad = copy.deepcopy(o)
+        bad['overlays']['cuda']['scoped'][0]['components']['spec']['draft']['serve'] = {'slots': 4}
+        probs = v2.check_overlays_doc(bad, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('resolver owns slots' in p for p in probs), probs)
+
+        bad_sec = copy.deepcopy(o)
+        bad_sec['overlays']['cuda']['scoped'][0]['components']['spec']['draft']['serve'] = {'port': 9999}
+        probs = v2.check_overlays_doc(bad_sec, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('disallowed serve key' in p for p in probs), probs)
+
 
 if __name__ == '__main__':
     unittest.main()

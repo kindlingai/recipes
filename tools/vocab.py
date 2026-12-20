@@ -145,7 +145,7 @@ def load(cli_json=None, tesserax=None):
 
 
 def add_arguments(ap):
-    """--cli-json and --tesserax, shared by build_index.py and lint_recipe.py."""
+    """--cli-json and --tesserax, shared by build_index.py and v2.py."""
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--cli-json', metavar='FILE',
                    help='read the engine vocabulary from this cli.json (default: $TESSERAX_CLI_JSON, then the '

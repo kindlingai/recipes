@@ -917,6 +917,19 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
             for k in RESOLVER_SERVE_KEYS:
                 if k in serve:
                     problems.append(f'{sp_path}.serve.{k}: resolver owns {k} when model has a kv table')
+        for comp_name, rung_map in (sp.get('components') or {}).items():
+            if not isinstance(rung_map, dict):
+                continue
+            for rung_name, rung_patch in rung_map.items():
+                if not isinstance(rung_patch, dict):
+                    continue
+                rp_path = f'{sp_path}.components.{comp_name}.{rung_name}'
+                _check_patch_security(rung_patch, rp_path, engine, problems)
+                if has_kv:
+                    rserve = rung_patch.get('serve') or {}
+                    for k in RESOLVER_SERVE_KEYS:
+                        if k in rserve:
+                            problems.append(f'{rp_path}.serve.{k}: resolver owns {k} when model has a kv table')
 
     # Rule 4 (accumulated effective kv across unscoped and scoped patches along cur_path_nodes,
     # validated at every reachable terminal state including inherited version gates)

@@ -40,7 +40,7 @@
       "default": true,
       "label": "Standard",
       "name": "standard",
-      "note": "Upstream black-forest-labs weights, 4 sampling steps. Sized from the v1 rows' total memory (36 GiB).",
+      "note": "Upstream black-forest-labs weights, 4 sampling steps.",
       "size": {
         "device_bytes": 38654705664,
         "disk_bytes": 34731551923

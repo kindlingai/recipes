@@ -3,7 +3,9 @@
   "base": {
     "min_tesserax": ">=0.4.16",
     "serve": {
-      "served_model_name": "qwen3.8-27b"
+      "reuse_prefix": true,
+      "served_model_name": "qwen3.8-27b",
+      "task": "generate"
     }
   },
   "kind": "model",
@@ -25,9 +27,7 @@
     "max_slots": 4,
     "min_context": 131072,
     "native_max_model_len": 262144,
-    "owner": 1,
     "params": "27B",
-    "sort": 50,
     "summary": "Dense 27B chat and coding model with 256K context and native speculative decoding.",
     "target_context": 262144,
     "title": "Qwen3.8 27B",
@@ -39,10 +39,6 @@
       "label": "Full",
       "name": "bf16",
       "note": "Full precision BF16 weights.",
-      "serve": {
-        "reuse_prefix": true,
-        "task": "generate"
-      },
       "size": {
         "device_bytes": 54223962112,
         "disk_bytes": 55587615539

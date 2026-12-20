@@ -352,7 +352,7 @@
         "owner": 1,
         "params": "740M",
         "sort": 115,
-        "summary": "Multimodal 740M-parameter embedding model with a 271M-parameter 24-layer text tower producing 768-dimensional embeddings.",
+        "summary": "Multimodal embedding model that produces 768-dimensional embeddings.",
         "title": "EmbeddingGemma 2",
         "workload": "embed"
       },

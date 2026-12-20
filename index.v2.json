@@ -2659,10 +2659,13 @@
       "kind": "model",
       "model": {
         "available": true,
+        "context_exception": {
+          "approved_on": "2026-12-20",
+          "reason": "Live voice pipeline with fixed 32K context and 2 concurrent voice sessions alongside streaming ASR and Drama-3 speech companions."
+        },
         "default_model_name": "qwen4-35b-a3b-live",
         "gated": false,
         "id": "qwen4-35b-a3b-live",
-        "owner": 3,
         "params": "35B-A3B",
         "summary": "Speak with Qwen4 using Nemotron streaming recognition and Drama-3 speech output.",
         "title": "Qwen4 35B-A3B Live Voice",

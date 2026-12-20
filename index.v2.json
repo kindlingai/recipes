@@ -66,7 +66,7 @@
           "default": true,
           "label": "EXLR8 2.5",
           "name": "exlr8-2p5",
-          "note": "EXLR8 2.5, MXFP8 dense and head, BF16 compute, adaptive DFlash drafter. One device is sized as four EP=4 rank bases together: only EP=4 was measured.",
+          "note": "EXLR8 2.5, MXFP8 dense and head, BF16 compute, adaptive DFlash drafter.",
           "requires": {
             "backend": "cuda"
           },

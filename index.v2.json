@@ -255,7 +255,7 @@
           "label": "EXLR8 k4, 4.00 bpw",
           "min_tesserax": ">=0.8.12",
           "name": "k4",
-          "note": "Uniform K4 routed/shared experts (held-out KL 0.040251), 3L MTP, NVMe Engram PLE. 0-GPU experimental entry; live 4x Spark receipts follow in c337.",
+          "note": "Uniform K4 routed/shared experts (held-out KL 0.040251), 3L MTP, NVMe Engram PLE.",
           "requires": {
             "backend": "cuda"
           },
@@ -272,7 +272,7 @@
           "label": "EXLR8 k3, 3.00 bpw",
           "min_tesserax": ">=0.8.12",
           "name": "k3",
-          "note": "Uniform K3 routed / K4 shared experts (held-out KL 0.049111), 3L MTP, NVMe Engram PLE. 0-GPU experimental entry; live 2x/4x Spark receipts follow in c337.",
+          "note": "Uniform K3 routed / K4 shared experts (held-out KL 0.049111), 3L MTP, NVMe Engram PLE.",
           "requires": {
             "backend": "cuda"
           },

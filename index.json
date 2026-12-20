@@ -850,6 +850,156 @@
       }
     },
     {
+      "id": "deepseek-v4.1-flash-1214-native-tessera-4x-spark",
+      "path": "deepseek-v4.1-flash-1214/dgx-spark/4x/native-tessera",
+      "url": "https://github.com/kindlingai/recipes/tree/main/deepseek-v4.1-flash-1214/dgx-spark/4x/native-tessera",
+      "model": "deepseek-v4.1-flash-1214",
+      "hardware": "dgx-spark",
+      "hardware_name": "DGX Spark (GB10)",
+      "count": 4,
+      "variant": "native-tessera",
+      "status": "stable",
+      "updated_at": "2026-12-20T13:57:57Z",
+      "kindling": {
+        "configs": [
+          {
+            "concurrency": [
+              {
+                "aggregate_tps": 88,
+                "per_stream_tps": 96.2,
+                "streams": 1,
+                "ttft_p50_s": 0.187
+              },
+              {
+                "aggregate_tps": 125.9,
+                "per_stream_tps": 79.1,
+                "streams": 2,
+                "ttft_p50_s": 0.268
+              },
+              {
+                "aggregate_tps": 147.3,
+                "per_stream_tps": 45.2,
+                "streams": 4,
+                "ttft_p50_s": 0.322
+              },
+              {
+                "aggregate_tps": 199.6,
+                "per_stream_tps": 34.2,
+                "streams": 8,
+                "ttft_p50_s": 0.533
+              }
+            ],
+            "concurrency_prompt_tokens": [
+              64,
+              72
+            ],
+            "decode": {
+              "code": 119.3,
+              "prose": 67.6,
+              "structured": 117.5
+            },
+            "decode_ci95": {
+              "code": [
+                112.6,
+                123.8
+              ],
+              "prose": [
+                64.1,
+                72.5
+              ],
+              "structured": [
+                109.5,
+                126.5
+              ]
+            },
+            "decode_extra": {
+              "counting": 141.9
+            },
+            "decode_prompt_tokens": [
+              64,
+              72
+            ],
+            "id": "tp4-native-9m-nvfp4",
+            "kv_pool_tokens": 9124096,
+            "label": "TP=4 · Native MXFP4/FP8 · 9.12M NVFP4 KV",
+            "lowest_mem_available_gib": 5.72,
+            "max_concurrent": 16,
+            "max_context": 1048576,
+            "nodes": 4,
+            "notes": "Measured 2026-12-20 UTC (2026-12-19 PST) on 4x NVIDIA DGX Spark (GB10, sm_121, 128 GB unified each) over 200G ConnectX-7 RoCEv2 using official Tessera v0.8.13 (c39d2bee) serving pinned upstream deepseek-ai/DeepSeek-V4.1-Flash-1214@1589ebaad349c28fa53ee02584ff0b48c1728522 (85 files, 510,311,320,090 B on disk). Active settings: weight_dtype=mxfp4p, head_dtype=ec_mxfp8, dtype=@residual=bf16, kv_dtype=nvfp4, moe=tp, sums=arx, sum_wire=fp8, max_batch_rows=24576, draft=auto (built-in 3L MTP), attic=true, no_host_embed=true, reads=direct, read_threads=2, reuse_prefix=true, guided=true, default_reasoning_effort=low, and sampling defaults T=0.6, top_p=0.95, top_k=20, min_p=0.05. Two-point tesserax size measured 102,830,949,120 B device base + 720 B/tok NVFP4 KV (109,400,298,240 B / 101.89 GiB per Spark at 9,124,096 KV tokens); Recipes 2.0 sets scoped device_bytes=120,000,000,000 B so 128 GB Sparks resolve slots=16, max_model_len=1,048,576, and kv_cache_tokens=9,124,096 with runtime/prefill headroom. Offline check-kernels --ranks 4 --arch sm_121a --max-spills 0: 227/228 kernels at 0 B spills (1 stock upstream cuda_mxfp8_128_plain kernel spills 24/52 B). Disclosure: SparkDash, RealMark, BusinessMark Light, Vision, soak, and Tier-4 harness runs were captured on v0.8.13 at kv_cache_tokens=16,777,216 and top_p=1.0 (which swapped up to 3.48 GiB during 256K/960K prefill and hit 1/24 loop at top_p=1.0 on sampling-sweep.py); the shipped 9,124,096 KV / top_p=0.95 configuration was then re-verified live on 4x Spark with cold 329K prefill (9,149 tok/s, 36.01 s TTFT), cold 966K 3-needle recall (966,107 tok, 7,432.1 tok/s, 129.99 s TTFT, 3/3 hits), 0 MiB swap delta across all 4 nodes, and 5.72 / 6.93 / 6.70 / 7.21 GiB minimum MemAvailable. Sampling: on the 16.78M KV run, sampling-sweep.py scored T=0.6/top_p=0.95/top_k=20/min_p=0.05 at 1.0000 (0% loops, 100% JSON) with per-request sampling. SparkDash (bench.py, runs=6, RESULT: PASS, 0 failed, 0 suspect, 440/441 cached, 3/3 count-to-200, 128K needle PASS at 131,279 tok): code 119.3 [112.6, 123.8], prose 67.6 [64.1, 72.5], structured 117.5 [109.5, 126.5], counting 141.9 [138.5, 145.4] tok/s (spec accept 79.06%, 3.63 tok/step); C=1/2/4/8 aggregate 88.0 / 125.9 / 147.3 / 199.6 tok/s (per-stream 96.2 / 79.1 / 45.2 / 34.2, p50 TTFT 0.187 / 0.268 / 0.322 / 0.533 s); cold prefill 5,069 (8,219 tok, 1.62 s, cached 0.05 s) / 6,608 (32,760 tok, 4.96 s, cached 0.06 s) / 8,939 (131,124 tok, 14.67 s, cached 0.17 s) / 8,733 (262,466 tok, 30.05 s, cached 0.14 s) tok/s. RealMark (C=1, 2, 4, effort=low, auto tool choice): RIPAL 1,889.0 Grade A (C=1 1,595.5 / 96.1% A, C=2 1,937.6 / 93.5% A, C=4 2,180.2 / 96.0% A; 48/48 done, 0 errors; card footnotes 3 major word-overlap misses: C=2 L1/T4 70%, C=2 L1/T8 43%, C=4 L3/T3 63%). BusinessMark Light (6x1, C=3, T=0.6, top_p=1.0, preserve-reasoning): 95.14% headline, 5/6 solved pass^1 (100% Accounting/Security/Ops/Web, 75.72% Appointment Setting), 0% hard fails, 699 tool calls (0 errors, 0 hallucinated args), 0 API errors. Vision: 15/15 PASS. 5-min C=2 soak: 90/90 requests OK, 28,965 completion tok, 95.7 tok/s aggregate, 0 errors, 0 loops. Coding-agent harness: raw:all 33/33 protocol and tasks PASS; Core 5 matrix 77/77 tasks OK with 0 server/model errors (protocol report 44/77 due to 33 client-side sandbox-blocked telemetry egress attempts).",
+            "prefill": [
+              {
+                "context": 8192,
+                "tps": 5069
+              },
+              {
+                "context": 32768,
+                "tps": 6608
+              },
+              {
+                "context": 131072,
+                "tps": 8939
+              },
+              {
+                "context": 262144,
+                "tps": 8733
+              }
+            ],
+            "quality": [
+              {
+                "name": "Needle recall (128K + 966K 3-needle)",
+                "value": "128K PASS (131,279 tok, 0 suspect); 966K 3/3 PASS (7,432 tok/s cold, 9.12M KV, 0 MiB swap)"
+              },
+              {
+                "name": "RealMark RIPAL (C=1, 2, 4, effort=low)",
+                "value": "1,889.0 A (C=1 1,595.5, C=2 1,937.6, C=4 2,180.2; 48/48, 0 err; 3 word-overlap footnotes, see notes)"
+              },
+              {
+                "name": "BusinessMark Light (6x1, C=3, T=0.6)",
+                "value": "95.14% (5/6 solved, 0% hard fail, 699 tool calls, 0 tool/API errors; top_p=1.0)"
+              },
+              {
+                "name": "Vision parity & 5-min C=2 soak",
+                "value": "Vision 15/15 PASS; soak 90/90 OK (95.7 tok/s agg, 0 errors, 0 loops); Count-to-200 3/3 PASS"
+              },
+              {
+                "name": "Sampling & coding-agent matrix",
+                "value": "T=0.6, top_p=0.95, top_k=20, min_p=0.05 (1.0000, 0% loops, 100% JSON); raw:all 33/33, Core 5 77/77 tasks OK (0 server err)"
+              }
+            ]
+          }
+        ],
+        "default_config": "tp4-native-9m-nvfp4",
+        "hardware": "DGX Spark (GB10)",
+        "id": "deepseek-v4.1-flash-1214-native-tessera-4x-spark",
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "stack": [
+          "Tessera",
+          "CUDA sm_121",
+          "TP=4",
+          "ARX RoCEv2",
+          "MXFP4/FP8",
+          "NVFP4 KV",
+          "3L MTP",
+          "Engram",
+          "Vision"
+        ],
+        "status": "stable",
+        "summary": "DeepSeek-V4.1-Flash-1214 (763B with Engram, 1M context, built-in 3L MTP, Vision) official native MXFP4/FP8 weights tensor-parallel (TP=4, ARX FP8 sums over 200G RoCEv2) across 4x NVIDIA DGX Spark (GB10, sm_121) on Tessera >=0.8.13 with NVFP4 KV (720 B/tok), 9.12M pooled KV across 16 slots, NVMe Engram, prefix reuse, and guided decoding: 119.3 code / 67.6 prose / 117.5 structured / 141.9 counting tok/s decode (79.06% MTP accept, 3.63 tok/step), 147.3 C=4 / 199.6 C=8 aggregate, 5,069 / 6,608 / 8,939 / 8,733 tok/s cold prefill (8K/32K/128K/256K), RealMark 1,889.0 A (48/48 done, 0 errors), BusinessMark Light 95.14% (5/6 solved, 0 hard fails, 0 API errors), 966K 3-needle 3/3 PASS (7,432 tok/s cold), Vision 15/15 PASS, 0 MiB swap delta, and 5.72 GiB minimum free memory per Spark.",
+        "supports_vision": true,
+        "tessera": {
+          "arch": "sm_121",
+          "backend": "cuda",
+          "bytes": 109400298240,
+          "tesserax": ">=0.8.13"
+        },
+        "title": "DeepSeek-V4.1-Flash-1214",
+        "variant": "Tessera v0.8.13 · TP=4 · Native MXFP4/FP8 · 9.12M NVFP4 KV · 3L MTP · Vision",
+        "version": 1,
+        "weights_commit": "1589ebaad349c28fa53ee02584ff0b48c1728522"
+      }
+    },
+    {
       "id": "drama-3-exlr8-1x-spark",
       "path": "drama-3/dgx-spark/1x/exlr8-gr8",
       "url": "https://github.com/kindlingai/recipes/tree/main/drama-3/dgx-spark/1x/exlr8-gr8",

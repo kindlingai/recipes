@@ -26,7 +26,7 @@ git sparse-checkout set glm-5.3/dgx-spark/3x/exlr8-gr8 && cd glm-5.3/dgx-spark/3
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each recipe's kindling.json and models.json. Edits here are overwritten. -->
 
-136 recipes across 33 models and 16 hardware targets. Default config per recipe, all speeds in tok/s: **C1 Decode** is single-session decode (code workload), **C4 Decode** is 4-session aggregate decode (per-stream in parentheses when measured, or closest measured concurrency), **Prefill** is cold prefill at 8K (other prompt length noted), and **Max context** is the longest request (tokens).
+137 recipes across 34 models and 16 hardware targets. Default config per recipe, all speeds in tok/s: **C1 Decode** is single-session decode (code workload), **C4 Decode** is 4-session aggregate decode (per-stream in parentheses when measured, or closest measured concurrency), **Prefill** is cold prefill at 8K (other prompt length noted), and **Max context** is the longest request (tokens).
 
 | Model | Size | Hardware | C1 Decode | C4 Decode | Prefill | Max context | Engine | Build | Recipe | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -37,6 +37,7 @@ git sparse-checkout set glm-5.3/dgx-spark/3x/exlr8-gr8 && cd glm-5.3/dgx-spark/3
 | [**Clef-2**](clef-2/rtx-5090/1x/exlr8-tessera) | 56.8B-A3.1B | 1× RTX 5090 | 15.1 dec/s (66.4 ms) | – | – | 16,384 | tessera | Tessera CUDA · EXLR8 k4, BF16 compute, FP8 KV, 4 slots | [`clef-2-exlr8-tessera-1x-rtx5090`](clef-2/rtx-5090/1x/exlr8-tessera) | experimental |
 | [**Clef-2**](clef-2/strix-halo/1x/exlr8-tessera) | 56.8B-A3.1B | 1× Strix Halo (Ryzen AI Max+ 395) | 2.1 dec/s (467.3 ms) | 2.9 dec/s (945.6 ms) | – | 16,384 | tessera | Tessera ROCm · EXLR8 k4p5, Q8_0 dense, FP8 KV, 8 slots | [`clef-2-exlr8-tessera-1x-strix-halo`](clef-2/strix-halo/1x/exlr8-tessera) | experimental |
 | [**DeepSeek-V4.1-Flash**](deepseek-v4.1-flash/dgx-spark/4x/exlr8-gr8) | 763B | 4× DGX Spark (GB10) | 137.5 | 202.9 (C8) | 7,720 (32K) | 327,670 | gr8 v1.3.1 | exlr8 native, fp8 KV, fast mode | [`deepseek-v4.1-flash-exlr8-4x-spark`](deepseek-v4.1-flash/dgx-spark/4x/exlr8-gr8) | stable |
+| [**DeepSeek-V4.1-Flash-1214**](deepseek-v4.1-flash-1214/dgx-spark/4x/native-tessera) | 763B | 4× DGX Spark (GB10) | 119.3 | 147.3 (45.2/s) | 5,069 | 1,048,576 | tessera | Tessera v0.8.13 · TP=4 · Native MXFP4/FP8 · 9.12M NVFP4 KV · 3L MTP · Vision | [`deepseek-v4.1-flash-1214-native-tessera-4x-spark`](deepseek-v4.1-flash-1214/dgx-spark/4x/native-tessera) | stable |
 | [**Drama 3**](drama-3/dgx-spark/1x/exlr8-gr8) | 35.9B-A3.0B | 1× DGX Spark (GB10) | 83.2 | 175.2 (43.8/s) | – | 4,096 | gr8 v1.7.0 | exlr8 bit300, native CUDA TTS + codec | [`drama-3-exlr8-1x-spark`](drama-3/dgx-spark/1x/exlr8-gr8) | stable |
 | [**Drama 3**](drama-3/dgx-spark/1x/exlr8-tessera) | 35.9B-A3.0B | 1× DGX Spark (GB10) | – | – | – | 4,096 | tessera | Tessera CUDA, exlr8 bit300, text to speech | [`drama-3-exlr8-tessera-1x-spark`](drama-3/dgx-spark/1x/exlr8-tessera) | stable |
 | [**EmbeddingGemma 2**](embeddinggemma-2/dgx-spark/1x/exlr8-tessera) | 740M | 1× DGX Spark (GB10) | – | – | – | 1,024 | tessera | Tessera CUDA · exlr8 K4, 768-dim text embeddings | [`embeddinggemma-2-exlr8-tessera-1x-dgx-spark`](embeddinggemma-2/dgx-spark/1x/exlr8-tessera) | experimental |

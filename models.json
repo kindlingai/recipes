@@ -113,5 +113,8 @@
   },
   "mistral-5-flash": {
     "params": "422B-A24B"
+  },
+  "deepseek-v4.1-flash-1214": {
+    "params": "763B"
   }
 }

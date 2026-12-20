@@ -1197,33 +1197,6 @@
       "note": "Intel backend root.",
       "scoped": [
         {
-          "for": {
-            "variant": "bit429-bf16-kv"
-          },
-          "kv": {
-            "ladder": [
-              "bf16"
-            ],
-            "opt_in": []
-          },
-          "note": "This variant serves BF16 KV only."
-        },
-        {
-          "for": {
-            "variant": [
-              "bit429-int4-kv",
-              "bit414-int4-kv"
-            ]
-          },
-          "kv": {
-            "ladder": [
-              "int4"
-            ],
-            "opt_in": []
-          },
-          "note": "These variants serve INT4 KV only."
-        },
-        {
           "config": {
             "generation_config.json": {
               "min_p": 0.05,
@@ -1251,33 +1224,6 @@
       "min_tesserax": ">=0.7.4",
       "note": "Metal backend root: Mac Studio recipes by weight size.",
       "scoped": [
-        {
-          "for": {
-            "variant": "bit429-bf16-kv"
-          },
-          "kv": {
-            "ladder": [
-              "bf16"
-            ],
-            "opt_in": []
-          },
-          "note": "This variant serves BF16 KV only."
-        },
-        {
-          "for": {
-            "variant": [
-              "bit429-int4-kv",
-              "bit414-int4-kv"
-            ]
-          },
-          "kv": {
-            "ladder": [
-              "int4"
-            ],
-            "opt_in": []
-          },
-          "note": "These variants serve INT4 KV only."
-        },
         {
           "config": {
             "generation_config.json": {
@@ -1368,33 +1314,6 @@
       "min_tesserax": ">=0.7.3",
       "note": "ROCm backend root.",
       "scoped": [
-        {
-          "for": {
-            "variant": "bit429-bf16-kv"
-          },
-          "kv": {
-            "ladder": [
-              "bf16"
-            ],
-            "opt_in": []
-          },
-          "note": "This variant serves BF16 KV only."
-        },
-        {
-          "for": {
-            "variant": [
-              "bit429-int4-kv",
-              "bit414-int4-kv"
-            ]
-          },
-          "kv": {
-            "ladder": [
-              "int4"
-            ],
-            "opt_in": []
-          },
-          "note": "These variants serve INT4 KV only."
-        },
         {
           "config": {
             "generation_config.json": {

@@ -128,30 +128,30 @@
                   "for": {
                     "variant": "k4"
                   },
-                  "note": "MXFP8 dense repack.",
+                  "note": "MXFP8 dense repack. Static tesserax size 22,687,642,240 B plus headroom for live execution plan allocations at 8 slots.",
                   "serve": {
                     "weight_dtype": "mxfp8"
                   },
                   "size": {
-                    "device_bytes": 22687642240
+                    "device_bytes": 25500000000
                   }
                 },
                 {
                   "for": {
                     "variant": "k4-bf16-dense"
                   },
-                  "note": "Rounds the 24.29 GB BF16 size up to 24.3 GB.",
+                  "note": "Static tesserax size 24.29 GB plus headroom for live execution plan allocations at 8 slots.",
                   "size": {
-                    "device_bytes": 24300000000
+                    "device_bytes": 27000000000
                   }
                 },
                 {
                   "for": {
                     "variant": "k4p5"
                   },
-                  "note": "Estimate: 24.29 GB BF16 plus the 2.02 GB k4p5 increase on RTX 5090, rounded up.",
+                  "note": "Measured 27,863,434,880 B live plan on spark-5 (tessera 0.8.14, 8 slots; static tesserax size 26,306,204,288 B), rounded up to 30 GB for headroom.",
                   "size": {
-                    "device_bytes": 27000000000
+                    "device_bytes": 30000000000
                   }
                 }
               ],
@@ -228,12 +228,13 @@
                   "for": {
                     "variant": "k4p5"
                   },
+                  "note": "Static tesserax size 24,752,755,328 B plus headroom for live execution plan allocations at 8 slots.",
                   "serve": {
                     "slots": 8,
                     "weight_dtype": "q8_0"
                   },
                   "size": {
-                    "device_bytes": 24752755328
+                    "device_bytes": 27500000000
                   }
                 }
               ],

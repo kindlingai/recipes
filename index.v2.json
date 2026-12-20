@@ -120,7 +120,7 @@
             "manifest": "k4p5"
           },
           "size": {
-            "device_bytes": 27000000000,
+            "device_bytes": 30000000000,
             "disk_bytes": 83771840245
           },
           "status": "stable"
@@ -134,7 +134,7 @@
             "backend": "cuda"
           },
           "size": {
-            "device_bytes": 24300000000,
+            "device_bytes": 27000000000,
             "disk_bytes": 65649825525
           },
           "status": "stable"

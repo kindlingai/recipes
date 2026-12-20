@@ -747,6 +747,60 @@ class V2ValidationTests(unittest.TestCase):
         }
         self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
 
+    def test_rule4_skips_unreachable_sibling_and_retired_variant(self):
+        # Single active variant requires sm_121; parent cuda adds fp8 to opt_in (clashing with ladder),
+        # mandatory sm_121 child clears opt_in. Adding an unreachable sm_120 sibling or a retired
+        # variant explicitly scoped on sm_120 must NOT cause a false rejection.
+        m = valid_model()
+        m['variants'] = [
+            {
+                'name': 'k4', 'label': 'K4', 'default': True, 'status': 'stable',
+                'min_kv': 'fp8',
+                'requires': {'backend': 'cuda', 'arch': 'sm_121'},
+                'weights': {'hf': PIN_A},
+                'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+            },
+            {
+                'name': 'old', 'label': 'Old', 'status': 'retired',
+                'min_kv': 'fp8',
+                'weights': {'hf': PIN_A},
+                'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+            },
+        ]
+        o = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'kv': {'opt_in': ['fp8']},
+                    'overlays': {
+                        'sm_121': {'kv': {'opt_in': []}},
+                        'sm_120': {
+                            'scoped': [{'for': {'variant': 'old'}, 'kv': {'ladder': ['bf16']}}],
+                        },
+                    },
+                },
+            },
+        }
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+
+    def test_collect_v2_handles_malformed_model_fields_without_crashing_overlays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'schema').mkdir()
+            shutil.copy2(v2.SCHEMA_PATH, root / 'schema' / 'model.v2.json')
+            mdir = root / 'test-model'
+            mdir.mkdir()
+            m = valid_model()
+            m['components'] = 42
+            m['variants'][0]['size'] = {'device_bytes': 'not-an-int', 'disk_bytes': 0}
+            o = valid_overlays()
+            o['overlays']['cuda']['serve'] = {'host': '127.0.0.1'}
+            (mdir / 'model.json').write_text(json.dumps(m))
+            (mdir / 'overlays.json').write_text(json.dumps(o))
+            _, _, _, problems = v2.collect_v2(root, engine=self.engine)
+            self.assertTrue(any('test-model/model.json:' in p for p in problems), problems)
+            self.assertTrue(any('test-model/overlays.json:' in p and 'serve.host' in p for p in problems), problems)
+
 
 if __name__ == '__main__':
     unittest.main()

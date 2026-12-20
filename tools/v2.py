@@ -513,6 +513,10 @@ def _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden, inherited
     return False
 
 
+def _pos_int(val):
+    return isinstance(val, int) and not isinstance(val, bool) and val > 0
+
+
 def node_fabric_targets(variant, chain_nodes):
     """Return applicable (nodes, fabric) pairs with a valid size for variant along chain_nodes."""
     if not isinstance(variant, dict):
@@ -520,7 +524,7 @@ def node_fabric_targets(variant, chain_nodes):
     vname = variant.get('name')
     size = variant.get('size')
     # Inline 1x size (positive device_bytes) or evidence-backed variant (no inline size dict) can run at 1x.
-    has_1x_size = (size is None) or (isinstance(size, dict) and (size.get('device_bytes') or 0) > 0)
+    has_1x_size = (size is None) or (isinstance(size, dict) and _pos_int(size.get('device_bytes')))
     fabrics = {None}
     multi_nodes = set()
     scoped_patches = []
@@ -537,7 +541,7 @@ def node_fabric_targets(variant, chain_nodes):
                 if isinstance(f, str):
                     fabrics.add(f)
             for n in _names(scope.get('nodes')):
-                if isinstance(n, int) and n > 1:
+                if isinstance(n, int) and not isinstance(n, bool) and n > 1:
                     multi_nodes.add(n)
 
     targets = []
@@ -546,7 +550,7 @@ def node_fabric_targets(variant, chain_nodes):
         if has_1x_size or any(
             _scope_matches(sp.get('for'), vname, 1, f)
             and isinstance(sp.get('size'), dict)
-            and (sp['size'].get('device_bytes') or 0) > 0
+            and _pos_int(sp['size'].get('device_bytes'))
             for sp in scoped_patches
         ):
             targets.append((1, f))
@@ -558,7 +562,7 @@ def node_fabric_targets(variant, chain_nodes):
                 and 'nodes' in sp['for']
                 and _scope_matches(sp['for'], vname, n, f)
                 and isinstance(sp.get('size'), dict)
-                and (sp['size'].get('device_bytes') or 0) > 0
+                and _pos_int(sp['size'].get('device_bytes'))
                 for sp in scoped_patches
             )
             if has_mn_size:
@@ -619,7 +623,8 @@ def iter_model_states(model_doc):
     base_state = apply_recipe_patch({}, model_doc.get('base'))
     raw_variants = model_doc.get('variants') if isinstance(model_doc.get('variants'), list) else []
     active_variants = [v for v in raw_variants if isinstance(v, dict) and v.get('status') != 'retired']
-    components = [c for c in (model_doc.get('components') or []) if isinstance(c, dict)]
+    raw_comps = model_doc.get('components')
+    components = [c for c in raw_comps if isinstance(c, dict)] if isinstance(raw_comps, list) else []
 
     if not active_variants:
         yield None, 'base', base_state
@@ -633,7 +638,8 @@ def iter_model_states(model_doc):
             for_v = (c.get('for') or {}).get('variant') if isinstance(c.get('for'), dict) else None
             if for_v is not None and vname not in _names(for_v):
                 continue
-            rungs = [r for r in (c.get('ladder') or []) if isinstance(r, dict)]
+            raw_ladder = c.get('ladder')
+            rungs = [r for r in raw_ladder if isinstance(r, dict)] if isinstance(raw_ladder, list) else []
             if c.get('required'):
                 choices = [(c, r) for r in rungs] or [(c, None)]
             else:
@@ -908,19 +914,9 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
             v for v in variants
             if v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs, forbidden)
         ]
-        by_name = {v['name']: v for v in variants}
-        explicit_names = set()
-        for _, pn in cur_path_nodes:
-            for sp in pn.get('scoped') or []:
-                explicit_names.update(_names((sp.get('for') or {}).get('variant')))
-        cand_variants = list(applicable)
-        seen_cands = {v['name'] for v in cand_variants}
-        for vn in sorted(explicit_names):
-            if vn in by_name and vn not in seen_cands and _variant_matches_node(by_name[vn], backend, arch_globs, forbidden):
-                cand_variants.append(by_name[vn])
-                seen_cands.add(vn)
-        if not cand_variants:
-            cand_variants = [None]
+        # When the model declares variants, skip branches that no active variant can reach
+        # (and never re-admit retired variants); fall back to [None] only when no model variants exist.
+        cand_variants = applicable if variants else [None]
         seen_errs = set()
 
         def emit(msg):

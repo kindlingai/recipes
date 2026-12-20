@@ -750,7 +750,7 @@
         {
           "label": "EXLR8 bit429",
           "name": "bit429",
-          "note": "Highest-quality EXLR8 weights (MXFP8 dense). Base: the 512 GB Mac Studio v1 total less 2,097,152 BF16 KV tokens at 11,969 B/tok.",
+          "note": "Highest-quality EXLR8 weights (MXFP8 dense).",
           "serve": {
             "manifest": "bit429"
           },
@@ -764,7 +764,7 @@
           "label": "EXLR8 bit429, BF16 KV",
           "min_tesserax": ">=0.8.3",
           "name": "bit429-bf16-kv",
-          "note": "Lossless 1M BF16 KV on 2x DGX Spark TP=2. One device is sized as both ranks together because only TP=2 was measured.",
+          "note": "Lossless 1M BF16 KV on 2x DGX Spark TP=2.",
           "requires": {
             "arch": "sm_121",
             "backend": "cuda"
@@ -782,7 +782,7 @@
           "label": "EXLR8 bit429, INT4 KV",
           "min_tesserax": ">=0.8.3",
           "name": "bit429-int4-kv",
-          "note": "4M pooled INT4 KV on 2x DGX Spark TP=2. One device is sized as both ranks together because only TP=2 was measured.",
+          "note": "4M pooled INT4 KV on 2x DGX Spark TP=2.",
           "requires": {
             "arch": "sm_121",
             "backend": "cuda"
@@ -800,7 +800,7 @@
           "label": "EXLR8 bit414",
           "min_tesserax": ">=0.8.0",
           "name": "bit414",
-          "note": "EXLR8 bit414 on 2x RTX PRO 6000 TP=2. One device is sized as both rank bases together because only TP=2 was measured.",
+          "note": "EXLR8 bit414 on 2x RTX PRO 6000 TP=2.",
           "requires": {
             "arch": "sm_120",
             "backend": "cuda"
@@ -818,7 +818,7 @@
           "label": "EXLR8 bit414, INT4 KV",
           "min_tesserax": ">=0.8.0",
           "name": "bit414-int4-kv",
-          "note": "1.25M pooled INT4 KV on 2x RTX PRO 6000 TP=2. One device is sized as both ranks together because only TP=2 was measured.",
+          "note": "1.25M pooled INT4 KV on 2x RTX PRO 6000 TP=2.",
           "requires": {
             "arch": "sm_120",
             "backend": "cuda"
@@ -835,7 +835,7 @@
         {
           "label": "EXLR8 bit349",
           "name": "bit349",
-          "note": "Faster EXLR8 bit349 (3.49 bpw, MXFP8 dense and K6 shared). One device is sized at the 2-node checkpoint's disk size.",
+          "note": "Faster EXLR8 bit349 (3.49 bpw, MXFP8 dense and K6 shared).",
           "serve": {
             "manifest": "bit349"
           },
@@ -849,7 +849,7 @@
           "default": true,
           "label": "EXLR8 bit248",
           "name": "bit248",
-          "note": "EXLR8 bit248 with 1M context on one 128 GB device. Base: the v1 total less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
+          "note": "EXLR8 bit248 with 1M context on one 128 GB device.",
           "serve": {
             "manifest": "bit248"
           },
@@ -862,7 +862,7 @@
         {
           "label": "EXLR8 bit201",
           "name": "bit201",
-          "note": "Smallest EXLR8 weights for one RTX PRO 6000 or DGX Spark. Base: the v1 RTX PRO 6000 total less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
+          "note": "Smallest EXLR8 weights for one RTX PRO 6000 or DGX Spark.",
           "requires": {
             "arch": "sm_12*",
             "backend": "cuda"

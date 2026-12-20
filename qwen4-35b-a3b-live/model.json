@@ -60,7 +60,7 @@
       "default": true,
       "label": "EXLR8 k4",
       "name": "k4",
-      "note": "EXLR8 k4 with streaming ASR and Drama-3 speech: 32K context and 2 voice sessions. Sized from the 1x DGX Spark measurement on tesserax 0.8.0 (40,771,321,856 B).",
+      "note": "EXLR8 k4 with streaming ASR and Drama-3 speech: 32K context and 2 voice sessions.",
       "requires": {
         "arch": "sm_121",
         "backend": "cuda"

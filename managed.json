@@ -20,7 +20,7 @@
     "inkling-2-mini/mac-mini-m4/1x/exlr8-tessera": "b6c440c9bb734a312c1d361a698be7dc5cffde1cfdcbf8d2d115ab2c38d9a374",
     "inkling-2-mini/mac-studio/1x/exlr8-bit325-tessera": "b6c440c9bb734a312c1d361a698be7dc5cffde1cfdcbf8d2d115ab2c38d9a374",
     "kimi-k3.1-pro/dgx-spark/4x/exlr8-tessera": "aa6080f98fa17b1a4924065f509478ef8435c92ff2fb7a458599400c4ecdfd24",
-    "mistral-5-flash/dgx-spark/4x/mxfp8-tessera": "f70e4be39792aa93b57c7eaa0e6910466139e9447f0fd9274364195b9a57f0c1",
+    "mistral-5-flash/dgx-spark/4x/mxfp8-tessera": "50aae952635f67b2963274a2b81e48ae79fc64464dee0f38a5a8c3ee33e84b96",
     "mistral-5-nano/dgx-spark/1x/mxfp8-tessera": "2e67281c9b602d75e5eabdca235a285175c5c5d7e0bd96fafcee6229a78a6464",
     "mistral-5-nano/dgx-spark/2x/mxfp8-tessera": "2e67281c9b602d75e5eabdca235a285175c5c5d7e0bd96fafcee6229a78a6464",
     "mistral-5-nano/mac-studio/1x/exlr8-tessera": "2e67281c9b602d75e5eabdca235a285175c5c5d7e0bd96fafcee6229a78a6464",

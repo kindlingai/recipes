@@ -40,7 +40,7 @@
     "owner": 3,
     "params": "422B-A24B",
     "sort": 15,
-    "summary": "422B-A24B hybrid-attention MoE model (NemoChonk-Flash-422B-A24B-Preview) with native 1M context, lossless BF16 KV, and Tekken v15 reasoning and tool calling for 4x DGX Spark TP=4.",
+    "summary": "422B-A24B model with 1M context, reasoning and tool calling.",
     "supported_reasoning_efforts": [
       "none",
       "low",

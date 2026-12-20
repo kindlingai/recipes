@@ -3043,9 +3043,7 @@
         "default_model_name": "yoloe-26l",
         "gated": false,
         "id": "yoloe-26l",
-        "owner": 1,
         "params": "25M+63M",
-        "sort": 630,
         "summary": "Open-vocabulary object detection and segmentation using MobileCLIP2-B text prompts for custom classes.",
         "title": "YOLOE-26L",
         "workload": "detect"

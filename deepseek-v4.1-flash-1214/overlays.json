@@ -208,7 +208,7 @@
                     "nodes": 2,
                     "variant": "k3"
                   },
-                  "note": "Per-rank 2x DGX Spark (TP=2) sizing for uniform k3 with 3L MTP, trimmed host PLE, and fixed SWA ring (120,484,230,416 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark receipts follow in c337.",
+                  "note": "Per-rank 2x DGX Spark (TP=2) sizing for uniform k3 with 3L MTP, trimmed host PLE, and fixed SWA ring (120,484,230,416 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark verification pending.",
                   "size": {
                     "device_bytes": 120484230416
                   }
@@ -218,7 +218,7 @@
                     "nodes": 4,
                     "variant": "k4"
                   },
-                  "note": "Per-rank 4x DGX Spark (TP=4) sizing for uniform k4 with 3L MTP, trimmed host PLE, and fixed SWA ring (85,112,066,160 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark receipts follow in c337.",
+                  "note": "Per-rank 4x DGX Spark (TP=4) sizing for uniform k4 with 3L MTP, trimmed host PLE, and fixed SWA ring (85,112,066,160 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark verification pending.",
                   "size": {
                     "device_bytes": 85112066160
                   }
@@ -228,7 +228,7 @@
                     "nodes": 4,
                     "variant": "k3"
                   },
-                  "note": "Per-rank 4x DGX Spark (TP=4) sizing for uniform k3 with 3L MTP, trimmed host PLE, and fixed SWA ring (68,123,020,400 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark receipts follow in c337.",
+                  "note": "Per-rank 4x DGX Spark (TP=4) sizing for uniform k3 with 3L MTP, trimmed host PLE, and fixed SWA ring (68,123,020,400 B base, 3,200 B/tok BF16 YOCO KV slope); live v0.8.12 smoke and RealMark verification pending.",
                   "size": {
                     "device_bytes": 68123020400
                   }

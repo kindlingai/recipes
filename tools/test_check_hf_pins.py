@@ -290,7 +290,9 @@ print(json.dumps({{"name": "no-ov", "chosen": {{"variant": v}}, "weights": {{"hf
 ''')
         self.assertEqual(ct.check_dir(ok_bin, 'no-ov', root=self.root), [])
         calls = [json.loads(line) for line in log_file.read_text().splitlines()]
-        self.assertTrue(all('--backend' in c and c[c.index('--backend') + 1] == ct.DEFAULT_BACKEND for c in calls), calls)
+        recipe_calls = [c for c in calls if c != ['--version']]
+        self.assertTrue(recipe_calls)
+        self.assertTrue(all('--backend' in c and c[c.index('--backend') + 1] == ct.DEFAULT_BACKEND for c in recipe_calls), recipe_calls)
 
     def test_glob_intersection_witness_hits_overlapping_overlay_and_req_arch(self):
         # requires.arch = "sm_1*1" with overlay "sm_12*" must select "sm_121" (matching both).
@@ -333,6 +335,35 @@ print(json.dumps({{"name": "no-ov", "chosen": {{"variant": v}}, "weights": {{"hf
         manifests = {c[4] for c in checks}
         self.assertIn('k4', manifests)
         self.assertNotIn('unreachable_parent', manifests)
+
+    def test_version_gated_multinode_overlay_filtered_for_older_tesserax(self):
+        m = test_v2.valid_model()
+        ov = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'overlays': {
+                        'sm_121': {
+                            'min_tesserax': '>=0.9.0',
+                            'scoped': [
+                                {
+                                    'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'ring'},
+                                    'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+                                },
+                            ],
+                        },
+                    },
+                },
+            },
+        }
+        leaves = ct._leaf_overlay_paths(ov)
+        k4 = m['variants'][1]
+        # On 0.8.14, sm_121 (>=0.9.0) is skipped -> (2, 'ring') must NOT be enumerated.
+        t_old = ct._variant_targets(k4, leaves, bin_version=(0, 8, 14))
+        self.assertNotIn(('cuda', 'sm_121', 2, 'ring'), t_old)
+        # On 0.9.0, sm_121 applies -> (2, 'ring') IS enumerated.
+        t_new = ct._variant_targets(k4, leaves, bin_version=(0, 9, 0))
+        self.assertIn(('cuda', 'sm_121', 2, 'ring'), t_new)
 
 
 if __name__ == '__main__':

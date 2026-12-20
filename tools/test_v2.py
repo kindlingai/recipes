@@ -520,7 +520,11 @@ class V2ValidationTests(unittest.TestCase):
         m = valid_model()
         o = valid_overlays()
         o['overlays']['cuda']['overlays']['sm_8*']['scoped'] = [
-            {'for': {'variant': 'k4', 'nodes': 2}, 'kv': {'ladder': ['bf16']}},
+            {
+                'for': {'variant': 'k4', 'nodes': 2},
+                'kv': {'ladder': ['bf16']},
+                'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+            },
         ]
         bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
         self.assertTrue(any('scoped[0].kv' in p and "min_kv 'fp8'" in p for p in bad), bad)
@@ -531,7 +535,11 @@ class V2ValidationTests(unittest.TestCase):
         o = valid_overlays()
         o['overlays']['cuda']['overlays']['sm_8*']['scoped'] = [
             {'for': {'nodes': 2}, 'kv': {'opt_in': ['nvfp4'], 'bytes_per_token': {'nvfp4': 6000}}},
-            {'for': {'variant': 'k4', 'nodes': 2}, 'kv': {'ladder': ['bf16', 'fp8', 'nvfp4']}},
+            {
+                'for': {'variant': 'k4', 'nodes': 2},
+                'kv': {'ladder': ['bf16', 'fp8', 'nvfp4']},
+                'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+            },
         ]
         bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
         self.assertTrue(any('scoped[1].kv' in p and 'both ladder and opt_in' in p for p in bad), bad)
@@ -688,3 +696,24 @@ class V2ValidationTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+    def test_rule4_kv_validation_skips_impossible_multinode_fabric_combinations(self):
+        # A 2-node patch removes fp8 (variant min_kv = fp8), then the ring-scoped patch providing
+        # the ONLY 2-node size restores fp8. (2, None) is impossible -> passes!
+        m = valid_model()
+        o = {
+            "schema": "2.0.0", "kind": "overlays", "model_id": "test-model",
+            "overlays": {
+                "cuda": {
+                    "scoped": [
+                        {"for": {"variant": "k4", "nodes": 2}, "kv": {"ladder": ["bf16"]}},
+                        {
+                            "for": {"variant": "k4", "nodes": 2, "fabric": "ring"},
+                            "kv": {"ladder": ["fp8"]},
+                            "size": {"device_bytes": 10_000_000_000, "disk_bytes": 20_000_000_000},
+                        },
+                    ],
+                },
+            },
+        }
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])

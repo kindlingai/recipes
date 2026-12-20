@@ -10,6 +10,7 @@ parse/schema/resolution errors.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,32 @@ import v2  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BACKEND = 'cuda'
+SEMVER_RE = re.compile(r'(\d+\.\d+\.\d+)')
+
+
+def _probe_bin_version(binary, env=None):
+    """Parse X.Y.Z from `tesserax --version`, or None if unavailable."""
+    try:
+        proc = subprocess.run([str(binary), '--version'], capture_output=True, text=True, env=env, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    m = SEMVER_RE.search(proc.stdout or proc.stderr or '')
+    return v2.parse_semver(m.group(1)) if m else None
+
+
+def _active_chain_for_version(chain_nodes, bin_version):
+    """Truncate chain_nodes before the first overlay node whose min_tesserax exceeds bin_version."""
+    if bin_version is None:
+        return chain_nodes
+    active = []
+    for node in chain_nodes:
+        gate = v2._parse_gate_ver(node.get('min_tesserax')) if isinstance(node, dict) else None
+        if gate is not None and bin_version < gate:
+            break
+        active.append(node)
+    return active
 
 
 def _clean_env(empty_home):
@@ -85,7 +112,7 @@ def _target_args(backend, arch=None, nodes=1, fabric=None):
     return args
 
 
-def _variant_targets(variant, leaves):
+def _variant_targets(variant, leaves, bin_version=None):
     """Enumerate representative (backend, arch, nodes, fabric) targets for one active variant."""
     req = variant.get('requires') if isinstance(variant.get('requires'), dict) else {}
     req_arch = req.get('arch')
@@ -98,7 +125,8 @@ def _variant_targets(variant, leaves):
         arch = _pick_concrete_arch(arch_globs, req_arch, forbidden)
         if (arch_globs or req_arch) and arch is None:
             continue
-        for nodes, fabric in _node_fabric_targets(variant, chain_nodes):
+        active_chain = _active_chain_for_version(chain_nodes, bin_version)
+        for nodes, fabric in _node_fabric_targets(variant, active_chain):
             key = (backend, arch, nodes, fabric)
             if key not in seen:
                 seen.add(key)
@@ -112,8 +140,10 @@ def _variant_targets(variant, leaves):
     return targets
 
 
-def check_dir(binary, rel, root=None, env=None):
+def check_dir(binary, rel, root=None, env=None, bin_version=None):
     """Return list of error strings for one v2 model folder; empty means pass."""
+    if bin_version is None:
+        bin_version = _probe_bin_version(binary, env=env)
     base = Path(root) if root is not None else ROOT
     d = base / rel
     mf = d / 'model.json'
@@ -152,7 +182,7 @@ def check_dir(binary, rel, root=None, env=None):
         vname = var.get('name')
         if not isinstance(vname, str):
             continue
-        for backend, arch, nodes, fabric in _variant_targets(var, leaves):
+        for backend, arch, nodes, fabric in _variant_targets(var, leaves, bin_version=bin_version):
             cmd = [str(binary), '--recipe', str(d), '--variant', vname,
                    *_target_args(backend, arch, nodes, fabric)]
             desc = backend + (f'/{arch}' if arch else '')
@@ -219,11 +249,12 @@ def main():
     failed = 0
     with tempfile.TemporaryDirectory(prefix='tesserax-ci-') as tmp:
         env = _clean_env(tmp)
+        bin_version = _probe_bin_version(binary, env=env)
         for rel in dirs:
             if not (ROOT / rel / 'model.json').is_file():
                 continue
             checked += 1
-            errs = check_dir(binary, rel, root=ROOT, env=env)
+            errs = check_dir(binary, rel, root=ROOT, env=env, bin_version=bin_version)
             for err in errs:
                 print(f'::error file={rel}/model.json::{err}')
                 failed += 1

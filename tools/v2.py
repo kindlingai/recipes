@@ -894,18 +894,24 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
                     problems.append(f'{sp_path}.serve.{k}: resolver owns {k} when model has a kv table')
 
     # Rule 4 (accumulated effective kv across unscoped and scoped patches along cur_path_nodes,
-    # carrying inherited scoped KV state into child nodes)
+    # carrying inherited scoped KV state into child nodes and validating inherited multi-node KV
+    # once a child supplies the multi-node size)
     nkv = node.get('kv')
     cur_path_nodes = path_nodes + [(path, node)]
     node_touches_kv = bool(nkv) or any(bool(sp.get('kv')) for sp in scoped)
-    if node_touches_kv:
-        node_vals = {None}
-        fabric_vals = {None}
-        for _, pn in cur_path_nodes:
-            for sp in pn.get('scoped') or []:
-                scope = sp.get('for') or {}
-                node_vals.update(_names(scope.get('nodes')))
-                fabric_vals.update(_names(scope.get('fabric')))
+    node_adds_mn_size = any(
+        isinstance(sp.get('for'), dict)
+        and any(isinstance(n, int) and n > 1 for n in _names(sp['for'].get('nodes')))
+        and isinstance(sp.get('size'), dict)
+        and (sp['size'].get('device_bytes') or 0) > 0
+        for sp in scoped
+    )
+    path_touches_kv = node_touches_kv or any(
+        bool(pn.get('kv')) or any(bool(sp.get('kv')) for sp in (pn.get('scoped') or []) if isinstance(sp, dict))
+        for _, pn in path_nodes
+    )
+    if path_touches_kv and (node_touches_kv or node_adds_mn_size):
+        chain_only = [pn for _, pn in cur_path_nodes]
         applicable = [
             v for v in variants
             if v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs)
@@ -933,41 +939,41 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
         for v in cand_variants:
             vname = v['name'] if v is not None else None
             vmin_kv = v.get('min_kv') if v is not None else None
-            for n_val in node_vals:
-                for f_val in fabric_vals:
-                    eff = _apply_kv_patch(base_kv, None)
-                    last_kv_where = None
-                    ladder_overridden = False
-                    for p_path, pn in cur_path_nodes:
-                        pkv = pn.get('kv')
-                        if pkv:
-                            eff = _apply_kv_patch(eff, pkv)
-                            last_kv_where = p_path
-                            if 'ladder' in pkv:
+            for n_val, f_val in node_fabric_targets(v, chain_only):
+                eff = _apply_kv_patch(base_kv, None)
+                last_kv_where = None
+                ladder_overridden = False
+                for p_path, pn in cur_path_nodes:
+                    pkv = pn.get('kv')
+                    if pkv:
+                        eff = _apply_kv_patch(eff, pkv)
+                        last_kv_where = p_path
+                        if 'ladder' in pkv:
+                            ladder_overridden = True
+                    for si, sp in enumerate(pn.get('scoped') or []):
+                        if not _scope_matches(sp.get('for'), vname, n_val, f_val):
+                            continue
+                        skv = sp.get('kv')
+                        if skv:
+                            eff = _apply_kv_patch(eff, skv)
+                            last_kv_where = f'{p_path}.scoped[{si}]'
+                            if 'ladder' in skv:
                                 ladder_overridden = True
-                        for si, sp in enumerate(pn.get('scoped') or []):
-                            if not _scope_matches(sp.get('for'), vname, n_val, f_val):
-                                continue
-                            skv = sp.get('kv')
-                            if skv:
-                                eff = _apply_kv_patch(eff, skv)
-                                last_kv_where = f'{p_path}.scoped[{si}]'
-                                if 'ladder' in skv:
-                                    ladder_overridden = True
-                    if last_kv_where is None:
-                        continue
-                    if last_kv_where == path or last_kv_where.startswith(f'{path}.scoped['):
-                        ov = set(eff['ladder']) & set(eff['opt_in'])
-                        if ov:
-                            emit(f'{last_kv_where}.kv: dtypes in both ladder and opt_in: {sorted(ov)}')
-                        for dt in list(eff['ladder']) + list(eff['opt_in']):
-                            if dt not in eff['bytes_per_token']:
-                                emit(f'{last_kv_where}.kv.bytes_per_token: missing slope for {dt!r}')
-                        if ladder_overridden and vmin_kv is not None and vmin_kv not in eff['ladder']:
-                            emit(
-                                f'{last_kv_where}.kv: variant {vname!r} min_kv {vmin_kv!r} '
-                                f'is not in effective kv.ladder {eff["ladder"]}'
-                            )
+                if last_kv_where is None:
+                    continue
+                is_current = last_kv_where == path or last_kv_where.startswith(f'{path}.scoped[')
+                if is_current or (node_adds_mn_size and n_val > 1):
+                    ov = set(eff['ladder']) & set(eff['opt_in'])
+                    if ov:
+                        emit(f'{last_kv_where}.kv: dtypes in both ladder and opt_in: {sorted(ov)}')
+                    for dt in list(eff['ladder']) + list(eff['opt_in']):
+                        if dt not in eff['bytes_per_token']:
+                            emit(f'{last_kv_where}.kv.bytes_per_token: missing slope for {dt!r}')
+                    if ladder_overridden and vmin_kv is not None and vmin_kv not in eff['ladder']:
+                        emit(
+                            f'{last_kv_where}.kv: variant {vname!r} min_kv {vmin_kv!r} '
+                            f'is not in effective kv.ladder {eff["ladder"]}'
+                        )
 
     # Rule 2: sibling overlay keys must not overlap
     children = node.get('overlays') or {}

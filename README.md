@@ -53,7 +53,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 | [**Qwen3.8 27B**](qwen3.8-27b) | 27B | llm | `bf16`, **`exlr8`** | cuda, intel, metal, rocm | 262,144 |
 | [**Qwen4 35B-A3B**](qwen4-35b-a3b) | 35B-A3B | llm | `bf16`, `fp8`, `bit555`, **`k4`**, `k3`, `bit275`, `bit250`, `k2`, `k4-dflash2-tp2` | cuda, metal, rocm | 1,048,576 |
 | [**Qwen4 35B-A3B Live Voice**](qwen4-35b-a3b-live) | 35B-A3B | live | `k4` | cuda | – |
-| [**YOLO26**](yolo26) | 2.4M-55.7M | detect | `x`, `l`, `m`, `s`, `n` | cuda, host, metal, rocm | – |
+| [**YOLO26**](yolo26) | 2.4M-55.7M | detect | `x`, `l`, **`m`**, `s`, `n` | cuda, host, metal, rocm | – |
 | [**YOLO26s-Pose**](yolo26s-pose) | 10.4M | detect | `640` | cuda, host, metal, rocm | – |
 | [**YOLOE-26L**](yoloe-26l) | 25M+63M | detect | `640` | cuda, host, metal, rocm | – |
 

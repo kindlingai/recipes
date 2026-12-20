@@ -2683,9 +2683,7 @@
         "default_model_name": "yolo26",
         "gated": false,
         "id": "yolo26",
-        "owner": 1,
         "params": "2.4M-55.7M",
-        "sort": 610,
         "summary": "Real-time 80-class COCO object detection across five sizes, from Nano (fastest, edge and CPU) to Extra Large (highest accuracy).",
         "title": "YOLO26",
         "workload": "detect"
@@ -2717,6 +2715,7 @@
           }
         },
         {
+          "default": true,
           "label": "Medium · 20.4M",
           "name": "m",
           "note": "Balanced speed and accuracy · 80 COCO classes",

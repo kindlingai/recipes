@@ -65,7 +65,7 @@
       "default": true,
       "label": "EXLR8 K1.0+K3",
       "name": "k1",
-      "note": "EXLR8 K1.0+K3 with the DSpark drafter. One rank is sized at the checkpoint's disk size because only TP=4 was measured.",
+      "note": "EXLR8 K1.0+K3 with the DSpark drafter.",
       "requires": {
         "backend": "cuda"
       },

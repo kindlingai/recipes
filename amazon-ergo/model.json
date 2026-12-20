@@ -51,7 +51,7 @@
     "native_max_model_len": 1048576,
     "owner": 3,
     "sort": 0,
-    "summary": "Amazon Ergo EXLR8 2.5 MoE model for 4x DGX Spark with expert parallelism, 128K context and a DFlash drafter.",
+    "summary": "Amazon Ergo mixture-of-experts model with 128K context.",
     "target_context": 262144,
     "title": "Amazon Ergo",
     "workload": "llm"

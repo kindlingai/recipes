@@ -234,7 +234,16 @@ def _kv_store_ok(val):
 
 
 def _int_in(lo):
-    return lambda v: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= U32_MAX
+    def _check(v):
+        if isinstance(v, bool):
+            return False
+        if isinstance(v, int):
+            return lo <= v <= U32_MAX
+        if isinstance(v, float):
+            return math.isfinite(v) and v.is_integer() and lo <= int(v) <= U32_MAX
+        return False
+
+    return _check
 
 
 _component = (lambda v: isinstance(v, str) and bool(LIVE_COMPONENT.match(v)),
@@ -437,18 +446,20 @@ def _check_schema_ver(doc, schema_version, label):
 
 def _apply_kv_patch(cur_kv, patch):
     eff = {
-        'ladder': list(cur_kv['ladder']),
-        'opt_in': list(cur_kv['opt_in']),
-        'bytes_per_token': dict(cur_kv['bytes_per_token']),
+        'ladder': [dt for dt in cur_kv['ladder'] if isinstance(dt, str)],
+        'opt_in': [dt for dt in cur_kv['opt_in'] if isinstance(dt, str)],
+        'bytes_per_token': {k: v for k, v in cur_kv['bytes_per_token'].items() if isinstance(k, str)},
     }
     if not isinstance(patch, dict):
         return eff
-    if 'ladder' in patch:
-        eff['ladder'] = list(patch['ladder'])
-    if 'opt_in' in patch:
-        eff['opt_in'] = list(patch['opt_in'])
-    if 'bytes_per_token' in patch:
-        eff['bytes_per_token'].update(patch['bytes_per_token'])
+    if 'ladder' in patch and isinstance(patch['ladder'], list):
+        eff['ladder'] = [dt for dt in patch['ladder'] if isinstance(dt, str)]
+    if 'opt_in' in patch and isinstance(patch['opt_in'], list):
+        eff['opt_in'] = [dt for dt in patch['opt_in'] if isinstance(dt, str)]
+    if 'bytes_per_token' in patch and isinstance(patch['bytes_per_token'], dict):
+        for k, v in patch['bytes_per_token'].items():
+            if isinstance(k, str):
+                eff['bytes_per_token'][k] = v
     return eff
 
 
@@ -514,7 +525,13 @@ def _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden, inherited
 
 
 def _pos_int(val):
-    return isinstance(val, int) and not isinstance(val, bool) and val > 0
+    if isinstance(val, bool):
+        return False
+    if isinstance(val, int):
+        return val > 0
+    if isinstance(val, float):
+        return math.isfinite(val) and val.is_integer() and val > 0
+    return False
 
 
 def node_fabric_targets(variant, chain_nodes):
@@ -541,8 +558,8 @@ def node_fabric_targets(variant, chain_nodes):
                 if isinstance(f, str):
                     fabrics.add(f)
             for n in _names(scope.get('nodes')):
-                if isinstance(n, int) and not isinstance(n, bool) and n > 1:
-                    multi_nodes.add(n)
+                if _pos_int(n) and n > 1:
+                    multi_nodes.add(int(n))
 
     targets = []
     sorted_fabrics = sorted(fabrics, key=lambda x: '' if x is None else str(x))
@@ -578,7 +595,7 @@ def _scope_matches(scope, variant_name, nodes_val, fabric_val):
         if variant_name is None or variant_name not in _names(scope['variant']):
             return False
     if 'nodes' in scope:
-        if nodes_val is None or nodes_val not in _names(scope['nodes']):
+        if nodes_val is None or not any(_pos_int(n) and int(n) == nodes_val for n in _names(scope['nodes'])):
             return False
     if 'fabric' in scope:
         if fabric_val is None or fabric_val not in _names(scope['fabric']):
@@ -626,8 +643,10 @@ def iter_model_states(model_doc):
     raw_comps = model_doc.get('components')
     components = [c for c in raw_comps if isinstance(c, dict)] if isinstance(raw_comps, list) else []
 
-    if not active_variants:
+    if not raw_variants:
         yield None, 'base', base_state
+        return
+    if not active_variants:
         return
 
     for v in active_variants:
@@ -1009,9 +1028,9 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
     raw_kv = mdoc.get('kv') if isinstance(mdoc.get('kv'), dict) else None
     has_kv = raw_kv is not None
     base_kv = {
-        'ladder': list(raw_kv.get('ladder') or []) if has_kv and isinstance(raw_kv.get('ladder'), list) else [],
-        'opt_in': list(raw_kv.get('opt_in') or []) if has_kv and isinstance(raw_kv.get('opt_in'), list) else [],
-        'bytes_per_token': dict(raw_kv.get('bytes_per_token') or {}) if has_kv and isinstance(raw_kv.get('bytes_per_token'), dict) else {},
+        'ladder': [dt for dt in (raw_kv.get('ladder') or []) if isinstance(dt, str)] if has_kv and isinstance(raw_kv.get('ladder'), list) else [],
+        'opt_in': [dt for dt in (raw_kv.get('opt_in') or []) if isinstance(dt, str)] if has_kv and isinstance(raw_kv.get('opt_in'), list) else [],
+        'bytes_per_token': {k: v for k, v in (raw_kv.get('bytes_per_token') or {}).items() if isinstance(k, str)} if has_kv and isinstance(raw_kv.get('bytes_per_token'), dict) else {},
     }
 
     base_gate = (mdoc.get('base') or {}).get('min_tesserax') if isinstance(mdoc.get('base'), dict) else None

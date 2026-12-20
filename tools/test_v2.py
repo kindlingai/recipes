@@ -801,6 +801,67 @@ class V2ValidationTests(unittest.TestCase):
             self.assertTrue(any('test-model/model.json:' in p for p in problems), problems)
             self.assertTrue(any('test-model/overlays.json:' in p and 'serve.host' in p for p in problems), problems)
 
+    def test_float_integer_device_bytes_does_not_skip_multinode_validation(self):
+        # JSON Schema accepts 1e10 (float with integer value) as integer; node_fabric_targets must validate it.
+        m = valid_model()
+        o = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'scoped': [
+                        {
+                            'for': {'variant': 'k4', 'nodes': 2},
+                            'kv': {'ladder': ['bf16']},
+                            'size': {'device_bytes': 1e10, 'disk_bytes': 2e10},
+                        },
+                    ],
+                },
+            },
+        }
+        probs = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('min_kv' in p for p in probs), probs)
+        # Booleans and non-integer floats remain rejected by _pos_int
+        self.assertFalse(v2._pos_int(True))
+        self.assertFalse(v2._pos_int(1.5))
+        self.assertFalse(v2._pos_int(float('inf')))
+        self.assertTrue(v2._pos_int(1e10))
+
+    def test_malformed_kv_entries_do_not_crash_overlay_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'schema').mkdir()
+            shutil.copy2(v2.SCHEMA_PATH, root / 'schema' / 'model.v2.json')
+            mdir = root / 'test-model'
+            mdir.mkdir()
+            m = valid_model()
+            m['kv']['ladder'] = [{}]
+            o = valid_overlays()
+            o['overlays']['cuda']['kv'] = {'opt_in': ['bf16']}
+            o['overlays']['cuda']['serve'] = {'host': '127.0.0.1'}
+            (mdir / 'model.json').write_text(json.dumps(m))
+            (mdir / 'overlays.json').write_text(json.dumps(o))
+            _, _, _, problems = v2.collect_v2(root, engine=self.engine)
+            self.assertTrue(any('test-model/model.json:' in p for p in problems), problems)
+            self.assertTrue(any('test-model/overlays.json:' in p and 'serve.host' in p for p in problems), problems)
+
+    def test_retiring_last_variant_skips_effective_live_validation(self):
+        # A live model whose sole variant supplies the ASR companion must remain valid when that variant is retired.
+        m = valid_model()
+        m['model']['workload'] = 'live'
+        m['base']['serve'] = {'task': 'live'}
+        m['variants'] = [{
+            'name': 'k4', 'label': 'K4', 'status': 'stable', 'default': True,
+            'weights': {'hf': PIN_A, 'extra': {'asr': PIN_B}},
+            'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+        }]
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+        m['variants'][0] = {
+            'name': 'k4', 'label': 'K4', 'status': 'retired',
+            'weights': {'hf': PIN_A, 'extra': {'asr': PIN_B}},
+            'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+        }
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -110,6 +110,53 @@ node "$cli" --repo "$fix" --history demo-live genhist > /dev/null
 [ -f genhist/recipe.toml ] && [ ! -e genhist/demo ] || { echo "v1 fixture: history is not re-rooted at the folder"; exit 1; }
 echo "v1 fixture: list, fetch, retired and history ok"
 
+# A mixed-revision repo containing BOTH index.v2.json and index.json (like pre-retirement commits):
+# v2 models resolve from index.v2.json while explicit historical v1 IDs and paths still resolve from index.json.
+mixed="$work/mixed"
+mkdir -p "$mixed/v2-demo" "$mixed/legacy/dgx-spark/4x/exlr8-tessera"
+printf '{"schema":"2.0.0","kind":"model","model":{"id":"v2-demo","title":"V2 Demo","workload":"llm"}}\n' > "$mixed/v2-demo/model.json"
+printf 'name = "legacy"\n' > "$mixed/legacy/dgx-spark/4x/exlr8-tessera/recipe.toml"
+printf 'SECRET=1\n' > "$work/outside.env"
+ln -s "$work/outside.env" "$mixed/legacy/dgx-spark/4x/exlr8-tessera/.env.example"
+cat > "$mixed/index.v2.json" <<'JSON'
+{"schema":"2.0.0","models":{"v2-demo":{"model":{"id":"v2-demo","title":"V2 Demo","workload":"llm"},"variants":[{"name":"k4","status":"stable"}]}}}
+JSON
+cat > "$mixed/index.json" <<'JSON'
+{"version":1,"recipes":[{"id":"legacy-4x-spark","path":"legacy/dgx-spark/4x/exlr8-tessera","url":"https://example.invalid/legacy","model":"legacy","hardware":"dgx-spark","hardware_name":"DGX Spark","count":4,"status":"stable","kindling":{"title":"Legacy"}}]}
+JSON
+gm="git -C $mixed -c user.name=smoke -c user.email=smoke@example.invalid"
+git -C "$mixed" init -q -b main
+$gm add -A && $gm commit -q -m "mixed"
+node "$cli" --repo "$mixed" v2-demo mixed-v2 > /dev/null
+[ -f mixed-v2/model.json ] || { echo "mixed: v2 fetch failed"; exit 1; }
+node "$cli" --repo "$mixed" legacy-4x-spark mixed-v1 > /dev/null
+[ -f mixed-v1/recipe.toml ] || { echo "mixed: historical v1 id failed"; exit 1; }
+[ ! -e mixed-v1/.env ] || { echo "mixed: symlinked .env.example should not be copied"; exit 1; }
+node "$cli" --repo "$mixed" legacy/dgx-spark/4x/exlr8-tessera mixed-v1-path > /dev/null
+[ -f mixed-v1-path/recipe.toml ] || { echo "mixed: historical v1 path failed"; exit 1; }
+ln -s "$work/nowhere" "$work/dangling-dest"
+if node "$cli" --repo "$mixed" v2-demo "$work/dangling-dest" > /dev/null 2> sym.err; then
+  echo "dangling symlink dest: expected non-zero exit"; exit 1
+fi
+grep -q "not a directory" sym.err || { echo "dangling symlink dest: $(cat sym.err)"; exit 1; }
+echo "mixed revision & symlink guards: ok"
+
+# A malicious index containing traversal or .git path components is refused.
+mal="$work/malicious"
+mkdir -p "$mal/ok"
+printf 'bad\n' > "$mal/ok/model.json"
+cat > "$mal/index.json" <<'JSON'
+{"version":1,"recipes":[{"id":"bad-git","path":"ok/.git","url":"https://example.invalid/bad","model":"ok","hardware":"x","hardware_name":"X","count":1,"status":"stable","kindling":{"title":"Bad"}}]}
+JSON
+gmal="git -C $mal -c user.name=smoke -c user.email=smoke@example.invalid"
+git -C "$mal" init -q -b main
+$gmal add -A && $gmal commit -q -m "malicious"
+if node "$cli" --repo "$mal" bad-git mal-out > /dev/null 2> mal.err; then
+  echo "malicious .git path: expected non-zero exit"; exit 1
+fi
+grep -q "invalid index recipe path" mal.err || { echo "malicious .git path: $(cat mal.err)"; exit 1; }
+echo "malicious index: refused"
+
 # A repo with neither index.v2.json nor index.json fails cleanly.
 empty="$work/empty"
 mkdir -p "$empty"

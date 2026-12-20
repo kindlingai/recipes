@@ -54,7 +54,11 @@ function assertSafeRelPath(relPath, source = "recipe path") {
     throw new Fail(`invalid ${source} ${JSON.stringify(relPath)}`);
   }
   const parts = relPath.split("/");
-  if (parts.some((p) => !p || p === "." || p === ".." || p.includes(".."))) {
+  if (
+    parts.some(
+      (p) => !p || p === "." || p === ".." || p.includes("..") || p.toLowerCase() === ".git" || !SAFE_ID_RE.test(p),
+    )
+  ) {
     throw new Fail(`invalid ${source} ${JSON.stringify(relPath)}`);
   }
 }
@@ -121,7 +125,8 @@ function parseJson(text, filename) {
   }
 }
 
-function readIndex(dir, rev) {
+function readIndexes(dir, rev) {
+  let v2 = null;
   let v2Text = null;
   try {
     v2Text = git(["show", `${rev}:index.v2.json`], { cwd: dir });
@@ -137,9 +142,10 @@ function readIndex(dir, rev) {
     ) {
       throw new Fail(`index.v2.json schema ${JSON.stringify(index?.schema)} is not supported: update the CLI`);
     }
-    return { version: 2, index };
+    v2 = index;
   }
 
+  let v1 = null;
   let v1Text = null;
   try {
     v1Text = git(["show", `${rev}:index.json`], { cwd: dir });
@@ -147,12 +153,15 @@ function readIndex(dir, rev) {
   if (v1Text !== null) {
     const index = parseJson(v1Text, "index.json");
     if (index?.version !== 1 || !Array.isArray(index.recipes)) {
-      throw new Fail(`index.json version ${index?.version} is not supported: update the CLI`);
+      throw new Fail(`index.json version ${JSON.stringify(index?.version)} is not supported: update the CLI`);
     }
-    return { version: 1, index };
+    v1 = index;
   }
 
-  throw new Fail("this revision of the recipes repo has neither index.v2.json nor index.json");
+  if (!v2 && !v1) {
+    throw new Fail("this revision of the recipes repo has neither index.v2.json nor index.json");
+  }
+  return { v2, v1 };
 }
 
 function activeV2Variants(doc) {
@@ -199,14 +208,18 @@ function findV2(index, want) {
   );
 }
 
+function findV1Match(index, key) {
+  const hit = index.recipes.find((r) => r.id === key || r.path === key);
+  if (!hit) return null;
+  assertSafeId(hit.id, "index recipe id");
+  if (hit.status !== "external") assertSafeRelPath(hit.path, "index recipe path");
+  return { version: 1, ...hit };
+}
+
 function findV1(index, want) {
   const key = validateWant(want);
-  const hit = index.recipes.find((r) => r.id === key || r.path === key);
-  if (hit) {
-    assertSafeId(hit.id, "index recipe id");
-    if (hit.status !== "external") assertSafeRelPath(hit.path, "index recipe path");
-    return { version: 1, ...hit };
-  }
+  const hit = findV1Match(index, key);
+  if (hit) return hit;
   const q = key.toLowerCase();
   const near = index.recipes.filter((r) => r.id.includes(q) || r.path.includes(q) || q.includes(r.model));
   throw new Fail(
@@ -214,6 +227,19 @@ function findV1(index, want) {
       (near.length ? `. Close:\n${near.map((r) => `  ${r.id}`).join("\n")}` : "") +
       "\nnpx @kindlingai/recipe --list shows them all",
   );
+}
+
+function findRecipe(indexes, want) {
+  const { v2, v1 } = indexes;
+  const key = validateWant(want);
+  if (v2 && SAFE_ID_RE.test(key) && Object.hasOwn(v2.models, key)) {
+    return findV2(v2, want);
+  }
+  if (v1) {
+    const v1Hit = findV1Match(v1, key);
+    if (v1Hit) return v1Hit;
+  }
+  return v2 ? findV2(v2, want) : findV1(v1, want);
 }
 
 function listV2(index) {
@@ -245,8 +271,13 @@ function listV1(index) {
 }
 
 function emptyTarget(dest) {
-  if (!fs.existsSync(dest)) return;
-  const st = fs.lstatSync(dest);
+  let st;
+  try {
+    st = fs.lstatSync(dest);
+  } catch (err) {
+    if (err?.code === "ENOENT") return;
+    throw err;
+  }
   if (!st.isDirectory()) throw new Fail(`${dest} exists and is not a directory`);
   if (fs.readdirSync(dest).length) throw new Fail(`${dest} exists and is not empty`);
 }
@@ -258,10 +289,32 @@ function fetchFolder(tmp, rev, recipe, dest) {
   git(["checkout", "--quiet", rev], { cwd: tmp });
   const root = path.resolve(tmp);
   const src = path.resolve(root, recipe.path);
-  if (!src.startsWith(`${root}${path.sep}`) || !fs.existsSync(src) || !fs.lstatSync(src).isDirectory()) {
+  let srcSt;
+  try {
+    srcSt = fs.lstatSync(src);
+  } catch (err) {
+    if (err?.code === "ENOENT") throw new Fail(`recipe folder ${recipe.path} not found in revision ${rev}`);
+    throw err;
+  }
+  if (!src.startsWith(`${root}${path.sep}`) || !srcSt.isDirectory()) {
     throw new Fail(`recipe folder ${recipe.path} not found in revision ${rev}`);
   }
-  fs.rmSync(dest, { recursive: true, force: true });
+  const realRoot = fs.realpathSync(root);
+  const realSrc = fs.realpathSync(src);
+  if (!realSrc.startsWith(`${realRoot}${path.sep}`)) {
+    throw new Fail(`recipe folder ${recipe.path} escapes repository root`);
+  }
+  try {
+    const dstSt = fs.lstatSync(dest);
+    if (!dstSt.isDirectory()) throw new Fail(`${dest} exists and is not a directory`);
+    fs.rmdirSync(dest);
+  } catch (err) {
+    if (err instanceof Fail) throw err;
+    if (err?.code === "ENOTEMPTY" || err?.code === "EEXIST") {
+      throw new Fail(`${dest} exists and is not empty`);
+    }
+    if (err?.code !== "ENOENT") throw err;
+  }
   fs.renameSync(src, dest);
 }
 
@@ -315,11 +368,24 @@ function fetchHistory(repo, ref, recipe, tmp, dest) {
 function prepare(dest) {
   const example = path.join(dest, ".env.example");
   const env = path.join(dest, ".env");
-  if (fs.existsSync(example) && !fs.existsSync(env)) {
-    fs.copyFileSync(example, env);
-    return true;
+  let st;
+  try {
+    st = fs.lstatSync(example);
+  } catch (err) {
+    if (err?.code === "ENOENT") return false;
+    throw err;
   }
-  return false;
+  if (!st.isFile()) return false;
+  const realDest = fs.realpathSync(dest);
+  const realEx = fs.realpathSync(example);
+  if (!realEx.startsWith(`${realDest}${path.sep}`)) return false;
+  try {
+    fs.copyFileSync(example, env, fs.constants.COPYFILE_EXCL);
+    return true;
+  } catch (err) {
+    if (err?.code === "EEXIST") return false;
+    throw err;
+  }
 }
 
 function main(argv) {
@@ -344,10 +410,10 @@ function main(argv) {
   try {
     say(`Reading the recipe index from ${opts.repo}${opts.ref ? ` at ${opts.ref}` : ""}`);
     const rev = shallowClone(opts.repo, opts.ref, path.join(tmp, "index"));
-    const { version, index } = readIndex(path.join(tmp, "index"), rev);
-    if (opts.list) return version === 2 ? listV2(index) : listV1(index);
+    const indexes = readIndexes(path.join(tmp, "index"), rev);
+    if (opts.list) return indexes.v2 ? listV2(indexes.v2) : listV1(indexes.v1);
 
-    const recipe = version === 2 ? findV2(index, want) : findV1(index, want);
+    const recipe = findRecipe(indexes, want);
     assertSafeId(recipe.id, "model id");
     const dest = path.resolve(destArg ?? recipe.id);
     emptyTarget(dest);

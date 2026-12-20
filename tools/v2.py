@@ -1210,32 +1210,60 @@ def check_overlay_warnings(doc, model_doc):
         field_label: list(_iter_model_shape_states(mdoc, field_label, keys))
         for field_label, keys in _SHAPE_FIELDS
     }
-    base_shapes = {
-        field_label: _step_shape(None, mdoc.get('base'), 'base', field_label, keys)
-        for field_label, keys in _SHAPE_FIELDS
-    }
 
-    for backend, arch_globs, chain, forbidden in iter_overlay_paths(doc):
-        if any(pn.get('status') == 'retired' for _, pn in chain):
-            continue
+    all_paths = [
+        (backend, arch_globs, chain, forbidden)
+        for backend, arch_globs, chain, forbidden in iter_overlay_paths(doc)
+        if not any(pn.get('status') == 'retired' for _, pn in chain)
+    ]
+
+    for backend, arch_globs, chain, forbidden in all_paths:
         path_str, node = chain[-1]
         chain_nodes = [pn for _, pn in chain]
+        depth = len(chain)
+        sub_paths = [
+            p for p in all_paths
+            if len(p[2]) >= depth and p[2][depth - 1][0] == path_str
+        ]
         any_active_matches = (not variants) or any(
             v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs, forbidden)
             for v in variants
         )
 
-        # (a) Dead scoped patches
+        # (a) Dead scoped patches (check variant, node count, and fabric reachability across descendants)
         for si, sp in enumerate(node.get('scoped') or []):
             if not isinstance(sp, dict):
                 continue
             scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
             vnames = _names(scope.get('variant'))
+            has_nf_scope = 'nodes' in scope or 'fabric' in scope
+
+            def _nf_reachable(variant_obj):
+                v_id = variant_obj['name'] if isinstance(variant_obj, dict) else None
+                for sb, sag, schain, sforb in sub_paths:
+                    if variant_obj is not None and not _variant_matches_node(variant_obj, sb, sag, sforb):
+                        continue
+                    targets = node_fabric_targets(variant_obj, [pn for _, pn in schain]) if variant_obj is not None else [(1, None)]
+                    if any(_scope_matches(scope, v_id, n_val, f_val) for n_val, f_val in targets):
+                        return True
+                return False
+
+            def _nf_label():
+                parts = []
+                if 'nodes' in scope:
+                    parts.append(f'nodes={scope["nodes"]!r}')
+                if 'fabric' in scope:
+                    parts.append(f'fabric={scope["fabric"]!r}')
+                return f'no matching size for {", ".join(parts)}'
+
             if vnames:
                 known = [vn for vn in vnames if vn in variant_map]
                 dead = []
                 for vn in known:
-                    why = _variant_dead_reason(variant_map[vn], backend, arch_globs, forbidden)
+                    v_obj = variant_map[vn]
+                    why = _variant_dead_reason(v_obj, backend, arch_globs, forbidden)
+                    if why is None and has_nf_scope and not _nf_reachable(v_obj):
+                        why = _nf_label()
                     if why:
                         dead.append(f'{vn!r} ({why})')
                 if dead:
@@ -1253,18 +1281,23 @@ def check_overlay_warnings(doc, model_doc):
                 warnings.append(
                     f'{path_str}.scoped[{si}]: dead scoped patch; no active variant can match on {path_str}'
                 )
+            elif has_nf_scope:
+                cand_vs = [
+                    v for v in variants
+                    if v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs, forbidden)
+                ] if variants else [None]
+                if not any(_nf_reachable(v) for v in cand_vs):
+                    warnings.append(
+                        f'{path_str}.scoped[{si}]: dead scoped patch; {_nf_label()} on {path_str}'
+                    )
 
-        # (b) lower.shape / draft.lower.shape parent-truncation footgun
+        # (b) lower.shape / draft.lower.shape parent-truncation footgun (reachable branches only)
         for field_label, keys in _SHAPE_FIELDS:
             matching_states = [
                 (v, sh) for v, sh in model_shapes[field_label]
                 if v is None or _variant_matches_node(v, backend, arch_globs, forbidden)
             ]
             if not matching_states:
-                # Still check pure overlay-tree parent -> child truncation even when no active variant matches.
-                cur = base_shapes[field_label]
-                for p_path, pn in chain:
-                    cur = _step_shape(cur, pn, p_path, field_label, keys, warnings=warnings, seen=seen_shape)
                 continue
 
             for v, init_shape in matching_states:

@@ -938,6 +938,46 @@ class V2ValidationTests(unittest.TestCase):
         self.assertFalse(any(w.startswith('overlays.cuda.overlays.sm_121') for w in warns), warns)
         self.assertFalse(any(w.startswith('overlays.intel') for w in warns), warns)
 
+    def test_warning_dead_scoped_nodes_and_fabric_and_unreachable_shape(self):
+        # A 2-node mesh patch with only a 2-node ring size is dead; a 2-node mesh patch whose
+        # size is supplied by a matching descendant (sm_121) is NOT dead; and a shape override
+        # under an unreachable Metal branch of a CUDA-only model does NOT false-positive.
+        m = valid_model()
+        m['base']['lower'] = {'shape': [['k:a', 1], ['k:b', 2]]}
+        m['variants'] = [{
+            'name': 'k4', 'label': 'K4', 'default': True, 'status': 'stable',
+            'requires': {'backend': 'cuda', 'arch': 'sm_121'},
+            'weights': {'hf': PIN_A},
+            'size': {'device_bytes': 20_000_000_000},
+        }]
+        o = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'scoped': [
+                        {'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'ring'}, 'size': {'device_bytes': 12_000_000_000}},
+                        {'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'mesh'}, 'serve': {'reuse_prefix': True}},
+                        {'for': {'variant': 'k4', 'nodes': 4, 'fabric': 'mesh'}, 'serve': {'reuse_prefix': False}},
+                    ],
+                    'overlays': {
+                        'sm_121': {
+                            'scoped': [
+                                {'for': {'variant': 'k4', 'nodes': 4, 'fabric': 'mesh'}, 'size': {'device_bytes': 8_000_000_000}},
+                            ],
+                        },
+                    },
+                },
+                'metal': {
+                    'lower': {'shape': [['k:a', 9]]},
+                },
+            },
+        }
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+        warns = v2.check_overlay_warnings(o, m)
+        self.assertTrue(any('overlays.cuda.scoped[1]' in w and 'mesh' in w for w in warns), warns)
+        self.assertFalse(any('overlays.cuda.scoped[2]' in w for w in warns), warns)
+        self.assertFalse(any('overlays.metal' in w for w in warns), warns)
+
     def test_warning_lower_shape_parent_truncation(self):
         # 1. Base -> overlay node drops a key; child restating all keys is clean
         m = valid_model()

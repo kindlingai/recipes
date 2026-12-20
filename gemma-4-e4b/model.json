@@ -47,7 +47,7 @@
       "default": true,
       "label": "Standard",
       "name": "standard",
-      "note": "EXLR8 bit309 with vision. Base 5,368,709,120 B: the v1 total (6,442,450,944 B) less 131,072 FP8 KV tokens at 8,192 B/tok, the slope tesserax size v0.8.2 measures for these weights.",
+      "note": "EXLR8 bit309 with vision.",
       "serve": {
         "reuse_prefix": true,
         "task": "generate"

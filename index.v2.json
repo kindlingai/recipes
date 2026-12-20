@@ -1156,10 +1156,12 @@
       "kind": "model",
       "kv": {
         "bytes_per_token": {
-          "bf16": 15360
+          "bf16": 15360,
+          "fp8": 7680
         },
         "ladder": [
-          "bf16"
+          "bf16",
+          "fp8"
         ]
       },
       "model": {
@@ -1187,11 +1189,10 @@
       "schema": "2.0.0",
       "variants": [
         {
-          "default": true,
-          "label": "MXFP8 dense and head, MXFP4 experts",
+          "label": "MXFP8 dense, MXFP4 experts",
           "min_tesserax": ">=0.8.7",
           "name": "mxfp8",
-          "note": "Load-time MXFP8 dense and LM head repacking over native MXFP4 MoE experts.",
+          "note": "Load-time MXFP8 dense repacking over native MXFP4 MoE experts.",
           "requires": {
             "backend": "cuda"
           },
@@ -1204,6 +1205,73 @@
             "disk_bytes": 258306156645
           },
           "status": "experimental"
+        },
+        {
+          "label": "EXLR8 bit250, 2.50 bpw",
+          "min_tesserax": ">=0.8.10",
+          "name": "bit250",
+          "note": "Mixed-width EXLR8 2.50 bpw routed experts with MXFP8 dense layers and INT4 LM head.",
+          "requires": {
+            "backend": "cuda"
+          },
+          "serve": {
+            "head_dtype": "int4_g32",
+            "manifest": "bit250",
+            "weight_dtype": "mxfp8"
+          },
+          "size": {
+            "device_bytes": 290370318378,
+            "disk_bytes": 290370318378
+          },
+          "status": "experimental",
+          "weights": {
+            "hf": "kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0"
+          }
+        },
+        {
+          "default": true,
+          "label": "EXLR8 k2, 2.00 bpw",
+          "min_tesserax": ">=0.8.10",
+          "name": "k2",
+          "note": "EXLR8 2.00 bpw routed experts with MXFP8 dense layers and INT4 LM head.",
+          "requires": {
+            "backend": "cuda"
+          },
+          "serve": {
+            "head_dtype": "int4_g32",
+            "manifest": "k2",
+            "weight_dtype": "mxfp8"
+          },
+          "size": {
+            "device_bytes": 258306156645,
+            "disk_bytes": 142392979498
+          },
+          "status": "experimental",
+          "weights": {
+            "hf": "kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0"
+          }
+        },
+        {
+          "label": "EXLR8 k1p5, 1.50 bpw",
+          "min_tesserax": ">=0.8.10",
+          "name": "k1p5",
+          "note": "EXLR8 1.50 bpw routed experts with MXFP8 dense layers and INT4 LM head.",
+          "requires": {
+            "backend": "cuda"
+          },
+          "serve": {
+            "head_dtype": "int4_g32",
+            "manifest": "k1p5",
+            "weight_dtype": "mxfp8"
+          },
+          "size": {
+            "device_bytes": 258306156645,
+            "disk_bytes": 117025828906
+          },
+          "status": "experimental",
+          "weights": {
+            "hf": "kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0"
+          }
         }
       ]
     },

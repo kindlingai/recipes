@@ -26,7 +26,7 @@
     "owner": 3,
     "params": "56.8B-A3.1B",
     "sort": 100,
-    "summary": "56.8B-A3.1B joint structured-decision model (Qwen4-35B-A3B MoE backbone + 109M ClefJointSchemaHead) served on POST /v1/systemone.",
+    "summary": "56.8B-A3.1B structured-decision model served on POST /v1/systemone.",
     "title": "Clef-2",
     "workload": "decide"
   },

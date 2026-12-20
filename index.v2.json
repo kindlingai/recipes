@@ -1843,7 +1843,6 @@
       "model": {
         "available": true,
         "context_exception": {
-          "approved_by": 1,
           "approved_on": "2026-12-19",
           "reason": "Qwen3 0.6B has a native context of 40,960 tokens, below the 131,072 floor."
         },
@@ -1853,9 +1852,7 @@
         "max_slots": 4,
         "min_context": 40960,
         "native_max_model_len": 40960,
-        "owner": 2,
         "params": "0.6B",
-        "sort": 30,
         "summary": "Compact chat model for fast local responses on any machine.",
         "target_context": 40960,
         "title": "Qwen3 0.6B",

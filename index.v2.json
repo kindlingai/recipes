@@ -1108,7 +1108,7 @@
         "owner": 3,
         "params": "2.8T-A104B",
         "sort": 0,
-        "summary": "2.8T-A104B MoE agentic model with 1M native context for multi-node DGX Spark clusters.",
+        "summary": "2.8T-A104B agentic model with 1M context.",
         "target_context": 262144,
         "title": "Kimi-K3.1-Pro",
         "workload": "llm"

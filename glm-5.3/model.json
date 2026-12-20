@@ -52,7 +52,7 @@
     "owner": 2,
     "params": "744B",
     "sort": 0,
-    "summary": "744B MoE model with vision and a KFly drafter for 4x DGX Spark clusters, 160K context.",
+    "summary": "744B mixture-of-experts model with vision and 160K context.",
     "target_context": 262144,
     "title": "GLM-5.3",
     "workload": "llm"

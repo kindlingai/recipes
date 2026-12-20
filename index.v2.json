@@ -214,7 +214,6 @@
         "max_slots": 16,
         "min_context": 131072,
         "native_max_model_len": 1048576,
-        "owner": 3,
         "params": "763B",
         "summary": "763B mixture-of-experts reasoning and coding model with 1M context.",
         "target_context": 262144,
@@ -236,7 +235,7 @@
           "label": "Native MXFP4/FP8",
           "min_tesserax": ">=0.8.13",
           "name": "native",
-          "note": "Official upstream MXFP4/FP8 weights with 3L MTP, NVMe Engram PLE, and NVFP4 KV on 4x DGX Spark (Tessera >=0.8.13).",
+          "note": "Official upstream MXFP4/FP8 weights with 3L MTP, NVMe Engram PLE, and opt-in NVFP4 KV on 4x DGX Spark (Tessera >=0.8.13).",
           "requires": {
             "backend": "cuda"
           },

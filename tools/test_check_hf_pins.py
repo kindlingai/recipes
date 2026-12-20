@@ -356,14 +356,42 @@ print(json.dumps({{"name": "no-ov", "chosen": {{"variant": v}}, "weights": {{"hf
                 },
             },
         }
-        leaves = ct._leaf_overlay_paths(ov)
+        paths = ct._overlay_paths(ov)
         k4 = m['variants'][1]
         # On 0.8.14, sm_121 (>=0.9.0) is skipped -> (2, 'ring') must NOT be enumerated.
-        t_old = ct._variant_targets(k4, leaves, bin_version=(0, 8, 14))
+        t_old = ct._variant_targets(k4, paths, bin_version=(0, 8, 14))
         self.assertNotIn(('cuda', 'sm_121', 2, 'ring'), t_old)
         # On 0.9.0, sm_121 applies -> (2, 'ring') IS enumerated.
-        t_new = ct._variant_targets(k4, leaves, bin_version=(0, 9, 0))
+        t_new = ct._variant_targets(k4, paths, bin_version=(0, 9, 0))
         self.assertIn(('cuda', 'sm_121', 2, 'ring'), t_new)
+
+    def test_reachable_terminal_parent_multinode_targets_are_enumerated(self):
+        # Variant requires sm_121; parent cuda provides 2-node ring size; only child is sm_120.
+        # Parent cuda is terminal for sm_121 -> ('cuda', 'sm_121', 2, 'ring') must be enumerated!
+        v = {
+            'name': 'k4', 'label': 'K4', 'default': True, 'status': 'stable',
+            'requires': {'backend': 'cuda', 'arch': 'sm_121'},
+            'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+        }
+        ov = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'scoped': [
+                        {
+                            'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'ring'},
+                            'size': {'device_bytes': 6_000_000_000, 'disk_bytes': 20_000_000_000},
+                        },
+                    ],
+                    'overlays': {
+                        'sm_120': {'note': 'only sm_120 child'},
+                    },
+                },
+            },
+        }
+        paths = ct._overlay_paths(ov)
+        targets = ct._variant_targets(v, paths, bin_version=(0, 8, 14))
+        self.assertIn(('cuda', 'sm_121', 2, 'ring'), targets)
 
 
 if __name__ == '__main__':

@@ -67,31 +67,14 @@ def _pick_concrete_arch(arch_globs, req_arch, forbidden=()):
     return v2.glob_intersection_witness(patterns, forbidden=forbidden, allow_empty=False)
 
 
-def _leaf_overlay_paths(odoc):
-    """Return sorted list of (backend, arch_globs, chain_nodes, forbidden) for every leaf overlay node."""
-    if not isinstance(odoc, dict):
-        return []
-    root_ov = odoc.get('overlays')
-    if not isinstance(root_ov, dict):
-        return []
-    leaves = []
-
-    def walk(node, backend, arch_globs, chain, forbidden):
-        if not isinstance(node, dict):
-            return
-        cur_chain = chain + [node]
-        children = node.get('overlays')
-        if isinstance(children, dict) and children:
-            child_keys = sorted(children)
-            for k in child_keys:
-                higher = tuple(s for s in child_keys if s != k and v2._outranks_glob(s, k))
-                walk(children[k], backend, arch_globs + (k,), cur_chain, forbidden + higher)
-        else:
-            leaves.append((backend, arch_globs, cur_chain, forbidden))
-
-    for backend in sorted(root_ov):
-        walk(root_ov[backend], backend, (), [], ())
-    return leaves
+def _overlay_paths(odoc):
+    """Return sorted list of (backend, arch_globs, chain_nodes, forbidden) for every overlay node."""
+    paths = [
+        (backend, arch_globs, [pn for _, pn in chain], forbidden)
+        for backend, arch_globs, chain, forbidden in v2.iter_overlay_paths(odoc)
+    ]
+    paths.sort(key=lambda item: (item[0], item[1]))
+    return paths
 
 
 def _node_fabric_targets(variant, chain_nodes):
@@ -112,20 +95,42 @@ def _target_args(backend, arch=None, nodes=1, fabric=None):
     return args
 
 
-def _variant_targets(variant, leaves, bin_version=None):
-    """Enumerate representative (backend, arch, nodes, fabric) targets for one active variant."""
+def _variant_targets(variant, paths, bin_version=None, base_gate=None):
+    """Enumerate representative (backend, arch, nodes, fabric) targets across reachable terminal overlay nodes."""
     req = variant.get('requires') if isinstance(variant.get('requires'), dict) else {}
     req_arch = req.get('arch')
+    var_gate = variant.get('min_tesserax') if isinstance(variant, dict) else None
     targets = []
     seen = set()
 
-    for backend, arch_globs, chain_nodes, forbidden in leaves:
+    for backend, arch_globs, chain_nodes, forbidden in paths:
+        active_chain = _active_chain_for_version(chain_nodes, bin_version)
+        if len(active_chain) < len(chain_nodes):
+            continue
         if not v2._variant_matches_node(variant, backend, arch_globs, forbidden):
             continue
-        arch = _pick_concrete_arch(arch_globs, req_arch, forbidden)
-        if (arch_globs or req_arch) and arch is None:
+        last_node = chain_nodes[-1]
+        inherited_gate = v2._max_gate_ver(
+            base_gate, var_gate, *(n.get('min_tesserax') for n in chain_nodes if isinstance(n, dict)),
+        )
+        if not v2._node_is_reachable_terminal(last_node, arch_globs, req_arch, forbidden, inherited_gate):
             continue
-        active_chain = _active_chain_for_version(chain_nodes, bin_version)
+        children = last_node.get('overlays') if isinstance(last_node.get('overlays'), dict) else {}
+        active_children = tuple(
+            k for k, c in children.items()
+            if isinstance(c, dict)
+            and (
+                bin_version is None
+                or v2._parse_gate_ver(c.get('min_tesserax')) is None
+                or bin_version >= v2._parse_gate_ver(c.get('min_tesserax'))
+            )
+        )
+        if arch_globs or req_arch:
+            arch = _pick_concrete_arch(arch_globs, req_arch, tuple(forbidden) + active_children)
+            if arch is None:
+                continue
+        else:
+            arch = None
         for nodes, fabric in _node_fabric_targets(variant, active_chain):
             key = (backend, arch, nodes, fabric)
             if key not in seen:
@@ -165,9 +170,10 @@ def check_dir(binary, rel, root=None, env=None, bin_version=None):
         except (OSError, ValueError) as e:
             return [f'overlays.json does not parse: {e}']
 
-    leaves = _leaf_overlay_paths(odoc)
-    if leaves:
-        first_backend, first_globs, _, first_forb = leaves[0]
+    paths = _overlay_paths(odoc)
+    base_gate = (doc.get('base') or {}).get('min_tesserax') if isinstance(doc.get('base'), dict) else None
+    if paths:
+        first_backend, first_globs, _, first_forb = paths[0]
         base_args = _target_args(first_backend, _pick_concrete_arch(first_globs, None, first_forb))
     else:
         base_args = _target_args(DEFAULT_BACKEND)
@@ -182,7 +188,7 @@ def check_dir(binary, rel, root=None, env=None, bin_version=None):
         vname = var.get('name')
         if not isinstance(vname, str):
             continue
-        for backend, arch, nodes, fabric in _variant_targets(var, leaves, bin_version=bin_version):
+        for backend, arch, nodes, fabric in _variant_targets(var, paths, bin_version=bin_version, base_gate=base_gate):
             cmd = [str(binary), '--recipe', str(d), '--variant', vname,
                    *_target_args(backend, arch, nodes, fabric)]
             desc = backend + (f'/{arch}' if arch else '')

@@ -867,7 +867,7 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
     return problems
 
 
-def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, variant_names,
+def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, base_gate, variants, variant_names,
                        has_kv, base_kv, engine, problems):
     # Security checks on overlay node
     _check_patch_security(node, path, engine, problems)
@@ -894,27 +894,19 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
                     problems.append(f'{sp_path}.serve.{k}: resolver owns {k} when model has a kv table')
 
     # Rule 4 (accumulated effective kv across unscoped and scoped patches along cur_path_nodes,
-    # carrying inherited scoped KV state into child nodes and validating inherited multi-node KV
-    # once a child supplies the multi-node size)
+    # validated at every reachable terminal state including inherited version gates)
     nkv = node.get('kv')
     cur_path_nodes = path_nodes + [(path, node)]
-    node_touches_kv = bool(nkv) or any(bool(sp.get('kv')) for sp in scoped)
-    node_adds_mn_size = any(
-        isinstance(sp.get('for'), dict)
-        and any(isinstance(n, int) and n > 1 for n in _names(sp['for'].get('nodes')))
-        and isinstance(sp.get('size'), dict)
-        and (sp['size'].get('device_bytes') or 0) > 0
-        for sp in scoped
-    )
-    path_touches_kv = node_touches_kv or any(
+    chain_only = [pn for _, pn in cur_path_nodes]
+    path_touches_kv = bool(nkv) or any(bool(sp.get('kv')) for sp in scoped) or any(
         bool(pn.get('kv')) or any(bool(sp.get('kv')) for sp in (pn.get('scoped') or []) if isinstance(sp, dict))
         for _, pn in path_nodes
     )
-    if path_touches_kv and (node_touches_kv or node_adds_mn_size):
-        chain_only = [pn for _, pn in cur_path_nodes]
+    if path_touches_kv:
+        chain_gates = [pn.get('min_tesserax') for pn in chain_only]
         applicable = [
             v for v in variants
-            if v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs)
+            if v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs, forbidden)
         ]
         by_name = {v['name']: v for v in variants}
         explicit_names = set()
@@ -924,7 +916,7 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
         cand_variants = list(applicable)
         seen_cands = {v['name'] for v in cand_variants}
         for vn in sorted(explicit_names):
-            if vn in by_name and vn not in seen_cands and _variant_matches_node(by_name[vn], backend, arch_globs):
+            if vn in by_name and vn not in seen_cands and _variant_matches_node(by_name[vn], backend, arch_globs, forbidden):
                 cand_variants.append(by_name[vn])
                 seen_cands.add(vn)
         if not cand_variants:
@@ -939,6 +931,11 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
         for v in cand_variants:
             vname = v['name'] if v is not None else None
             vmin_kv = v.get('min_kv') if v is not None else None
+            req_arch = (v.get('requires') or {}).get('arch') if isinstance(v, dict) and isinstance(v.get('requires'), dict) else None
+            var_gate = v.get('min_tesserax') if isinstance(v, dict) else None
+            inherited_gate = _max_gate_ver(base_gate, var_gate, *chain_gates)
+            if not _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden, inherited_gate):
+                continue
             for n_val, f_val in node_fabric_targets(v, chain_only):
                 eff = _apply_kv_patch(base_kv, None)
                 last_kv_where = None
@@ -961,19 +958,17 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
                                 ladder_overridden = True
                 if last_kv_where is None:
                     continue
-                is_current = last_kv_where == path or last_kv_where.startswith(f'{path}.scoped[')
-                if is_current or (node_adds_mn_size and n_val > 1):
-                    ov = set(eff['ladder']) & set(eff['opt_in'])
-                    if ov:
-                        emit(f'{last_kv_where}.kv: dtypes in both ladder and opt_in: {sorted(ov)}')
-                    for dt in list(eff['ladder']) + list(eff['opt_in']):
-                        if dt not in eff['bytes_per_token']:
-                            emit(f'{last_kv_where}.kv.bytes_per_token: missing slope for {dt!r}')
-                    if ladder_overridden and vmin_kv is not None and vmin_kv not in eff['ladder']:
-                        emit(
-                            f'{last_kv_where}.kv: variant {vname!r} min_kv {vmin_kv!r} '
-                            f'is not in effective kv.ladder {eff["ladder"]}'
-                        )
+                ov = set(eff['ladder']) & set(eff['opt_in'])
+                if ov:
+                    emit(f'{last_kv_where}.kv: dtypes in both ladder and opt_in: {sorted(ov)}')
+                for dt in list(eff['ladder']) + list(eff['opt_in']):
+                    if dt not in eff['bytes_per_token']:
+                        emit(f'{last_kv_where}.kv.bytes_per_token: missing slope for {dt!r}')
+                if ladder_overridden and vmin_kv is not None and vmin_kv not in eff['ladder']:
+                    emit(
+                        f'{last_kv_where}.kv: variant {vname!r} min_kv {vmin_kv!r} '
+                        f'is not in effective kv.ladder {eff["ladder"]}'
+                    )
 
     # Rule 2: sibling overlay keys must not overlap
     children = node.get('overlays') or {}
@@ -983,9 +978,10 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, variants, va
             if globs_overlap(a, b):
                 problems.append(f'{path}.overlays: sibling keys {a!r} and {b!r} can match the same device_arch')
     for k, child in children.items():
+        higher = tuple(s for s in keys if s != k and _outranks_glob(s, k))
         _walk_overlay_node(
             child, f'{path}.overlays.{k}', backend, arch_globs + (k,), cur_path_nodes,
-            variants, variant_names, has_kv, base_kv, engine, problems,
+            forbidden + higher, base_gate, variants, variant_names, has_kv, base_kv, engine, problems,
         )
 
 
@@ -1022,9 +1018,10 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
         'bytes_per_token': dict(raw_kv.get('bytes_per_token') or {}) if has_kv and isinstance(raw_kv.get('bytes_per_token'), dict) else {},
     }
 
+    base_gate = (mdoc.get('base') or {}).get('min_tesserax') if isinstance(mdoc.get('base'), dict) else None
     for backend, node in (doc.get('overlays') or {}).items():
         _walk_overlay_node(
-            node, f'overlays.{backend}', backend, (), [],
+            node, f'overlays.{backend}', backend, (), [], (), base_gate,
             variants, variant_names, has_kv, base_kv, engine, problems,
         )
 

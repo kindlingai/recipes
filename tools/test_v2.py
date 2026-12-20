@@ -693,27 +693,60 @@ class V2ValidationTests(unittest.TestCase):
         }
         self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
 
-
-if __name__ == '__main__':
-    unittest.main()
-
     def test_rule4_kv_validation_skips_impossible_multinode_fabric_combinations(self):
         # A 2-node patch removes fp8 (variant min_kv = fp8), then the ring-scoped patch providing
         # the ONLY 2-node size restores fp8. (2, None) is impossible -> passes!
         m = valid_model()
         o = {
-            "schema": "2.0.0", "kind": "overlays", "model_id": "test-model",
-            "overlays": {
-                "cuda": {
-                    "scoped": [
-                        {"for": {"variant": "k4", "nodes": 2}, "kv": {"ladder": ["bf16"]}},
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'scoped': [
+                        {'for': {'variant': 'k4', 'nodes': 2}, 'kv': {'ladder': ['bf16']}},
                         {
-                            "for": {"variant": "k4", "nodes": 2, "fabric": "ring"},
-                            "kv": {"ladder": ["fp8"]},
-                            "size": {"device_bytes": 10_000_000_000, "disk_bytes": 20_000_000_000},
+                            'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'ring'},
+                            'kv': {'ladder': ['fp8']},
+                            'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
                         },
                     ],
                 },
             },
         }
         self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+
+    def test_rule4_kv_validation_skips_unreachable_intermediate_parent(self):
+        # Variant requires sm_121; parent cuda removes fp8 on 2-node ring, mandatory sm_121 child restores fp8.
+        m = valid_model()
+        m['variants'] = [{
+            'name': 'k4', 'label': 'K4', 'default': True, 'status': 'stable',
+            'min_kv': 'fp8',
+            'requires': {'backend': 'cuda', 'arch': 'sm_121'},
+            'weights': {'hf': PIN_A},
+            'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
+        }]
+        o = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'scoped': [
+                        {
+                            'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'ring'},
+                            'kv': {'ladder': ['bf16']},
+                            'size': {'device_bytes': 6_000_000_000, 'disk_bytes': 20_000_000_000},
+                        },
+                    ],
+                    'overlays': {
+                        'sm_121': {
+                            'scoped': [
+                                {'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'ring'}, 'kv': {'ladder': ['fp8']}},
+                            ],
+                        },
+                    },
+                },
+            },
+        }
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

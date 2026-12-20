@@ -100,6 +100,29 @@
       "status": "experimental"
     },
     {
+      "label": "EXLR8 dense overlay, INT4 head, MXFP4 experts",
+      "min_tesserax": ">=0.8.10",
+      "name": "exlr8-dense",
+      "note": "EXLR8 dense overlay with INT4 G32 LM head over native MXFP4 MoE experts.",
+      "requires": {
+        "backend": "cuda"
+      },
+      "serve": {
+        "head_dtype": "int4_g32",
+        "weight_dtype": "mxfp8"
+      },
+      "size": {
+        "device_bytes": 61834090080,
+        "disk_bytes": 64817594902
+      },
+      "status": "experimental",
+      "weights": {
+        "extra": {
+          "dense_overlay": "kindlingai/mistral-5-nano-95b-dense-exlr8@dc27400bdb22c24484fe6bb0a39b113f4e76c88b"
+        }
+      }
+    },
+    {
       "default": true,
       "label": "Q8_0 dense, INT4 G32 head, MXFP4 experts",
       "min_tesserax": ">=0.8.9",

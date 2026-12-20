@@ -1,5 +1,5 @@
-# @kindlingai/recipe (cli/): its smoke test (cli/smoke.sh: list, fetch, --history, an unknown id) against this
-# checkout on every change to cli/ or index.json, and on a tag cli/v<version> the same test, then npm publish.
+# @kindlingai/recipe (cli/): its smoke test (cli/smoke.sh) on every change to cli/, and on a tag cli/v<version> the
+# same test, then npm publish.
 # Publishing uses npm trusted publishing (OIDC): npmjs.com trusts this workflow (kindlingai/recipes, cli.yml, no
 # environment), so no npm token is stored, and npm adds the provenance attestation itself. It needs npm 11.5.1 or
 # later, hence Node 24 for the publish job; on npm 10 the publish fails with a misleading 404.
@@ -9,7 +9,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['cli/**', 'index.json', '.github/workflows/cli.yml']
+    paths: ['cli/**', '.github/workflows/cli.yml']
     tags: ['cli/v*']
 
 permissions:

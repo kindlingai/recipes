@@ -9,7 +9,7 @@ command -v rg > /dev/null || { echo 'check_vocab_literals: needs ripgrep (rg)' >
 names=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import vocab; print("|".join(sorted(vocab.load().workloads)))')
 q="[\"'\`]"
 if rg -n -U --no-heading "(?:${q}(?:${names})${q}[\\s,|]*){3}" \
-    -g '!index.json' -g '!index.v2.json' -g '!overlays.v2.json' \
+    -g '!index.v2.json' -g '!overlays.v2.json' \
     -g '!tools/test_*.py' -g '!**/node_modules/**'; then
   echo 'check_vocab_literals: a literal above lists tessera workloads by hand; read them from tools/vocab.py' \
     '(tessera cli.json) instead' >&2

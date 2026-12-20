@@ -1,18 +1,14 @@
-# The recipe index: index.json (what the Kindling site and npx @kindlingai/recipe read), the README's recipe tables
-# (both written by tools/build_index.py from each recipe's kindling.json), and each non-external recipe's docs/card.png
-# (drawn by tools/card.py from kindling.json).
-#   pull_request  validate every recipe, check that every card renders, and show the tables the merge would produce in
-#                 the job summary. Pull requests never carry the generated index files, so two recipe PRs never conflict
-#                 on them. The same `validate` job holds the folders listed in managed.json to the release bot
-#                 (tools/guard_managed.py, always the copy on the base branch), runs the tools' tests, runs the
-#                 lint over the cli repo's shared recipe vectors, and rejects hand-written workload lists; the main
-#                 ruleset requires it.
-#   push to main  validate, redraw any changed docs/card.png, regenerate the index, and commit when anything changed.
-#   schedule      also refresh external recipes' kindling.json from their own repos first (tools/sync_external.py).
+# The v2 recipe index: index.v2.json, overlays.v2.json, and the README's model table (all written by
+# tools/build_index.py from each model's model.json and overlays.json).
+#   pull_request  validate every v2 model and overlay document, guard release-bot PRs using the base branch's
+#                 tools/guard_managed.py, run the tools' unit tests, reject hand-written workload lists, and show the
+#                 table the merge would produce in the job summary. Pull requests never carry the generated index
+#                 files, so two model PRs never conflict on them; the main ruleset requires `validate`.
+#   push to main  validate, regenerate index.v2.json, overlays.v2.json, and README.md, and commit when anything changed.
 # The commit is pushed as kindling-release-bot (a GitHub App token from the RELEASE_PLEASE_APP_ID and
-# RELEASE_PLEASE_APP_PRIVATE_KEY secrets, as gr8's release workflow uses): the main ruleset requires pull requests,
-# GitHub Actions' own token cannot be a ruleset bypass actor, and the app is one. A push by the app runs this workflow
-# again; that run finds the cards and index current and commits nothing, so it does not loop.
+# RELEASE_PLEASE_APP_PRIVATE_KEY secrets): the main ruleset requires pull requests, GitHub Actions' own token cannot be
+# a ruleset bypass actor, and the app is one. A push by the app runs this workflow again; that run finds the index
+# current and commits nothing, so it does not loop.
 name: Index
 
 on:
@@ -40,7 +36,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
-      - name: Managed recipes change only through release pull requests
+      - name: Release pull requests change only model.json and overlays.json
         env:
           BASE_REF: ${{ github.base_ref }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
@@ -61,37 +57,16 @@ jobs:
           python3 "$trusted/tools/guard_managed.py" --base "origin/$BASE_REF" --head HEAD \
             --author "$AUTHOR" --head-repo "$HEAD_REPO" --base-repo "$BASE_REPO" --head-ref "$HEAD_REF"
       - run: pip install -r tools/requirements.txt
-      - id: tesserax
-        uses: ./.github/actions/tesserax
       - name: The tools' tests
         run: python3 -m unittest discover -s tools
-      # The shared recipe vectors live in the cli repo. Bump this ref when the cli tags new vectors; a tag before
-      # tests/recipe_vectors/managed.txt existed checks only the ok/ vectors.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          repository: kindlingai/cli
-          ref: v0.7.4
-          path: .cache/kindling-cli
-          sparse-checkout: tests/recipe_vectors
-          persist-credentials: false
-      - name: lint_recipe.py agrees with the cli's shared recipe vectors
-        env:
-          BIN: ${{ steps.tesserax.outputs.bin }}
-          RECIPE_VECTORS: .cache/kindling-cli/tests/recipe_vectors
-        run: |
-          if [ -f tools/lint_recipe.py ]; then
-            python3 tools/lint_recipe.py --tesserax "$BIN" --vectors "$RECIPE_VECTORS"
-            python3 -m unittest -v tools/test_recipe_vectors.py
-          fi
       - name: No hand-written workload lists
         run: |
           command -v rg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep; }
           sh tools/check_vocab_literals.sh
-      - name: Every recipe is valid; the tables and cards this would produce
+      - name: Every model is valid; the table this would produce
         run: |
           echo "## Recipe index after this change" >> "$GITHUB_STEP_SUMMARY"
           python3 tools/build_index.py --summary "$GITHUB_STEP_SUMMARY"
-          if [ -f tools/card.py ]; then python3 tools/card.py; fi
           git diff --stat
 
   publish:
@@ -114,47 +89,19 @@ jobs:
           echo "email=$(gh api "/users/$SLUG%5Bbot%5D" --jq .id)+${SLUG}[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          # build_index.py dates each recipe by the last commit touching it
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - run: pip install -r tools/requirements.txt
-      - name: Refresh external recipes
-        if: github.event_name != 'push'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ -f tools/sync_external.py ]; then
-            python3 tools/sync_external.py
-            git add -A -- '*/*/*/*/kindling.json'
-            # its own commit, before the index: each recipe's updated_at is the date of the last commit touching it
-            git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
-              -c user.email='${{ steps.bot.outputs.email }}' \
-              commit -q -m "Refresh external recipes from their repos" -m "tools/sync_external.py"
-          fi
-      - name: Redraw recipe cards
-        run: |
-          if [ -f tools/card.py ]; then
-            python3 tools/card.py
-            git add -A -- '*/*/*/*/docs/card.png'
-            # its own commit, before the index: each recipe's updated_at is the date of the last commit touching it,
-            # so committing changed cards before build_index.py keeps the bot push idempotent on the re-triggered run
-            git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
-              -c user.email='${{ steps.bot.outputs.email }}' \
-              commit -q -m "Redraw recipe cards" -m "tools/card.py after ${GITHUB_SHA:0:7}."
-          fi
       - name: Regenerate
         run: python3 tools/build_index.py --summary "$GITHUB_STEP_SUMMARY"
       - name: Commit the index when it changed, and push
         run: |
-          # the index commit touches no recipe folder, so it changes no recipe's updated_at
-          files=(index.v2.json overlays.v2.json README.md)
-          [ -f index.json ] && files=(index.json "${files[@]}")
-          git add "${files[@]}"
+          git add index.v2.json overlays.v2.json README.md
           git diff --cached --quiet || git -c user.name='${{ steps.bot.outputs.name }}' \
             -c user.email='${{ steps.bot.outputs.email }}' \
             commit -q -m "Update the recipe index" -m "tools/build_index.py after ${GITHUB_SHA:0:7}."
-          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then echo "index and cards unchanged"; exit 0; fi
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then echo "index unchanged"; exit 0; fi
           git push origin HEAD:main

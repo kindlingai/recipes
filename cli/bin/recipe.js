@@ -74,7 +74,22 @@ function readIndex(dir, rev) {
   try {
     text = git(["show", `${rev}:index.json`], { cwd: dir });
   } catch {
-    throw new Fail("this revision of the recipes repo has no index.json");
+    let hasV2 = false;
+    try {
+      git(["cat-file", "-e", `${rev}:index.v2.json`], { cwd: dir });
+      hasV2 = true;
+    } catch {}
+    if (hasV2) {
+      throw new Fail(
+        "v1 recipes (index.json) have been retired on this revision in favor of Recipes v2 (index.v2.json).\n" +
+          "Use the `kindling` CLI (which resolves v2 models from index.v2.json) or `tesserax --recipe kindling:<model> serve`.\n" +
+          "To fetch a historical v1 recipe, pass --ref <commit> pointing to a commit before v1 retirement.",
+      );
+    }
+    throw new Fail(
+      "this revision of the recipes repo has no index.json.\n" +
+        "For Recipes v2 (index.v2.json), use the `kindling` CLI; for historical v1 recipes, pass --ref <commit>.",
+    );
   }
   const index = JSON.parse(text);
   if (index.version !== 1 || !Array.isArray(index.recipes)) throw new Fail(`index.json version ${index.version} is not supported: update the CLI`);

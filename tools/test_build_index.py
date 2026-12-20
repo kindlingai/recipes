@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for tools/build_index.py (including v2-only mode with zero v1 files) and tools/changed_recipes.py."""
+"""Unit tests for tools/build_index.py and tools/changed_recipes.py (v2-only)."""
 import json
 import shutil
 import subprocess
@@ -15,7 +15,7 @@ import test_v2  # noqa: E402
 import vocab  # noqa: E402
 
 
-class BuildIndexV2OnlyTests(unittest.TestCase):
+class BuildIndexV2Tests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
@@ -36,16 +36,12 @@ class BuildIndexV2OnlyTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_v2_only_builds_index_overlays_and_readme_without_v1_files(self):
-        self.assertFalse(bi.has_v1(self.root))
-
-        # Check mode reports stale before writing
+    def test_v2_builds_index_overlays_and_readme(self):
         problems, stale, _ = bi.build(self.root, engine=self.engine, check=True)
         self.assertEqual(problems, [])
         self.assertEqual(set(stale), {'README.md', 'index.v2.json', 'overlays.v2.json'})
         self.assertFalse((self.root / 'index.json').exists())
 
-        # Write mode creates index.v2.json, overlays.v2.json, updates README.md, and does not create index.json
         summary = self.root / 'summary.md'
         problems, stale, msg = bi.build(self.root, engine=self.engine, check=False, summary=summary)
         self.assertEqual(problems, [])
@@ -69,32 +65,24 @@ class BuildIndexV2OnlyTests(unittest.TestCase):
         self.assertIn('1,048,576', readme)
         self.assertIn('[**Test Model**](test-model)', summary.read_text())
 
-        # Second check passes with nothing stale
         problems, stale, _ = bi.build(self.root, engine=self.engine, check=True)
         self.assertEqual(problems, [])
         self.assertEqual(stale, [])
 
-    def test_v2_only_rejects_invalid_workload(self):
+    def test_rejects_invalid_workload(self):
         m = test_v2.valid_model()
         m['model']['workload'] = 'not-a-real-workload'
         (self.root / 'test-model' / 'model.json').write_text(json.dumps(m, indent=2) + '\n')
         problems, _, _ = bi.build(self.root, engine=self.engine, check=True)
         self.assertTrue(any('model.workload' in p for p in problems), problems)
 
-    def test_v1_recipes_without_hardware_json_fails_cleanly(self):
-        v1_dir = self.root / 'demo' / 'rtx-5090' / '1x' / 'exlr8-tessera'
-        v1_dir.mkdir(parents=True)
-        (v1_dir / 'kindling.json').write_text('{}\n')
-        self.assertTrue(bi.has_v1(self.root))
-        problems, _, _ = bi.build(self.root, engine=self.engine, check=True)
-        self.assertTrue(any('hardware.json is missing' in p for p in problems), problems)
-
-    def test_changed_recipes_returns_empty_when_no_v1_folders_exist(self):
+    def test_changed_recipes_selects_v2_models(self):
         subprocess.run(['git', 'init', '-q', '-b', 'main'], cwd=self.root, check=True)
         subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A'], cwd=self.root, check=True)
         subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'init'],
                        cwd=self.root, check=True)
-        self.assertEqual(cr.select(self.root, all_recipes_flag=True), [])
+        self.assertEqual(cr.select(self.root, all_models_flag=True), ['test-model'])
+        self.assertEqual(cr.select(self.root, model_id='test-model'), ['test-model'])
         self.assertEqual(cr.select(self.root, base_rev='HEAD'), [])
 
 

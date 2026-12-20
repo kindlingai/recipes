@@ -12,29 +12,45 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 
-node "$cli" --repo "$repo" --list > list.txt
-id=$(awk 'NR == 1 { print $1 }' list.txt)
-path=$(awk 'NR == 1 { print $NF }' list.txt)
-echo "list: $(wc -l < list.txt | tr -d ' ') recipes, first $id ($path)"
+if [ -f "$repo/index.json" ]; then
+  node "$cli" --repo "$repo" --list > list.txt
+  id=$(awk 'NR == 1 { print $1 }' list.txt)
+  path=$(awk 'NR == 1 { print $NF }' list.txt)
+  echo "list: $(wc -l < list.txt | tr -d ' ') recipes, first $id ($path)"
 
-node "$cli" --repo "$repo" "$id" > /dev/null
-[ -f "$id/kindling.json" ] || { echo "fetch: $id/kindling.json missing"; exit 1; }
-[ ! -e "$id/.git" ] || { echo "fetch: $id should not be a git repo"; exit 1; }
-if [ -f "$id/.env.example" ]; then cmp -s "$id/.env.example" "$id/.env" || { echo "fetch: .env is not .env.example"; exit 1; }; fi
-mkdir ref && git -C "$repo" archive HEAD "$path" | tar -x -C ref
-diff -r -x .env "ref/$path" "$id" > /dev/null || { echo "fetch: $id differs from $path at HEAD"; exit 1; }
-echo "fetch: $id matches $path"
+  node "$cli" --repo "$repo" "$id" > /dev/null
+  [ -f "$id/kindling.json" ] || { echo "fetch: $id/kindling.json missing"; exit 1; }
+  [ ! -e "$id/.git" ] || { echo "fetch: $id should not be a git repo"; exit 1; }
+  if [ -f "$id/.env.example" ]; then cmp -s "$id/.env.example" "$id/.env" || { echo "fetch: .env is not .env.example"; exit 1; }; fi
+  mkdir ref && git -C "$repo" archive HEAD "$path" | tar -x -C ref
+  diff -r -x .env "ref/$path" "$id" > /dev/null || { echo "fetch: $id differs from $path at HEAD"; exit 1; }
+  echo "fetch: $id matches $path"
 
-node "$cli" --repo "$repo" --history "$path" hist > /dev/null
-[ "$(git -C hist rev-parse --abbrev-ref HEAD)" = main ] || { echo "history: not on main"; exit 1; }
-[ -z "$(git -C hist status --porcelain)" ] || { echo "history: work tree not clean"; exit 1; }
-[ "$(git -C hist rev-parse HEAD:kindling.json)" = "$(git -C "$repo" rev-parse "HEAD:$path/kindling.json")" ] \
-  || { echo "history: kindling.json is not the repo's"; exit 1; }
-echo "history: $(git -C hist rev-list --count HEAD) commits"
+  node "$cli" --repo "$repo" --history "$path" hist > /dev/null
+  [ "$(git -C hist rev-parse --abbrev-ref HEAD)" = main ] || { echo "history: not on main"; exit 1; }
+  [ -z "$(git -C hist status --porcelain)" ] || { echo "history: work tree not clean"; exit 1; }
+  [ "$(git -C hist rev-parse HEAD:kindling.json)" = "$(git -C "$repo" rev-parse "HEAD:$path/kindling.json")" ] \
+    || { echo "history: kindling.json is not the repo's"; exit 1; }
+  echo "history: $(git -C hist rev-list --count HEAD) commits"
 
-if node "$cli" --repo "$repo" no-such-recipe 2> err.txt; then echo "unknown id: exit 0"; exit 1; fi
-grep -q "no recipe no-such-recipe" err.txt || { echo "unknown id: $(cat err.txt)"; exit 1; }
-echo "unknown id: refused"
+  if node "$cli" --repo "$repo" no-such-recipe 2> err.txt; then echo "unknown id: exit 0"; exit 1; fi
+  grep -q "no recipe no-such-recipe" err.txt || { echo "unknown id: $(cat err.txt)"; exit 1; }
+  echo "unknown id: refused"
+else
+  if node "$cli" --repo "$repo" --list > /dev/null 2> retired-list.err; then
+    echo "retired repo --list: expected non-zero exit"; exit 1
+  fi
+  grep -q "index.v2.json" retired-list.err || { echo "retired repo --list missing v2 guidance: $(cat retired-list.err)"; exit 1; }
+  grep -q "kindling" retired-list.err || { echo "retired repo --list missing kindling CLI guidance: $(cat retired-list.err)"; exit 1; }
+  grep -q -- "--ref" retired-list.err || { echo "retired repo --list missing --ref guidance: $(cat retired-list.err)"; exit 1; }
+
+  if node "$cli" --repo "$repo" glm-5.3-exlr8-3x-spark > /dev/null 2> retired-fetch.err; then
+    echo "retired repo fetch: expected non-zero exit"; exit 1
+  fi
+  grep -q "index.v2.json" retired-fetch.err || { echo "retired repo fetch missing v2 guidance: $(cat retired-fetch.err)"; exit 1; }
+  grep -q -- "--ref" retired-fetch.err || { echo "retired repo fetch missing --ref guidance: $(cat retired-fetch.err)"; exit 1; }
+  echo "retired repo: actionable v2 + --ref guidance ok"
+fi
 
 # A generated recipe: fetched whole, no .env made, the hint names tesserax and no README; a retired one still resolves.
 fix="$work/fixture"

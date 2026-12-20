@@ -1,6 +1,6 @@
 # The rules that decide what a pull request may change. The release bot's pull requests touch none of these paths
-# (tools/guard_managed.py rejects them), so they never wait on a code owner. managed.json and the recipe folders have
-# no owner here on purpose.
+# (tools/guard_managed.py rejects them), so they never wait on a code owner. <model>/model.json and
+# <model>/overlays.json have no owner here on purpose.
 /.github/ @adapt-ai-systems
 /tools/ @adapt-ai-systems
 /schema/ @adapt-ai-systems

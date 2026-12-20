@@ -1,37 +1,37 @@
-# @kindlingai/recipe
+# @kindlingai/recipe (retired — v1 recipes only)
 
-One recipe from [kindlingai/recipes](https://github.com/kindlingai/recipes) in a folder of its own, ready to run.
+> **Status: retired for current `main`.** Recipes v1 (`index.json` and per-hardware folders) have been retired in favor
+> of Recipes v2 (`index.v2.json` and `overlays.v2.json`). Use the `kindling` CLI (which resolves Recipes v2 from
+> `index.v2.json`) or launch models directly with `tesserax --recipe kindling:<model> serve`.
+
+`@kindlingai/recipe` fetches historical v1 recipes from commits of
+[kindlingai/recipes](https://github.com/kindlingai/recipes) that still contain `index.json`, using `--ref <commit>`:
 
 ```bash
-npx @kindlingai/recipe glm-5.3-exlr8-3x-spark      # ./glm-5.3-exlr8-3x-spark, with .env copied from .env.example
-npx @kindlingai/recipe --list                       # every recipe: id, hardware, status, path
+npx @kindlingai/recipe --ref <v1-commit> --list
+npx @kindlingai/recipe --ref <v1-commit> <id>
 ```
 
-Then follow the recipe's README: usually edit `.env`, then `docker compose up -d`. A native Tessera recipe may be only
-`recipe.toml` and `kindling.json`; run it with `tesserax --recipe <dir>`.
+Running against current `main` (which has no `index.json`) exits with guidance pointing to the `kindling` CLI and
+`--ref <commit>`.
 
 | Option | |
 |---|---|
-| `<id\|path> [dir]` | the recipe, by id (`glm-5.3-exlr8-3x-spark`) or path (`glm-5.3/dgx-spark/3x/exlr8-gr8`); `dir` defaults to `./<id>` and must be empty or absent |
-| `--history` | make `<dir>` a git repo of the recipe's own history, the folder as its root: the old repo's commits (same ids and tags) followed by the recipe's commits in kindlingai/recipes |
-| `--ref <ref>` | a branch, tag or commit of kindlingai/recipes |
+| `<id\|path> [dir]` | the historical v1 recipe, by id or path; `dir` defaults to `./<id>` and must be empty or absent |
+| `--history` | make `<dir>` a git repo of the recipe's own history, the folder as its root |
+| `--ref <ref>` | a historical branch, tag, or commit of kindlingai/recipes containing `index.json` |
 | `--repo <url>` | a fork or local clone of kindlingai/recipes |
-
-External recipes (those that live in their own repo, `status: external` in the index) are cloned from that repo.
 
 ## How it works
 
 It needs git and Node 18 or newer, and has no dependencies. It reads `index.json` from a shallow, blobless clone of
-kindlingai/recipes, finds the recipe, sparse-checks-out only its folder and moves it into place, so it downloads that
-folder's files and nothing else. `--history` clones the whole repo instead and runs `git filter-branch
---subdirectory-filter` on the folder; for a recipe adopted from its own repo it grafts the result onto that repo's
-history, rewriting only the commits made since the move.
+the requested `--ref`, finds the v1 recipe, sparse-checks-out only its folder, and moves it into place. `--history`
+clones the full history and runs `git filter-branch --subdirectory-filter` on the folder.
 
 ## Development
 
 ```bash
-node bin/recipe.js --repo .. --list     # against this checkout's committed index.json
-sh smoke.sh                             # list, fetch, --history and an unknown id, against this checkout
+sh smoke.sh   # verifies retirement guidance against current main plus historical v1 fixture checks
 ```
 
 Releases: bump `version` in `package.json`, merge, then push a tag `cli/v<version>`; `.github/workflows/cli.yml`

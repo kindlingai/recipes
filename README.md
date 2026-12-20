@@ -1,209 +1,101 @@
 # Kindling recipes
 
-Launch recipes for serving large models on DGX Spark (GB10) boxes and single GPUs: each one pins an engine, a
-checkpoint and the settings we measured, with the numbers in its `kindling.json`. The tables below and the cards on
-[kindlingai.dev](https://www.kindlingai.dev) are both generated from those files.
+Schema v2 model and hardware overlay definitions for [Tessera](https://github.com/kindlingai/tessera): each model
+publishes `<model>/model.json` and `<model>/overlays.json` pinning weights, sizing, and backend/architecture overlays,
+and `tesserax` resolves the best configuration for your machine automatically. The model table below,
+[`index.v2.json`](index.v2.json), and [`overlays.v2.json`](overlays.v2.json) are generated from those files.
 
-## Run a recipe
+## Run a model
 
-```bash
-npx @kindlingai/recipe glm-5.3-exlr8-3x-spark    # writes ./glm-5.3-exlr8-3x-spark with only that recipe, .env ready to edit
-npx @kindlingai/recipe --list                     # every recipe id
-```
-
-Then follow the recipe's own README (usually: edit `.env`, `docker compose up -d`). A native Tessera recipe may hold only `recipe.toml` and `kindling.json`; run it with `tesserax --recipe <dir>`. `--history` also brings the
-recipe's git history (the folder's commits only); `npx @kindlingai/recipe --help` has the rest.
-
-Without Node, a sparse clone fetches one folder:
+Install `tesserax` and launch any model directly:
 
 ```bash
-git clone --filter=blob:none --sparse https://github.com/kindlingai/recipes && cd recipes
-git sparse-checkout set glm-5.3/dgx-spark/3x/exlr8-gr8 && cd glm-5.3/dgx-spark/3x/exlr8-gr8
+curl -LsSf https://tessera.kindlingai.dev/install | sh
+tesserax --recipe kindling:qwen4-35b-a3b serve
 ```
 
-## Scoreboard
+## Models
 
 <!-- recipes:index:start -->
-<!-- Written by tools/build_index.py from each recipe's kindling.json and models.json. Edits here are overwritten. -->
+<!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-137 recipes across 34 models and 16 hardware targets. Default config per recipe, all speeds in tok/s: **C1 Decode** is single-session decode (code workload), **C4 Decode** is 4-session aggregate decode (per-stream in parentheses when measured, or closest measured concurrency), **Prefill** is cold prefill at 8K (other prompt length noted), and **Max context** is the longest request (tokens).
+40 models (75 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
-| Model | Size | Hardware | C1 Decode | C4 Decode | Prefill | Max context | Engine | Build | Recipe | Status |
-|---|---|---|---|---|---|---|---|---|---|---|
-| [**Amazon Ergo**](amazon-ergo/dgx-spark/4x/exlr8-tessera) | – | 4× DGX Spark (GB10) | 36.5 | 76.5 | 1,315.5 | 131,072 | tessera | Stock EP · EXLR8 2.5 · 1.31M FP8 KV · DFlash | [`amazon-ergo-exlr8-tessera-4x-spark`](amazon-ergo/dgx-spark/4x/exlr8-tessera) | stable |
-| [**Clef-2**](clef-2/dgx-spark/1x/exlr8-tessera) | 56.8B-A3.1B | 1× DGX Spark (GB10) | 5.3 dec/s (187.8 ms) | 6 dec/s (589.1 ms) | – | 16,384 | tessera | Tessera CUDA · EXLR8 k4, MXFP8 dense, FP8 KV, 8 slots | [`clef-2-exlr8-tessera-1x-spark`](clef-2/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**Clef-2**](clef-2/rtx-3090/1x/exlr8-tessera) | 56.8B-A3.1B | 1× RTX 3090 (24 GB) | 5 dec/s (198.7 ms) | – | – | 16,384 | tessera | Tessera CUDA · EXLR8 k4, BF16 compute, FP8 KV, 2 slots | [`clef-2-exlr8-tessera-1x-rtx3090`](clef-2/rtx-3090/1x/exlr8-tessera) | experimental |
-| [**Clef-2**](clef-2/rtx-4090/1x/exlr8-tessera) | 56.8B-A3.1B | 1× RTX 4090 (24 GB) | 9.5 dec/s (105.5 ms) | – | – | 16,384 | tessera | Tessera CUDA · EXLR8 k4, BF16 compute, FP8 KV, 2 slots | [`clef-2-exlr8-tessera-1x-rtx4090`](clef-2/rtx-4090/1x/exlr8-tessera) | experimental |
-| [**Clef-2**](clef-2/rtx-5090/1x/exlr8-tessera) | 56.8B-A3.1B | 1× RTX 5090 | 15.1 dec/s (66.4 ms) | – | – | 16,384 | tessera | Tessera CUDA · EXLR8 k4, BF16 compute, FP8 KV, 4 slots | [`clef-2-exlr8-tessera-1x-rtx5090`](clef-2/rtx-5090/1x/exlr8-tessera) | experimental |
-| [**Clef-2**](clef-2/strix-halo/1x/exlr8-tessera) | 56.8B-A3.1B | 1× Strix Halo (Ryzen AI Max+ 395) | 2.1 dec/s (467.3 ms) | 2.9 dec/s (945.6 ms) | – | 16,384 | tessera | Tessera ROCm · EXLR8 k4p5, Q8_0 dense, FP8 KV, 8 slots | [`clef-2-exlr8-tessera-1x-strix-halo`](clef-2/strix-halo/1x/exlr8-tessera) | experimental |
-| [**DeepSeek-V4.1-Flash**](deepseek-v4.1-flash/dgx-spark/4x/exlr8-gr8) | 763B | 4× DGX Spark (GB10) | 137.5 | 202.9 (C8) | 7,720 (32K) | 327,670 | gr8 v1.3.1 | exlr8 native, fp8 KV, fast mode | [`deepseek-v4.1-flash-exlr8-4x-spark`](deepseek-v4.1-flash/dgx-spark/4x/exlr8-gr8) | stable |
-| [**DeepSeek-V4.1-Flash-1214**](deepseek-v4.1-flash-1214/dgx-spark/4x/native-tessera) | 763B | 4× DGX Spark (GB10) | 119.3 | 147.3 (45.2/s) | 5,069 | 1,048,576 | tessera | Tessera v0.8.13 · TP=4 · Native MXFP4/FP8 · 9.12M NVFP4 KV · 3L MTP · Vision | [`deepseek-v4.1-flash-1214-native-tessera-4x-spark`](deepseek-v4.1-flash-1214/dgx-spark/4x/native-tessera) | stable |
-| [**Drama 3**](drama-3/dgx-spark/1x/exlr8-gr8) | 35.9B-A3.0B | 1× DGX Spark (GB10) | 83.2 | 175.2 (43.8/s) | – | 4,096 | gr8 v1.7.0 | exlr8 bit300, native CUDA TTS + codec | [`drama-3-exlr8-1x-spark`](drama-3/dgx-spark/1x/exlr8-gr8) | stable |
-| [**Drama 3**](drama-3/dgx-spark/1x/exlr8-tessera) | 35.9B-A3.0B | 1× DGX Spark (GB10) | – | – | – | 4,096 | tessera | Tessera CUDA, exlr8 bit300, text to speech | [`drama-3-exlr8-tessera-1x-spark`](drama-3/dgx-spark/1x/exlr8-tessera) | stable |
-| [**EmbeddingGemma 2**](embeddinggemma-2/dgx-spark/1x/exlr8-tessera) | 740M | 1× DGX Spark (GB10) | – | – | – | 1,024 | tessera | Tessera CUDA · exlr8 K4, 768-dim text embeddings | [`embeddinggemma-2-exlr8-tessera-1x-dgx-spark`](embeddinggemma-2/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**EmbeddingGemma 2**](embeddinggemma-2/mac-mini-m4/1x/exlr8-tessera) | 740M | 1× Mac mini (M4) | – | – | – | 1,024 | tessera | Tessera Metal · exlr8 K4, 768-dim text embeddings | [`embeddinggemma-2-exlr8-tessera-1x-mac-mini-m4`](embeddinggemma-2/mac-mini-m4/1x/exlr8-tessera) | experimental |
-| [**EmbeddingGemma 2**](embeddinggemma-2/strix-halo/1x/exlr8-tessera) | 740M | 1× Strix Halo (Ryzen AI Max+ 395) | – | – | – | 1,024 | tessera | Tessera ROCm · exlr8 K4, 768-dim text embeddings | [`embeddinggemma-2-exlr8-tessera-1x-strix-halo`](embeddinggemma-2/strix-halo/1x/exlr8-tessera) | experimental |
-| [**GLM-5.3**](glm-5.3/dgx-spark/2x/exlr8-gr8) | 744B | 2× DGX Spark (GB10) | 47 | 49.5 (14.6/s) | 443 | 172,032 | gr8 v1.6.0 | exlr8 bit225, 4-bit MLA latent KV, INT4 DFlash + 48 GB SSD KV | [`glm-5.3-exlr8-2x-spark`](glm-5.3/dgx-spark/2x/exlr8-gr8) | stable |
-| [**GLM-5.3**](glm-5.3/dgx-spark/3x/exlr8-gr8) | 744B | 3× DGX Spark (GB10) | 51.6 | 77.5 (27.4/s) | 764 | 393,210 | gr8 v1.1.1 | exlr8 bit273, int4 KV, 384K context | [`glm-5.3-exlr8-3x-spark`](glm-5.3/dgx-spark/3x/exlr8-gr8) | stable |
-| [**GLM-5.3**](glm-5.3/dgx-spark/4x/exlr8-fp8kv-gr8) | 744B | 4× DGX Spark (GB10) | 67.5 | 75.3 (23.1/s) | 1,686 | 655,346 | gr8 v1.2.0 | exlr8 bit325, pure FP8 KV, 640K pool, uncapped exact MoE | [`glm-5.3-exlr8-fp8kv-4x-spark`](glm-5.3/dgx-spark/4x/exlr8-fp8kv-gr8) | stable |
-| [**GLM-5.3**](glm-5.3/dgx-spark/4x/exlr8-gr8) | 744B | 4× DGX Spark (GB10) | 67.1 | 89.1 (27.7/s) | 1,448 | 1,048,576 | gr8 v1.6.0 | exlr8 bit325, int4 KV, 1M context, DFlash2 drafter | [`glm-5.3-exlr8-4x-spark`](glm-5.3/dgx-spark/4x/exlr8-gr8) | stable |
-| [**GLM-5.3**](glm-5.3/dgx-spark/4x/exlr8-k4-gr8) | 744B | 4× DGX Spark (GB10) | 60.8 | 62.3 (20.4/s) | 1,530 | 442,354 | gr8 v1.1.1 | exlr8 bit387 (K4), int4 KV, pure quality | [`glm-5.3-exlr8-k4-4x-spark`](glm-5.3/dgx-spark/4x/exlr8-k4-gr8) | stable |
-| [**GLM-5.3**](glm-5.3/dgx-spark/4x/exlr8-tessera) | 744B | 4× DGX Spark (GB10) | 44.6 | 69.7 (20.6/s) | 1,750.3 | 163,840 | tessera | EXLR8 bit387 · TP=4 · 160K FP8 KV · KFly · Vision | [`glm-5.3-exlr8-tessera-4x-spark`](glm-5.3/dgx-spark/4x/exlr8-tessera) | stable |
-| [**GLM-5.3**](glm-5.3/dgx-spark/5x/exlr8-gr8) | 744B | 5× DGX Spark (GB10) | 68.9 | 104.2 (36.6/s) | 1,937 | 983,034 | gr8 v1.1.1 | exlr8 bit325, int4 KV, 983K context | [`glm-5.3-exlr8-5x-spark`](glm-5.3/dgx-spark/5x/exlr8-gr8) | stable |
-| [**GLM-5.3**](glm-5.3/dgx-spark/6x/exlr8-fp8kv-gr8) | 744B | 6× DGX Spark (GB10) | 78 | 101.3 (31.9/s) | 2,016 | 1,048,576 | gr8 v1.2.0 | exlr8 bit325, pure FP8 KV, 1.51M pool (1M ctx), uncapped exact MoE | [`glm-5.3-exlr8-fp8kv-6x-spark`](glm-5.3/dgx-spark/6x/exlr8-fp8kv-gr8) | stable |
-| [**GLM-5.3**](glm-5.3/dgx-spark/6x/exlr8-gr8) | 744B | 6× DGX Spark (GB10) | 78.8 | 119.5 (41.2/s) | 2,296 | 1,048,576 | gr8 v1.6.0 | exlr8 bit325, int4 KV, 1M context (2.18M pool) | [`glm-5.3-exlr8-6x-spark`](glm-5.3/dgx-spark/6x/exlr8-gr8) | stable |
-| [**GLM-5.3-Flash**](glm-5.3-flash/dgx-spark/1x/exlr8-gr8) | 320B-A18B | 1× DGX Spark (GB10) | 53.8 | 53.4 | 995 | 262,144 | gr8 v1.2.0 | exlr8 bit201, int4 KV | [`glm-5.3-flash-exlr8-1x-spark`](glm-5.3-flash/dgx-spark/1x/exlr8-gr8) | stable |
-| [**GLM-5.3-Flash**](glm-5.3-flash/dgx-spark/1x/exlr8-tessera) | 320B-A18B | 1× DGX Spark (GB10) | 50.5 | 65.8 (24.9/s) | 1,327 | 524,288 | tessera | Tessera v0.7.5 · EXLR8 bit248 · 512K FP8 KV · 8 slots · DFlash2 · Vision (fast: bit201, 2M FP8 KV) | [`glm-5.3-flash-exlr8-tessera-1x-spark`](glm-5.3-flash/dgx-spark/1x/exlr8-tessera) | stable |
-| [**GLM-5.3-Flash**](glm-5.3-flash/dgx-spark/2x/exlr8-gr8) | 320B-A18B | 2× DGX Spark (GB10) | 76.5 | 82.9 | 1,670 | 262,144 | gr8 v1.2.0 | exlr8 bit349, int4 KV | [`glm-5.3-flash-exlr8-2x-spark`](glm-5.3-flash/dgx-spark/2x/exlr8-gr8) | stable |
-| [**GLM-5.3-Flash**](glm-5.3-flash/dgx-spark/2x/exlr8-tessera) | 320B-A18B | 2× DGX Spark (GB10) | 71.7 | 91.6 (31.1/s) | 1,951 | 1,048,576 | tessera | Tessera v0.8.3 · TP=2 EXLR8 bit429 · MXFP8 dense · 2M FP8 KV · DFlash2 · Guided · Vision (fast: bit349; bf16-kv; int4-kv) | [`glm-5.3-flash-exlr8-tessera-2x-spark`](glm-5.3-flash/dgx-spark/2x/exlr8-tessera) | stable |
-| [**GLM-5.3-Flash**](glm-5.3-flash/dgx-spark/4x/exlr8-vllm) | 320B-A18B | 4× DGX Spark (GB10) | 117.3 | 148 | 4,934 (32K) | 524,288 | vllm | NVFP4 | [`glm-5.3-flash-exlr8-gx10`](glm-5.3-flash/dgx-spark/4x/exlr8-vllm) | external |
-| [**GLM-5.3-Flash**](glm-5.3-flash/mac-studio/1x/exlr8-tessera) | 320B-A18B | 1× Mac Studio (Apple Silicon) | 98.8 | 111.8 (37.1/s) | 1,133 | 1,048,576 | tessera | Tessera Metal 4 · EXLR8 bit349 (256 GB), bit248 (128 GB) & bit429 (512 GB), 1M ctx, DFlash2, Vision | [`glm-5.3-flash-exlr8-tessera-1x-mac-studio`](glm-5.3-flash/mac-studio/1x/exlr8-tessera) | stable |
-| [**GLM-5.3-Flash**](glm-5.3-flash/rtx-pro-6000/1x/exlr8-tessera) | 320B-A18B | 1× RTX PRO 6000 Blackwell (96 GB) | 246.1 | 276.4 (97/s) | 4,025 | 1,048,576 | tessera | Tessera · EXLR8 bit201, 1M ctx / 1M INT4 KV, 8 slots, DFlash2 | [`glm-5.3-flash-exlr8-tessera-1x-rtx-pro-6000`](glm-5.3-flash/rtx-pro-6000/1x/exlr8-tessera) | stable |
-| [**GLM-5.3-Flash**](glm-5.3-flash/rtx-pro-6000/2x/exlr8-tessera) | 320B-A18B | 2× RTX PRO 6000 Blackwell (96 GB) | 303.5 | 402.3 (147.1/s) | 6,656 | 786,432 | tessera | Tessera v0.8.0 · EXLR8 bit414 · 768K FP8 KV · DFlash2 · Vision | [`glm-5.3-flash-exlr8-tessera-2x-rtx-pro-6000`](glm-5.3-flash/rtx-pro-6000/2x/exlr8-tessera) | stable |
-| [**Hy4-flash**](hy4-flash/dgx-spark/1x/exlr8-tessera) | 220B-A12B | 1× DGX Spark (GB10) | 44.2 | 65.8 (23.2/s) | 1,251 | 1,048,576 | tessera | Tessera · EXLR8 k4, 5M INT4 KV, BatchDfly + Prefix Reuse | [`hy4-flash-exlr8-tessera-1x-spark`](hy4-flash/dgx-spark/1x/exlr8-tessera) | stable |
-| [**Hy4-flash**](hy4-flash/dgx-spark/2x/exlr8-tessera) | 220B-A12B | 2× DGX Spark (GB10) | 68.2 | 118.8 (39.4/s) | 1,471 | 1,048,576 | tessera | Tessera · TP=2 EXLR8 k4, 11M INT4 KV, BatchDfly + Prefix Reuse | [`hy4-flash-exlr8-tessera-2x-spark`](hy4-flash/dgx-spark/2x/exlr8-tessera) | stable |
-| [**Hy4-flash**](hy4-flash/mac-studio/1x/exlr8-tessera) | 220B-A12B | 1× Mac Studio (Apple Silicon) | 103.1 | 148.2 (50.3/s) | 1,463 | 1,048,576 | tessera | Tessera Metal · EXLR8 k4, 4M BF16 KV, BatchDfly + Prefix Reuse (256 GB Mac Studio) | [`hy4-flash-exlr8-tessera-1x-mac-studio`](hy4-flash/mac-studio/1x/exlr8-tessera) | stable |
-| [**Hy4-flash**](hy4-flash/rtx-pro-6000/1x/exlr8-tessera) | 220B-A12B | 1× RTX PRO 6000 Blackwell (96 GB) | 203.5 | 316.4 (113.6/s) | 3,908 | 1,048,576 | tessera | Tessera · EXLR8 bit350-v3, 3M INT4 KV, BatchDfly + Prefix Reuse | [`hy4-flash-exlr8-tessera-1x-rtx-pro-6000`](hy4-flash/rtx-pro-6000/1x/exlr8-tessera) | stable |
-| [**Inkling-2-Mini**](inkling-2-mini/dgx-spark/1x/exlr8-bit325-tessera) | 26.4B-A3.4B | 1× DGX Spark (GB10) | 101.1 | 169.7 (50.9/s) | 2,749 | 1,048,576 | tessera | Tessera · EXLR8 bit325, MXFP8, FP8 KV 4M, DFlash2, 8 slots up to 1M context | [`inkling-2-mini-exlr8-bit325-tessera-1x-spark`](inkling-2-mini/dgx-spark/1x/exlr8-bit325-tessera) | experimental |
-| [**Inkling-2-Mini**](inkling-2-mini/dgx-spark/1x/exlr8-gr8) | 26.4B-A3.4B | 1× DGX Spark (GB10) | 109.3 | 200.6 (67.3/s) | 3,328 | 1,048,576 | gr8 v1.7.1 | exlr8 bit225, DFlash, FP8 KV (1M / 2.62M pool) | [`inkling-2-mini-exlr8-1x-spark`](inkling-2-mini/dgx-spark/1x/exlr8-gr8) | stable |
-| [**Inkling-2-Mini**](inkling-2-mini/dgx-spark/1x/exlr8-tessera) | 26.4B-A3.4B | 1× DGX Spark (GB10) | 125 | 207.8 (70.7/s) | 2,815 | 1,048,576 | tessera | Tessera · EXLR8 bit225, MXFP8, FP8 KV 5.24M, DFlash2, 8 slots up to 1M context | [`inkling-2-mini-exlr8-tessera-1x-spark`](inkling-2-mini/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**Inkling-2-Mini**](inkling-2-mini/mac-mini-m4/1x/exlr8-tessera) | 26.4B-A3.4B | 1× Mac mini (M4) | 39.7 | 51.8 (15.8/s) | 248 | 262,144 | tessera | Tessera Metal · EXLR8 bit225, MXFP8 head, FP8 KV 262K, DFlash2, 4 slots | [`inkling-2-mini-exlr8-tessera-1x-mac-mini-m4`](inkling-2-mini/mac-mini-m4/1x/exlr8-tessera) | experimental |
-| [**Inkling-2-Mini**](inkling-2-mini/mac-mini-m4-pro/1x/exlr8-tessera) | 26.4B-A3.4B | 1× Mac mini (M4 Pro) | 34.3 | 61.6 (15.4/s) | – | 32,768 | tessera | Tessera Metal · EXLR8 bit225, DFlash | [`inkling-2-mini-exlr8-tessera-1x-mac-mini-m4-pro`](inkling-2-mini/mac-mini-m4-pro/1x/exlr8-tessera) | stable |
-| [**Inkling-2-Mini**](inkling-2-mini/mac-studio/1x/exlr8-bit325-tessera) | 26.4B-A3.4B | 1× Mac Studio (Apple Silicon) | 169.8 | 279.7 (81.8/s) | 3,090 | 1,048,576 | tessera | Tessera Metal · EXLR8 bit325, BF16 KV, DFlash2, 8 slots up to 1M context | [`inkling-2-mini-exlr8-bit325-tessera-1x-mac-studio`](inkling-2-mini/mac-studio/1x/exlr8-bit325-tessera) | experimental |
-| [**Inkling-2-Mini**](inkling-2-mini/rtx-5090/1x/exlr8-gr8) | 26.4B-A3.4B | 1× RTX 5090 | 328.1 | 777 (213.8/s) | 9,580 | 65,536 | gr8 main@2c221e9 | exlr8, DFlash, 262K KV | [`inkling-2-mini-exlr8-1x-rtx5090`](inkling-2-mini/rtx-5090/1x/exlr8-gr8) | stable |
-| [**Inkling-2-Mini**](inkling-2-mini/rtx-5090/1x/exlr8-tessera) | 26.4B-A3.4B | 1× RTX 5090 | 363.8 | 554.4 (176.7/s) | 17,785 | 1,048,576 | tessera | Tessera · EXLR8 bit225, FP8 KV, 1M Context, DFlash | [`inkling-2-mini-exlr8-tessera-1x-rtx5090`](inkling-2-mini/rtx-5090/1x/exlr8-tessera) | stable |
-| [**Kimi K3.1 Pro**](kimi-k3.1-pro/dgx-spark/4x/exlr8-tessera) | 2.8T-A104B | 4× DGX Spark (GB10) | 21.9 | 59.8 | 519.3 | 131,072 | tessera | TP=4 · EXLR8 K1.0+K3 · 196K int4 KV · DSpark | [`kimi-k3.1-pro-exlr8-tessera-4x-spark`](kimi-k3.1-pro/dgx-spark/4x/exlr8-tessera) | experimental |
-| [**Kimi-K3.1-Pro**](kimi-k3.1-pro/dgx-spark/6x/exlr8-tessera) | 2.8T-A104B | 6× DGX Spark (GB10) | 52.2 | 58.2 (14.5/s) | 626 | 114,688 | tessera | Tessera · TP=6 EXLR8 k1p5, MXFP8 dense, 4x 112K INT4 KV, DSpark | [`kimi-k3.1-pro-exlr8-tessera-6x-spark`](kimi-k3.1-pro/dgx-spark/6x/exlr8-tessera) | stable |
-| [**Mistral 5 Flash**](mistral-5-flash/dgx-spark/4x/mxfp8-tessera) | 422B-A24B | 4× DGX Spark (GB10) | 30.3 | 78.7 (21.1/s) | 1,470.9 (7,741) | 1,048,576 | tessera | 4x Spark TP=4 · MXFP8 · 2.5M BF16 KV · 1M Context | [`mistral-5-flash-tessera-4x-spark`](mistral-5-flash/dgx-spark/4x/mxfp8-tessera) | experimental |
-| [**Mistral 5 Nano**](mistral-5-nano/dgx-spark/1x/exlr8-tessera) | 95B-A7B | 1× DGX Spark (GB10) | 75.3 | 161.9 (45.5/s) | 2,224.8 (7,745) | 1,048,576 | tessera | 1x Spark · EXLR8 · 4M FP8 KV · MTP-3 · 1M Context | [`mistral-5-nano-exlr8-tessera-1x-spark`](mistral-5-nano/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**Mistral 5 Nano**](mistral-5-nano/dgx-spark/1x/mxfp8-tessera) | 95B-A7B | 1× DGX Spark (GB10) | 39.8 | 99.5 (26/s) | 1,971.9 (7,741) | 1,048,576 | tessera | 1x Spark · MXFP8 · 5M BF16 KV · 1M Context | [`mistral-5-nano-tessera-1x-spark`](mistral-5-nano/dgx-spark/1x/mxfp8-tessera) | experimental |
-| [**Mistral 5 Nano**](mistral-5-nano/dgx-spark/2x/exlr8-tessera) | 95B-A7B | 2× DGX Spark (GB10) | 128.7 | 231.3 (69.8/s) | 2,958 (7,741) | 1,048,576 | tessera | 2x Spark TP=2 · EXLR8 · 8M FP8 KV · MTP-2 · 1M Context | [`mistral-5-nano-exlr8-tessera-2x-spark`](mistral-5-nano/dgx-spark/2x/exlr8-tessera) | experimental |
-| [**Mistral 5 Nano**](mistral-5-nano/dgx-spark/2x/mxfp8-tessera) | 95B-A7B | 2× DGX Spark (GB10) | 59.3 | 162.4 (43/s) | 2,411.4 (7,742) | 1,048,576 | tessera | 2x Spark TP=2 · MXFP8 · 7M BF16 KV · 1M Context | [`mistral-5-nano-tessera-2x-spark`](mistral-5-nano/dgx-spark/2x/mxfp8-tessera) | experimental |
-| [**Mistral 5 Nano**](mistral-5-nano/mac-studio/1x/exlr8-tessera) | 95B-A7B | 1× Mac Studio (Apple Silicon) | 118 | 242 (76.9/s) | 3,877 | 1,048,576 | tessera | 1x Mac Studio · EXLR8 k2 · 4M FP8 KV · MTP Auto · 1M Context | [`mistral-5-nano-exlr8-tessera-1x-mac-studio`](mistral-5-nano/mac-studio/1x/exlr8-tessera) | experimental |
-| [**Nemotron 3.5 Bolt 74B-A9B**](nemotron-3.5-bolt/rtx-5090/1x/nvidia-24gb-vllm) | 74B-A9B | 1× RTX 5090 | 218 (512 tokens) | – | 6,277 | 262,144 | vllm v0.34.0 | NVIDIA 24GB checkpoint, fp8 KV, DFlash drafter | [`nemotron-3.5-bolt-rtx5090`](nemotron-3.5-bolt/rtx-5090/1x/nvidia-24gb-vllm) | stable |
-| [**Nemotron-3.5-Parse**](nemotron-3.5-parse/dgx-spark/1x/exlr8-tessera) | 630M | 1× DGX Spark (GB10) | – | – | – | – | tessera | Tessera CUDA, exlr8 K4, document parsing | [`nemotron-3.5-parse-exlr8-tessera-1x-spark`](nemotron-3.5-parse/dgx-spark/1x/exlr8-tessera) | stable |
-| [**Nemotron 3.5 Super VL 120B-A12B**](nemotron-3.5-super-vl/dgx-spark/1x/nvfp4-vllm) | 120B-A12B | 1× DGX Spark (GB10) | 40.9 (tg128) | – | 3,058 | – | vllm v0.34.0 | NVFP4, DFlash LiLiCorr drafter | [`nemotron-3.5-super-vl-dgx-spark`](nemotron-3.5-super-vl/dgx-spark/1x/nvfp4-vllm) | stable |
-| [**Qwen-Image 2.1**](qwen-image-2.1/dgx-spark/1x/exlr8-tessera) | 7B+8B | 1× DGX Spark (GB10) | 29.2 s/img (1024px) | – | – | – | tessera | Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA | [`qwen-image-2.1-exlr8-tessera-1x-spark`](qwen-image-2.1/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**Qwen-Image 2.1**](qwen-image-2.1/mac-m2-max/1x/exlr8-tessera) | 7B+8B | 1× Apple M2 Max (32 GB) | 391.9 s/img (1024px) | – | – | – | tessera | Tessera Metal · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA | [`qwen-image-2.1-exlr8-tessera-1x-mac-m2-max`](qwen-image-2.1/mac-m2-max/1x/exlr8-tessera) | experimental |
-| [**Qwen-Image 2.1**](qwen-image-2.1/rtx-3090/1x/exlr8-tessera) | 7B+8B | 1× RTX 3090 (24 GB) | 45 s/img (1024px) | – | – | – | tessera | Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA | [`qwen-image-2.1-exlr8-tessera-1x-rtx3090`](qwen-image-2.1/rtx-3090/1x/exlr8-tessera) | experimental |
-| [**Qwen-Image 2.1**](qwen-image-2.1/rtx-4090/1x/exlr8-tessera) | 7B+8B | 1× RTX 4090 (24 GB) | 19.6 s/img (1024px) | – | – | – | tessera | Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA | [`qwen-image-2.1-exlr8-tessera-1x-rtx4090`](qwen-image-2.1/rtx-4090/1x/exlr8-tessera) | experimental |
-| [**Qwen-Image 2.1**](qwen-image-2.1/rtx-5090/1x/exlr8-tessera) | 7B+8B | 1× RTX 5090 | 9.9 s/img (1024px) | – | – | – | tessera | Tessera CUDA · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA | [`qwen-image-2.1-exlr8-tessera-1x-rtx5090`](qwen-image-2.1/rtx-5090/1x/exlr8-tessera) | experimental |
-| [**Qwen-Image 2.1**](qwen-image-2.1/strix-halo/1x/exlr8-tessera) | 7B+8B | 1× Strix Halo (Ryzen AI Max+ 395) | 144 s/img (1024px) | – | – | – | tessera | Tessera ROCm · EXLR8 K4, BF16 DiT+VAE, 1024px RGBA | [`qwen-image-2.1-exlr8-tessera-1x-strix-halo`](qwen-image-2.1/strix-halo/1x/exlr8-tessera) | experimental |
-| [**Qwen3-ASR-1.7B**](qwen3-asr-1.7b/rtx-2080/1x/exlr8-tessera) | 1.7B | 1× RTX 2080 | – | – | – | 2,048 | tessera | Tessera CUDA · exlr8 K4, speech recognition | [`qwen3-asr-1.7b-exlr8-tessera-1x-rtx2080`](qwen3-asr-1.7b/rtx-2080/1x/exlr8-tessera) | stable |
-| [**Qwen3-TTS-12Hz-1.7B-Base**](qwen3-tts-1.7b-base/dgx-spark/1x/exlr8-tessera) | 1.7B | 1× DGX Spark (GB10) | – | – | – | – | tessera | Tessera CUDA, exlr8 K4, text to speech | [`qwen3-tts-1.7b-base-exlr8-tessera-1x-spark`](qwen3-tts-1.7b-base/dgx-spark/1x/exlr8-tessera) | stable |
-| [**Qwen3-VL-Embedding-2B**](qwen3-vl-embedding-2b/dgx-spark/1x/exlr8-gr8) | 2B | 1× DGX Spark (GB10) | 4,167.4 (embed) | 14,567.8 (C8 embed) | – | 16,384 | gr8 v1.5.0 | exlr8 K4, multimodal embeddings | [`qwen3-vl-embedding-2b-exlr8-1x-spark`](qwen3-vl-embedding-2b/dgx-spark/1x/exlr8-gr8) | stable |
-| [**Qwen3-VL-Embedding-2B**](qwen3-vl-embedding-2b/dgx-spark/1x/exlr8-tessera) | 2B | 1× DGX Spark (GB10) | – | – | – | 32,768 | tessera | Tessera CUDA · exlr8 K4, multimodal embeddings | [`qwen3-vl-embedding-2b-exlr8-tessera-1x-spark`](qwen3-vl-embedding-2b/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**Qwen3-VL-Embedding-2B**](qwen3-vl-embedding-2b/mac-mini-m4/1x/exlr8-tessera) | 2B | 1× Mac mini (M4) | – | – | – | 32,768 | tessera | Tessera Metal · exlr8 K4, multimodal embeddings | [`qwen3-vl-embedding-2b-exlr8-tessera-1x-mac-mini-m4`](qwen3-vl-embedding-2b/mac-mini-m4/1x/exlr8-tessera) | experimental |
-| [**Qwen3-VL-Embedding-2B**](qwen3-vl-embedding-2b/strix-halo/1x/exlr8-tessera) | 2B | 1× Strix Halo (Ryzen AI Max+ 395) | – | – | – | 32,768 | tessera | Tessera ROCm · exlr8 K4, multimodal embeddings | [`qwen3-vl-embedding-2b-exlr8-tessera-1x-strix-halo`](qwen3-vl-embedding-2b/strix-halo/1x/exlr8-tessera) | experimental |
-| [**Qwen3-VL-Embedding-8B**](qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-gr8) | 8B | 1× DGX Spark (GB10) | 1,563.1 (embed) | 3,544.8 (C8 embed) | – | 16,384 | gr8 v1.5.0 | exlr8 K4, multimodal embeddings | [`qwen3-vl-embedding-8b-exlr8-1x-spark`](qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-gr8) | stable |
-| [**Qwen3-VL-Embedding-8B**](qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-tessera) | 8B | 1× DGX Spark (GB10) | – | – | – | 32,768 | tessera | Tessera CUDA · exlr8 K4, multimodal embeddings | [`qwen3-vl-embedding-8b-exlr8-tessera-1x-spark`](qwen3-vl-embedding-8b/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**Qwen3-VL-Embedding-8B**](qwen3-vl-embedding-8b/mac-mini-m4/1x/exlr8-tessera) | 8B | 1× Mac mini (M4) | – | – | – | 32,768 | tessera | Tessera Metal · exlr8 K4, multimodal embeddings | [`qwen3-vl-embedding-8b-exlr8-tessera-1x-mac-mini-m4`](qwen3-vl-embedding-8b/mac-mini-m4/1x/exlr8-tessera) | experimental |
-| [**Qwen3-VL-Embedding-8B**](qwen3-vl-embedding-8b/strix-halo/1x/exlr8-tessera) | 8B | 1× Strix Halo (Ryzen AI Max+ 395) | 1,226.2 (embed) | 1,807.3 (451.8/s) | – | 32,768 | tessera | Tessera ROCm · exlr8 K4, multimodal embeddings | [`qwen3-vl-embedding-8b-exlr8-tessera-1x-strix-halo`](qwen3-vl-embedding-8b/strix-halo/1x/exlr8-tessera) | stable |
-| [**Qwen3.8-27B**](qwen3.8-27b/mac-mini-m4/1x/exlr8-tessera) | 27B | 1× Mac mini (M4) | 14 | 22 (6.3/s) | 61 | 196,608 | tessera | Tessera Metal · EXLR8 bit235, int4_g32 head, FP8 KV 196K, MTP, Vision | [`qwen3.8-27b-exlr8-tessera-1x-mac-mini-m4`](qwen3.8-27b/mac-mini-m4/1x/exlr8-tessera) | experimental |
-| [**Qwen3.8-Flash-Next**](qwen3.8-flash-next/dgx-spark/1x/exlr8-gr8) | 180B-A6B | 1× DGX Spark (GB10) | 114.2 | 120.5 (38.2/s) | 2,204 | 262,144 | gr8 main@fa5d82d | exlr8, DFlash + MTP=3, 256K | [`qwen3.8-flash-next-exlr8-1x-spark`](qwen3.8-flash-next/dgx-spark/1x/exlr8-gr8) | stable |
-| [**Qwen3.8-Flash-Next**](qwen3.8-flash-next/dgx-spark/1x/exlr8-tessera) | 180B-A6B | 1× DGX Spark (GB10) | 79 | 129.1 (32.3/s) | 3,149 | 262,144 | tessera | Tessera · EXLR8 3.00-bit, FP8 KV, DFlash2, 18 slots | [`qwen3.8-flash-next-exlr8-tessera-1x-spark`](qwen3.8-flash-next/dgx-spark/1x/exlr8-tessera) | stable |
-| [**Qwen3.8-Flash-Next**](qwen3.8-flash-next/dgx-spark/2x/exlr8-gr8) | 180B-A6B | 2× DGX Spark (GB10) | 126.8 | 183.5 (56.6/s) | 3,027 | 262,144 | gr8 v1.2.0 | exlr8, MTP=3, 256K | [`qwen3.8-flash-next-exlr8-2x-spark`](qwen3.8-flash-next/dgx-spark/2x/exlr8-gr8) | stable |
-| [**Qwen3.8-Flash-Next**](qwen3.8-flash-next/dgx-spark/2x/exlr8-tessera) | 180B-A6B | 2× DGX Spark (GB10) | 156.1 | 199.9 (50/s) | 2,716 | 262,144 | tessera | Tessera · EXLR8 3.00-bit, TP=2, FP8 KV, DFlash2, 30× 262K | [`qwen3.8-flash-next-exlr8-tessera-2x-spark`](qwen3.8-flash-next/dgx-spark/2x/exlr8-tessera) | stable |
-| [**Qwen3.8-Flash-Next**](qwen3.8-flash-next/rtx-5090/1x/exlr8-gr8) | 180B-A6B | 1× RTX 5090 | 171.1 | – | – | 40,960 | gr8 v1.3.1 | exlr8 K3 bit300, hybrid GPU + host RAM, MTP=4 | [`qwen3.8-flash-next-exlr8-1x-gpu`](qwen3.8-flash-next/rtx-5090/1x/exlr8-gr8) | experimental |
-| [**Qwen3.8-Flash-Next**](qwen3.8-flash-next/v100/4x/exlr8-tessera) | 180B-A6B | 4× V100-SXM2 (32 GB) | 139.2 | – | 1,758.5 (3,060) | 262,144 | tessera | Tessera · EXLR8 3.00-bit, FP8 KV, DFlash2, 256K ctx (4× 32 GB V100) | [`qwen3.8-flash-next-exlr8-tessera-4x-v100`](qwen3.8-flash-next/v100/4x/exlr8-tessera) | experimental |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/dgx-spark/1x/bf16-tessera) | 35B-A3B | 1× DGX Spark (GB10) | 141.6 | 162.5 (56.1/s) | 3,048 | 1,048,576 | tessera | Tessera · MXFP8 (Dense + 3D MoE + Head), DFlash2, 3.0M FP8 KV | [`qwen4-35b-a3b-bf16-tessera-1x-spark`](qwen4-35b-a3b/dgx-spark/1x/bf16-tessera) | stable |
-| [**Qwen4-35B-A3B EXLR8 v2**](qwen4-35b-a3b/dgx-spark/1x/exlr8-tessera) | 35B-A3B | 1× DGX Spark (GB10) | 69.9 | 163.9 | 3,506.5 | 1,048,576 | tessera | EXLR8 bit555 + MXFP8 \| 2.88M BF16 KV \| MTP-3 | [`qwen4-35b-a3b-exlr8-tessera-1x-spark`](qwen4-35b-a3b/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/dgx-spark/1x/fp8-tessera) | 35B-A3B | 1× DGX Spark (GB10) | 117.7 | 138.1 (44.7/s) | 3,172 | 1,048,576 | tessera | Tessera · FP8→MXFP8 (56 GB / 20 GB FP8 PLE), DFlash2, 4.0M FP8 KV | [`qwen4-35b-a3b-fp8-tessera-1x-spark`](qwen4-35b-a3b/dgx-spark/1x/fp8-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/dgx-spark/2x/exlr8-tessera) | 35B-A3B | 2× DGX Spark (GB10) | 233.6 | 285.2 (106.3/s) | 4,869 | 1,048,576 | tessera | Tessera · TP=2 EXLR8 v2 k4, MTP-3, 256K FP8 KV | [`qwen4-35b-a3b-exlr8-tessera-2x-spark`](qwen4-35b-a3b/dgx-spark/2x/exlr8-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/mac-16gb/1x/exlr8-tessera) | 35B-A3B | 1× Apple Silicon Mac (16 GB) | 35.8 | 47.9 (C2) | 264 | 65,536 | tessera | Tessera Metal · EXLR8 k2, INT4_G32 dense, Q4_0 head, 64K FP8 KV (16 GB Mac, text-only) | [`qwen4-35b-a3b-exlr8-tessera-1x-mac-16gb`](qwen4-35b-a3b/mac-16gb/1x/exlr8-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/mac-mini-m4/1x/exlr8-tessera) | 35B-A3B | 1× Mac mini (M4) | 65.6 | 66.8 (C2) | 323 | 131,072 | tessera | Tessera Metal · EXLR8 bit275, Q8_0 dense, DFlash2, 128K FP8 KV (24 GB Mac) | [`qwen4-35b-a3b-exlr8-tessera-1x-mac-mini-m4`](qwen4-35b-a3b/mac-mini-m4/1x/exlr8-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/mac-mini-m4-pro/1x/exlr8-tessera) | 35B-A3B | 1× Mac mini (M4 Pro) | 34.5 | 81.8 (20.4/s) | 438 | 262,144 | tessera | Tessera Metal · EXLR8 k3, Q4_0 head, 256K FP8 KV (32-48 GB Mac) | [`qwen4-35b-a3b-exlr8-tessera-1x-mac-mini-m4-pro`](qwen4-35b-a3b/mac-mini-m4-pro/1x/exlr8-tessera) | experimental |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/mac-studio/1x/bf16-tessera) | 35B-A3B | 1× Mac Studio (Apple Silicon) | 248.6 | 277.6 (99.2/s) | 4,339 | 1,048,576 | tessera | Tessera Metal · Official BF16 (MXFP8 head), DFlash2, 1M/2M BF16 KV (128-256 GB Mac Studio) | [`qwen4-35b-a3b-bf16-tessera-1x-mac-studio`](qwen4-35b-a3b/mac-studio/1x/bf16-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/mac-studio/1x/exlr8-tessera) | 35B-A3B | 1× Mac Studio (Apple Silicon) | 263.6 | 242.8 (65.8/s) | 3,986 | 1,048,576 | tessera | Tessera Metal · EXLR8 k4 (Q8_0 dense/head), DFlash2, 1M/2M KV (64-256 GB Mac) | [`qwen4-35b-a3b-exlr8-tessera-1x-mac-studio`](qwen4-35b-a3b/mac-studio/1x/exlr8-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/rtx-3090/1x/exlr8-tessera) | 35B-A3B | 1× RTX 3090 (24 GB) | 199.6 | 178.3 | 3,798 (2K) | 262,144 | tessera | Tessera · EXLR8 bit250, INT4 head, MTP-2, 256K FP8 KV (24 GB RTX) | [`qwen4-35b-a3b-exlr8-tessera-1x-rtx3090`](qwen4-35b-a3b/rtx-3090/1x/exlr8-tessera) | experimental |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/rtx-3090/2x/exlr8-tessera) | 35B-A3B | 2× RTX 3090 (24 GB) | 161.3 (prose) | – | 5,539.3 (3,030) | 8,192 | tessera | Tessera · EXLR8 k4, INT4 head, FP8 KV, MTP-1, 8K ctx (2× 24 GB RTX) | [`qwen4-35b-a3b-exlr8-tessera-2x-rtx3090`](qwen4-35b-a3b/rtx-3090/2x/exlr8-tessera) | experimental |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/rtx-4080/1x/exlr8-tessera) | 35B-A3B | 1× RTX 4080 (16 GB) | – | – | – | 131,072 | tessera | Tessera · EXLR8 k2, INT4 head, 128K FP8 KV (16 GB RTX) | [`qwen4-35b-a3b-exlr8-tessera-1x-rtx4080`](qwen4-35b-a3b/rtx-4080/1x/exlr8-tessera) | experimental |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/rtx-5090/1x/exlr8-small-tessera) | 35B-A3B | 1× RTX 5090 | 711.3 | 958.3 | 9,880 | 163,840 | tessera | Tessera · EXLR8 v2 k4 Small PLE, MXINT8, Q8_0 head, 256K FP8 KV (32 GB RTX) | [`qwen4-35b-a3b-exlr8-small-tessera-1x-rtx5090`](qwen4-35b-a3b/rtx-5090/1x/exlr8-small-tessera) | stable |
-| [**Qwen4-35B-A3B EXLR8 v2**](qwen4-35b-a3b/rtx-5090/1x/exlr8-tessera) | 35B-A3B | 1× RTX 5090 | 205.3 | 419.2 | 10,950.6 | 163,840 | tessera | EXLR8 k4 + MXINT8 + Q8_0 \| 655K FP8 KV \| MTP-3 | [`qwen4-35b-a3b-exlr8-tessera-1x-rtx5090`](qwen4-35b-a3b/rtx-5090/1x/exlr8-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/rtx-pro-6000/1x/bf16-tessera) | 35B-A3B | 1× RTX PRO 6000 Blackwell (96 GB) | 579.4 | 693.2 (231.8/s) | 13,853 | 1,048,576 | tessera | Tessera · MXFP8 (Dense + 3D MoE + Head), DFlash2, 4.0M FP8 KV | [`qwen4-35b-a3b-bf16-tessera-1x-rtx-pro-6000`](qwen4-35b-a3b/rtx-pro-6000/1x/bf16-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/rtx-pro-6000/1x/exlr8-tessera) | 35B-A3B | 1× RTX PRO 6000 Blackwell (96 GB) | 734.5 | 848.8 (355.4/s) | 9,158 | 1,048,576 | tessera | Tessera · EXLR8 k4, MXFP8, DFlash2, 5.25M FP8 KV (96 GB RTX PRO) | [`qwen4-35b-a3b-exlr8-tessera-1x-rtx-pro-6000`](qwen4-35b-a3b/rtx-pro-6000/1x/exlr8-tessera) | experimental |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/rtx-pro-6000/1x/fp8-tessera) | 35B-A3B | 1× RTX PRO 6000 Blackwell (96 GB) | 502.8 | 605.3 (196.9/s) | 7,955 | 1,048,576 | tessera | Tessera · FP8→BF16 Dense + MXFP8 MoE (56 GB / 20 GB FP8 PLE), DFlash2, 4.0M FP8 KV | [`qwen4-35b-a3b-fp8-tessera-1x-rtx-pro-6000`](qwen4-35b-a3b/rtx-pro-6000/1x/fp8-tessera) | stable |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/strix-halo/1x/exlr8-tessera) | 35B-A3B | 1× Strix Halo (Ryzen AI Max+ 395) | 52.4 | 134.5 (34.5/s) | 1,823 | 1,048,576 | tessera | Tessera ROCm · EXLR8 v2 k4, MTP-3, 256K FP8 KV | [`qwen4-35b-a3b-exlr8-tessera-1x-strix-halo`](qwen4-35b-a3b/strix-halo/1x/exlr8-tessera) | experimental |
-| [**Qwen4-35B-A3B**](qwen4-35b-a3b/v100/4x/exlr8-tessera) | 35B-A3B | 4× V100-SXM2 (32 GB) | 106 (prose) | – | 2,823.7 (3,030) | 8,192 | tessera | Tessera · EXLR8 k4, INT4 head, FP8 KV, MTP-1, 8K ctx (4× 32 GB V100) | [`qwen4-35b-a3b-exlr8-tessera-4x-v100`](qwen4-35b-a3b/v100/4x/exlr8-tessera) | experimental |
-| [**Qwen4 35B-A3B Live Voice**](qwen4-35b-a3b-live/dgx-spark/1x/exlr8-tessera) | 35B-A3B | 1× DGX Spark (GB10) | 411 ms to first audio | – | – | 32,768 | tessera | Tessera CUDA · Qwen4 EXLR8 k4 + Nemotron 3.5 streaming ASR + Drama-3, 2 voice sessions | [`qwen4-35b-a3b-live-gb10`](qwen4-35b-a3b-live/dgx-spark/1x/exlr8-tessera) | experimental |
-| [**Sage-S2.1-Flash**](sage-s2.1-flash/dgx-spark/2x/exlr8-gr8) | 320B-A18B | 2× DGX Spark (GB10) | 55.1 | 79.8 | 1,832 | 262,144 | gr8 v1.2.0 | exlr8 k4, int4 KV | [`sage-s2.1-flash-exlr8-2x-spark`](sage-s2.1-flash/dgx-spark/2x/exlr8-gr8) | stable |
-| [**Sage-S2.1-Flash**](sage-s2.1-flash/dgx-spark/4x/exlr8-gr8) | 320B-A18B | 4× DGX Spark (GB10) | 88 | 127.5 | 2,999 | 262,144 | gr8 v1.2.0 | exlr8 k4, int4 KV | [`sage-s2.1-flash-exlr8-4x-spark`](sage-s2.1-flash/dgx-spark/4x/exlr8-gr8) | stable |
-| [**Step-5 Preview**](step-5-preview/dgx-spark/4x/nvfp4-vllm) | 600B-A27B | 4× DGX Spark (GB10) | 27.9 | 62.9 (16.3/s) | 1,317.1 | 589,824 | vllm | NVFP4, staged FP8 KV, MTP3, 576K context | [`step5-tp4-gb10-recipe`](step-5-preview/dgx-spark/4x/nvfp4-vllm) | experimental |
-| [**YOLO26l**](yolo26l/dgx-spark/1x/fp16-tessera) | 24.8M | 1× DGX Spark (GB10) | 72.8 img/s (13.5 ms) | 132.1 img/s (27.2 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26l-fp16-tessera-1x-spark`](yolo26l/dgx-spark/1x/fp16-tessera) | stable |
-| [**YOLO26l**](yolo26l/mac-studio/1x/fp16-tessera) | 24.8M | 1× Mac Studio (Apple Silicon) | 40.2 img/s (24.9 ms) | 51.2 img/s (77.1 ms) | – | – | tessera | Tessera Metal · FP16 weights + FP16 activations, 640px | [`yolo26l-fp16-tessera-1x-mac-studio`](yolo26l/mac-studio/1x/fp16-tessera) | stable |
-| [**YOLO26l**](yolo26l/rtx-2080/1x/fp16-tessera) | 24.8M | 1× RTX 2080 | 54.4 img/s (18.2 ms) | 83.8 img/s (45.9 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26l-fp16-tessera-1x-rtx2080`](yolo26l/rtx-2080/1x/fp16-tessera) | stable |
-| [**YOLO26l**](yolo26l/strix-halo/1x/fp16-tessera) | 24.8M | 1× Strix Halo (Ryzen AI Max+ 395) | 70.3 img/s (13.4 ms) | 109.4 img/s (35.6 ms) | – | – | tessera | Tessera ROCm · FP16 weights + FP16 activations, 640px | [`yolo26l-fp16-tessera-1x-strix-halo`](yolo26l/strix-halo/1x/fp16-tessera) | stable |
-| [**YOLO26m**](yolo26m/cpu-arm64/1x/fp32-tessera) | 20.4M | 1× ARM64 CPU (NEON) | 2.5 img/s (393.3 ms) | 2.6 img/s (C2) | – | – | tessera | Tessera CPU ARM64 · FP32, 640px | [`yolo26m-fp32-tessera-1x-cpu-arm64`](yolo26m/cpu-arm64/1x/fp32-tessera) | stable |
-| [**YOLO26m**](yolo26m/cpu-x86-64/1x/fp32-tessera) | 20.4M | 1× x86-64 CPU (AVX2 / AVX-512) | 14.9 img/s (66.2 ms) | 15.9 img/s (C2) | – | – | tessera | Tessera CPU x86-64 · FP32, 640px | [`yolo26m-fp32-tessera-1x-cpu-x86-64`](yolo26m/cpu-x86-64/1x/fp32-tessera) | stable |
-| [**YOLO26m**](yolo26m/dgx-spark/1x/fp16-tessera) | 20.4M | 1× DGX Spark (GB10) | 83.8 img/s (11.8 ms) | 154.6 img/s (21.8 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26m-fp16-tessera-1x-spark`](yolo26m/dgx-spark/1x/fp16-tessera) | stable |
-| [**YOLO26m**](yolo26m/mac-studio/1x/fp16-tessera) | 20.4M | 1× Mac Studio (Apple Silicon) | 50.5 img/s (19.5 ms) | 65.4 img/s (60 ms) | – | – | tessera | Tessera Metal · FP16 weights + FP16 activations, 640px | [`yolo26m-fp16-tessera-1x-mac-studio`](yolo26m/mac-studio/1x/fp16-tessera) | stable |
-| [**YOLO26m**](yolo26m/rtx-2080/1x/fp16-tessera) | 20.4M | 1× RTX 2080 | 63.3 img/s (15.7 ms) | 104 img/s (37.1 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26m-fp16-tessera-1x-rtx2080`](yolo26m/rtx-2080/1x/fp16-tessera) | stable |
-| [**YOLO26m**](yolo26m/strix-halo/1x/fp16-tessera) | 20.4M | 1× Strix Halo (Ryzen AI Max+ 395) | 76.1 img/s (13.1 ms) | 141.3 img/s (27.3 ms) | – | – | tessera | Tessera ROCm · FP16 weights + FP16 activations, 640px | [`yolo26m-fp16-tessera-1x-strix-halo`](yolo26m/strix-halo/1x/fp16-tessera) | stable |
-| [**YOLO26n**](yolo26n/cpu-arm64/1x/fp32-tessera) | 2.4M | 1× ARM64 CPU (NEON) | 14.7 img/s (68.3 ms) | 16.6 img/s (C2) | – | – | tessera | Tessera CPU ARM64 · FP32, 640px | [`yolo26n-fp32-tessera-1x-cpu-arm64`](yolo26n/cpu-arm64/1x/fp32-tessera) | stable |
-| [**YOLO26n**](yolo26n/cpu-x86-64/1x/fp32-tessera) | 2.4M | 1× x86-64 CPU (AVX2 / AVX-512) | 43.2 img/s (22.7 ms) | 59.1 img/s (C2) | – | – | tessera | Tessera CPU x86-64 · FP32, 640px | [`yolo26n-fp32-tessera-1x-cpu-x86-64`](yolo26n/cpu-x86-64/1x/fp32-tessera) | stable |
-| [**YOLO26n**](yolo26n/dgx-spark/1x/fp16-tessera) | 2.4M | 1× DGX Spark (GB10) | 116.5 img/s (8.4 ms) | 229.3 img/s (16.2 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26n-fp16-tessera-1x-spark`](yolo26n/dgx-spark/1x/fp16-tessera) | stable |
-| [**YOLO26n**](yolo26n/mac-studio/1x/fp16-tessera) | 2.4M | 1× Mac Studio (Apple Silicon) | 83.1 img/s (14.4 ms) | 191.1 img/s (20.3 ms) | – | – | tessera | Tessera Metal · FP16 weights + FP16 activations, 640px | [`yolo26n-fp16-tessera-1x-mac-studio`](yolo26n/mac-studio/1x/fp16-tessera) | stable |
-| [**YOLO26n**](yolo26n/rtx-2080/1x/fp16-tessera) | 2.4M | 1× RTX 2080 | 90.7 img/s (10.8 ms) | 150.9 img/s (25.3 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26n-fp16-tessera-1x-rtx2080`](yolo26n/rtx-2080/1x/fp16-tessera) | stable |
-| [**YOLO26n**](yolo26n/strix-halo/1x/fp16-tessera) | 2.4M | 1× Strix Halo (Ryzen AI Max+ 395) | 122.7 img/s (7.8 ms) | 210.3 img/s (18.6 ms) | – | – | tessera | Tessera ROCm · FP16 weights + FP16 activations, 640px | [`yolo26n-fp16-tessera-1x-strix-halo`](yolo26n/strix-halo/1x/fp16-tessera) | stable |
-| [**YOLO26s**](yolo26s/cpu-arm64/1x/fp32-tessera) | 9.5M | 1× ARM64 CPU (NEON) | 6.4 img/s (155.7 ms) | 6.7 img/s (C2) | – | – | tessera | Tessera CPU ARM64 · FP32, 640px | [`yolo26s-fp32-tessera-1x-cpu-arm64`](yolo26s/cpu-arm64/1x/fp32-tessera) | stable |
-| [**YOLO26s**](yolo26s/cpu-x86-64/1x/fp32-tessera) | 9.5M | 1× x86-64 CPU (AVX2 / AVX-512) | 31.5 img/s (31.2 ms) | 35.8 img/s (C2) | – | – | tessera | Tessera CPU x86-64 · FP32, 640px | [`yolo26s-fp32-tessera-1x-cpu-x86-64`](yolo26s/cpu-x86-64/1x/fp32-tessera) | stable |
-| [**YOLO26s**](yolo26s/dgx-spark/1x/fp16-tessera) | 9.5M | 1× DGX Spark (GB10) | 99.5 img/s (10 ms) | 180.6 img/s (16.9 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26s-fp16-tessera-1x-spark`](yolo26s/dgx-spark/1x/fp16-tessera) | stable |
-| [**YOLO26s**](yolo26s/mac-studio/1x/fp16-tessera) | 9.5M | 1× Mac Studio (Apple Silicon) | 94.9 img/s (10.4 ms) | 131.4 img/s (27.6 ms) | – | – | tessera | Tessera Metal · FP16 weights + FP16 activations, 640px | [`yolo26s-fp16-tessera-1x-mac-studio`](yolo26s/mac-studio/1x/fp16-tessera) | stable |
-| [**YOLO26s**](yolo26s/rtx-2080/1x/fp16-tessera) | 9.5M | 1× RTX 2080 | 88.2 img/s (11.2 ms) | 127.9 img/s (30 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26s-fp16-tessera-1x-rtx2080`](yolo26s/rtx-2080/1x/fp16-tessera) | stable |
-| [**YOLO26s**](yolo26s/strix-halo/1x/fp16-tessera) | 9.5M | 1× Strix Halo (Ryzen AI Max+ 395) | 116.7 img/s (8.2 ms) | 240.1 img/s (15.2 ms) | – | – | tessera | Tessera ROCm · FP16 weights + FP16 activations, 640px | [`yolo26s-fp16-tessera-1x-strix-halo`](yolo26s/strix-halo/1x/fp16-tessera) | stable |
-| [**YOLO26s-Pose**](yolo26s-pose/cpu-arm64/1x/fp32-tessera) | 10.4M | 1× ARM64 CPU (NEON) | 5.4 img/s (186.7 ms) | 5.7 img/s (C2) | – | – | tessera | Tessera CPU ARM64 · FP32, 640px | [`yolo26s-pose-fp32-tessera-1x-cpu-arm64`](yolo26s-pose/cpu-arm64/1x/fp32-tessera) | stable |
-| [**YOLO26s-Pose**](yolo26s-pose/cpu-x86-64/1x/fp32-tessera) | 10.4M | 1× x86-64 CPU (AVX2 / AVX-512) | 30.5 img/s (32.2 ms) | 33.4 img/s (C2) | – | – | tessera | Tessera CPU x86-64 · FP32, 640px | [`yolo26s-pose-fp32-tessera-1x-cpu-x86-64`](yolo26s-pose/cpu-x86-64/1x/fp32-tessera) | stable |
-| [**YOLO26s-Pose**](yolo26s-pose/dgx-spark/1x/fp16-tessera) | 10.4M | 1× DGX Spark (GB10) | 81.9 img/s (10.3 ms) | 217.5 img/s (17 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26s-pose-fp16-tessera-1x-spark`](yolo26s-pose/dgx-spark/1x/fp16-tessera) | stable |
-| [**YOLO26s-Pose**](yolo26s-pose/mac-studio/1x/fp16-tessera) | 10.4M | 1× Mac Studio (Apple Silicon) | 57 img/s (13.7 ms) | 132 img/s (29.5 ms) | – | – | tessera | Tessera Metal · FP16 weights + FP16 activations, 640px | [`yolo26s-pose-fp16-tessera-1x-mac-studio`](yolo26s-pose/mac-studio/1x/fp16-tessera) | stable |
-| [**YOLO26s-Pose**](yolo26s-pose/rtx-2080/1x/fp16-tessera) | 10.4M | 1× RTX 2080 | 84.6 img/s (11.6 ms) | 151.5 img/s (25.3 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26s-pose-fp16-tessera-1x-rtx2080`](yolo26s-pose/rtx-2080/1x/fp16-tessera) | stable |
-| [**YOLO26s-Pose**](yolo26s-pose/strix-halo/1x/fp16-tessera) | 10.4M | 1× Strix Halo (Ryzen AI Max+ 395) | 119.1 img/s (8.2 ms) | 231.8 img/s (16.4 ms) | – | – | tessera | Tessera ROCm · FP16 weights + FP16 activations, 640px | [`yolo26s-pose-fp16-tessera-1x-strix-halo`](yolo26s-pose/strix-halo/1x/fp16-tessera) | stable |
-| [**YOLO26x**](yolo26x/dgx-spark/1x/fp16-tessera) | 55.7M | 1× DGX Spark (GB10) | 55.8 img/s (17.8 ms) | 91.2 img/s (40.9 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26x-fp16-tessera-1x-spark`](yolo26x/dgx-spark/1x/fp16-tessera) | stable |
-| [**YOLO26x**](yolo26x/mac-studio/1x/fp16-tessera) | 55.7M | 1× Mac Studio (Apple Silicon) | 22.9 img/s (43.5 ms) | 26.1 img/s (150.9 ms) | – | – | tessera | Tessera Metal · FP16 weights + FP16 activations, 640px | [`yolo26x-fp16-tessera-1x-mac-studio`](yolo26x/mac-studio/1x/fp16-tessera) | stable |
-| [**YOLO26x**](yolo26x/rtx-2080/1x/fp16-tessera) | 55.7M | 1× RTX 2080 | 35.4 img/s (28.1 ms) | 47.6 img/s (81.3 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yolo26x-fp16-tessera-1x-rtx2080`](yolo26x/rtx-2080/1x/fp16-tessera) | stable |
-| [**YOLO26x**](yolo26x/strix-halo/1x/fp16-tessera) | 55.7M | 1× Strix Halo (Ryzen AI Max+ 395) | 46.3 img/s (21.2 ms) | 62.1 img/s (63.4 ms) | – | – | tessera | Tessera ROCm · FP16 weights + FP16 activations, 640px | [`yolo26x-fp16-tessera-1x-strix-halo`](yolo26x/strix-halo/1x/fp16-tessera) | stable |
-| [**YOLOE-26L**](yoloe-26l/cpu-arm64/1x/fp32-tessera) | 25M+63M | 1× ARM64 CPU (NEON) | 2 img/s (496.7 ms) | 2 img/s (C2) | – | – | tessera | Tessera CPU ARM64 · FP32, 640px | [`yoloe-26l-fp32-tessera-1x-cpu-arm64`](yoloe-26l/cpu-arm64/1x/fp32-tessera) | stable |
-| [**YOLOE-26L**](yoloe-26l/cpu-x86-64/1x/fp32-tessera) | 25M+63M | 1× x86-64 CPU (AVX2 / AVX-512) | 12.1 img/s (82.1 ms) | 12.4 img/s (C2) | – | – | tessera | Tessera CPU x86-64 · FP32, 640px | [`yoloe-26l-fp32-tessera-1x-cpu-x86-64`](yoloe-26l/cpu-x86-64/1x/fp32-tessera) | stable |
-| [**YOLOE-26L**](yoloe-26l/dgx-spark/1x/fp16-tessera) | 25M+63M | 1× DGX Spark (GB10) | 51.3 img/s (19 ms) | 132.4 img/s (25.4 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yoloe-26l-fp16-tessera-1x-spark`](yoloe-26l/dgx-spark/1x/fp16-tessera) | stable |
-| [**YOLOE-26L**](yoloe-26l/mac-studio/1x/fp16-tessera) | 25M+63M | 1× Mac Studio (Apple Silicon) | 40.7 img/s (24.5 ms) | 52.1 img/s (75.7 ms) | – | – | tessera | Tessera Metal · FP16 weights + FP16 activations, 640px | [`yoloe-26l-fp16-tessera-1x-mac-studio`](yoloe-26l/mac-studio/1x/fp16-tessera) | stable |
-| [**YOLOE-26L**](yoloe-26l/rtx-2080/1x/fp16-tessera) | 25M+63M | 1× RTX 2080 | 58.9 img/s (16.9 ms) | 88.8 img/s (43.1 ms) | – | – | tessera | Tessera CUDA · FP16 weights + FP16 activations, 640px | [`yoloe-26l-fp16-tessera-1x-rtx2080`](yoloe-26l/rtx-2080/1x/fp16-tessera) | stable |
-| [**YOLOE-26L**](yoloe-26l/strix-halo/1x/fp16-tessera) | 25M+63M | 1× Strix Halo (Ryzen AI Max+ 395) | 67.3 img/s (14.9 ms) | 112.4 img/s (34.9 ms) | – | – | tessera | Tessera ROCm · FP16 weights + FP16 activations, 640px | [`yoloe-26l-fp16-tessera-1x-strix-halo`](yoloe-26l/strix-halo/1x/fp16-tessera) | stable |
+| Model | Size | Workload | Variants | Backends | Max context |
+|---|---|---|---|---|---|
+| [**Amazon Ergo**](amazon-ergo) | – | llm | `exlr8-2p5` | cuda | 1,048,576 |
+| [**Clef-2**](clef-2) | 56.8B-A3.1B | decide | `k4p5`, `k4-bf16-dense`, **`k4`**, `k3` | cuda, rocm | – |
+| [**DeepSeek-V4.1-Flash-1214**](deepseek-v4.1-flash-1214) | 763B | llm | **`native`**, `k4`, `k3` | cuda | 1,048,576 |
+| [**Drama 3**](drama-3) | 35.9B-A3.0B | speech | `bit300` | cuda, metal, rocm | – |
+| [**EmbeddingGemma 2**](embeddinggemma-2) | 740M | embed | **`bit400`**, `bit300`, `bit200` | cuda, host, metal, rocm | – |
+| [**FLUX.2 klein 4B**](flux2-klein) | 4B | image | `standard` | cuda, intel, metal, rocm | – |
+| [**FLUX.2 klein 9B**](flux2-klein-9b) | 9B | image | `standard` | cuda, intel, metal, rocm | – |
+| [**FLUX.3 klein**](flux3-klein) | 5.6B+4B | image | `k4` | cuda, metal, rocm | – |
+| [**Gemma 4 E4B**](gemma-4-e4b) | E4B | llm | `standard` | cuda, intel, metal, rocm | 131,072 |
+| [**GLM-5.3**](glm-5.3) | 744B | llm | `bit387` | cuda | 1,048,576 |
+| [**GLM-5.3-Flash**](glm-5.3-flash) | 320B-A18B | llm | `bit429`, `bit429-bf16-kv`, `bit429-int4-kv`, `bit414`, `bit414-int4-kv`, `bit349`, **`bit248`**, `bit201` | cuda, intel, metal, rocm | 1,048,576 |
+| [**Hy4-Flash**](hy4-flash) | 220B-A12B | llm | **`k4`**, `bit350-v3` | cuda, metal | 1,048,576 |
+| [**Inkling-2-Mini**](inkling-2-mini) | 26.4B-A3.4B | llm | `bit325`, **`bit225`** | cuda, metal | 1,048,576 |
+| [**Kimi-K3.1-Pro**](kimi-k3.1-pro) | 2.8T-A104B | llm | `k1` | cuda | 1,048,576 |
+| [**Mistral 5 Flash**](mistral-5-flash) | 422B-A24B | llm | `mxfp8` | cuda | 1,048,576 |
+| [**Mistral 5 Nano**](mistral-5-nano) | 95B-A7B | llm | `bf16`, `bf16-cuda`, `mxfp8`, **`q8`**, `k2` | cuda, metal, rocm | 1,048,576 |
+| [**Muse Glimmer 1.5 30B**](muse-glimmer-1.5-30b) | 30B | llm | `nvfp4` | cuda | 1,048,576 |
+| [**Nemotron 3 Diarization**](nemotron-3-diarization) | 0.1B | diarize | `k4` | cuda, intel, metal, rocm | – |
+| [**Nemotron 3.5 ASR 0.6B**](nemotron-3.5-asr-0.6b) | 0.6B | transcribe | `k4` | cuda, intel, metal, rocm | – |
+| [**Nemotron-3.5-Parse**](nemotron-3.5-parse) | 630M | llm | `k4` | cuda | – |
+| [**Ornith 1.5 9B**](ornith-1.5-9b) | 9B | llm | **`full`**, `compact` | cuda, intel, metal, rocm | 262,144 |
+| [**Qwen-Image 2.1**](qwen-image-2.1) | 7B+8B | image | `k4` | cuda, metal, rocm | – |
+| [**Qwen3 0.6B**](qwen3-0.6b) | 0.6B | llm | `standard` | cuda, intel, metal, rocm | 40,960 |
+| [**Qwen3-ASR 1.7B**](qwen3-asr-1.7b) | 1.7B | transcribe | `k4` | cuda, intel, metal, rocm | – |
+| [**Qwen3-TTS 1.7B**](qwen3-tts-1.7b) | 1.7B | speech | `k4` | cuda, intel, metal, rocm | – |
+| [**Qwen3-TTS-12Hz-1.7B-Base**](qwen3-tts-1.7b-base) | 1.7B | speech | `k4` | cuda | – |
+| [**Qwen3-VL-Embedding 2B**](qwen3-vl-embedding-2b) | 2B | embed | `k4` | cuda, intel, metal, rocm | – |
+| [**Qwen3-VL-Embedding 8B**](qwen3-vl-embedding-8b) | 8B | embed | `k4` | cuda, intel, metal, rocm | – |
+| [**Qwen3.8 27B**](qwen3.8-27b) | 27B | llm | `bf16`, **`exlr8`** | cuda, intel, metal, rocm | 262,144 |
+| [**Qwen3.8-Flash-Next**](qwen3.8-flash-next) | 180B-A6B | llm | `bit300` | cuda | 262,144 |
+| [**Qwen4 35B-A3B**](qwen4-35b-a3b) | 35B-A3B | llm | `bf16`, `fp8`, `bit555`, `k4-v2`, **`k4`**, `k3`, `bit275`, `bit250`, `k2`, `k4-dflash2-tp2` | cuda, metal, rocm | 1,048,576 |
+| [**Qwen4 35B-A3B Live Voice**](qwen4-35b-a3b-live) | 35B-A3B | live | `k4` | cuda | – |
+| [**YOLO26**](yolo26) | 2.4M-55.7M | detect | `x`, `l`, `m`, `s`, `n` | cuda, host, metal, rocm | – |
+| [**YOLO26l**](yolo26l) | 24.8M | detect | `640` | cuda, metal, rocm | – |
+| [**YOLO26m**](yolo26m) | 20.4M | detect | `640` | cuda, host, metal, rocm | – |
+| [**YOLO26n**](yolo26n) | 2.4M | detect | `640` | cuda, host, metal, rocm | – |
+| [**YOLO26s**](yolo26s) | 9.5M | detect | `640` | cuda, host, metal, rocm | – |
+| [**YOLO26s-Pose**](yolo26s-pose) | 10.4M | detect | `640` | cuda, host, metal, rocm | – |
+| [**YOLO26x**](yolo26x) | 55.7M | detect | `640` | cuda, metal, rocm | – |
+| [**YOLOE-26L**](yoloe-26l) | 25M+63M | detect | `640` | cuda, host, metal, rocm | – |
 
 <!-- recipes:index:end -->
 
 ## Layout
 
-Each recipe is a folder `<model>/<hardware>/<count>x/<variant>/`:
+Each model is a folder `<model>/`:
 
-| Level | What | Examples |
-|---|---|---|
-| model | the upstream model, lowercased | `glm-5.3`, `glm-5.3-flash`, `deepseek-v4.1-flash` |
-| hardware | a key of [`hardware.json`](hardware.json) | `dgx-spark` (DGX Spark, ASUS GX10: any GB10), `rtx-5090` |
-| count | boxes or GPUs of the default config | `1x` … `6x` |
-| variant | `<quant>[-<tag>]-<engine>` | `exlr8-gr8`, `exlr8-k4-gr8`, `nvfp4-vllm` |
-
-A recipe that runs at several sizes lives under its default size; the others are configs in its `kindling.json`, shown
-as tabs on its card. Every recipe also has a stable `id` (its old repo name for recipes that had one), used for the
-CLI and its tags `<id>/<name>`.
+| File | What |
+|---|---|
+| `<model>/model.json` | Model metadata, variants, weight pins, KV cache sizing, and optional components ([schema](schema/model.v2.json)) |
+| `<model>/overlays.json` | Per-backend and per-architecture overrides and scoped sizing rules ([schema](schema/model.v2.json)) |
 
 Root files:
 
 | Path | |
 |---|---|
-| [`index.json`](index.json) | generated: every recipe's `kindling.json` with its path, id, hardware, status and last-change date. The site reads it. |
-| [`hardware.json`](hardware.json) | hardware slugs and their display names |
-| [`managed.json`](managed.json) | the folders Kindling generates; only the release bot changes them ([CONTRIBUTING](CONTRIBUTING.md#managed-recipes)) |
-| [`models.json`](models.json) | model slugs and their parameter sizes for the scoreboard |
-| [`schema/`](schema/) | `kindling.v1.json` (a recipe) and `index.v1.json` |
-| [`tools/`](tools/) | the index builder, the pin checker, the recipe linter, the card drawer, the repo adopter |
-| [`cli/`](cli/) | `@kindlingai/recipe`, the npx tool |
+| [`index.v2.json`](index.v2.json) | Generated catalog assembling every `<model>/model.json` |
+| [`overlays.v2.json`](overlays.v2.json) | Generated overlay map assembling every `<model>/overlays.json` |
+| [`schema/model.v2.json`](schema/model.v2.json) | JSON Schema (Draft 2020-12) for `model.json` and `overlays.json` |
+| [`tools/`](tools/) | Schema v2 validator (`v2.py`), index builder (`build_index.py`), engine vocabulary loader (`vocab.py`), and release PR guard (`guard_managed.py`) |
 
-## Adding a recipe
+## Validating locally
 
-Add a folder at its path with a `kindling.json` ([schema](schema/kindling.v1.json)) and open a pull request. CI
-validates it and shows the tables it would produce; after the merge a bot commit updates `index.json` and the tables
-above, and the site shows the card within about ten minutes. Nothing else changes: no site PR, no new repo. Folders
-listed in `managed.json` are generated and are not edited by hand.
-[CONTRIBUTING.md](CONTRIBUTING.md) has the details (pins, tags, adopting an existing repo).
+```bash
+pip install -r tools/requirements.txt
+python3 tools/v2.py
+python3 tools/build_index.py --check
+python3 -m unittest discover -s tools
+sh tools/check_vocab_literals.sh
+```
+
+Pull requests should not commit regenerated `index.v2.json`, `overlays.v2.json`, or README tables; the Index workflow
+regenerates and commits them on `main` after merge.
 
 ## License
 

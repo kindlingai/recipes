@@ -2663,6 +2663,37 @@
       },
       "schema": "2.0.0"
     },
+    "muse-glimmer-1.5-30b": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "muse-glimmer-1.5-30b",
+      "note": "Hardware overlays for Muse Glimmer 1.5 30B on Blackwell CUDA (1x DGX Spark sm_121).",
+      "overlays": {
+        "cuda": {
+          "overlays": {
+            "sm_121": {
+              "min_tesserax": ">=0.8.12",
+              "note": "One DGX Spark with the official NVFP4 weights and DFlash-2 assistant.",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 1,
+                    "variant": "nvfp4"
+                  },
+                  "note": "Tesserax 0.8.12 measured 19,053,573,632 bytes of weights, 1,476,427,776 of scratch and 756,467,716 of load copy. KV used 4,173,398,016 bytes for one full 1M slot and 16,693,592,064 for four. The full-slot slope includes 247,463,936 sliding-window bytes per slot.",
+                  "size": {
+                    "device_bytes": 21286469124
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "experimental"
+            }
+          }
+        }
+      },
+      "schema": "2.0.0"
+    },
     "nemotron-3-diarization": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

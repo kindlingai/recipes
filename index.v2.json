@@ -1357,6 +1357,134 @@
         }
       ]
     },
+    "muse-glimmer-1.5-30b": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "config": {
+          "generation_config.json": {
+            "min_p": 0.05,
+            "temperature": 1,
+            "top_k": 20,
+            "top_p": 0.95
+          }
+        },
+        "min_tesserax": ">=0.8.12",
+        "serve": {
+          "max_batch_rows": 2048,
+          "reuse_prefix": true,
+          "sampling_defaults": "model",
+          "served_model_name": "muse-glimmer-1.5-30b",
+          "task": "generate"
+        }
+      },
+      "kind": "model",
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 3980.0625
+        },
+        "ladder": [
+          "bf16"
+        ]
+      },
+      "model": {
+        "available": true,
+        "default_model_name": "muse-glimmer-1.5-30b",
+        "gated": false,
+        "id": "muse-glimmer-1.5-30b",
+        "max_slots": 4,
+        "min_context": 1048576,
+        "native_max_model_len": 1048576,
+        "owner": 3,
+        "params": "30B",
+        "sort": 25,
+        "summary": "30B language model with a 1M-token context window, reasoning and tool calling.",
+        "supported_reasoning_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "target_context": 1048576,
+        "title": "Muse Glimmer 1.5 30B",
+        "workload": "llm"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "config": {
+            "draft/config.json": {
+              "dflash_config": {
+                "quant": "bf16"
+              }
+            }
+          },
+          "default": true,
+          "draft": {
+            "lower": {
+              "pins": {
+                "kept": "bf16"
+              }
+            }
+          },
+          "label": "Official NVFP4 with DFlash-2",
+          "lower": {
+            "barred": [
+              "flash_sunk_cuda"
+            ],
+            "compute": "bf16",
+            "favor": "cuda_nvfp4_mm",
+            "pins": {
+              "activations": "f32",
+              "kept": "bf16",
+              "spots": [
+                {
+                  "at": "layer.3,7,11,15,19,23,27,31,35,39,43,47,51",
+                  "kept": "nvfp4"
+                }
+              ]
+            },
+            "shape": [
+              [
+                "nvfp4:a4",
+                1
+              ],
+              [
+                "nvfp4_route:mma_rows",
+                1
+              ],
+              [
+                "fast_gqa_attend:splits",
+                8
+              ],
+              [
+                "cuda_decode_sunk:max_rows",
+                65
+              ]
+            ]
+          },
+          "min_tesserax": ">=0.8.12",
+          "name": "nvfp4",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "spec_len": 16
+          },
+          "size": {
+            "device_bytes": 21286469124,
+            "disk_bytes": 19300419539
+          },
+          "status": "experimental",
+          "weights": {
+            "extra": {
+              "draft": "meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant@29586efd3008f8df8f0c6fd573ec283e3cd85e43"
+            },
+            "hf": "meta-models/Muse-Glimmer-1.5-30B-NVFP4@10be8b0abc62ea899ac715f7d9ad29517b203604"
+          }
+        }
+      ]
+    },
     "nemotron-3-diarization": {
       "$schema": "../schema/model.v2.json",
       "base": {

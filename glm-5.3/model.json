@@ -20,6 +20,7 @@
       "max_batch_rows": 8192,
       "reuse_prefix": true,
       "sampling_defaults": "model",
+      "served_model_name": "glm-5.3",
       "task": "generate"
     },
     "weights": {
@@ -49,10 +50,8 @@
     "max_slots": 8,
     "min_context": 131072,
     "native_max_model_len": 1048576,
-    "owner": 2,
     "params": "744B",
-    "sort": 0,
-    "summary": "744B mixture-of-experts model with vision and 160K context.",
+    "summary": "744B mixture-of-experts model with vision and 1M context.",
     "target_context": 262144,
     "title": "GLM-5.3",
     "workload": "llm"

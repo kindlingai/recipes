@@ -1916,7 +1916,7 @@
         {
           "label": "Full",
           "name": "bf16",
-          "note": "Full precision BF16 weights. Base 54,223,962,112 B: the v1 total (62,813,896,704 B) less 262,144 FP8 KV tokens at 32,768 B/tok, the slope tesserax size v0.8.3 measures for these weights.",
+          "note": "Full precision BF16 weights.",
           "serve": {
             "reuse_prefix": true,
             "task": "generate"
@@ -1934,7 +1934,7 @@
           "default": true,
           "label": "Compact",
           "name": "exlr8",
-          "note": "EXLR8 bit235 weights with MTP-7. Base 12,348,030,976 B: the v1 total (21,474,836,480 B) less 262,144 FP8 KV tokens at 34,816 B/tok, the slope tesserax size v0.8.3 measures with the MTP layer.",
+          "note": "EXLR8 bit235 weights with MTP-7.",
           "serve": {
             "head_dtype": "int4_g32",
             "manifest": "bit235",

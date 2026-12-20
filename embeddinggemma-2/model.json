@@ -16,9 +16,7 @@
     "default_model_name": "embeddinggemma-2",
     "gated": false,
     "id": "embeddinggemma-2",
-    "owner": 1,
     "params": "740M",
-    "sort": 115,
     "summary": "Multimodal embedding model that produces 768-dimensional embeddings.",
     "title": "EmbeddingGemma 2",
     "workload": "embed"

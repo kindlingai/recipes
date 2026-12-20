@@ -1023,7 +1023,7 @@
         {
           "label": "EXLR8 bit325",
           "name": "bit325",
-          "note": "EXLR8 bit325 from the k2-k3-k4 repository. One rank is sized from the 1x DGX Spark tesserax size on v0.8.0 (base 19,280,743,812 B).",
+          "note": "EXLR8 bit325 from the k2-k3-k4 repository.",
           "serve": {
             "manifest": "bit325"
           },
@@ -1040,7 +1040,7 @@
           "default": true,
           "label": "EXLR8 bit225",
           "name": "bit225",
-          "note": "EXLR8 bit225. One rank is sized from the 1x DGX Spark tesserax size on v0.8.0 (base 16,223,077,764 B).",
+          "note": "EXLR8 bit225.",
           "size": {
             "device_bytes": 16223077764,
             "disk_bytes": 19053510567

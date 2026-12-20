@@ -1999,7 +1999,7 @@
         "owner": 3,
         "params": "180B-A6B",
         "sort": 0,
-        "summary": "180B-A6B MoE model with a DFlash2 drafter and 256K context for four 32 GB V100 GPUs.",
+        "summary": "180B-A6B mixture-of-experts model with 256K context.",
         "target_context": 262144,
         "title": "Qwen3.8-Flash-Next",
         "workload": "llm"

@@ -1055,6 +1055,281 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
     return problems
 
 
+_SHAPE_FIELDS = (
+    ('lower.shape', ('lower', 'shape')),
+    ('draft.lower.shape', ('draft', 'lower', 'shape')),
+)
+
+
+def _extract_shape_action(patch, keys):
+    """Return ('set', [knob_keys]) if patch sets a shape list, ('clear', None) on null delete, else ('keep', None)."""
+    if not isinstance(patch, dict):
+        return 'keep', None
+    cur = patch
+    for k in keys[:-1]:
+        if k not in cur:
+            return 'keep', None
+        nxt = cur[k]
+        if nxt is None:
+            return 'clear', None
+        if not isinstance(nxt, dict):
+            return 'keep', None
+        cur = nxt
+    leaf = keys[-1]
+    if leaf not in cur:
+        return 'keep', None
+    val = cur[leaf]
+    if val is None:
+        return 'clear', None
+    if isinstance(val, list):
+        return 'set', [row[0] for row in val if isinstance(row, list) and row and isinstance(row[0], str)]
+    return 'keep', None
+
+
+def _step_shape(cur_shape, patch, where, field_label, keys, warnings=None, seen=None):
+    """Advance inherited shape tracking across one mergePatch layer, optionally warning on dropped parent keys."""
+    action, new_keys = _extract_shape_action(patch, keys)
+    if action == 'keep':
+        return cur_shape
+    if action == 'clear':
+        return None
+    if cur_shape is not None and warnings is not None:
+        prev_src, prev_keys = cur_shape
+        new_set = set(new_keys)
+        dropped = list(dict.fromkeys(k for k in prev_keys if k not in new_set))
+        if dropped:
+            dedup_key = (where, field_label, prev_src, tuple(dropped))
+            if seen is None or dedup_key not in seen:
+                if seen is not None:
+                    seen.add(dedup_key)
+                warnings.append(
+                    f'{where}.{field_label}: replaces inherited {field_label} from {prev_src} and drops '
+                    f'{len(dropped)} key(s) ({", ".join(dropped)}); arrays replace on merge, so restate rows to keep'
+                )
+    return (where, new_keys)
+
+
+def _iter_model_shape_states(model_doc, field_label, keys, warnings=None, seen=None):
+    """Yield (variant_or_None, shape_state) in resolver order (base -> variant -> applicable component rungs)."""
+    if not isinstance(model_doc, dict):
+        return
+    base_shape = _step_shape(None, model_doc.get('base'), 'base', field_label, keys, warnings=warnings, seen=seen)
+    raw_variants = model_doc.get('variants') if isinstance(model_doc.get('variants'), list) else []
+    active_variants = [v for v in raw_variants if isinstance(v, dict) and v.get('status') != 'retired']
+    raw_comps = model_doc.get('components')
+    components = [c for c in raw_comps if isinstance(c, dict)] if isinstance(raw_comps, list) else []
+
+    if not raw_variants:
+        yield None, base_shape
+        return
+    if not active_variants:
+        return
+
+    for v in active_variants:
+        vname = str(v.get('name', '?'))
+        v_shape = _step_shape(base_shape, v, f'variants.{vname}', field_label, keys, warnings=warnings, seen=seen)
+        app_comps = []
+        for c in components:
+            for_v = (c.get('for') or {}).get('variant') if isinstance(c.get('for'), dict) else None
+            if for_v is not None and vname not in _names(for_v):
+                continue
+            raw_ladder = c.get('ladder')
+            rungs = [r for r in raw_ladder if isinstance(r, dict)] if isinstance(raw_ladder, list) else []
+            if c.get('required'):
+                choices = [(c, r) for r in rungs] or [(c, None)]
+            else:
+                choices = [(c, None)] + [(c, r) for r in rungs]
+            app_comps.append(choices)
+
+        if not app_comps:
+            yield v, v_shape
+            continue
+
+        for combo in itertools.product(*app_comps):
+            sh = v_shape
+            for c, r in combo:
+                if r is not None:
+                    cname = str(c.get('name', '?'))
+                    rname = str(r.get('name', '?'))
+                    sh = _step_shape(
+                        sh, r, f'components.{cname}.ladder.{rname}', field_label, keys, warnings=warnings, seen=seen,
+                    )
+            yield v, sh
+
+
+def _variant_dead_reason(variant, backend, arch_globs, forbidden):
+    """Return why `variant` can never match on `(backend, arch_globs, forbidden)`, or None if reachable."""
+    if variant.get('status') == 'retired':
+        return 'retired'
+    if not _variant_matches_node(variant, backend, arch_globs, forbidden):
+        req = variant.get('requires') if isinstance(variant.get('requires'), dict) else {}
+        parts = []
+        if req.get('backend'):
+            parts.append(f'backend={req["backend"]}')
+        if req.get('arch'):
+            parts.append(f'arch={req["arch"]}')
+        return f'requires {", ".join(parts)}' if parts else 'incompatible requirements'
+    return None
+
+
+def check_model_warnings(doc):
+    """Return non-blocking structural lint warnings for one model.json document."""
+    if not isinstance(doc, dict):
+        return []
+    warnings = []
+    model_meta = doc.get('model') if isinstance(doc.get('model'), dict) else {}
+    workload = model_meta.get('workload')
+    if workload in ('llm', 'live') and not doc.get('kv') and not model_meta.get('context_exception'):
+        warnings.append(
+            f'model: workload {workload!r} has no kv table and no model.context_exception '
+            '(add a kv table or document why with model.context_exception)'
+        )
+
+    seen_shape = set()
+    for field_label, keys in _SHAPE_FIELDS:
+        for _ in _iter_model_shape_states(doc, field_label, keys, warnings=warnings, seen=seen_shape):
+            pass
+
+    return warnings
+
+
+def check_overlay_warnings(doc, model_doc):
+    """Return non-blocking structural lint warnings for one overlays.json document against its model.json."""
+    if not isinstance(doc, dict):
+        return []
+    mdoc = model_doc if isinstance(model_doc, dict) else {}
+    raw_variants = mdoc.get('variants') if isinstance(mdoc.get('variants'), list) else []
+    variants = [v for v in raw_variants if isinstance(v, dict) and isinstance(v.get('name'), str)]
+    variant_map = {v['name']: v for v in variants}
+
+    warnings = []
+    seen_shape = set()
+
+    # Precompute model-level inherited shape states (without re-emitting model-level warnings).
+    model_shapes = {
+        field_label: list(_iter_model_shape_states(mdoc, field_label, keys))
+        for field_label, keys in _SHAPE_FIELDS
+    }
+
+    all_paths = [
+        (backend, arch_globs, chain, forbidden)
+        for backend, arch_globs, chain, forbidden in iter_overlay_paths(doc)
+        if not any(pn.get('status') == 'retired' for _, pn in chain)
+    ]
+
+    for backend, arch_globs, chain, forbidden in all_paths:
+        path_str, node = chain[-1]
+        chain_nodes = [pn for _, pn in chain]
+        depth = len(chain)
+        sub_paths = [
+            p for p in all_paths
+            if len(p[2]) >= depth and p[2][depth - 1][0] == path_str
+        ]
+        any_active_matches = (not variants) or any(
+            v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs, forbidden)
+            for v in variants
+        )
+
+        # (a) Dead scoped patches (check variant, node count, and fabric reachability across descendants)
+        for si, sp in enumerate(node.get('scoped') or []):
+            if not isinstance(sp, dict):
+                continue
+            scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
+            vnames = _names(scope.get('variant'))
+            has_nf_scope = 'nodes' in scope or 'fabric' in scope
+
+            def _nf_reachable(variant_obj):
+                v_id = variant_obj['name'] if isinstance(variant_obj, dict) else None
+                for sb, sag, schain, sforb in sub_paths:
+                    if variant_obj is not None and not _variant_matches_node(variant_obj, sb, sag, sforb):
+                        continue
+                    targets = node_fabric_targets(variant_obj, [pn for _, pn in schain]) if variant_obj is not None else [(1, None)]
+                    if any(_scope_matches(scope, v_id, n_val, f_val) for n_val, f_val in targets):
+                        return True
+                return False
+
+            def _nf_label():
+                parts = []
+                if 'nodes' in scope:
+                    parts.append(f'nodes={scope["nodes"]!r}')
+                if 'fabric' in scope:
+                    parts.append(f'fabric={scope["fabric"]!r}')
+                return f'no matching size for {", ".join(parts)}'
+
+            if vnames:
+                known = [vn for vn in vnames if vn in variant_map]
+                dead = []
+                for vn in known:
+                    v_obj = variant_map[vn]
+                    why = _variant_dead_reason(v_obj, backend, arch_globs, forbidden)
+                    if why is None and has_nf_scope and not _nf_reachable(v_obj):
+                        why = _nf_label()
+                    if why:
+                        dead.append(f'{vn!r} ({why})')
+                if dead:
+                    if len(dead) == len(known):
+                        warnings.append(
+                            f'{path_str}.scoped[{si}]: dead scoped patch; '
+                            f'variant(s) {", ".join(dead)} can never match on {path_str}'
+                        )
+                    else:
+                        warnings.append(
+                            f'{path_str}.scoped[{si}].for.variant: unreachable variant(s) '
+                            f'{", ".join(dead)} can never match on {path_str}'
+                        )
+            elif not any_active_matches:
+                warnings.append(
+                    f'{path_str}.scoped[{si}]: dead scoped patch; no active variant can match on {path_str}'
+                )
+            elif has_nf_scope:
+                cand_vs = [
+                    v for v in variants
+                    if v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs, forbidden)
+                ] if variants else [None]
+                if not any(_nf_reachable(v) for v in cand_vs):
+                    warnings.append(
+                        f'{path_str}.scoped[{si}]: dead scoped patch; {_nf_label()} on {path_str}'
+                    )
+
+        # (b) lower.shape / draft.lower.shape parent-truncation footgun (reachable branches only)
+        for field_label, keys in _SHAPE_FIELDS:
+            matching_states = [
+                (v, sh) for v, sh in model_shapes[field_label]
+                if v is None or _variant_matches_node(v, backend, arch_globs, forbidden)
+            ]
+            if not matching_states:
+                continue
+
+            for v, init_shape in matching_states:
+                vname = v.get('name') if isinstance(v, dict) else None
+                targets = node_fabric_targets(v, chain_nodes) if v is not None else [(1, None)]
+                for n_val, f_val in targets:
+                    cur = init_shape
+                    for p_path, pn in chain:
+                        cur = _step_shape(cur, pn, p_path, field_label, keys, warnings=warnings, seen=seen_shape)
+                        for si, sp in enumerate(pn.get('scoped') or []):
+                            if not isinstance(sp, dict):
+                                continue
+                            if _scope_matches(sp.get('for'), vname, n_val, f_val):
+                                cur = _step_shape(
+                                    cur, sp, f'{p_path}.scoped[{si}]', field_label, keys,
+                                    warnings=warnings, seen=seen_shape,
+                                )
+
+    return warnings
+
+
+def collect_v2_warnings(models, overlays):
+    """Collect deterministic non-blocking structural lint warnings across validated v2 models and overlays."""
+    warnings = []
+    for mid in sorted(models):
+        mdoc = models[mid]
+        warnings += [f'{mid}/model.json: {w}' for w in check_model_warnings(mdoc)]
+        if mid in overlays:
+            warnings += [f'{mid}/overlays.json: {w}' for w in check_overlay_warnings(overlays[mid], mdoc)]
+    return warnings
+
+
 def collect_v2(root=None, engine=None):
     """Discover, validate, and collect all v2 model.json and overlays.json files under root."""
     base = Path(root) if root else ROOT
@@ -1122,16 +1397,25 @@ def overlays_v2_text(schema_version, overlays):
     return json.dumps(doc, indent=2, ensure_ascii=False) + '\n'
 
 
-def main():
+def main(argv=None, root=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--warnings', action='store_true', help='print non-blocking structural lint warnings')
+    ap.add_argument('--strict', action='store_true', help='treat structural lint warnings as errors (exit non-zero)')
     vocab.add_arguments(ap)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     engine = vocab.from_args(args, 'v2')
-    schema_version, models, overlays, problems = collect_v2(ROOT, engine=engine)
+    schema_version, models, overlays, problems = collect_v2(root or ROOT, engine=engine)
     for p in problems:
         print(f'v2: {p}', file=sys.stderr)
     if problems:
         sys.exit(1)
+    if args.warnings or args.strict:
+        warnings = collect_v2_warnings(models, overlays)
+        for w in warnings:
+            print(f'v2: warning: {w}', file=sys.stderr)
+        if args.strict and warnings:
+            print(f'v2: {len(warnings)} warning(s) treated as errors (--strict)', file=sys.stderr)
+            sys.exit(1)
     print(f'v2: {len(models)} model(s), {len(overlays)} overlay(s) ok (schema {schema_version})')
 
 

@@ -1,9 +1,9 @@
 {
   "name": "@kindlingai/recipe",
-  "version": "0.1.0",
-  "description": "Fetch one Kindling serving recipe from kindlingai/recipes into its own folder, ready to run",
-  "keywords": ["kindling", "dgx-spark", "gb10", "gr8", "llm", "inference", "recipe"],
-  "homepage": "https://github.com/kindlingai/recipes#run-a-recipe",
+  "version": "0.2.0",
+  "description": "Fetch one Kindling model recipe folder from kindlingai/recipes",
+  "keywords": ["kindling", "dgx-spark", "gb10", "tessera", "llm", "inference", "recipe"],
+  "homepage": "https://github.com/kindlingai/recipes#run-a-model",
   "bugs": "https://github.com/kindlingai/recipes/issues",
   "repository": {
     "type": "git",

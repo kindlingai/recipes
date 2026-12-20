@@ -10,7 +10,7 @@
     "deepseek-v4.1-flash-1214/dgx-spark/4x/native-tessera": "45d6b2168f965d7c683bc69b831f5e08712c3ea39712e47abdae6047315e4739",
     "glm-5.3-flash/dgx-spark/2x/exlr8-tessera": "a0c84a34c861031fde4420f7e5cc5cbeff71f96be98e6da321486ce86900d43e",
     "glm-5.3-flash/rtx-pro-6000/2x/exlr8-tessera": "a0c84a34c861031fde4420f7e5cc5cbeff71f96be98e6da321486ce86900d43e",
-    "glm-5.3/dgx-spark/4x/exlr8-tessera": "b87a12ca15f1a3c353d1b212507aa90c3862bc017151501eeb3223e3b5a77c37",
+    "glm-5.3/dgx-spark/4x/exlr8-tessera": "2ed454c4b03397d8d09aa8b489e711d425f51b951b43e0f0a9051fb0195c76b8",
     "hy4-flash/dgx-spark/1x/exlr8-tessera": "d698aa089b568ed2129c5d31dc4ec9d2d8ccc7705ed32ac5841a91fa3b782ece",
     "hy4-flash/dgx-spark/2x/exlr8-tessera": "d698aa089b568ed2129c5d31dc4ec9d2d8ccc7705ed32ac5841a91fa3b782ece",
     "hy4-flash/mac-studio/1x/exlr8-tessera": "d698aa089b568ed2129c5d31dc4ec9d2d8ccc7705ed32ac5841a91fa3b782ece",

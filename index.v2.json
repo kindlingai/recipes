@@ -1511,7 +1511,7 @@
         "owner": 1,
         "params": "9B",
         "sort": 25,
-        "summary": "Fast 9B hybrid-attention model with 128K to 256K context for 8 GB to 24 GB GPUs.",
+        "summary": "Fast 9B model with 128K to 256K context.",
         "target_context": 262144,
         "title": "Ornith 1.5 9B",
         "workload": "llm"

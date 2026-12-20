@@ -740,7 +740,7 @@
         "owner": 3,
         "params": "320B-A18B",
         "sort": 70,
-        "summary": "320B-A18B reasoning and coding model with 1M context and vision for 96 GB+ workstations and 2-node clusters.",
+        "summary": "320B-A18B reasoning and coding model with 1M context and vision.",
         "target_context": 262144,
         "title": "GLM-5.3-Flash",
         "workload": "llm"

@@ -57,17 +57,41 @@ jobs:
           python3 "$trusted/tools/guard_managed.py" --base "origin/$BASE_REF" --head HEAD \
             --author "$AUTHOR" --head-repo "$HEAD_REPO" --base-repo "$BASE_REPO" --head-ref "$HEAD_REF"
       - run: pip install -r tools/requirements.txt
+      - id: tesserax
+        uses: ./.github/actions/tesserax
       - name: The tools' tests
         run: python3 -m unittest discover -s tools
       - name: No hand-written workload lists
+        env:
+          TESSERAX: ${{ steps.tesserax.outputs.bin }}
         run: |
           command -v rg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep; }
           sh tools/check_vocab_literals.sh
       - name: Every model is valid; the table this would produce
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BIN: ${{ steps.tesserax.outputs.bin }}
         run: |
           echo "## Recipe index after this change" >> "$GITHUB_STEP_SUMMARY"
-          python3 tools/build_index.py --summary "$GITHUB_STEP_SUMMARY"
-          git diff --stat
+          python3 - "$BASE_REF" << 'PY'
+          import subprocess, sys
+          base = f"origin/{sys.argv[1]}"
+          changed = subprocess.check_output(["git", "diff", "--name-only", f"{base}...HEAD"], text=True).splitlines()
+          if "README.md" in changed:
+              S, E = "<!-- recipes:index:start -->", "<!-- recipes:index:end -->"
+              def block(rev):
+                  t = subprocess.check_output(["git", "show", f"{rev}:README.md"], text=True)
+                  a, b = t.find(S), t.find(E)
+                  return t[a:b + len(E)] if a >= 0 and b >= a else None
+              if block(base) != block("HEAD"):
+                  sys.exit("README.md: do not modify the generated model table in a pull request")
+          PY
+          if git diff --name-only "origin/$BASE_REF...HEAD" | grep -Eq '^([^/]+/(model|overlays)\.json|tools/(build_index|v2|vocab)\.py|schema/)'; then
+            python3 tools/build_index.py --tesserax "$BIN" --summary "$GITHUB_STEP_SUMMARY"
+            git diff --stat
+          else
+            python3 tools/build_index.py --tesserax "$BIN" --check --summary "$GITHUB_STEP_SUMMARY"
+          fi
 
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -95,8 +119,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r tools/requirements.txt
+      - id: tesserax
+        uses: ./.github/actions/tesserax
       - name: Regenerate
-        run: python3 tools/build_index.py --summary "$GITHUB_STEP_SUMMARY"
+        env:
+          BIN: ${{ steps.tesserax.outputs.bin }}
+        run: python3 tools/build_index.py --tesserax "$BIN" --summary "$GITHUB_STEP_SUMMARY"
       - name: Commit the index when it changed, and push
         run: |
           git add index.v2.json overlays.v2.json README.md

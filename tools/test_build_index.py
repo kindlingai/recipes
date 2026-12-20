@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_index as bi  # noqa: E402
 import changed_recipes as cr  # noqa: E402
 import test_v2  # noqa: E402
-import vocab  # noqa: E402
+import test_vocab  # noqa: E402
 
 
 class BuildIndexV2Tests(unittest.TestCase):
@@ -31,7 +31,7 @@ class BuildIndexV2Tests(unittest.TestCase):
         model_dir.mkdir()
         (model_dir / 'model.json').write_text(json.dumps(test_v2.valid_model(), indent=2) + '\n')
         (model_dir / 'overlays.json').write_text(json.dumps(test_v2.valid_overlays(), indent=2) + '\n')
-        self.engine = vocab.load()
+        self.engine = test_vocab.sample_engine()
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -69,6 +69,24 @@ class BuildIndexV2Tests(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(stale, [])
 
+    def test_available_false_hidden_from_readme_but_kept_in_index(self):
+        hidden = test_v2.valid_model()
+        hidden['model']['id'] = 'hidden-model'
+        hidden['model']['title'] = 'Hidden Model'
+        hidden['model']['available'] = False
+        hdir = self.root / 'hidden-model'
+        hdir.mkdir()
+        (hdir / 'model.json').write_text(json.dumps(hidden, indent=2) + '\n')
+
+        problems, _, _ = bi.build(self.root, engine=self.engine, check=False)
+        self.assertEqual(problems, [])
+        idx = json.loads((self.root / 'index.v2.json').read_text())
+        self.assertIn('hidden-model', idx['models'])
+        readme = (self.root / 'README.md').read_text()
+        self.assertIn('Test Model', readme)
+        self.assertNotIn('Hidden Model', readme)
+        self.assertNotIn('hidden-model', readme)
+
     def test_rejects_invalid_workload(self):
         m = test_v2.valid_model()
         m['model']['workload'] = 'not-a-real-workload'
@@ -76,7 +94,9 @@ class BuildIndexV2Tests(unittest.TestCase):
         problems, _, _ = bi.build(self.root, engine=self.engine, check=True)
         self.assertTrue(any('model.workload' in p for p in problems), problems)
 
-    def test_changed_recipes_selects_v2_models(self):
+    def test_changed_recipes_selects_v2_models_and_ignores_template(self):
+        (self.root / 'template').mkdir()
+        (self.root / 'template' / 'model.json').write_text('{}\n')
         subprocess.run(['git', 'init', '-q', '-b', 'main'], cwd=self.root, check=True)
         subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A'], cwd=self.root, check=True)
         subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'init'],

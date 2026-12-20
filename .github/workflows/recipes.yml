@@ -1,6 +1,8 @@
 # Checks for the v2 models a change touches (tools/changed_recipes.py picks them):
-#   check  validates schema/model.v2.json and cross-field rules (tools/v2.py) and engine vocabulary
-#          (tools/vocab.py) whenever models, tools/, schema/, or this workflow change, and on a nightly schedule.
+#   check  validates schema/model.v2.json, cross-field and security rules (tools/v2.py, using engine vocabulary from
+#          pinned tesserax), checks every touched v2 model with pinned tesserax (tools/check_tesserax.py), and verifies
+#          pinned HF repos, manifests, weight files, and gated flags anonymously (tools/check_hf_pins.py) whenever
+#          models, tools/, schema/, .github/actions/tesserax/, or this workflow change, and on a nightly schedule.
 name: Recipes
 
 on:
@@ -54,5 +56,22 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r tools/requirements.txt
+      - name: Pinned tesserax
+        id: tesserax
+        uses: ./.github/actions/tesserax
       - name: Validate v2 model and overlay documents
-        run: python3 tools/v2.py
+        env:
+          BIN: ${{ steps.tesserax.outputs.bin }}
+        run: python3 tools/v2.py --tesserax "$BIN"
+      - name: v2 models validate with pinned tesserax
+        env:
+          DIRS: ${{ needs.select.outputs.check }}
+          BIN: ${{ steps.tesserax.outputs.bin }}
+        run: jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$BIN"
+      - name: Pinned Hugging Face weights and manifests exist anonymously
+        env:
+          DIRS: ${{ needs.select.outputs.check }}
+        run: |
+          empty_home="$RUNNER_TEMP/empty-home"
+          mkdir -p "$empty_home"
+          jq -r '.[]' <<< "$DIRS" | xargs env -u HF_TOKEN -u HUGGING_FACE_HUB_TOKEN HOME="$empty_home" python3 tools/check_hf_pins.py

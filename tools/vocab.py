@@ -13,6 +13,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RELEASED = 'https://github.com/kindlingai/tessera/releases/latest/download/cli.json'
 MIN_SCHEMA = 1
+TRANSIENT_HTTP = frozenset({408, 429, 500, 502, 503, 504})
 
 
 class VocabError(Exception):
@@ -96,14 +99,32 @@ def _decode(text, source):
         raise VocabError(f'{source}: not JSON: {e}') from None
 
 
+def _fetch_released_cli_json(retries=4, timeout=60, opener=None, sleep=time.sleep):
+    """Fetch the latest tessera release's cli.json with exponential backoff on transient failures."""
+    open_url = opener or urllib.request.urlopen
+    last_err = None
+    for attempt in range(max(1, retries)):
+        try:
+            with open_url(RELEASED, timeout=timeout) as r:
+                return r.read().decode()
+        except urllib.error.HTTPError as e:
+            code = e.code
+            last_err = str(e)
+            e.close()
+            if code not in TRANSIENT_HTTP or attempt + 1 == retries:
+                break
+        except (OSError, ValueError) as e:
+            last_err = e
+            if attempt + 1 == retries:
+                break
+        sleep(min(2.0 ** attempt, 10.0))
+    raise VocabError(f'{RELEASED}: {last_err} (or pass --tesserax BIN / --cli-json FILE)') from None
+
+
 @functools.lru_cache(maxsize=None)
 def released_cli_json():
     """The text of the latest tessera release's cli.json."""
-    try:
-        with urllib.request.urlopen(RELEASED, timeout=60) as r:
-            return r.read().decode()
-    except (OSError, ValueError) as e:
-        raise VocabError(f'{RELEASED}: {e} (or pass --tesserax BIN / --cli-json FILE)') from None
+    return _fetch_released_cli_json()
 
 
 def load(cli_json=None, tesserax=None):

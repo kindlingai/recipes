@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Unit tests for schema v2 validation and the 10 cross-field lint rules."""
+import contextlib
 import copy
+import io
 import json
 import shutil
 import sys
@@ -861,6 +863,237 @@ class V2ValidationTests(unittest.TestCase):
             'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
         }
         self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+
+    def test_warning_dead_scoped_patches(self):
+        m = valid_model()
+        m['variants'] = [
+            {
+                'name': 'k4', 'label': 'K4', 'default': True, 'status': 'stable',
+                'requires': {'backend': 'cuda', 'arch': 'sm_121'},
+                'weights': {'hf': PIN_A},
+                'size': {'device_bytes': 20_000_000_000},
+            },
+            {
+                'name': 'metal-only', 'label': 'Metal', 'status': 'stable',
+                'requires': {'backend': 'metal'},
+                'weights': {'hf': PIN_A},
+                'size': {'device_bytes': 20_000_000_000},
+            },
+            {
+                'name': 'old', 'label': 'Old', 'status': 'retired',
+                'weights': {'hf': PIN_A},
+                'size': {'device_bytes': 20_000_000_000},
+            },
+            {
+                'name': 'any-cuda', 'label': 'Any CUDA', 'status': 'stable',
+                'requires': {'backend': 'cuda'},
+                'weights': {'hf': PIN_A},
+                'size': {'device_bytes': 20_000_000_000},
+            },
+        ]
+        o = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'scoped': [
+                        {'for': {'variant': 'metal-only'}, 'serve': {'weight_dtype': 'mxfp8'}},
+                        {'for': {'variant': 'old'}, 'serve': {'weight_dtype': 'mxfp8'}},
+                    ],
+                    'overlays': {
+                        'sm_120': {
+                            'scoped': [
+                                {'for': {'variant': 'k4'}, 'serve': {'weight_dtype': 'mxfp8'}},
+                                {'for': {'variant': ['any-cuda', 'k4']}, 'serve': {'reuse_prefix': True}},
+                            ],
+                        },
+                        'sm_121': {
+                            'scoped': [
+                                {'for': {'variant': 'k4'}, 'serve': {'weight_dtype': 'mxfp8'}},
+                            ],
+                        },
+                    },
+                },
+                'rocm': {
+                    'scoped': [
+                        {'for': {'nodes': 2}, 'size': {'device_bytes': 12_000_000_000}},
+                    ],
+                },
+                'intel': {
+                    'status': 'retired',
+                    'scoped': [
+                        {'for': {'variant': 'k4'}, 'serve': {'weight_dtype': 'mxfp8'}},
+                    ],
+                },
+            },
+        }
+        # Schema + hard rules still pass
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+        warns = v2.check_overlay_warnings(o, m)
+        self.assertTrue(any('overlays.cuda.scoped[0]' in w and 'metal-only' in w for w in warns), warns)
+        self.assertTrue(any('overlays.cuda.scoped[1]' in w and 'old' in w and 'retired' in w for w in warns), warns)
+        self.assertTrue(any('overlays.cuda.overlays.sm_120.scoped[0]' in w and 'k4' in w for w in warns), warns)
+        self.assertTrue(any('overlays.cuda.overlays.sm_120.scoped[1].for.variant' in w and 'k4' in w for w in warns), warns)
+        self.assertTrue(any('overlays.rocm.scoped[0]' in w and 'no active variant' in w for w in warns), warns)
+        # Reachable sm_121 patch and retired intel overlay branch must NOT warn
+        self.assertFalse(any(w.startswith('overlays.cuda.overlays.sm_121') for w in warns), warns)
+        self.assertFalse(any(w.startswith('overlays.intel') for w in warns), warns)
+
+    def test_warning_lower_shape_parent_truncation(self):
+        # 1. Base -> overlay node drops a key; child restating all keys is clean
+        m = valid_model()
+        m['base']['lower'] = {'shape': [['k:a', 1], ['k:b', 2]]}
+        o = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'lower': {'compute': 'bf16'},  # preserves base lower.shape
+                    'overlays': {
+                        'sm_120': {
+                            'lower': {'shape': [['k:a', 10]]},  # drops k:b from base!
+                        },
+                        'sm_121': {
+                            'lower': {'shape': [['k:a', 1], ['k:b', 3], ['k:c', 4]]},  # restates k:a and k:b -> ok
+                        },
+                    },
+                },
+            },
+        }
+        warns = v2.check_overlay_warnings(o, m)
+        self.assertEqual(len(warns), 1, warns)
+        self.assertIn('overlays.cuda.overlays.sm_120.lower.shape', warns[0])
+        self.assertIn('k:b', warns[0])
+        self.assertIn('from base', warns[0])
+
+        # 2. Parent overlay -> child overlay + scoped patch + draft.lower.shape truncation
+        m2 = valid_model()
+        o2 = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'lower': {'shape': [['k:a', 1], ['k:b', 2]]},
+                    'draft': {'lower': {'shape': [['d:x', 1], ['d:y', 2]]}},
+                    'overlays': {
+                        'sm_121': {
+                            'lower': {'shape': [['k:a', 1], ['k:b', 2]]},  # restates both -> ok
+                            'draft': {'lower': {'shape': [['d:x', 4]]}},  # drops d:y!
+                            'scoped': [
+                                {'for': {'variant': 'k4'}, 'lower': {'shape': [['k:c', 9]]}},  # drops k:a, k:b!
+                            ],
+                        },
+                    },
+                },
+            },
+        }
+        warns2 = v2.check_overlay_warnings(o2, m2)
+        self.assertTrue(any('sm_121.draft.lower.shape' in w and 'd:y' in w for w in warns2), warns2)
+        self.assertTrue(any('sm_121.scoped[0].lower.shape' in w and 'k:a' in w and 'k:b' in w for w in warns2), warns2)
+        self.assertEqual(len(warns2), 2, warns2)
+
+        # 3. Explicit null clears inherited shape without warning
+        m3 = valid_model()
+        m3['base']['lower'] = {'shape': [['k:a', 1], ['k:b', 2]]}
+        o3 = {
+            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'lower': {'shape': None},
+                    'overlays': {
+                        'sm_121': {'lower': {'shape': [['k:c', 3]]}},
+                    },
+                },
+            },
+        }
+        self.assertEqual(v2.check_overlay_warnings(o3, m3), [])
+
+        # 4. Model-level variant / component rung truncation caught by check_model_warnings
+        m4 = valid_model()
+        m4['base']['lower'] = {'shape': [['k:a', 1], ['k:b', 2]]}
+        m4['variants'][0]['lower'] = {'shape': [['k:a', 5]]}  # drops k:b
+        m4['components'][0]['ladder'][0]['lower'] = {'shape': [['k:c', 7]]}  # drops k:a, k:b from base for k4
+        mwarns = v2.check_model_warnings(m4)
+        self.assertTrue(any('variants.bf16.lower.shape' in w and 'k:b' in w for w in mwarns), mwarns)
+        self.assertTrue(any('components.ple.ladder.bf16.lower.shape' in w and 'k:a' in w for w in mwarns), mwarns)
+
+    def test_warning_missing_kv_without_context_exception(self):
+        # llm without kv and without context_exception -> warning
+        m = valid_model()
+        del m['kv']
+        del m['variants'][1]['min_kv']
+        m['base']['serve'] = {'task': 'generate'}
+        warns = v2.check_model_warnings(m)
+        self.assertEqual(len(warns), 1, warns)
+        self.assertIn("workload 'llm'", warns[0])
+        self.assertIn('context_exception', warns[0])
+
+        # Adding context_exception silences the warning
+        m_exc = copy.deepcopy(m)
+        m_exc['model']['context_exception'] = {'reason': 'Fixed-window parser'}
+        self.assertEqual(v2.check_model_warnings(m_exc), [])
+
+        # live without kv and without context_exception -> warning
+        m_live = copy.deepcopy(m)
+        m_live['model']['workload'] = 'live'
+        warns_live = v2.check_model_warnings(m_live)
+        self.assertEqual(len(warns_live), 1, warns_live)
+        self.assertIn("workload 'live'", warns_live[0])
+
+        # Non-llm/live workload without kv -> no warning
+        m_embed = copy.deepcopy(m)
+        m_embed['model']['workload'] = 'embed'
+        self.assertEqual(v2.check_model_warnings(m_embed), [])
+
+        # llm with kv -> no warning
+        self.assertEqual(v2.check_model_warnings(valid_model()), [])
+
+    def test_cli_warnings_and_strict_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'schema').mkdir()
+            shutil.copy2(v2.SCHEMA_PATH, root / 'schema' / 'model.v2.json')
+            cli_json = root / 'cli.json'
+            cli_json.write_text(json.dumps(test_vocab.SAMPLE_CLI_JSON))
+
+            mdir = root / 'test-model'
+            mdir.mkdir()
+            m = valid_model()
+            del m['kv']
+            del m['variants'][1]['min_kv']
+            o = valid_overlays()
+            del o['overlays']['cuda']['overlays']['sm_12*']['kv']
+            (mdir / 'model.json').write_text(json.dumps(m))
+            (mdir / 'overlays.json').write_text(json.dumps(o))
+
+            # Default mode exits 0 and prints no warnings
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                v2.main(['--cli-json', str(cli_json)], root=root)
+            self.assertIn('1 model(s), 1 overlay(s) ok', out.getvalue())
+            self.assertEqual(err.getvalue(), '')
+
+            # --warnings prints warnings to stderr and still exits 0
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                v2.main(['--warnings', '--cli-json', str(cli_json)], root=root)
+            self.assertIn('1 model(s), 1 overlay(s) ok', out.getvalue())
+            self.assertIn('v2: warning: test-model/model.json:', err.getvalue())
+
+            # --strict prints warnings to stderr and exits 1
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit) as cm:
+                    v2.main(['--strict', '--cli-json', str(cli_json)], root=root)
+            self.assertEqual(cm.exception.code, 1)
+            self.assertIn('v2: warning: test-model/model.json:', err.getvalue())
+            self.assertIn('--strict', err.getvalue())
+
+            # Clean model passes --strict with exit 0
+            (mdir / 'model.json').write_text(json.dumps(valid_model()))
+            (mdir / 'overlays.json').write_text(json.dumps(valid_overlays()))
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                v2.main(['--strict', '--cli-json', str(cli_json)], root=root)
+            self.assertIn('1 model(s), 1 overlay(s) ok', out.getvalue())
+            self.assertEqual(err.getvalue(), '')
 
 
 if __name__ == '__main__':

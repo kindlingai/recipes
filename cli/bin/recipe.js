@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// npx @kindlingai/recipe <id> [dir]: one recipe from kindlingai/recipes in a folder of its own, ready to run.
-// Needs git. Reads the repo's index.json to find the recipe, then fetches only that folder (a shallow, blobless,
-// sparse clone), or with --history the recipe's own history re-rooted to the folder (git filter-branch).
+// npx @kindlingai/recipe <id> [dir]: one model recipe folder from kindlingai/recipes in a folder of its own.
+// Needs git. Reads the repo's index.v2.json (or historical index.json with --ref) to find the recipe, then fetches
+// only that folder (a shallow, blobless, sparse clone), or with --history the folder's own history re-rooted to it.
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -9,13 +9,16 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const REPO = "https://github.com/kindlingai/recipes.git";
-const USAGE = `Usage: npx @kindlingai/recipe <id|path> [dir] [options]
+const SAFE_ID_RE = /^[a-z0-9][a-z0-9._-]*$/i;
+const USAGE = `Usage: npx @kindlingai/recipe <id> [dir] [options]
        npx @kindlingai/recipe --list
 
-Writes [dir] (default ./<id>) with only that recipe from kindlingai/recipes, and copies .env.example to .env.
+Writes [dir] (default ./<id>) with that model's v2 recipe folder (model.json and overlays.json)
+resolved from index.v2.json in kindlingai/recipes. For historical v1 commits containing index.json,
+pass --ref <commit>.
 
 Options:
-  --list          list every recipe: id, hardware, status, path
+  --list          list every available model: id, workload, variants, title
   --history       make <dir> a git repo holding the recipe's own history, the folder as its root
   --ref <ref>     a branch, tag or commit of kindlingai/recipes (default: its default branch)
   --repo <url>    another clone or fork of kindlingai/recipes (a URL or a local path)
@@ -23,6 +26,45 @@ Options:
   -v, --version   the CLI's version`;
 
 class Fail extends Error {}
+
+function assertSafeId(id, source = "model id") {
+  if (
+    typeof id !== "string" ||
+    !id ||
+    id === "." ||
+    id === ".." ||
+    id.includes("..") ||
+    id.includes("/") ||
+    id.includes("\\") ||
+    id.includes("\0") ||
+    !SAFE_ID_RE.test(id)
+  ) {
+    throw new Fail(`invalid ${source} ${JSON.stringify(id)}`);
+  }
+}
+
+function assertSafeRelPath(relPath, source = "recipe path") {
+  if (
+    typeof relPath !== "string" ||
+    !relPath ||
+    relPath.startsWith("/") ||
+    relPath.includes("\\") ||
+    relPath.includes("\0")
+  ) {
+    throw new Fail(`invalid ${source} ${JSON.stringify(relPath)}`);
+  }
+  const parts = relPath.split("/");
+  if (parts.some((p) => !p || p === "." || p === ".." || p.includes(".."))) {
+    throw new Fail(`invalid ${source} ${JSON.stringify(relPath)}`);
+  }
+}
+
+function validateWant(want) {
+  if (typeof want !== "string") throw new Fail("invalid model id");
+  const key = want.replace(/\/+$/, "");
+  assertSafeRelPath(key, "model id");
+  return key;
+}
 
 function parseArgs(argv) {
   const opts = { positional: [], list: false, history: false, ref: null, repo: REPO };
@@ -42,6 +84,8 @@ function parseArgs(argv) {
     else if (a.startsWith("-")) throw new Fail(`unknown option ${a}`);
     else opts.positional.push(a);
   }
+  if (opts.ref && opts.ref.startsWith("-")) throw new Fail(`invalid --ref ${JSON.stringify(opts.ref)}`);
+  if (opts.repo && opts.repo.startsWith("-")) throw new Fail(`invalid --repo ${JSON.stringify(opts.repo)}`);
   // A local path works as a repo; git needs a file:// URL for --filter and --depth to apply.
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(opts.repo) && !/^[^/]+@[^/]+:/.test(opts.repo) && fs.existsSync(opts.repo)) {
     opts.repo = pathToFileURL(path.resolve(opts.repo)).href;
@@ -63,43 +107,106 @@ function say(msg) {
 
 // A shallow, blobless clone with nothing checked out: commits and trees of one revision, files fetched on demand.
 function shallowClone(repo, ref, dir) {
-  git(["clone", "--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout", repo, dir]);
+  git(["clone", "--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout", "--", repo, dir]);
   if (!ref) return "HEAD";
   git(["fetch", "--quiet", "--depth", "1", "--filter=blob:none", "origin", ref], { cwd: dir });
   return git(["rev-parse", "FETCH_HEAD"], { cwd: dir }).trim();
 }
 
-function readIndex(dir, rev) {
-  let text;
+function parseJson(text, filename) {
   try {
-    text = git(["show", `${rev}:index.json`], { cwd: dir });
-  } catch {
-    let hasV2 = false;
-    try {
-      git(["cat-file", "-e", `${rev}:index.v2.json`], { cwd: dir });
-      hasV2 = true;
-    } catch {}
-    if (hasV2) {
-      throw new Fail(
-        "v1 recipes (index.json) have been retired on this revision in favor of Recipes v2 (index.v2.json).\n" +
-          "Use the `kindling` CLI (which resolves v2 models from index.v2.json) or `tesserax --recipe kindling:<model> serve`.\n" +
-          "To fetch a historical v1 recipe, pass --ref <commit> pointing to a commit before v1 retirement.",
-      );
-    }
-    throw new Fail(
-      "this revision of the recipes repo has no index.json.\n" +
-        "For Recipes v2 (index.v2.json), use the `kindling` CLI; for historical v1 recipes, pass --ref <commit>.",
-    );
+    return JSON.parse(text);
+  } catch (err) {
+    throw new Fail(`${filename} is not valid JSON: ${err.message}`);
   }
-  const index = JSON.parse(text);
-  if (index.version !== 1 || !Array.isArray(index.recipes)) throw new Fail(`index.json version ${index.version} is not supported: update the CLI`);
-  return index;
 }
 
-function find(index, want) {
-  const key = want.replace(/\/+$/, "");
+function readIndex(dir, rev) {
+  let v2Text = null;
+  try {
+    v2Text = git(["show", `${rev}:index.v2.json`], { cwd: dir });
+  } catch {}
+  if (v2Text !== null) {
+    const index = parseJson(v2Text, "index.v2.json");
+    if (
+      typeof index?.schema !== "string" ||
+      !index.schema.startsWith("2.") ||
+      !index.models ||
+      typeof index.models !== "object" ||
+      Array.isArray(index.models)
+    ) {
+      throw new Fail(`index.v2.json schema ${JSON.stringify(index?.schema)} is not supported: update the CLI`);
+    }
+    return { version: 2, index };
+  }
+
+  let v1Text = null;
+  try {
+    v1Text = git(["show", `${rev}:index.json`], { cwd: dir });
+  } catch {}
+  if (v1Text !== null) {
+    const index = parseJson(v1Text, "index.json");
+    if (index?.version !== 1 || !Array.isArray(index.recipes)) {
+      throw new Fail(`index.json version ${index?.version} is not supported: update the CLI`);
+    }
+    return { version: 1, index };
+  }
+
+  throw new Fail("this revision of the recipes repo has neither index.v2.json nor index.json");
+}
+
+function activeV2Variants(doc) {
+  return (Array.isArray(doc?.variants) ? doc.variants : []).filter((v) => v && typeof v === "object" && v.status !== "retired");
+}
+
+function v2Status(active) {
+  if (active.length === 0) return "retired";
+  if (active.every((v) => v.status === "experimental")) return "experimental";
+  return "stable";
+}
+
+function findV2(index, want) {
+  const key = validateWant(want);
+  assertSafeId(key, "model id");
+  if (Object.hasOwn(index.models, key)) {
+    const doc = index.models[key];
+    if (!doc || typeof doc !== "object") throw new Fail(`invalid model entry for ${key} in index.v2.json`);
+    const meta = doc.model && typeof doc.model === "object" ? doc.model : {};
+    if (meta.id !== undefined && meta.id !== key) {
+      throw new Fail(`index.v2.json model.id ${JSON.stringify(meta.id)} does not match key ${JSON.stringify(key)}`);
+    }
+    const active = activeV2Variants(doc);
+    const repoSlug = typeof index.repo === "string" && index.repo ? index.repo : "kindlingai/recipes";
+    return {
+      version: 2,
+      id: key,
+      path: key,
+      title: meta.title || key,
+      workload: meta.workload || "-",
+      variants: active.map((v) => v.name).filter((n) => typeof n === "string" && n),
+      status: v2Status(active),
+      url: `https://github.com/${repoSlug}/tree/main/${key}`,
+    };
+  }
+  const q = key.toLowerCase();
+  const near = Object.keys(index.models)
+    .sort()
+    .filter((id) => id.toLowerCase().includes(q) || q.includes(id.toLowerCase()));
+  throw new Fail(
+    `no recipe ${want}` +
+      (near.length ? `. Close:\n${near.map((id) => `  ${id}`).join("\n")}` : "") +
+      "\nnpx @kindlingai/recipe --list shows them all",
+  );
+}
+
+function findV1(index, want) {
+  const key = validateWant(want);
   const hit = index.recipes.find((r) => r.id === key || r.path === key);
-  if (hit) return hit;
+  if (hit) {
+    assertSafeId(hit.id, "index recipe id");
+    if (hit.status !== "external") assertSafeRelPath(hit.path, "index recipe path");
+    return { version: 1, ...hit };
+  }
   const q = key.toLowerCase();
   const near = index.recipes.filter((r) => r.id.includes(q) || r.path.includes(q) || q.includes(r.model));
   throw new Fail(
@@ -109,24 +216,53 @@ function find(index, want) {
   );
 }
 
-function list(index) {
+function listV2(index) {
+  const rows = Object.keys(index.models)
+    .sort()
+    .flatMap((id) => {
+      const doc = index.models[id];
+      if (!doc || typeof doc !== "object") return [];
+      const meta = doc.model && typeof doc.model === "object" ? doc.model : {};
+      if (meta.available === false) return [];
+      const active = activeV2Variants(doc);
+      if (active.length === 0) return [];
+      const variants = active
+        .map((v) => v.name)
+        .filter((n) => typeof n === "string" && n)
+        .join(",");
+      return [[id, meta.workload || "-", variants || "-", meta.title || id]];
+    });
+  const w = [0, 1, 2].map((i) => Math.max(0, ...rows.map((row) => row[i].length)));
+  for (const row of rows) process.stdout.write(`${row.map((c, i) => (i < 3 ? c.padEnd(w[i]) : c)).join("  ")}\n`);
+}
+
+function listV1(index) {
   const rows = index.recipes
     .filter((r) => r.status !== "retired")
     .map((r) => [r.id, `${r.count}x ${r.hardware_name}`, r.status, r.path]);
-  const w = [0, 1, 2].map((i) => Math.max(...rows.map((row) => row[i].length)));
+  const w = [0, 1, 2].map((i) => Math.max(0, ...rows.map((row) => row[i].length)));
   for (const row of rows) process.stdout.write(`${row.map((c, i) => (i < 3 ? c.padEnd(w[i]) : c)).join("  ")}\n`);
 }
 
 function emptyTarget(dest) {
-  if (fs.existsSync(dest) && fs.readdirSync(dest).length) throw new Fail(`${dest} exists and is not empty`);
+  if (!fs.existsSync(dest)) return;
+  const st = fs.lstatSync(dest);
+  if (!st.isDirectory()) throw new Fail(`${dest} exists and is not a directory`);
+  if (fs.readdirSync(dest).length) throw new Fail(`${dest} exists and is not empty`);
 }
 
 // The recipe folder alone, no git: sparse-checkout one folder of the shallow clone and move it out.
 function fetchFolder(tmp, rev, recipe, dest) {
+  assertSafeRelPath(recipe.path, "recipe path");
   git(["sparse-checkout", "set", "--no-cone", `/${recipe.path}/`], { cwd: tmp });
   git(["checkout", "--quiet", rev], { cwd: tmp });
+  const root = path.resolve(tmp);
+  const src = path.resolve(root, recipe.path);
+  if (!src.startsWith(`${root}${path.sep}`) || !fs.existsSync(src) || !fs.lstatSync(src).isDirectory()) {
+    throw new Fail(`recipe folder ${recipe.path} not found in revision ${rev}`);
+  }
   fs.rmSync(dest, { recursive: true, force: true });
-  fs.renameSync(path.join(tmp, recipe.path), dest);
+  fs.renameSync(src, dest);
 }
 
 // A git repo of the recipe's own history with the folder as its root. git filter-branch --subdirectory-filter keeps
@@ -134,8 +270,9 @@ function fetchFolder(tmp, rev, recipe, dest) {
 // <repo> into <path>/" whose parent is that repo's head, files at the root: the filtered history is grafted onto it,
 // so the repo's earlier commits come along.
 function fetchHistory(repo, ref, recipe, tmp, dest) {
+  assertSafeRelPath(recipe.path, "recipe path");
   // bare: filter-branch refuses a clone whose (empty) index differs from HEAD, and needs no work tree
-  git(["clone", "--quiet", "--bare", repo, tmp]);
+  git(["clone", "--quiet", "--bare", "--", repo, tmp]);
   let rev = "HEAD";
   if (ref) {
     git(["fetch", "--quiet", "origin", ref], { cwd: tmp });
@@ -159,18 +296,20 @@ function fetchHistory(repo, ref, recipe, tmp, dest) {
     }
   }
   // --no-local packs only what the branch reaches, not every recipe's objects
-  git(["clone", "--quiet", "--no-local", "--single-branch", "--branch", "recipe", tmp, dest]);
+  git(["clone", "--quiet", "--no-local", "--single-branch", "--branch", "recipe", "--", tmp, dest]);
   git(["branch", "--quiet", "-m", "recipe", "main"], { cwd: dest });
   git(["remote", "remove", "origin"], { cwd: dest });
   // the clone brought the tags on this history, which tools/adopt.sh named <id>/<name>: give them their names back
   const prefix = `refs/tags/${recipe.id}/`;
   for (const line of git(["for-each-ref", "--format=%(objectname) %(refname)", prefix], { cwd: dest }).split("\n")) {
-    const [sha, ref] = line.split(" ");
-    if (!ref) continue;
-    git(["update-ref", `refs/tags/${ref.slice(prefix.length)}`, sha], { cwd: dest });
-    git(["update-ref", "-d", ref], { cwd: dest });
+    const [sha, tagRef] = line.split(" ");
+    if (!tagRef) continue;
+    git(["update-ref", `refs/tags/${tagRef.slice(prefix.length)}`, sha], { cwd: dest });
+    git(["update-ref", "-d", tagRef], { cwd: dest });
   }
-  fs.appendFileSync(path.join(dest, ".git", "info", "exclude"), ".env\n");
+  if (recipe.version === 1) {
+    fs.appendFileSync(path.join(dest, ".git", "info", "exclude"), ".env\n");
+  }
 }
 
 function prepare(dest) {
@@ -195,6 +334,9 @@ function main(argv) {
 
   const want = opts.positional[0];
   const destArg = opts.positional[1];
+  if (!opts.list) validateWant(want);
+  if (destArg !== undefined && !destArg.trim()) throw new Fail("invalid destination directory");
+
   const parent = path.resolve(destArg ? path.dirname(destArg) : ".");
   fs.mkdirSync(parent, { recursive: true });
   // the scratch clone sits next to the target so the final move is a rename on one filesystem
@@ -202,21 +344,22 @@ function main(argv) {
   try {
     say(`Reading the recipe index from ${opts.repo}${opts.ref ? ` at ${opts.ref}` : ""}`);
     const rev = shallowClone(opts.repo, opts.ref, path.join(tmp, "index"));
-    const index = readIndex(path.join(tmp, "index"), rev);
-    if (opts.list) return list(index);
+    const { version, index } = readIndex(path.join(tmp, "index"), rev);
+    if (opts.list) return version === 2 ? listV2(index) : listV1(index);
 
-    const recipe = find(index, want);
+    const recipe = version === 2 ? findV2(index, want) : findV1(index, want);
+    assertSafeId(recipe.id, "model id");
     const dest = path.resolve(destArg ?? recipe.id);
     emptyTarget(dest);
     if (recipe.status === "retired") say(`${recipe.id} is retired: it is kept for reference and no longer maintained`);
 
-    if (recipe.status === "external") {
+    if (recipe.version === 1 && recipe.status === "external") {
       const src = recipe.kindling.source;
       say(`${recipe.id} lives in its own repo, ${src.repo}: cloning it`);
       const args = ["clone", "--quiet", "--recurse-submodules"];
       if (!opts.history) args.push("--depth", "1", "--shallow-submodules");
       if (src.ref) args.push("--branch", src.ref);
-      git([...args, `https://github.com/${src.repo}.git`, dest]);
+      git([...args, "--", `https://github.com/${src.repo}.git`, dest]);
     } else if (opts.history) {
       say(`Fetching ${recipe.path} with its history`);
       fetchHistory(opts.repo, opts.ref, recipe, path.join(tmp, "history"), dest);
@@ -224,9 +367,24 @@ function main(argv) {
       say(`Fetching ${recipe.path}`);
       fetchFolder(path.join(tmp, "index"), rev, recipe, dest);
     }
-    const madeEnv = prepare(dest);
 
     const rel = path.relative(process.cwd(), dest) || ".";
+    if (recipe.version === 2) {
+      const out = [
+        "",
+        `${recipe.id}: ${recipe.title}`,
+        `workload: ${recipe.workload}${recipe.variants.length ? ` (${recipe.variants.join(", ")})` : ""} (${recipe.status})`,
+        "",
+        `  cd ${rel}`,
+        `  tesserax --recipe kindling:${recipe.id} serve   # resolve and run with tesserax`,
+        "",
+        `Browse it at ${recipe.url}`,
+      ];
+      process.stdout.write(`${out.join("\n")}\n`);
+      return;
+    }
+
+    const madeEnv = prepare(dest);
     const out = [
       "",
       `${recipe.id}: ${recipe.kindling.title}${recipe.kindling.variant ? `, ${recipe.kindling.variant}` : ""}`,

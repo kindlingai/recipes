@@ -202,7 +202,6 @@
       "min_kv": "fp8",
       "min_tesserax": ">=0.8.2",
       "name": "bit555",
-      "note": "Measured on 1x DGX Spark (GB10, sm_121) with tesserax v0.8.2: weights 27,539,186,688 + scratch 2,302,967,808 + load_copy 1,017,118,720 = 30,859,273,216 B with built-in MTP-3; 40.96 GB BF16 host PLE; 84,217,674,886 B cold disk.",
       "requires": {
         "arch": "sm_121",
         "backend": "cuda"
@@ -226,7 +225,6 @@
       "min_kv": "fp8",
       "min_tesserax": ">=0.8.2",
       "name": "k4-v2",
-      "note": "Measured on 1x RTX 5090 (sm_120) with tesserax v0.8.2: weights 21,298,062,336 + scratch 575,963,136 = 21,874,025,472 B with built-in MTP-3; 40.96 GB BF16 host PLE; 62,220,778,478 B cold disk.",
       "requires": {
         "arch": "sm_120",
         "backend": "cuda"

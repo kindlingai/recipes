@@ -41,7 +41,7 @@
       "default": true,
       "label": "Full",
       "name": "full",
-      "note": "EXLR8 k4 with vision. Base 8,053,063,680 B: the v1 total less 262,144 FP8 KV tokens at 16,384 B/tok (tesserax size v0.8.2).",
+      "note": "EXLR8 k4 with vision.",
       "serve": {
         "head_dtype": "int4_g32",
         "manifest": "k4"
@@ -59,7 +59,7 @@
       "label": "Compact",
       "min_tesserax": ">=0.6.11",
       "name": "compact",
-      "note": "Text-only bit215 weights. Base 4,831,838,208 B: the v1 total less 131,072 FP8 KV tokens at 16,384 B/tok (tesserax size v0.8.2).",
+      "note": "Text-only bit215 weights.",
       "serve": {
         "manifest": "bit215"
       },

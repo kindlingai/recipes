@@ -34,7 +34,10 @@ LIVE_COMPONENT = re.compile(r'\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z')
 LIVE_ASR_KNOBS = ('asr_manifest', 'asr_batch', 'asr_priority')
 LIVE_TTS_KNOBS = ('tts_manifest', 'tts_slots', 'tts_context', 'live_tts_ahead_ms')
 LIVE_SPEECH_KNOBS = ('voc_strides', 'codec_path')
-LIVE_PIN_PART = re.compile(r'\A[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*\Z')
+LIVE_PIN_RE = re.compile(
+    r'\A[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*/[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*@[0-9a-fA-F]{40}\Z'
+)
+KV_BYTES_RE = re.compile(r'\A(?:\d+(?:\.\d+)?|\.\d+)[MGT]\Z')
 U32_MAX = (1 << 32) - 1
 VISION_PATH_VALUES = frozenset({'auto', 'off', 'none'})
 
@@ -51,17 +54,7 @@ def model_dirs(root=None):
 
 def _live_pin(spec):
     """tessera live::pin: owner/name@<40 hex>, with no path steps."""
-    if not isinstance(spec, str) or '@' not in spec:
-        return False
-    repo, commit = spec.split('@', 1)
-    owner, slash, name = repo.partition('/')
-    return (
-        bool(slash)
-        and len(commit) == 40
-        and all(c in '0123456789abcdefABCDEF' for c in commit)
-        and bool(LIVE_PIN_PART.match(owner))
-        and bool(LIVE_PIN_PART.match(name))
-    )
+    return isinstance(spec, str) and bool(LIVE_PIN_RE.match(spec))
 
 
 def _live_problem(serve, extra):
@@ -136,89 +129,40 @@ def apply_recipe_patch(state, patch, keys=('weights', 'serve')):
 # matching tessera frontend/recipe/src/lib.rs safe_serve_entry and live.rs knob. Which keys exist comes from
 # cli.json via tools/vocab.py; a value-checked key with no rule here fails validation until one is added.
 
-def _kv_bytes(s):
-    """tessera kv parse_bytes: a positive N with a M, G or T suffix."""
-    s = s.strip()
-    num, unit = s[:-1], s[-1:]
-    if unit not in ('M', 'G', 'T') or not num or num != num.strip() or '_' in num:
-        return False
-    try:
-        n = float(num)
-    except ValueError:
-        return False
-    return math.isfinite(n) and n > 0
-
-
-def _kv_ram_tier(entry):
-    """tessera kv parse_tier + build_store + resolve_cache, true only for a valid RAM tier."""
-    parts = entry.split(',')
-    if parts[0].strip() not in ('ram:', 'mem:'):
-        return False  # ssd: and remote: tiers are not RAM; anything else does not parse
-    sized = False
-    for kv in parts[1:]:
-        kv = kv.strip()
-        if not kv:
-            continue
-        k, eq, v = kv.partition('=')
-        k, v = k.strip(), v.strip()
-        if not eq:
-            return False
-        if k == 'size':
-            if not _kv_bytes(v):
-                return False
-            sized = True
-        elif k == 'keep':
-            if v not in ('system', 'sessions', 'all'):
-                return False
-        elif k == 'name':
-            if not v:
-                return False
-        elif k in ('persist', 'spare_ram_cache'):
-            if v in ('on', 'true'):
-                return False  # persist is for ssd:, and a ram: store cannot attach a spare_ram cache
-            if v not in ('off', 'false'):
-                return False
-        elif k == 'spare_ram_floor':
-            if not _kv_bytes(v):
-                return False
-        else:
-            return False  # cache=, group=, cap=, weight= cannot apply to a ram: store; others are unknown
-    return sized
-
-
-def _kv_cache(entry):
-    """tessera kv parse_cache: cache:NAME,kind=spare_ram[,floor=N]."""
-    parts = entry.split(',')
-    if not parts[0].strip()[len('cache:'):].strip():
-        return False
-    kind = None
-    for kv in parts[1:]:
-        k, eq, v = kv.partition('=')
-        if not eq:
-            return False
-        k, v = k.strip(), v.strip()
-        if k == 'kind':
-            kind = v
-        elif k != 'floor' or not _kv_bytes(v):
-            return False
-    return kind == 'spare_ram'
+def _kv_bytes_ok(s):
+    return bool(KV_BYTES_RE.match(s)) and float(s[:-1]) > 0
 
 
 def _kv_store_item(raw):
-    """tessera safe_kv_store for one string: not @FILE, and KvConfig::parse gives only RAM tiers."""
+    """Security guard for published kv_store values: allow only off/none, ram:/mem: tiers, or spare_ram cache."""
     if not isinstance(raw, str) or raw.lstrip().startswith('@'):
         return False
     disabled = tiers = False
-    for entry in raw.strip().split(';'):
-        entry = entry.strip()
-        if not entry:
-            continue
+    for entry in (e.strip() for e in raw.strip().split(';') if e.strip()):
         if entry in ('none', 'off'):
             disabled = True
-        elif entry.startswith('cache:'):
-            if not _kv_cache(entry):
+            continue
+        head, *rest = [p.strip() for p in entry.split(',')]
+        kvs = [p.partition('=') for p in rest if p]
+        if any(not eq for _, eq, _ in kvs):
+            return False
+        opts = {k.strip(): v.strip() for k, _, v in kvs}
+        if head.startswith('cache:'):
+            if not head[6:].strip() or opts.get('kind') != 'spare_ram':
                 return False
-        elif _kv_ram_tier(entry):
+            if any(k not in ('kind', 'floor') for k in opts) or ('floor' in opts and not _kv_bytes_ok(opts['floor'])):
+                return False
+        elif head in ('ram:', 'mem:'):
+            if 'size' not in opts or not _kv_bytes_ok(opts['size']):
+                return False
+            if any(k not in ('size', 'keep', 'name', 'persist', 'spare_ram_cache', 'spare_ram_floor') for k in opts):
+                return False
+            if opts.get('persist') not in (None, 'off', 'false') or opts.get('spare_ram_cache') not in (None, 'off', 'false'):
+                return False
+            if opts.get('keep') not in (None, 'system', 'sessions', 'all') or ('name' in opts and not opts['name']):
+                return False
+            if 'spare_ram_floor' in opts and not _kv_bytes_ok(opts['spare_ram_floor']):
+                return False
             tiers = True
         else:
             return False
@@ -330,28 +274,8 @@ def load_v2_validator(schema_path=None):
 
 def glob_match(pattern, text):
     """Case-insensitive `*`-glob match (matching tessera resolve.js::globMatch)."""
-    p = pattern.lower()
-    t = text.lower()
-    pi = ti = 0
-    star_p = -1
-    star_t = 0
-    while ti < len(t):
-        if pi < len(p) and p[pi] == t[ti]:
-            pi += 1
-            ti += 1
-        elif pi < len(p) and p[pi] == '*':
-            star_p = pi
-            pi += 1
-            star_t = ti
-        elif star_p != -1:
-            pi = star_p + 1
-            star_t += 1
-            ti = star_t
-        else:
-            return False
-    while pi < len(p) and p[pi] == '*':
-        pi += 1
-    return pi == len(p)
+    rx = '.*'.join(re.escape(part) for part in pattern.lower().split('*'))
+    return re.fullmatch(rx, text.lower(), re.DOTALL) is not None
 
 
 def glob_specificity(pattern):
@@ -633,25 +557,20 @@ def iter_overlay_paths(overlays_doc):
         yield from walk(node, f'overlays.{backend}', backend, (), [], ())
 
 
-def iter_model_states(model_doc):
-    """Yield (variant_or_None, label, state) in resolver order: base -> variant -> applicable component rungs."""
+def _iter_variant_component_combos(model_doc):
+    """Yield (variant_or_None, [(component, rung_or_None), ...]) for every active variant combo."""
     if not isinstance(model_doc, dict):
         return
-    base_state = apply_recipe_patch({}, model_doc.get('base'))
     raw_variants = model_doc.get('variants') if isinstance(model_doc.get('variants'), list) else []
     active_variants = [v for v in raw_variants if isinstance(v, dict) and v.get('status') != 'retired']
     raw_comps = model_doc.get('components')
     components = [c for c in raw_comps if isinstance(c, dict)] if isinstance(raw_comps, list) else []
 
     if not raw_variants:
-        yield None, 'base', base_state
+        yield None, ()
         return
-    if not active_variants:
-        return
-
     for v in active_variants:
         vname = str(v.get('name', '?'))
-        v_state = apply_recipe_patch(base_state, v)
         app_comps = []
         for c in components:
             for_v = (c.get('for') or {}).get('variant') if isinstance(c.get('for'), dict) else None
@@ -659,24 +578,31 @@ def iter_model_states(model_doc):
                 continue
             raw_ladder = c.get('ladder')
             rungs = [r for r in raw_ladder if isinstance(r, dict)] if isinstance(raw_ladder, list) else []
-            if c.get('required'):
-                choices = [(c, r) for r in rungs] or [(c, None)]
-            else:
-                choices = [(c, None)] + [(c, r) for r in rungs]
+            choices = [(c, r) for r in rungs] or [(c, None)] if c.get('required') else [(c, None)] + [(c, r) for r in rungs]
             app_comps.append(choices)
-
         if not app_comps:
-            yield v, f'variants.{vname}', v_state
-            continue
+            yield v, ()
+        else:
+            for combo in itertools.product(*app_comps):
+                yield v, combo
 
-        for combo in itertools.product(*app_comps):
-            st = v_state
-            parts = [f'variants.{vname}']
-            for c, r in combo:
-                if r is not None:
-                    st = apply_recipe_patch(st, r)
-                    parts.append(f'{c.get("name", "?")}.{r.get("name", "?")}')
-            yield v, '+'.join(parts), st
+
+def iter_model_states(model_doc):
+    """Yield (variant_or_None, label, state) in resolver order: base -> variant -> applicable component rungs."""
+    if not isinstance(model_doc, dict):
+        return
+    base_state = apply_recipe_patch({}, model_doc.get('base'))
+    for v, combo in _iter_variant_component_combos(model_doc):
+        if v is None:
+            yield None, 'base', base_state
+            continue
+        st = apply_recipe_patch(base_state, v)
+        parts = [f'variants.{v.get("name", "?")}']
+        for c, r in combo:
+            if r is not None:
+                st = apply_recipe_patch(st, r)
+                parts.append(f'{c.get("name", "?")}.{r.get("name", "?")}')
+        yield v, '+'.join(parts), st
 
 
 def iter_overlay_states(model_doc, overlays_doc):
@@ -1114,47 +1040,18 @@ def _iter_model_shape_states(model_doc, field_label, keys, warnings=None, seen=N
     if not isinstance(model_doc, dict):
         return
     base_shape = _step_shape(None, model_doc.get('base'), 'base', field_label, keys, warnings=warnings, seen=seen)
-    raw_variants = model_doc.get('variants') if isinstance(model_doc.get('variants'), list) else []
-    active_variants = [v for v in raw_variants if isinstance(v, dict) and v.get('status') != 'retired']
-    raw_comps = model_doc.get('components')
-    components = [c for c in raw_comps if isinstance(c, dict)] if isinstance(raw_comps, list) else []
-
-    if not raw_variants:
-        yield None, base_shape
-        return
-    if not active_variants:
-        return
-
-    for v in active_variants:
-        vname = str(v.get('name', '?'))
-        v_shape = _step_shape(base_shape, v, f'variants.{vname}', field_label, keys, warnings=warnings, seen=seen)
-        app_comps = []
-        for c in components:
-            for_v = (c.get('for') or {}).get('variant') if isinstance(c.get('for'), dict) else None
-            if for_v is not None and vname not in _names(for_v):
-                continue
-            raw_ladder = c.get('ladder')
-            rungs = [r for r in raw_ladder if isinstance(r, dict)] if isinstance(raw_ladder, list) else []
-            if c.get('required'):
-                choices = [(c, r) for r in rungs] or [(c, None)]
-            else:
-                choices = [(c, None)] + [(c, r) for r in rungs]
-            app_comps.append(choices)
-
-        if not app_comps:
-            yield v, v_shape
+    for v, combo in _iter_variant_component_combos(model_doc):
+        if v is None:
+            yield None, base_shape
             continue
-
-        for combo in itertools.product(*app_comps):
-            sh = v_shape
-            for c, r in combo:
-                if r is not None:
-                    cname = str(c.get('name', '?'))
-                    rname = str(r.get('name', '?'))
-                    sh = _step_shape(
-                        sh, r, f'components.{cname}.ladder.{rname}', field_label, keys, warnings=warnings, seen=seen,
-                    )
-            yield v, sh
+        sh = _step_shape(base_shape, v, f'variants.{v.get("name", "?")}', field_label, keys, warnings=warnings, seen=seen)
+        for c, r in combo:
+            if r is not None:
+                sh = _step_shape(
+                    sh, r, f'components.{c.get("name", "?")}.ladder.{r.get("name", "?")}',
+                    field_label, keys, warnings=warnings, seen=seen,
+                )
+        yield v, sh
 
 
 def _variant_dead_reason(variant, backend, arch_globs, forbidden):
@@ -1401,6 +1298,7 @@ def main(argv=None, root=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--warnings', action='store_true', help='print non-blocking structural lint warnings')
     ap.add_argument('--strict', action='store_true', help='treat structural lint warnings as errors (exit non-zero)')
+    ap.add_argument('--strict-models', nargs='*', default=None, help='treat warnings on these model ids as errors')
     vocab.add_arguments(ap)
     args = ap.parse_args(argv)
     engine = vocab.from_args(args, 'v2')
@@ -1409,12 +1307,15 @@ def main(argv=None, root=None):
         print(f'v2: {p}', file=sys.stderr)
     if problems:
         sys.exit(1)
-    if args.warnings or args.strict:
+    strict_set = set(args.strict_models or ())
+    if args.warnings or args.strict or strict_set:
         warnings = collect_v2_warnings(models, overlays)
         for w in warnings:
             print(f'v2: warning: {w}', file=sys.stderr)
-        if args.strict and warnings:
-            print(f'v2: {len(warnings)} warning(s) treated as errors (--strict)', file=sys.stderr)
+        blocking = warnings if args.strict else [w for w in warnings if w.split('/', 1)[0] in strict_set]
+        if blocking:
+            flag = '--strict' if args.strict else '--strict-models'
+            print(f'v2: {len(blocking)} warning(s) treated as errors ({flag})', file=sys.stderr)
             sys.exit(1)
     print(f'v2: {len(models)} model(s), {len(overlays)} overlay(s) ok (schema {schema_version})')
 

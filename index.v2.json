@@ -530,7 +530,7 @@
         "owner": 3,
         "params": "5.6B+4B",
         "sort": 0,
-        "summary": "Fast 5.6B DiT + 4B text-encoder text-to-image model in EXLR8 K4 for 1024x1024 generation on single-GPU, Spark, Strix Halo, and Apple Silicon hosts.",
+        "summary": "Fast text-to-image model for 1024x1024 images.",
         "title": "FLUX.3 klein",
         "workload": "image"
       },

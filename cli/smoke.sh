@@ -44,7 +44,7 @@ if [ -f "$repo/index.v2.json" ]; then
   node "$cli" --repo "$repo" "$id" > fetch.txt
   [ -f "$id/model.json" ] || { echo "v2 fetch: $id/model.json missing"; exit 1; }
   [ ! -e "$id/.git" ] || { echo "v2 fetch: $id should not be a git repo"; exit 1; }
-  grep -q "tesserax --recipe kindling:$id serve" fetch.txt || { echo "v2 fetch: missing tesserax hint"; cat fetch.txt; exit 1; }
+  grep -q "tesserax --recipe \. serve" fetch.txt || { echo "v2 fetch: missing tesserax hint"; cat fetch.txt; exit 1; }
   mkdir ref && git -C "$repo" archive HEAD "$id" | tar -x -C ref
   diff -r "ref/$id" "$id" > /dev/null || { echo "v2 fetch: $id differs from $id at HEAD"; exit 1; }
   echo "v2 fetch: $id matches HEAD:$id"

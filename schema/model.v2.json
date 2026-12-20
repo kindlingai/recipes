@@ -518,6 +518,21 @@
         }
       }
     },
+    "component_rung_patch": {
+      "description": "An overlay patch for a single component rung (e.g. per-rank component size on multi-node).",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "note": { "$ref": "#/$defs/note" },
+        "weights": { "$ref": "#/$defs/weights" },
+        "lower": { "$ref": "#/$defs/lower" },
+        "draft": { "$ref": "#/$defs/draft" },
+        "serve": { "$ref": "#/$defs/serve" },
+        "config": { "$ref": "#/$defs/config" },
+        "size": { "$ref": "#/$defs/size" }
+      }
+    },
     "scoped_patch": {
       "description": "A patch inside an overlay node that applies only under `for`: to some variants, some rank counts, some fabrics. It also carries per-rank sizes for multi-node options.",
       "type": "object",
@@ -533,7 +548,19 @@
         "serve": { "$ref": "#/$defs/serve" },
         "config": { "$ref": "#/$defs/config" },
         "kv": { "$ref": "#/$defs/kv" },
-        "size": { "$ref": "#/$defs/size" }
+        "size": { "$ref": "#/$defs/size" },
+        "components": {
+          "description": "Per-component, per-rung overrides (component name -> rung name -> patch).",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": { "$ref": "#/$defs/name" },
+            "additionalProperties": { "$ref": "#/$defs/component_rung_patch" }
+          }
+        }
       }
     },
     "node": {

@@ -442,7 +442,7 @@ function main(argv) {
         `workload: ${recipe.workload}${recipe.variants.length ? ` (${recipe.variants.join(", ")})` : ""} (${recipe.status})`,
         "",
         `  cd ${rel}`,
-        `  tesserax --recipe kindling:${recipe.id} serve   # resolve and run with tesserax`,
+        `  tesserax --recipe . serve   # resolve and run with tesserax`,
         "",
         `Browse it at ${recipe.url}`,
       ];

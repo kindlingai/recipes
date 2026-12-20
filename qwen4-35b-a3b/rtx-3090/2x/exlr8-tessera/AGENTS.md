@@ -1,6 +1,0 @@
-# Agent Notes
-- Native Tessera (`tesserax`) CUDA recipe for 2× 24 GB NVIDIA RTX 3090 (`sm_86`), TP=2 over NVLink P2P (one rank per GPU, `--rank 0/1 --peers 127.0.0.1:9200,127.0.0.1:9201`); requires `kindlingai/tessera` `>=0.6.6` for `min_host_gib` auto-selection (`>=56 GiB` host RAM -> Full `40.96 GB` BF16 PLE `@161790ba2d977a2e954fbef3b63a50f693418761`; `<56 GiB` -> Small `10.56 GB` `nf4_row` PLE `@1466d79114ed2ba5f14226b1fa79220a3531eaf7`), single-file v4 `.safetensors` manifests, and `sampling_defaults = "model"`.
-- Do NOT add `weight_dtype = "mxfp8"` (Blackwell `sm_120+` only) or `--dtype :store=bf16` (crashes `< sm_120` on `v0.5.7`; fixed in PR `#1927`) to this recipe.
-- The measured default is `max_model_len = 8192`, `slots = 2`, `mtp = 1`; keep those together with the Results numbers. `--mtp 4 --max-model-len 262144` is the production default but only the stanpy c1 trace is measured at that config; do not quote the 8K numbers for it.
-- `tessera.bytes` (`15047487488`, `15.05 GB` / `14.01 GiB`) is per-rank `weights + kv + scratch` from `tesserax v0.6.6 size` on RTX 3090 for the `k4` `8K` / `2` slots / MTP-1 default. Keep `recipe.toml`, `.env.example`, and `kindling.json` synchronized.
-- All-reduce runs over GPU P2P; do not add `--sums`/`--verbs` for the NVLink pair. The V100/`sm_70` recipe is separate; this recipe is `sm_86`.

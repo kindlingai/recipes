@@ -76,8 +76,7 @@ class VocabTests(unittest.TestCase):
         v = vocab.load()
         self.assertEqual(bi.schema_backend_problems(v), [])
         drifted = vocab.parse({**self.doc, 'backends': self.doc['backends'] + ['newgpu']}, 'test')
-        expected = sum((bi.ROOT / 'schema' / n).is_file() for n in ('kindling.v1.json', 'model.v2.json'))
-        self.assertEqual(len(bi.schema_backend_problems(drifted)), expected)
+        self.assertEqual(len(bi.schema_backend_problems(drifted)), 1)
 
     def test_v2_model_workload_must_be_an_engine_workload(self):
         v = vocab.load()

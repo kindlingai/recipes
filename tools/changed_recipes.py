@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Pick the recipes a CI run covers, as a JSON list.
+"""Pick the v2 models a CI run covers, as a JSON list.
 
-  python3 tools/changed_recipes.py --base REV   recipes with a file changed since REV (git diff REV...HEAD)
-  python3 tools/changed_recipes.py --all        every recipe
-  python3 tools/changed_recipes.py --id ID      the recipe whose kindling.json id is ID (a dispatch)
+  python3 tools/changed_recipes.py --base REV   models with a file changed since REV (git diff REV...HEAD)
+  python3 tools/changed_recipes.py --all        every v2 model
+  python3 tools/changed_recipes.py --id ID      the model whose folder / id is ID (a dispatch)
 
-Prints a check=<json> line (append it to $GITHUB_OUTPUT) listing the folders of non-external, non-retired recipes.
-A change to tools/, schema/, template/, hardware.json, recipes.yml or .github/actions/ (the tesserax pin) selects every
-active recipe for check.
+Prints a check=<json> line (append it to $GITHUB_OUTPUT) listing the v2 model folder names.
+A change to tools/, schema/, or recipes.yml selects every model for check.
 """
 import argparse
 import json
@@ -15,36 +14,37 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SHARED = ('tools/', 'schema/', 'template/', 'hardware.json', '.github/workflows/recipes.yml', '.github/actions/')
+SHARED = ('tools/', 'schema/', '.github/workflows/recipes.yml')
+NOT_MODELS = {'tools', 'schema', 'cli'}
 
 
-def recipes(root=None):
+def models(root=None):
     base = Path(root) if root else ROOT
     out = {}
-    for f in sorted(base.glob('*/*/*/*/kindling.json')):
-        rel = f.parent.relative_to(base).as_posix()
-        if rel.split('/')[0] in ('tools', 'schema', 'cli') or rel.startswith('.'):
+    for f in sorted(base.glob('*/model.json')):
+        slug = f.parent.name
+        if slug in NOT_MODELS or slug.startswith('.'):
             continue
-        out[rel] = json.loads(f.read_text())
+        out[slug] = f
     return out
 
 
-def select(root=None, base_rev=None, all_recipes_flag=False, recipe_id=None):
+def select(root=None, base_rev=None, all_models_flag=False, model_id=None):
     base = Path(root) if root else ROOT
-    all_recipes = recipes(base)
-    if all_recipes_flag:
-        check_dirs = set(all_recipes)
-    elif recipe_id:
-        check_dirs = {d for d, k in all_recipes.items() if k.get('id') == recipe_id}
+    all_models = models(base)
+    if all_models_flag:
+        check_dirs = set(all_models)
+    elif model_id:
+        check_dirs = {model_id} & set(all_models)
         if not check_dirs:
-            raise SystemExit(f'changed_recipes: no recipe has id {recipe_id}')
+            raise SystemExit(f'changed_recipes: no model has id {model_id}')
     else:
         changed = subprocess.run(['git', 'diff', '--name-only', f'{base_rev}...HEAD'], cwd=base, check=True,
                                  capture_output=True, text=True).stdout.split()
-        touched = {'/'.join(p.split('/')[:4]) for p in changed if p.count('/') >= 4}
+        touched = {p.split('/')[0] for p in changed if '/' in p}
         shared = any(p.startswith(SHARED) for p in changed)
-        check_dirs = set(all_recipes) if shared else (touched & set(all_recipes))
-    return sorted(d for d in check_dirs if all_recipes[d]['status'] not in ('external', 'retired'))
+        check_dirs = set(all_models) if shared else (touched & set(all_models))
+    return sorted(check_dirs)
 
 
 def main():
@@ -55,7 +55,7 @@ def main():
     g.add_argument('--id')
     args = ap.parse_args()
 
-    check = select(ROOT, base_rev=args.base, all_recipes_flag=args.all, recipe_id=args.id)
+    check = select(ROOT, base_rev=args.base, all_models_flag=args.all, model_id=args.id)
     print(f'check={json.dumps(check)}')
 
 

@@ -1,8 +1,0 @@
-# Agent Notes
-
-- Native Tessera (`tesserax`) CUDA TP=2 recipe for 2× NVIDIA DGX Spark (GB10, 128 GB unified each, `sm_121a`, 200G ConnectX-7 RoCEv2, `moe = "tp"`, `sums = "arx"`, `sum_wire = "fp8"`), requiring official `kindlingai/tessera` `>=0.8.10` (`94e64725d`, installed via `curl -LsSf https://tessera.kindlingai.dev/install | TESSERA_VERSION=0.8.10 sh`).
-- Pairs pinned base weights `mistralai/NemoChonk-Nano-95B-A7B-Preview@734979ee6f2e51b194a223139ce58b00f7a6dde2` (`63.33 GB`) with the pinned EXLR8 dense overlay `kindlingai/mistral-5-nano-95b-dense-exlr8@dc27400bdb22c24484fe6bb0a39b113f4e76c88b` (`1.49 GB`) via `[weights.extra].dense_overlay`.
-- Pass explicit `--rank`, `--peers`, and `--verbs` (including `:GID` when a RoCE HCA has multiple IPv4 GIDs across subnets) at launch time; zero environment variables required. Verify readiness on rank 0 with `curl -sf http://127.0.0.1:8100/v1/models`.
-- Exact dual-rank `tesserax size` is `84,117,051,200 B` (`78.34 GiB/rank`, `+39.40 GiB` sizing headroom) for `8,388,608` pooled FP8 KV tokens per rank (`5,760 B/tok` linear KV slope across 16 slots up to 1M context); live runs observed `22.98 GiB` min `MemAvailable` on rank 0 and `22 GiB` available on rank 1 with `0` OOMs.
-- Offline `tesserax check-kernels --arch sm_121a --max-spills 0` passed `195/195` with `0` spills; Tekken v15 gate passed `7/7` (`97.34%` prefix cache hit); 20-prompt GOLD KL gate passed `TARGET_PASS` (`mean_kl = 0.006672`, `97.70%` top-1).
-- Keep `sampling_defaults = "model"` with `[config."generation_config.json"]` (`temperature = 1.0`, `top_p = 1.0`, `min_p = 0.005`), `reads = "direct"`, `mtp = 2`, and `guided = true`.

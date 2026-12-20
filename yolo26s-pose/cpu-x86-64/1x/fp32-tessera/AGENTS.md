@@ -1,4 +1,0 @@
-# Agent Notes
-- Native Tessera CPU (`backend = "host"`, `arch = "x86_64"`) recipe; requires `tesserax >=0.7.6`. No GPU or Docker image is required.
-- Serves `POST /v1/detect` and `GET /v1/models` on port 8100.
-- `tessera.bytes` (`130,625,536`) is exact `need` from `tesserax --recipe . size` for `weight_dtype = "f32"`. Keep `recipe.toml` and `kindling.json` synchronized.

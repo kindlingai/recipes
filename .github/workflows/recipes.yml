@@ -1,10 +1,6 @@
-# Checks for the recipes a change touches (tools/changed_recipes.py picks them):
-#   check  every touched recipe's pins agree (tools/check_pin.py), its compose.yaml parses with .env.example,
-#          its recipe.toml parses cleanly with pinned tesserax (tools/check_tesserax.py), its pinned HF repos and
-#          manifests are reachable anonymously (tools/check_hf_pins.py), its pinned Docker engine image exists, and it
-#          meets the recipe standard (tools/lint_recipe.py, with the [serve] keys tessera's cli.json allows). A change to
-#          tools/, schema/, template/, hardware.json or this workflow checks every recipe, and a nightly schedule sweeps
-#          all recipes. The tesserax pin lives in .github/actions/tesserax.
+# Checks for the v2 models a change touches (tools/changed_recipes.py picks them):
+#   check  validates schema/model.v2.json and cross-field rules (tools/v2.py) and engine vocabulary
+#          (tools/vocab.py) whenever models, tools/, schema/, or this workflow change, and on a nightly schedule.
 name: Recipes
 
 on:
@@ -16,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       recipe:
-        description: A recipe id (kindling.json id), or all
+        description: A v2 model id (<model>/model.json), or all
         default: all
 
 permissions:
@@ -40,7 +36,6 @@ jobs:
           case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
             pull_request:*) args=(--base "origin/$BASE_REF") ;;
             push:*)
-              # a new branch, or a force push whose old head is gone: everything
               if [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
                 args=(--all)
               else args=(--base "$BEFORE"); fi ;;
@@ -55,56 +50,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Pins agree in kindling.json and compose.yaml
-        env:
-          DIRS: ${{ needs.select.outputs.check }}
-        run: jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_pin.py
-      - name: compose.yaml parses with .env.example
-        env:
-          DIRS: ${{ needs.select.outputs.check }}
-        run: |
-          for d in $(jq -r '.[]' <<< "$DIRS"); do
-            [ -f "$d/compose.yaml" ] || continue
-            if [ -f "$d/.env.example" ]; then cp "$d/.env.example" "$d/.env"; else touch "$d/.env"; fi
-            (cd "$d" && docker compose config --quiet) || { echo "::error file=$d/compose.yaml::docker compose config failed"; exit 1; }
-            echo "$d: compose ok"
-          done
-      - name: Lint against the recipe standard
-        # Hard-fails on Dockerfiles, unsafe/unpinned recipe.toml, --recipe *.toml in docs, and mismatched README cd paths.
-        env:
-          DIRS: ${{ needs.select.outputs.check }}
-        run: jq -r '.[]' <<< "$DIRS" | xargs python3 tools/lint_recipe.py
-      - id: native
-        env:
-          DIRS: ${{ needs.select.outputs.check }}
-        run: |
-          for d in $(jq -r '.[]' <<< "$DIRS"); do
-            if [ -f "$d/recipe.toml" ]; then echo "needed=true" >> "$GITHUB_OUTPUT"; break; fi
-          done
-      - name: Pinned tesserax
-        if: steps.native.outputs.needed == 'true'
-        id: tesserax
-        uses: ./.github/actions/tesserax
-      - name: recipe.toml validates with pinned tesserax
-        if: steps.native.outputs.needed == 'true'
-        env:
-          DIRS: ${{ needs.select.outputs.check }}
-          BIN: ${{ steps.tesserax.outputs.bin }}
-        run: jq -r '.[]' <<< "$DIRS" | xargs python3 tools/check_tesserax.py --bin "$BIN"
-      - name: Pinned Hugging Face weights and manifests exist anonymously
-        env:
-          DIRS: ${{ needs.select.outputs.check }}
-        run: |
-          empty_home="$RUNNER_TEMP/empty-home"
-          mkdir -p "$empty_home"
-          jq -r '.[]' <<< "$DIRS" | xargs env -u HF_TOKEN -u HUGGING_FACE_HUB_TOKEN HOME="$empty_home" python3 tools/check_hf_pins.py
-      - name: The engine image each recipe pins exists
-        env:
-          DIRS: ${{ needs.select.outputs.check }}
-        run: |
-          for d in $(jq -r '.[]' <<< "$DIRS"); do
-            img=$(jq -r '.engine // {} | select(.pin == "image" and (.image_digest // "") != "") | (.image | split(":")[0]) + "@" + .image_digest' "$d/kindling.json")
-            [ -n "$img" ] || continue
-            docker manifest inspect "$img" > /dev/null || { echo "::error file=$d/kindling.json::$img does not exist"; exit 1; }
-            echo "$d: $img exists"
-          done
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r tools/requirements.txt
+      - name: Validate v2 model and overlay documents
+        run: python3 tools/v2.py

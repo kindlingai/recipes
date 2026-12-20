@@ -18,9 +18,7 @@
     "default_model_name": "yolo26s-pose",
     "gated": false,
     "id": "yolo26s-pose",
-    "owner": 1,
     "params": "10.4M",
-    "sort": 620,
     "summary": "17-keypoint human pose estimation (COCO-Pose) for real-time body and skeleton tracking.",
     "title": "YOLO26s-Pose",
     "workload": "detect"

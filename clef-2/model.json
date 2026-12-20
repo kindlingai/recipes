@@ -43,7 +43,7 @@
         "device_bytes": 27000000000,
         "disk_bytes": 83771840245
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "label": "EXLR8 k4, BF16 dense",
@@ -57,7 +57,7 @@
         "device_bytes": 24300000000,
         "disk_bytes": 65649825525
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "default": true,
@@ -70,7 +70,7 @@
         "device_bytes": 23620758016,
         "disk_bytes": 65649825525
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "label": "EXLR8 k3",
@@ -86,7 +86,7 @@
         "device_bytes": 23083883520,
         "disk_bytes": 77732042485
       },
-      "status": "experimental"
+      "status": "stable"
     }
   ]
 }

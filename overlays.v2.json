@@ -3727,7 +3727,6 @@
               "note": "24 GB Apple Silicon: BF16 compute, guided decoding and prefix reuse. Base 11,191,360,512 B at 4 slots from tesserax size v0.8.3 on Metal (pools of 131,072, 262,144 and 524,288 tokens; 69,632 B/tok BF16 KV, 34,816 B/tok FP8 KV).",
               "serve": {
                 "guided": true,
-                "reuse_prefix": true,
                 "sampling_defaults": "model"
               },
               "size": {

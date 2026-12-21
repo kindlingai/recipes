@@ -20,9 +20,7 @@
     "default_model_name": "qwen3-tts-1.7b",
     "gated": false,
     "id": "qwen3-tts-1.7b",
-    "owner": 1,
     "params": "1.7B",
-    "sort": 410,
     "summary": "Natural text-to-speech model supporting 10 languages and voice cloning.",
     "title": "Qwen3-TTS 1.7B",
     "workload": "speech"

@@ -233,7 +233,7 @@
           "label": "Native MXFP4/FP8",
           "min_tesserax": ">=0.8.13",
           "name": "native",
-          "note": "Official upstream MXFP4/FP8 weights with 3L MTP, NVMe Engram PLE, and opt-in NVFP4 KV on 4x DGX Spark (Tessera >=0.8.13).",
+          "note": "Official upstream MXFP4/FP8 weights with 3L MTP, NVMe Engram PLE, and opt-in NVFP4 KV.",
           "requires": {
             "backend": "cuda"
           },
@@ -250,7 +250,7 @@
           "label": "EXLR8 k4, 4.00 bpw",
           "min_tesserax": ">=0.8.12",
           "name": "k4",
-          "note": "Uniform K4 routed/shared experts (held-out KL 0.040251), 3L MTP, NVMe Engram PLE.",
+          "note": "Uniform EXLR8 k4 routed and shared experts with 3L MTP and NVMe Engram PLE.",
           "requires": {
             "backend": "cuda"
           },
@@ -267,7 +267,7 @@
           "label": "EXLR8 k3, 3.00 bpw",
           "min_tesserax": ">=0.8.12",
           "name": "k3",
-          "note": "Uniform K3 routed / K4 shared experts (held-out KL 0.049111), 3L MTP, NVMe Engram PLE.",
+          "note": "EXLR8 k3 routed and k4 shared experts with 3L MTP and NVMe Engram PLE.",
           "requires": {
             "backend": "cuda"
           },

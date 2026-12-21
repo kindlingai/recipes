@@ -19,7 +19,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-33 models (73 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+34 models (74 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
@@ -30,6 +30,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 | [**EmbeddingGemma 2**](embeddinggemma-2) | 740M | embed | **`bit400`**, `bit300`, `bit200` | cuda, host, metal, rocm | – |
 | [**FLUX.2 klein 4B**](flux2-klein) | 4B | image | `standard` | cuda, intel, metal, rocm | – |
 | [**FLUX.2 klein 9B**](flux2-klein-9b) | 9B | image | `standard` | cuda, intel, metal, rocm | – |
+| [**FLUX.3 klein**](flux3-klein) | 5.6B+4B | image | `k4` | cuda, metal, rocm | – |
 | [**Gemma 4 E4B**](gemma-4-e4b) | E4B | llm | `standard` | cuda, intel, metal, rocm | 131,072 |
 | [**GLM-5.3**](glm-5.3) | 744B | llm | `bit387` | cuda | 1,048,576 |
 | [**GLM-5.3-Flash**](glm-5.3-flash) | 320B-A18B | llm | `bit429`, `bit429-bf16-kv`, `bit429-int4-kv`, `bit414`, `bit414-int4-kv`, `bit349`, **`bit248`**, `bit201` | cuda, intel, metal, rocm | 1,048,576 |

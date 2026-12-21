@@ -738,9 +738,6 @@
                     "variant": "bf16"
                   },
                   "lower": {
-                    "barred": [
-                      "lanes_bf16"
-                    ],
                     "shape": [
                       [
                         "lanes_metal:wide_single,rows=1,chip=applegpu_g17d",
@@ -751,20 +748,22 @@
                         4
                       ],
                       [
-                        "metal_replay:first_chunk,chip=applegpu_g17d",
-                        16
+                        "metal_replay:first_chunk,rows=1..64,chip=applegpu_g17d",
+                        8
                       ],
                       [
-                        "metal_replay:next_chunk,chip=applegpu_g17d",
-                        128
+                        "metal_replay:next_chunk,rows=1..64,chip=applegpu_g17d",
+                        64
                       ]
                     ]
                   },
+                  "note": "1x Mac Studio M5 Ultra (applegpu_g17d, Metal 4) Official BF16 (MXFP8 head) + adaptive DFlash2 on tesserax v0.8.14: drops legacy v0.7.7 barred lanes_bf16 (-46% prose regression on v0.8.14), updates metal_replay to 8/64 (rows=1..64); 223.3/132.7/282.1, C8 343.0, PF 4,719/4,770/4,420, RIPAL 2,202.1 B+, BM Full 91.00% +/- 1.95% (9/24 Solved, Speed 21.6).",
                   "serve": {
-                    "head_dtype": "mxfp8"
+                    "head_dtype": "mxfp8",
+                    "max_batch_rows": 2048
                   },
                   "size": {
-                    "device_bytes": 72229422592
+                    "device_bytes": 75765114368
                   }
                 },
                 {

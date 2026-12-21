@@ -1542,9 +1542,7 @@
         "default_model_name": "nemotron-3-diarization",
         "gated": false,
         "id": "nemotron-3-diarization",
-        "owner": 1,
         "params": "0.1B",
-        "sort": 310,
         "summary": "Speaker diarization model that labels who spoke and when in audio.",
         "title": "Nemotron 3 Diarization",
         "workload": "diarize"

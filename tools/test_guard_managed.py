@@ -88,11 +88,10 @@ class GuardTests(unittest.TestCase):
         self.write('demo2/overlays.json', '{}\n')
         self.assertEqual(self.release(), [])
 
-    def test_release_compat_blocks_deleting_variants_components_rungs_or_changing_id(self):
+    def test_release_compat_blocks_deleting_variants_or_changing_id(self):
         doc = sample_model()
         doc['model']['id'] = 'demo-renamed'
         doc['variants'] = [{'name': 'bf16', 'status': 'stable'}, {'name': 'k4-renamed', 'status': 'stable'}]
-        doc['components'][0]['ladder'] = [{'name': 'bf16'}]
         self.write('demo/model.json', json.dumps(doc, indent=2) + '\n')
         ov = sample_overlays()
         ov['model_id'] = 'demo-renamed'
@@ -100,15 +99,20 @@ class GuardTests(unittest.TestCase):
         bad = self.release()
         self.assertBad(bad, "demo/model.json: model.id changed from 'demo' to 'demo-renamed'")
         self.assertBad(bad, "demo/model.json: variant 'k4' was removed or renamed")
-        self.assertBad(bad, "demo/model.json: component 'ple' rung 'nf4_row' was removed")
         self.assertBad(bad, "demo/overlays.json: model_id changed from 'demo' to 'demo-renamed'")
 
-    def test_release_compat_blocks_deleting_component(self):
+    def test_release_allows_removing_obsolete_components_and_rungs(self):
+        # Removing an obsolete rung from an existing component is allowed.
         doc = sample_model()
-        doc['components'] = []
+        doc['components'][0]['ladder'] = [{'name': 'bf16'}]
         self.write('demo/model.json', json.dumps(doc, indent=2) + '\n')
-        bad = self.release()
-        self.assertBad(bad, "demo/model.json: component 'ple' was removed")
+        self.assertEqual(self.release(), [])
+
+        # Removing an obsolete component entirely is allowed.
+        doc = sample_model()
+        doc.pop('components')
+        self.write('demo/model.json', json.dumps(doc, indent=2) + '\n')
+        self.assertEqual(self.release(), [])
 
     def test_release_cannot_touch_unlisted_paths_or_index_files(self):
         for path in ('README.md', 'index.v2.json', 'overlays.v2.json', 'demo/vectors.json',

@@ -819,7 +819,7 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
 
 
 def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, base_gate, variants, variant_names,
-                       has_kv, base_kv, engine, problems):
+                       component_rungs, has_kv, base_kv, engine, problems):
     # Security checks on overlay node
     _check_patch_security(node, path, engine, problems)
 
@@ -844,12 +844,17 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
                 if k in serve:
                     problems.append(f'{sp_path}.serve.{k}: resolver owns {k} when model has a kv table')
         for comp_name, rung_map in (sp.get('components') or {}).items():
+            if component_rungs is not None and comp_name not in component_rungs:
+                problems.append(f'{sp_path}.components.{comp_name}: unknown component {comp_name!r}')
             if not isinstance(rung_map, dict):
                 continue
+            valid_rungs = component_rungs.get(comp_name) if component_rungs is not None else None
             for rung_name, rung_patch in rung_map.items():
+                rp_path = f'{sp_path}.components.{comp_name}.{rung_name}'
+                if valid_rungs is not None and rung_name not in valid_rungs:
+                    problems.append(f'{rp_path}: unknown rung {rung_name!r}')
                 if not isinstance(rung_patch, dict):
                     continue
-                rp_path = f'{sp_path}.components.{comp_name}.{rung_name}'
                 _check_patch_security(rung_patch, rp_path, engine, problems)
                 if has_kv:
                     rserve = rung_patch.get('serve') or {}
@@ -935,7 +940,7 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
         higher = tuple(s for s in keys if s != k and _outranks_glob(s, k))
         _walk_overlay_node(
             child, f'{path}.overlays.{k}', backend, arch_globs + (k,), cur_path_nodes,
-            forbidden + higher, base_gate, variants, variant_names, has_kv, base_kv, engine, problems,
+            forbidden + higher, base_gate, variants, variant_names, component_rungs, has_kv, base_kv, engine, problems,
         )
 
 
@@ -964,6 +969,18 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
     raw_variants = mdoc.get('variants') if isinstance(mdoc.get('variants'), list) else []
     variants = [v for v in raw_variants if isinstance(v, dict) and isinstance(v.get('name'), str)]
     variant_names = {v['name'] for v in variants}
+    component_rungs = None
+    if isinstance(model_doc, dict):
+        raw_comps = mdoc.get('components')
+        component_rungs = {}
+        if isinstance(raw_comps, list):
+            for c in raw_comps:
+                if isinstance(c, dict) and isinstance(c.get('name'), str):
+                    raw_ladder = c.get('ladder')
+                    component_rungs[c['name']] = {
+                        r['name'] for r in (raw_ladder if isinstance(raw_ladder, list) else [])
+                        if isinstance(r, dict) and isinstance(r.get('name'), str)
+                    }
     raw_kv = mdoc.get('kv') if isinstance(mdoc.get('kv'), dict) else None
     has_kv = raw_kv is not None
     base_kv = {
@@ -976,7 +993,7 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
     for backend, node in (doc.get('overlays') or {}).items():
         _walk_overlay_node(
             node, f'overlays.{backend}', backend, (), [], (), base_gate,
-            variants, variant_names, has_kv, base_kv, engine, problems,
+            variants, variant_names, component_rungs, has_kv, base_kv, engine, problems,
         )
 
     # Effective-recipe live rules (tessera live::check) across model -> overlay path + matching scoped patches

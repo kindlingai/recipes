@@ -1172,6 +1172,20 @@ class V2ValidationTests(unittest.TestCase):
         probs = v2.check_overlays_doc(bad_sec, m, self.validator, self.schema_ver, engine=self.engine)
         self.assertTrue(any('disallowed serve key' in p for p in probs), probs)
 
+        bad_comp = copy.deepcopy(o)
+        bad_comp['overlays']['cuda']['scoped'][0]['components'] = {
+            'removed_comp': {'bf16': {'size': {'host_bytes': 1_000_000}}},
+        }
+        probs = v2.check_overlays_doc(bad_comp, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any("unknown component 'removed_comp'" in p for p in probs), probs)
+
+        bad_rung = copy.deepcopy(o)
+        bad_rung['overlays']['cuda']['scoped'][0]['components'] = {
+            'spec': {'removed_rung': {'size': {'device_bytes': 500_000_000}}},
+        }
+        probs = v2.check_overlays_doc(bad_rung, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any("unknown rung 'removed_rung'" in p for p in probs), probs)
+
     def test_model_capabilities_allowed_and_validated(self):
         m = valid_model()
         m['model']['capabilities'] = ['vision', 'ocr']

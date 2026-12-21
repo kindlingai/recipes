@@ -9,8 +9,10 @@ the one in the pull request.
 
 A release pull request is: authored by kindling-release-bot[bot], from a branch of this repo named mirror/<64 hex>
 (the release id). It may add or update <model>/model.json and <model>/overlays.json (schema v2). It may not delete
-anything, break compatibility (changing model.id or deleting/renaming existing variants, components, or rungs), or
+anything, break compatibility (changing model.id or deleting/renaming existing variants), or
 touch any other path (the Index workflow writes index.v2.json, overlays.v2.json, and the README table after the merge).
+Removing obsolete components or component rungs is allowed: resolvers degrade gracefully on stale component/rung asks,
+and tools/v2.py ensures no overlay still references a removed component or rung.
 
 Every other pull request may not add, modify, rename, or delete <model>/model.json, <model>/overlays.json,
 index.v2.json, or overlays.v2.json.
@@ -104,24 +106,6 @@ def compat_problems(path, was_text, now_text):
     for vn in was_variants:
         if vn not in now_variants:
             bad.append(f'{path}: variant {vn!r} was removed or renamed; keep it with status "retired" instead')
-
-    was_comps = {
-        c['name']: c for c in (was.get('components') or [])
-        if isinstance(c, dict) and isinstance(c.get('name'), str)
-    }
-    now_comps = {
-        c['name']: c for c in (now.get('components') or [])
-        if isinstance(c, dict) and isinstance(c.get('name'), str)
-    }
-    for cn, wc in sorted(was_comps.items()):
-        if cn not in now_comps:
-            bad.append(f'{path}: component {cn!r} was removed; existing component names are permanent')
-            continue
-        was_rungs = [r['name'] for r in (wc.get('ladder') or []) if isinstance(r, dict) and isinstance(r.get('name'), str)]
-        now_rungs = {r['name'] for r in (now_comps[cn].get('ladder') or []) if isinstance(r, dict) and isinstance(r.get('name'), str)}
-        for rn in was_rungs:
-            if rn not in now_rungs:
-                bad.append(f'{path}: component {cn!r} rung {rn!r} was removed; existing rung names are permanent')
 
     return bad
 

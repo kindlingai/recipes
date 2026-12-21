@@ -746,7 +746,7 @@
           "label": "EXLR8 bit429, BF16 KV",
           "min_tesserax": ">=0.8.3",
           "name": "bit429-bf16-kv",
-          "note": "Lossless 1M BF16 KV on 2x DGX Spark TP=2.",
+          "note": "EXLR8 bit429 configured for lossless 1M BF16 KV.",
           "requires": {
             "arch": "sm_121",
             "backend": "cuda"
@@ -764,7 +764,7 @@
           "label": "EXLR8 bit429, INT4 KV",
           "min_tesserax": ">=0.8.3",
           "name": "bit429-int4-kv",
-          "note": "4M pooled INT4 KV on 2x DGX Spark TP=2.",
+          "note": "EXLR8 bit429 configured for 4M pooled INT4 KV.",
           "requires": {
             "arch": "sm_121",
             "backend": "cuda"
@@ -782,7 +782,7 @@
           "label": "EXLR8 bit414",
           "min_tesserax": ">=0.8.0",
           "name": "bit414",
-          "note": "EXLR8 bit414 on 2x RTX PRO 6000 TP=2.",
+          "note": "EXLR8 bit414 high-precision weights for two-node tensor parallelism.",
           "requires": {
             "arch": "sm_120",
             "backend": "cuda"
@@ -800,7 +800,7 @@
           "label": "EXLR8 bit414, INT4 KV",
           "min_tesserax": ">=0.8.0",
           "name": "bit414-int4-kv",
-          "note": "1.25M pooled INT4 KV on 2x RTX PRO 6000 TP=2.",
+          "note": "EXLR8 bit414 configured for pooled INT4 KV.",
           "requires": {
             "arch": "sm_120",
             "backend": "cuda"
@@ -831,7 +831,7 @@
           "default": true,
           "label": "EXLR8 bit248",
           "name": "bit248",
-          "note": "EXLR8 bit248 with 1M context on one 128 GB device.",
+          "note": "Balanced EXLR8 bit248 weights for long-context single-node serving.",
           "serve": {
             "manifest": "bit248"
           },
@@ -844,7 +844,7 @@
         {
           "label": "EXLR8 bit201",
           "name": "bit201",
-          "note": "Smallest EXLR8 weights for one RTX PRO 6000 or DGX Spark.",
+          "note": "Compact EXLR8 bit201 weights for lower-memory devices.",
           "requires": {
             "arch": "sm_12*",
             "backend": "cuda"

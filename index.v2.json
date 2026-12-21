@@ -1176,7 +1176,7 @@
             "device_bytes": 258306156645,
             "disk_bytes": 258306156645
           },
-          "status": "experimental"
+          "status": "stable"
         },
         {
           "label": "EXLR8 bit250, 2.50 bpw",
@@ -1195,7 +1195,7 @@
             "device_bytes": 290370318378,
             "disk_bytes": 290370318378
           },
-          "status": "experimental",
+          "status": "stable",
           "weights": {
             "hf": "kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0"
           }
@@ -1218,7 +1218,7 @@
             "device_bytes": 258306156645,
             "disk_bytes": 142392979498
           },
-          "status": "experimental",
+          "status": "stable",
           "weights": {
             "hf": "kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0"
           }
@@ -1240,7 +1240,7 @@
             "device_bytes": 258306156645,
             "disk_bytes": 117025828906
           },
-          "status": "experimental",
+          "status": "stable",
           "weights": {
             "hf": "kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0"
           }

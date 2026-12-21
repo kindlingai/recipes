@@ -64,7 +64,7 @@
         "device_bytes": 62830208256,
         "disk_bytes": 63329304190
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "label": "Official BF16 dense and head, MXFP4 experts",
@@ -77,7 +77,7 @@
         "device_bytes": 62830208256,
         "disk_bytes": 63329304190
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "label": "MXFP8 dense and head, MXFP4 experts",
@@ -95,7 +95,7 @@
         "device_bytes": 58067834496,
         "disk_bytes": 63329304190
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "label": "EXLR8 dense overlay, INT4 head, MXFP4 experts",
@@ -113,7 +113,7 @@
         "device_bytes": 61834090080,
         "disk_bytes": 64817594902
       },
-      "status": "experimental",
+      "status": "stable",
       "weights": {
         "extra": {
           "dense_overlay": "kindlingai/mistral-5-nano-95b-dense-exlr8@dc27400bdb22c24484fe6bb0a39b113f4e76c88b"
@@ -137,7 +137,7 @@
         "device_bytes": 57794487552,
         "disk_bytes": 63329304190
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "config": {
@@ -162,7 +162,7 @@
         "device_bytes": 41518621952,
         "disk_bytes": 37872133037
       },
-      "status": "experimental",
+      "status": "stable",
       "weights": {
         "hf": "kindlingai/mistral-5-nano-95b-exlr8@413fc8f7e2d50b6a7f0bf452a5687b2116e28690"
       }

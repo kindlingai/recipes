@@ -19,7 +19,7 @@
   },
   "kind": "model",
   "model": {
-    "available": false,
+    "available": true,
     "default_model_name": "flux3-klein",
     "gated": false,
     "id": "flux3-klein",
@@ -38,7 +38,7 @@
       "size": {
         "device_bytes": 8491055616
       },
-      "status": "experimental"
+      "status": "stable"
     }
   ]
 }

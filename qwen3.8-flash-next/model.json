@@ -34,7 +34,7 @@
     ]
   },
   "model": {
-    "available": false,
+    "available": true,
     "default_model_name": "qwen3.8-flash-next",
     "gated": false,
     "id": "qwen3.8-flash-next",
@@ -61,7 +61,7 @@
         "device_bytes": 70103687184,
         "disk_bytes": 0
       },
-      "status": "experimental"
+      "status": "stable"
     }
   ]
 }

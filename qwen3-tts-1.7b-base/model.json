@@ -32,6 +32,9 @@
       "label": "EXLR8 K4",
       "name": "k4",
       "note": "EXLR8 K4 weights with 8 parallel streams, streamed PCM or WAV output, and voice uploads.",
+      "requires": {
+        "backend": "cuda"
+      },
       "serve": {
         "manifest": "k4"
       },

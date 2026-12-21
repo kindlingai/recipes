@@ -215,7 +215,7 @@
         "disk_bytes": 84217674886,
         "host_bytes": 40960000000
       },
-      "status": "experimental",
+      "status": "stable",
       "weights": {
         "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
       }
@@ -240,7 +240,7 @@
       "min_kv": "fp8",
       "min_tesserax": ">=0.8.14",
       "name": "k6",
-      "note": "1x RTX PRO 6000 (sm_120), tesserax v0.8.14: 31.07 GB static + 5.83 GB live headroom (peaks 96,308 / 97,887 MiB [94.05 / 95.59 GiB] at 4.875 Mi [5,111,808 tok] FP8 KV) + 40.96 GB BF16 PLE + DFlash2; 0.02149 KL, RIPAL 3,241.5 B, BM Full 94.25%.",
+      "note": "EXLR8 v2 k6 with MXFP8 dense/head, BF16 host PLE, and adaptive DFlash2 speculative decoding.",
       "requires": {
         "arch": "sm_120",
         "backend": "cuda"
@@ -343,7 +343,7 @@
         "device_bytes": 15695609344,
         "disk_bytes": 23600489361
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "label": "EXLR8 k2, 2.00 bpw",
@@ -417,7 +417,7 @@
       "min_kv": "fp8",
       "min_tesserax": ">=0.8.14",
       "name": "k6-q8",
-      "note": "Opt-in native Q8_0 dense/head profile for 1x RTX PRO 6000 (sm_120) on tesserax v0.8.14 (0.02033 248K KL, 31.19 GB static + 5.83 GB live headroom at 4.875 Mi [5,111,808 tok] FP8 KV).",
+      "note": "Opt-in EXLR8 v2 k6 with native Q8_0 dense/head, BF16 host PLE, and adaptive DFlash2 speculative decoding.",
       "requires": {
         "arch": "sm_120",
         "backend": "cuda"

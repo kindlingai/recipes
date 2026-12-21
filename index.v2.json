@@ -1788,6 +1788,76 @@
         }
       ]
     },
+    "nemotron-3.5-transcribe-30b-a4b": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "min_tesserax": ">=0.6.7",
+        "serve": {
+          "kv_store": "off",
+          "max_model_len": 65536,
+          "served_model_name": "nemotron-3.5-transcribe-30b-a4b",
+          "slots": 1,
+          "task": "generate"
+        },
+        "weights": {
+          "hf": "kindlingai/nemotron-3.5-transcribe-30b-a4b-exlr8-k2-k3-k4@fcbf195543fd8c1afbe12908c500cfc96ed6a5f6"
+        }
+      },
+      "kind": "model",
+      "model": {
+        "available": true,
+        "default_model_name": "nemotron-3.5-transcribe-30b-a4b",
+        "gated": false,
+        "id": "nemotron-3.5-transcribe-30b-a4b",
+        "params": "30B-A4B",
+        "summary": "30B-A4B multilingual speech recognition, translation, and speaker diarization model with word-level timestamps.",
+        "title": "Nemotron 3.5 Transcribe 30B-A4B",
+        "workload": "transcribe"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "default": true,
+          "label": "EXLR8 k4, 4.00 bpw",
+          "name": "k4",
+          "note": "Highest-fidelity 4-bit trellis MoE weights with BF16 audio encoder, diarizer, and alignment head.",
+          "serve": {
+            "manifest": "k4"
+          },
+          "size": {
+            "device_bytes": 22364185344,
+            "disk_bytes": 23449670989
+          },
+          "status": "stable"
+        },
+        {
+          "label": "EXLR8 k3, 3.00 bpw",
+          "name": "k3",
+          "note": "Balanced 3-bit trellis MoE weights with BF16 audio encoder, diarizer, and alignment head.",
+          "serve": {
+            "manifest": "k3"
+          },
+          "size": {
+            "device_bytes": 18508346112,
+            "disk_bytes": 19593878861
+          },
+          "status": "stable"
+        },
+        {
+          "label": "EXLR8 k2, 2.00 bpw",
+          "name": "k2",
+          "note": "Compact 2-bit trellis MoE weights with BF16 audio encoder, diarizer, and alignment head.",
+          "serve": {
+            "manifest": "k2"
+          },
+          "size": {
+            "device_bytes": 14652506880,
+            "disk_bytes": 15738086733
+          },
+          "status": "stable"
+        }
+      ]
+    },
     "ornith-1.5-9b": {
       "$schema": "../schema/model.v2.json",
       "base": {

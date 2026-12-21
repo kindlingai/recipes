@@ -3224,6 +3224,162 @@
       },
       "schema": "2.0.0"
     },
+    "nemotron-3.5-transcribe-30b-a4b": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "nemotron-3.5-transcribe-30b-a4b",
+      "overlays": {
+        "cuda": {
+          "note": "Discrete CUDA baseline measured on RTX 2080 (sm_75) with tesserax 0.8.17 size at 65536 context and 1 slot (conservative F32 KV/scratch upper bound across discrete CUDA; sm_8* and sm_12* enable bf16 compute).",
+          "overlays": {
+            "sm_12*": {
+              "lower": {
+                "compute": "bf16"
+              },
+              "note": "Blackwell family (RTX 5080 / 5090 / RTX PRO 6000 / DGX Spark): enables bf16 compute lowering.",
+              "overlays": {
+                "sm_121": {
+                  "note": "DGX Spark GB10 (sm_121, unified memory), measured with tesserax 0.8.17 size at 65536 context and 1 slot (live k4 boot peak_host_used 22,464,954,368 B on spark-1).",
+                  "scoped": [
+                    {
+                      "for": {
+                        "variant": "k4"
+                      },
+                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.17 size (weights 19,898,667,776 + load copy 704,643,072 + ple 44,109,824 + scratch 912,261,120 + kv 502,514,384 = 22,062,196,176 B).",
+                      "size": {
+                        "device_bytes": 22062196176
+                      }
+                    },
+                    {
+                      "for": {
+                        "variant": "k3"
+                      },
+                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.17 size (weights 16,042,828,544 + load copy 704,643,072 + ple 44,109,824 + scratch 912,261,120 + kv 502,514,384 = 18,206,356,944 B).",
+                      "size": {
+                        "device_bytes": 18206356944
+                      }
+                    },
+                    {
+                      "for": {
+                        "variant": "k2"
+                      },
+                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.17 size (weights 12,186,989,312 + load copy 704,643,072 + ple 44,109,824 + scratch 912,261,120 + kv 502,514,384 = 14,350,517,712 B).",
+                      "size": {
+                        "device_bytes": 14350517712
+                      }
+                    }
+                  ],
+                  "source": "hand"
+                }
+              },
+              "source": "hand"
+            },
+            "sm_8*": {
+              "lower": {
+                "compute": "bf16"
+              },
+              "note": "Ampere and Ada discrete GPUs (RTX 3090 / 4080 / 4090): enables bf16 compute lowering; inherits measured discrete CUDA sizes from cuda root.",
+              "source": "hand"
+            }
+          },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on discrete CUDA (RTX 2080, sm_75) with tesserax 0.8.17 size (weights 19,898,667,776 + kv 905,166,964 + scratch 979,369,984 = 21,783,204,724 B; host PLE cache 44,109,824 B).",
+              "size": {
+                "device_bytes": 21783204724
+              }
+            },
+            {
+              "for": {
+                "variant": "k3"
+              },
+              "note": "Measured on discrete CUDA (RTX 2080, sm_75) with tesserax 0.8.17 size (weights 16,042,828,544 + kv 905,166,964 + scratch 979,369,984 = 17,927,365,492 B; host PLE cache 44,109,824 B).",
+              "size": {
+                "device_bytes": 17927365492
+              }
+            },
+            {
+              "for": {
+                "variant": "k2"
+              },
+              "note": "Measured on discrete CUDA (RTX 2080, sm_75) with tesserax 0.8.17 size (weights 12,186,989,312 + kv 905,166,964 + scratch 979,369,984 = 14,071,526,260 B; host PLE cache 44,109,824 B).",
+              "size": {
+                "device_bytes": 14071526260
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        },
+        "metal": {
+          "note": "Apple Silicon Metal baseline measured on M2 Max (applegpu_g14s) with tesserax 0.8.17 size at 65536 context and 1 slot (matches model.json base device_bytes: weights + load copy 704,643,072 + ple 44,109,824 + scratch 1,214,251,008 + kv 502,513,664).",
+          "overlays": {
+            "applegpu_g16*": {
+              "lower": {
+                "compute": "bf16"
+              },
+              "note": "Apple M4 family enables bf16 compute lowering.",
+              "source": "hand"
+            },
+            "applegpu_g17*": {
+              "lower": {
+                "compute": "bf16"
+              },
+              "note": "Apple M5 family enables bf16 compute lowering.",
+              "source": "hand"
+            }
+          },
+          "source": "hand",
+          "status": "stable"
+        },
+        "rocm": {
+          "overlays": {
+            "gfx1151": {
+              "lower": {
+                "compute": "bf16"
+              },
+              "note": "AMD Strix Halo (Radeon 8060S, gfx1151, unified memory): bf16 compute lowering and measured tesserax 0.8.17 size at 65536 context and 1 slot.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.17 size (weights 19,898,667,776 + load copy 704,643,072 + ple 44,109,824 + scratch 778,043,392 + kv 502,513,832 = 21,927,977,896 B).",
+                  "size": {
+                    "device_bytes": 21927977896
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "k3"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.17 size (weights 16,042,828,544 + load copy 704,643,072 + ple 44,109,824 + scratch 778,043,392 + kv 502,513,832 = 18,072,138,664 B).",
+                  "size": {
+                    "device_bytes": 18072138664
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "k2"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.17 size (weights 12,186,989,312 + load copy 704,643,072 + ple 44,109,824 + scratch 778,043,392 + kv 502,513,832 = 14,216,299,432 B).",
+                  "size": {
+                    "device_bytes": 14216299432
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
+          "source": "hand",
+          "status": "stable"
+        }
+      },
+      "schema": "2.0.0"
+    },
     "ornith-1.5-9b": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

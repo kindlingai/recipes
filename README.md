@@ -19,7 +19,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-35 models (80 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+36 models (83 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
@@ -43,6 +43,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 | [**Nemotron 3 Diarization**](nemotron-3-diarization) | 0.1B | diarize | `k4` | cuda, intel, metal, rocm | – |
 | [**Nemotron 3.5 ASR 0.6B**](nemotron-3.5-asr-0.6b) | 0.6B | transcribe | `k4` | cuda, intel, metal, rocm | – |
 | [**Nemotron-3.5-Parse**](nemotron-3.5-parse) | 630M | llm | `k4` | cuda | – |
+| [**Nemotron 3.5 Transcribe 30B-A4B**](nemotron-3.5-transcribe-30b-a4b) | 30B-A4B | transcribe | **`k4`**, `k3`, `k2` | cuda, metal, rocm | – |
 | [**Ornith 1.5 9B**](ornith-1.5-9b) | 9B | llm | **`full`**, `compact` | cuda, intel, metal, rocm | 262,144 |
 | [**Qwen-Image 2.1**](qwen-image-2.1) | 7B+8B | image | `k4` | cuda, metal, rocm | – |
 | [**Qwen3 0.6B**](qwen3-0.6b) | 0.6B | llm | `standard` | cuda, intel, metal, rocm | 40,960 |

@@ -32,11 +32,11 @@
             }
           ],
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         }
       },
       "source": "hand",
-      "status": "experimental"
+      "status": "stable"
     }
   },
   "schema": "2.0.0"

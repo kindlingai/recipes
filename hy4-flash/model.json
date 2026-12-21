@@ -34,6 +34,9 @@
   },
   "model": {
     "available": true,
+    "capabilities": [
+      "vision"
+    ],
     "default_model_name": "hy4-flash",
     "gated": false,
     "id": "hy4-flash",

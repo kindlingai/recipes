@@ -36,6 +36,9 @@
   },
   "model": {
     "available": true,
+    "capabilities": [
+      "vision"
+    ],
     "default_model_name": "qwen3.8-flash-next",
     "gated": false,
     "id": "qwen3.8-flash-next",

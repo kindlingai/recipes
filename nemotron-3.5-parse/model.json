@@ -15,6 +15,10 @@
   "kind": "model",
   "model": {
     "available": true,
+    "capabilities": [
+      "vision",
+      "ocr"
+    ],
     "context_exception": {
       "approved_on": "2026-12-20",
       "reason": "Single-page document OCR model with fixed slots=1 and kv_store=off; does not use a dynamic multi-session KV cache."

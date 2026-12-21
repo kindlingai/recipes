@@ -14,6 +14,9 @@
   "kind": "model",
   "model": {
     "available": true,
+    "capabilities": [
+      "vision"
+    ],
     "default_model_name": "qwen3-vl-embedding-2b",
     "gated": false,
     "id": "qwen3-vl-embedding-2b",

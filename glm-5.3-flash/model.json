@@ -43,6 +43,9 @@
   },
   "model": {
     "available": true,
+    "capabilities": [
+      "vision"
+    ],
     "default_model_name": "glm-5.3-flash",
     "gated": false,
     "id": "glm-5.3-flash",

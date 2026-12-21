@@ -22,6 +22,9 @@
   },
   "model": {
     "available": true,
+    "capabilities": [
+      "vision"
+    ],
     "default_model_name": "ornith-1.5-9b",
     "gated": false,
     "id": "ornith-1.5-9b",

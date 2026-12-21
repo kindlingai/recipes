@@ -153,6 +153,9 @@
   },
   "model": {
     "available": true,
+    "capabilities": [
+      "vision"
+    ],
     "default_model_name": "qwen4-35b-a3b",
     "gated": false,
     "id": "qwen4-35b-a3b",

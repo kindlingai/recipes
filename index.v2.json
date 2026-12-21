@@ -1840,9 +1840,7 @@
         "default_model_name": "qwen3-asr-1.7b",
         "gated": false,
         "id": "qwen3-asr-1.7b",
-        "owner": 1,
         "params": "1.7B",
-        "sort": 210,
         "summary": "Multilingual speech recognition model for accurate audio transcription.",
         "title": "Qwen3-ASR 1.7B",
         "workload": "transcribe"

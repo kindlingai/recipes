@@ -17,9 +17,7 @@
     "default_model_name": "qwen3-vl-embedding-2b",
     "gated": false,
     "id": "qwen3-vl-embedding-2b",
-    "owner": 1,
     "params": "2B",
-    "sort": 120,
     "summary": "Lightweight multimodal embedding model for text and image search.",
     "title": "Qwen3-VL-Embedding 2B",
     "workload": "embed"

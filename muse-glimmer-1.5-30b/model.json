@@ -91,7 +91,7 @@
         "device_bytes": 21286469124,
         "disk_bytes": 19300419539
       },
-      "status": "experimental",
+      "status": "stable",
       "weights": {
         "extra": {
           "draft": "meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant@29586efd3008f8df8f0c6fd573ec283e3cd85e43"

@@ -62,7 +62,7 @@
       },
       "default": true,
       "label": "Native MXFP4/FP8",
-      "min_tesserax": ">=0.8.13",
+      "min_tesserax": ">=0.8.15",
       "name": "native",
       "note": "Official upstream MXFP4/FP8 weights with 3L MTP, NVMe Engram PLE, and opt-in NVFP4 KV.",
       "requires": {

@@ -250,7 +250,7 @@
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",
       "model_id": "deepseek-v4.1-flash-1214",
-      "note": "Hardware overlays for DeepSeek-V4.1-Flash-1214 on NVIDIA DGX Spark (GB10, sm_121): live-verified 4x native MXFP4/FP8 (Tessera >=0.8.13) and experimental 2x/4x EXLR8 k4/k3.",
+      "note": "Hardware overlays for DeepSeek-V4.1-Flash-1214 on NVIDIA DGX Spark (GB10, sm_121): live-verified 4x native MXFP4/FP8 Unified v2 (Tessera >=0.8.15) and experimental 2x/4x EXLR8 k4/k3.",
       "overlays": {
         "cuda": {
           "note": "CUDA backend root for DeepSeek-V4.1-Flash-1214.",
@@ -261,7 +261,7 @@
               "overlays": {
                 "sm_121": {
                   "min_tesserax": ">=0.8.12",
-                  "note": "NVIDIA DGX Spark (GB10, sm_121, 128 GB unified memory): 4x native MXFP4/FP8 (Tessera >=0.8.13, opt-in NVFP4 KV, built-in 3L MTP) plus experimental 2x (k3) and 4x (k4, k3) EXLR8 entries.",
+                  "note": "NVIDIA DGX Spark (GB10, sm_121, 128 GB unified memory): 4x native MXFP4/FP8 Unified v2 (Tessera >=0.8.15, opt-in NVFP4 KV, built-in 3L MTP) plus experimental 2x (k3) and 4x (k4, k3) EXLR8 entries.",
                   "scoped": [
                     {
                       "draft": {
@@ -284,7 +284,7 @@
                       },
                       "kv": {
                         "bytes_per_token": {
-                          "nvfp4": 720
+                          "nvfp4": 900
                         },
                         "opt_in": [
                           "fp8",
@@ -299,8 +299,24 @@
                             24576
                           ],
                           [
+                            "shard:min_gather_elems",
+                            5000000
+                          ],
+                          [
+                            "shard:own_unshard_elems",
+                            16000000
+                          ],
+                          [
+                            "arx_sum:single_lane_bytes",
+                            4194304
+                          ],
+                          [
                             "argmax:radix_threads",
                             512
+                          ],
+                          [
+                            "cuda_l2_persist:mib",
+                            0
                           ],
                           [
                             "spec:draft_mode",
@@ -331,28 +347,20 @@
                             12
                           ],
                           [
+                            "cuda_ds41_pmx4:evict,rows=2..4096",
+                            3
+                          ],
+                          [
+                            "cuda_ds41_pmx4:gu_max_rpe",
+                            4
+                          ],
+                          [
+                            "cuda_ds41_pmx4:dmix_max_rpe",
+                            4
+                          ],
+                          [
                             "cuda_picked_mxfp4:group_min_rows",
                             12
-                          ],
-                          [
-                            "cuda_stacked_mx8:tc_min_rows",
-                            2
-                          ],
-                          [
-                            "fast_ds41_dual_attend:tc_min_rows",
-                            1
-                          ],
-                          [
-                            "cuda_mxfp8_decode:narrow8_min_k",
-                            6144
-                          ],
-                          [
-                            "shard:min_gather_elems",
-                            100000000
-                          ],
-                          [
-                            "cuda_l2_persist:mib",
-                            0
                           ],
                           [
                             "cuda_grouped_mx4:share_prep",
@@ -363,23 +371,91 @@
                             2
                           ],
                           [
+                            "cuda_grouped_mx4:bm128_rpe",
+                            48
+                          ],
+                          [
+                            "cuda_grouped_mx4:min_rpe",
+                            4
+                          ],
+                          [
                             "cuda_grouped_mx4:dmix_evict,rows=1025..1048576",
-                            0
-                          ],
-                          [
-                            "cuda_grouped_mx4:dmix_res,rows=1025..1048576",
-                            3
-                          ],
-                          [
-                            "cuda_grouped_mx4:dmix_gn,rows=1025..1048576",
-                            3
-                          ],
-                          [
-                            "cuda_grouped_mx4:gu_bn96",
                             2
                           ],
                           [
+                            "cuda_grouped_mx4:dmix_res,rows=1025..1048576",
+                            2
+                          ],
+                          [
+                            "cuda_grouped_mx4:dmix_gn,rows=1025..1048576",
+                            0
+                          ],
+                          [
+                            "cuda_grouped_mx4:gu_bn96,rows=1025..1048576",
+                            2
+                          ],
+                          [
+                            "cuda_grouped_mx4:group_m,rows=1025..1048576",
+                            8
+                          ],
+                          [
+                            "cuda_stacked_mx8:tc_min_rows",
+                            2
+                          ],
+                          [
+                            "cuda_stacked_mx8:min_blocks,rows=1..1",
+                            6
+                          ],
+                          [
+                            "cuda_stacked_mx8:tc16_splits",
+                            8
+                          ],
+                          [
+                            "cuda_stacked_mx8:x_mx8",
+                            1
+                          ],
+                          [
+                            "cuda_mxfp8_decode:narrow8_min_k",
+                            6144
+                          ],
+                          [
+                            "cuda_mxfp8_verify:evict",
+                            3
+                          ],
+                          [
+                            "fast_ds41_dual_attend:tc_min_rows",
+                            1
+                          ],
+                          [
+                            "fast_ds41_dual_attend:split_cap,rows=1..1024",
+                            8
+                          ],
+                          [
+                            "fast_ds41_dual_attend:hg64,rows=1025..1048576",
+                            2
+                          ],
+                          [
+                            "fast_ds41_dual_attend:fuse_rope,rows=1025..1048576",
+                            1
+                          ],
+                          [
+                            "fast_ds41_dual_attend:hg64_split_wave,rows=1025..1048576",
+                            48
+                          ],
+                          [
                             "mhc_post_rms_pre:enable",
+                            1
+                          ],
+                          [
+                            "mhc_post_rms_pre:max_ctas",
+                            48
+                          ],
+                          [
+                            "mhc_post_rms_pre:rows16",
+                            2
+                          ],
+                          [
+                            "mhc_post_rms_pre:min_blocks",
                             1
                           ],
                           [
@@ -400,39 +476,23 @@
                           ],
                           [
                             "cuda_mm_mxfp8_prefill:flat_prep",
+                            2
+                          ],
+                          [
+                            "cuda_mm_mxfp8_prefill:swiglu_prep",
                             1
                           ],
                           [
-                            "arx_sum:single_lane_bytes",
-                            4194304
+                            "cuda_mm_mxfp8_prefill:planar_min_rows",
+                            32
                           ],
                           [
-                            "cuda_grouped_mx4:bm128_rpe",
-                            48
-                          ],
-                          [
-                            "mhc_post_rms_pre:rows16",
-                            1
-                          ],
-                          [
-                            "mhc_post_rms_pre:max_ctas",
-                            48
-                          ],
-                          [
-                            "fast_ds41_dual_attend:hg64",
-                            1
-                          ],
-                          [
-                            "fast_ds41_dual_attend:fuse_rope",
-                            1
-                          ],
-                          [
-                            "cuda_grouped_mx4:group_m",
-                            4
+                            "batch:rows",
+                            24576
                           ]
                         ]
                       },
-                      "note": "Per-rank 4x DGX Spark (TP=4) native MXFP4/FP8 on Tessera >=0.8.13: 2-point tesserax size measured 102,830,949,120 B device base + 720 B/tok opt-in NVFP4 KV; scoped device_bytes=120,000,000,000 B includes measured unified-memory runtime/prefill headroom.",
+                      "note": "Per-rank 4x DGX Spark (TP=4) native MXFP4/FP8 Unified v2 on Tessera >=0.8.15 (mxfp4p,mxfp8p + rpe=4 + row-scoped prefill/decode shapes + planar_min_rows=32); two-point tesserax size gives 102,724,781,376 B base and exact 900 B/tok/rank NVFP4 KV slope; scoped device_bytes=120,000,000,000 B resolves 4,913,152 KV tokens with 0 spills and 0 MiB swap delta through 966K cold prefill.",
                       "serve": {
                         "attic": true,
                         "default_reasoning_effort": "low",
@@ -445,7 +505,7 @@
                         "reads": "direct",
                         "sum_wire": "fp8",
                         "sums": "arx",
-                        "weight_dtype": "mxfp4p"
+                        "weight_dtype": "mxfp4p,mxfp8p"
                       },
                       "size": {
                         "device_bytes": 120000000000

@@ -13,7 +13,7 @@
             "sm_121": {
               "note": "DGX Spark (GB10 unified memory): validated with default int8 trellis activations and listed-key flash attention.",
               "source": "hand",
-              "status": "experimental"
+              "status": "stable"
             }
           }
         }
@@ -54,12 +54,12 @@
         "aarch64": {
           "note": "ARM64 CPU (validated on Apple Silicon with NEON sdot trellis kernels).",
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         },
         "x86_64": {
           "note": "x86-64 CPU (validated on Intel AVX-VNNI and AMD Zen 5 AVX-512 VNNI).",
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         }
       }
     },
@@ -69,17 +69,17 @@
         "applegpu_g14*": {
           "note": "Apple M2 family (validated on M2 Max): default BF16 compute, pipelined trellis prefill, GeGLU epilogue fusion, and listed-key flash attention.",
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         },
         "applegpu_g16*": {
           "note": "Apple M4 family uses default Metal embedder lowering.",
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         },
         "applegpu_g17*": {
           "note": "Apple M5 family uses default Metal embedder lowering.",
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         }
       }
     },
@@ -89,7 +89,7 @@
         "gfx1151": {
           "note": "AMD Radeon 8060S (Strix Halo unified memory): validated with default BF16 compute, int8 trellis activations, and listed-key flash attention.",
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         }
       },
       "scoped": [

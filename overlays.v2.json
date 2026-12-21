@@ -548,16 +548,16 @@
                 }
               ],
               "source": "hand",
-              "status": "experimental"
+              "status": "stable"
             }
           },
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         },
         "rocm": {
           "note": "Uses the carried 20 GiB memory budget until measured with tesserax size on ROCm.",
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         }
       },
       "schema": "2.0.0"

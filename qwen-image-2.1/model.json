@@ -33,7 +33,7 @@
         "device_bytes": 12718706688,
         "disk_bytes": 11353618455
       },
-      "status": "experimental"
+      "status": "stable"
     }
   ]
 }

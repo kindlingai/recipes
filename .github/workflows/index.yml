@@ -64,9 +64,7 @@ jobs:
       - name: No hand-written workload lists
         env:
           TESSERAX: ${{ steps.tesserax.outputs.bin }}
-        run: |
-          command -v rg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep; }
-          sh tools/check_vocab_literals.sh
+        run: sh tools/check_vocab_literals.sh
       - name: Every model is valid; the table this would produce
         env:
           BASE_REF: ${{ github.base_ref }}

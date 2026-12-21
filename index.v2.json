@@ -1617,12 +1617,14 @@
       "kind": "model",
       "model": {
         "available": true,
+        "context_exception": {
+          "approved_on": "2026-12-20",
+          "reason": "Single-page document OCR model with fixed slots=1 and kv_store=off; does not use a dynamic multi-session KV cache."
+        },
         "default_model_name": "nemotron-3.5-parse",
         "gated": false,
         "id": "nemotron-3.5-parse",
-        "owner": 1,
         "params": "630M",
-        "sort": 0,
         "summary": "Document OCR model that returns layout classes, bounding boxes and markdown text for each page.",
         "title": "Nemotron-3.5-Parse",
         "workload": "llm"
@@ -1634,6 +1636,9 @@
           "label": "EXLR8 K4",
           "name": "k4",
           "note": "EXLR8 K4 weights for one page at a time, with no host-RAM prefix tier, since every page image is unique.",
+          "requires": {
+            "backend": "cuda"
+          },
           "size": {
             "device_bytes": 3221225472
           },

@@ -343,6 +343,13 @@
         "summary": { "type": "string" },
         "params": { "description": "Parameter count as shown, e.g. `35B-A3B`.", "type": "string" },
         "workload": { "description": "e.g. llm, embed, detect, image, transcribe, speech, diarize, decide, live.", "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+        "capabilities": {
+          "description": "Optional capability flags beyond primary workload, e.g. `vision`, `ocr`.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "enum": ["vision", "ocr"] }
+        },
         "default_model_name": { "description": "The name the model is served under.", "type": "string", "minLength": 1 },
         "gated": { "type": "boolean" },
         "available": { "description": "Whether the catalog shows the model.", "type": "boolean" },

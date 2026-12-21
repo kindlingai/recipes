@@ -419,7 +419,7 @@
         "disk_bytes": 62615555159,
         "host_bytes": 40960000000
       },
-      "status": "stable",
+      "status": "retired",
       "weights": {
         "extra": {
           "draft": "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8"

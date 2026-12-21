@@ -89,7 +89,7 @@
         "device_bytes": 195894805536,
         "disk_bytes": 183207266321
       },
-      "status": "stable"
+      "status": "retired"
     },
     {
       "label": "EXLR8 bit429, INT4 KV",
@@ -107,7 +107,7 @@
         "device_bytes": 195552969760,
         "disk_bytes": 183207266321
       },
-      "status": "stable"
+      "status": "retired"
     },
     {
       "label": "EXLR8 bit414",
@@ -143,7 +143,7 @@
         "device_bytes": 180421600256,
         "disk_bytes": 175306268777
       },
-      "status": "stable"
+      "status": "retired"
     },
     {
       "label": "EXLR8 bit349",

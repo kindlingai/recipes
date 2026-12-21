@@ -579,49 +579,6 @@
                     "device_bytes": 30859273216,
                     "disk_bytes": 43256755293
                   }
-                },
-                {
-                  "for": {
-                    "variant": "k4-dflash2-tp2"
-                  },
-                  "lower": {
-                    "pins": {
-                      "activations": "bf16"
-                    },
-                    "shape": [
-                      [
-                        "cuda_int8_g:rn,chip=sm_121",
-                        2
-                      ],
-                      [
-                        "cuda_int8_g:pipe_min_rows,chip=sm_121",
-                        9
-                      ],
-                      [
-                        "lanes:max_rows,chip=sm_121",
-                        64
-                      ],
-                      [
-                        "cuda_delta_dec_fast:v4_groups,chip=sm_121",
-                        6
-                      ],
-                      [
-                        "picked_trellis_moe_prefill:down_acc,chip=sm_121",
-                        2
-                      ]
-                    ]
-                  },
-                  "note": "Legacy sm_121 kernel tuning for k4-dflash2-tp2."
-                },
-                {
-                  "for": {
-                    "nodes": 2,
-                    "variant": "k4-dflash2-tp2"
-                  },
-                  "note": "Per-rank size of the legacy TP=2 recipe on 2x DGX Spark on EXLR8 v2 k4.",
-                  "size": {
-                    "device_bytes": 14214525632
-                  }
                 }
               ],
               "source": "hand",

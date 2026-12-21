@@ -769,7 +769,7 @@
             "device_bytes": 195894805536,
             "disk_bytes": 183207266321
           },
-          "status": "stable"
+          "status": "retired"
         },
         {
           "label": "EXLR8 bit429, INT4 KV",
@@ -787,7 +787,7 @@
             "device_bytes": 195552969760,
             "disk_bytes": 183207266321
           },
-          "status": "stable"
+          "status": "retired"
         },
         {
           "label": "EXLR8 bit414",
@@ -823,7 +823,7 @@
             "device_bytes": 180421600256,
             "disk_bytes": 175306268777
           },
-          "status": "stable"
+          "status": "retired"
         },
         {
           "label": "EXLR8 bit349",
@@ -2649,7 +2649,7 @@
             "disk_bytes": 62615555159,
             "host_bytes": 40960000000
           },
-          "status": "stable",
+          "status": "retired",
           "weights": {
             "extra": {
               "draft": "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8"

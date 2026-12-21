@@ -24,9 +24,7 @@
     "default_model_name": "yolo26x",
     "gated": false,
     "id": "yolo26x",
-    "owner": 1,
     "params": "55.7M",
-    "sort": 650,
     "title": "YOLO26x",
     "workload": "detect"
   },

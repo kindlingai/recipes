@@ -11,7 +11,18 @@
       },
       "overlays": {
         "sm_121": {
-          "note": "DGX Spark (GB10)"
+          "note": "DGX Spark (GB10)",
+          "scoped": [
+            {
+              "for": {
+                "variant": "640"
+              },
+              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 303,319,552 + load copy 101,187,584 + scratch 436,273,152 = 840,780,288 B).",
+              "size": {
+                "device_bytes": 840780288
+              }
+            }
+          ]
         }
       },
       "serve": {
@@ -60,7 +71,18 @@
       },
       "overlays": {
         "gfx1151": {
-          "note": "Strix Halo (Radeon 8060S)"
+          "note": "Strix Halo (Radeon 8060S)",
+          "scoped": [
+            {
+              "for": {
+                "variant": "640"
+              },
+              "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 303,319,552 + load copy 101,187,584 + scratch 436,273,152 = 840,780,288 B).",
+              "size": {
+                "device_bytes": 840780288
+              }
+            }
+          ]
         }
       },
       "serve": {

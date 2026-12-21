@@ -69,7 +69,7 @@
         "backend": "cuda"
       },
       "size": {
-        "device_bytes": 40771321856,
+        "device_bytes": 43417778112,
         "disk_bytes": 95568583650
       },
       "status": "stable"

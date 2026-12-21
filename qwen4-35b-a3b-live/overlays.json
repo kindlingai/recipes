@@ -9,7 +9,7 @@
       "overlays": {
         "sm_121": {
           "min_tesserax": ">=0.8.2",
-          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), EXLR8 v2 k4 (>=0.8.2).",
+          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), EXLR8 v2 k4 (>=0.8.2): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 34,460,407,296 + load copy 540,344,320 + scratch 5,595,512,832 + kv 2,649,215,424 + ple 172,298,240 = 43,417,778,112 B).",
           "source": "hand",
           "status": "stable"
         }

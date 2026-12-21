@@ -7,14 +7,15 @@
       "note": "Discrete GPUs, tesserax 0.8.0 size --task image --image-size 1024 on RTX 3090, 4090 and 5090: weights 5,493,700,096 + scratch 2,217,346,048 = 7,711,047,024 B. The load copy stays in host RAM.",
       "overlays": {
         "sm_121": {
-          "note": "DGX Spark (GB10) has unified memory, so the 777,912,320 B load copy counts against the same pool: 8,487,123,744 B measured with tesserax 0.8.0 at 1024px.",
+          "note": "DGX Spark (GB10, unified memory): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,357,198,848 + kv 288 = 8,628,811,552 B).",
           "scoped": [
             {
               "for": {
                 "variant": "k4"
               },
+              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,357,198,848 + kv 288 = 8,628,811,552 B).",
               "size": {
-                "device_bytes": 8487123744
+                "device_bytes": 8628811552
               }
             }
           ],
@@ -34,7 +35,25 @@
       "source": "hand"
     },
     "metal": {},
-    "rocm": {}
+    "rocm": {
+      "overlays": {
+        "gfx1151": {
+          "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,357,198,848 + kv 400 = 8,628,811,664 B).",
+              "size": {
+                "device_bytes": 8628811664
+              }
+            }
+          ],
+          "source": "hand"
+        }
+      }
+    }
   },
   "schema": "2.0.0"
 }

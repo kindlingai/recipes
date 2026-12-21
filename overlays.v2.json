@@ -128,30 +128,39 @@
                   "for": {
                     "variant": "k4"
                   },
-                  "note": "MXFP8 dense repack. Static tesserax size 22,687,642,240 B plus headroom for live execution plan allocations at 8 slots.",
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 19,480,621,568 + load copy 1,017,118,720 + scratch 1,040,187,392 + kv 2,222,030,976 = 23,759,958,656 B).",
                   "serve": {
                     "weight_dtype": "mxfp8"
                   },
                   "size": {
-                    "device_bytes": 25500000000
+                    "device_bytes": 23759958656
                   }
                 },
                 {
                   "for": {
                     "variant": "k4-bf16-dense"
                   },
-                  "note": "Static tesserax size 24.29 GB plus headroom for live execution plan allocations at 8 slots.",
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 21,085,852,160 + load copy 1,017,118,720 + scratch 1,107,296,256 + kv 2,222,030,976 = 25,432,298,112 B).",
                   "size": {
-                    "device_bytes": 27000000000
+                    "device_bytes": 25432298112
                   }
                 },
                 {
                   "for": {
                     "variant": "k4p5"
                   },
-                  "note": "Measured 27,863,434,880 B live plan on spark-5 (tessera 0.8.14, 8 slots; static tesserax size 26,306,204,288 B), rounded up to 30 GB for headroom.",
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 23,099,118,080 + load copy 1,017,118,720 + scratch 1,308,622,848 + kv 2,222,030,976 = 27,646,890,624 B).",
                   "size": {
-                    "device_bytes": 30000000000
+                    "device_bytes": 27646890624
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "k3"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 17,059,320,320 + load copy 1,017,118,720 + scratch 1,107,296,256 + kv 1,144,094,848 = 20,327,830,144 B).",
+                  "size": {
+                    "device_bytes": 20327830144
                   }
                 }
               ],
@@ -228,13 +237,13 @@
                   "for": {
                     "variant": "k4p5"
                   },
-                  "note": "Static tesserax size 24,752,755,328 B plus headroom for live execution plan allocations at 8 slots.",
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 21,545,669,120 + load copy 1,017,118,720 + scratch 1,241,513,984 + kv 2,189,262,976 = 25,993,564,800 B).",
                   "serve": {
                     "slots": 8,
                     "weight_dtype": "q8_0"
                   },
                   "size": {
-                    "device_bytes": 27500000000
+                    "device_bytes": 25993564800
                   }
                 }
               ],
@@ -590,6 +599,23 @@
       "overlays": {
         "cuda": {
           "note": "Uses the carried 20 GiB memory budget until measured with tesserax size on CUDA.",
+          "overlays": {
+            "sm_121": {
+              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "bit300"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 14,306,562,304 + load copy 100,663,312 + scratch 199,229,440 + kv 3,255,816,256 = 17,862,271,312 B).",
+                  "size": {
+                    "device_bytes": 17862271312
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         },
@@ -616,6 +642,23 @@
         },
         "rocm": {
           "note": "Uses the carried 20 GiB memory budget until measured with tesserax size on ROCm.",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "bit300"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 14,306,562,304 + load copy 100,663,312 + scratch 199,229,440 + kv 3,255,812,640 = 17,862,267,696 B).",
+                  "size": {
+                    "device_bytes": 17862267696
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         }
@@ -647,27 +690,27 @@
               "for": {
                 "variant": "bit400"
               },
-              "note": "Measured on DGX Spark GB10 (tesserax size: weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 96).",
+              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,152,267,584 B).",
               "size": {
-                "device_bytes": 347092832
+                "device_bytes": 1152267584
               }
             },
             {
               "for": {
                 "variant": "bit300"
               },
-              "note": "Derived from DGX Spark GB10 bit400 measurement minus 17,088,512 B exact text and global trellis code reduction.",
+              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,135,179,072 B).",
               "size": {
-                "device_bytes": 330004320
+                "device_bytes": 1135179072
               }
             },
             {
               "for": {
                 "variant": "bit200"
               },
-              "note": "Derived from DGX Spark GB10 bit400 measurement minus 34,177,024 B exact text and global trellis code reduction.",
+              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,118,090,560 B).",
               "size": {
-                "device_bytes": 312915808
+                "device_bytes": 1118090560
               }
             }
           ]
@@ -721,27 +764,27 @@
               "for": {
                 "variant": "bit400"
               },
-              "note": "Measured on AMD Strix Halo gfx1151 (tesserax size: weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 64).",
+              "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 872,415,232 + kv 64 = 1,219,376,448 B).",
               "size": {
-                "device_bytes": 347092800
+                "device_bytes": 1219376448
               }
             },
             {
               "for": {
                 "variant": "bit300"
               },
-              "note": "Derived from Strix Halo bit400 measurement minus 17,088,512 B exact text and global trellis code reduction.",
+              "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 872,415,232 + kv 64 = 1,202,287,936 B).",
               "size": {
-                "device_bytes": 330004288
+                "device_bytes": 1202287936
               }
             },
             {
               "for": {
                 "variant": "bit200"
               },
-              "note": "Derived from Strix Halo bit400 measurement minus 34,177,024 B exact text and global trellis code reduction.",
+              "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 872,415,232 + kv 64 = 1,185,199,424 B).",
               "size": {
-                "device_bytes": 312915776
+                "device_bytes": 1185199424
               }
             }
           ]
@@ -757,7 +800,24 @@
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.4.8",
-          "note": "CUDA backend root."
+          "note": "CUDA backend root.",
+          "overlays": {
+            "sm_121": {
+              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "standard"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 14,078,583,040 + load copy 777,912,320 + scratch 773,849,088 = 15,630,344,448 B).",
+                  "size": {
+                    "device_bytes": 15630344448
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          }
         },
         "intel": {
           "min_tesserax": ">=0.6.10",
@@ -769,7 +829,24 @@
         },
         "rocm": {
           "min_tesserax": ">=0.4.8",
-          "note": "ROCm backend root."
+          "note": "ROCm backend root.",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "standard"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 14,078,583,040 + load copy 777,912,320 + scratch 773,849,088 = 15,630,344,448 B).",
+                  "size": {
+                    "device_bytes": 15630344448
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          }
         }
       },
       "schema": "2.0.0"
@@ -782,7 +859,24 @@
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.4.8",
-          "note": "CUDA backend root."
+          "note": "CUDA backend root.",
+          "overlays": {
+            "sm_121": {
+              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "standard"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 29,920,247,040 + load copy 1,244,659,712 + scratch 790,626,304 = 31,955,533,056 B).",
+                  "size": {
+                    "device_bytes": 31955533056
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          }
         },
         "intel": {
           "min_tesserax": ">=0.6.10",
@@ -794,7 +888,24 @@
         },
         "rocm": {
           "min_tesserax": ">=0.4.8",
-          "note": "ROCm backend root."
+          "note": "ROCm backend root.",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "standard"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 29,920,247,040 + load copy 1,244,659,712 + scratch 790,626,304 = 31,955,533,056 B).",
+                  "size": {
+                    "device_bytes": 31955533056
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          }
         }
       },
       "schema": "2.0.0"
@@ -808,14 +919,15 @@
           "note": "Discrete GPUs, tesserax 0.8.0 size --task image --image-size 1024 on RTX 3090, 4090 and 5090: weights 5,493,700,096 + scratch 2,217,346,048 = 7,711,047,024 B. The load copy stays in host RAM.",
           "overlays": {
             "sm_121": {
-              "note": "DGX Spark (GB10) has unified memory, so the 777,912,320 B load copy counts against the same pool: 8,487,123,744 B measured with tesserax 0.8.0 at 1024px.",
+              "note": "DGX Spark (GB10, unified memory): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,357,198,848 + kv 288 = 8,628,811,552 B).",
               "scoped": [
                 {
                   "for": {
                     "variant": "k4"
                   },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,357,198,848 + kv 288 = 8,628,811,552 B).",
                   "size": {
-                    "device_bytes": 8487123744
+                    "device_bytes": 8628811552
                   }
                 }
               ],
@@ -835,7 +947,25 @@
           "source": "hand"
         },
         "metal": {},
-        "rocm": {}
+        "rocm": {
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,357,198,848 + kv 400 = 8,628,811,664 B).",
+                  "size": {
+                    "device_bytes": 8628811664
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          }
+        }
       },
       "schema": "2.0.0"
     },
@@ -3046,6 +3176,23 @@
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.6.10",
+          "overlays": {
+            "sm_121": {
+              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 52,646,144 + load copy 1,769,472 + scratch 18,874,368 + kv 64 = 73,290,048 B).",
+                  "size": {
+                    "device_bytes": 73290048
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         },
@@ -3078,6 +3225,23 @@
         },
         "rocm": {
           "min_tesserax": ">=0.6.10",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 52,646,144 + load copy 1,769,472 + scratch 18,874,368 + kv 64 = 73,290,048 B).",
+                  "size": {
+                    "device_bytes": 73290048
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         }
@@ -3091,6 +3255,23 @@
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.6.10",
+          "overlays": {
+            "sm_121": {
+              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 357,959,424 + load copy 16,752,640 + scratch 2,248,302,592 + kv 128 = 2,623,014,784 B).",
+                  "size": {
+                    "device_bytes": 2623014784
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         },
@@ -3123,6 +3304,23 @@
         },
         "rocm": {
           "min_tesserax": ">=0.6.10",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 357,959,424 + load copy 16,752,640 + scratch 2,248,302,592 + kv 128 = 2,623,014,784 B).",
+                  "size": {
+                    "device_bytes": 2623014784
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         }
@@ -3260,8 +3458,9 @@
                       "for": {
                         "variant": "k4"
                       },
+                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 9,258,634,240 + load copy 1,244,659,712 + scratch 2,860,515,328 + kv 320 = 13,363,809,600 B).",
                       "size": {
-                        "device_bytes": 12718575936
+                        "device_bytes": 13363809600
                       }
                     }
                   ],
@@ -3363,8 +3562,9 @@
                   "for": {
                     "variant": "k4"
                   },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 9,258,634,240 + load copy 1,244,659,712 + scratch 3,196,059,648 + kv 256 = 13,699,353,856 B).",
                   "size": {
-                    "device_bytes": 12718575872
+                    "device_bytes": 13699353856
                   }
                 }
               ],
@@ -3408,6 +3608,21 @@
         "cuda": {
           "min_tesserax": ">=0.5.1",
           "overlays": {
+            "sm_121": {
+              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,198,316,288 + load copy 320,888,832 + scratch 9,269,411,840 + kv 234,881,280 = 11,023,498,240 B).",
+                  "size": {
+                    "device_bytes": 11023498240
+                  }
+                }
+              ],
+              "source": "hand"
+            },
             "sm_75": {
               "note": "Measured with tesserax size (fixed KV bytes included in device_bytes).",
               "scoped": [
@@ -3456,6 +3671,23 @@
         },
         "rocm": {
           "min_tesserax": ">=0.5.1",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 1,198,316,288 + load copy 320,888,832 + scratch 9,269,411,840 + kv 234,881,344 = 11,023,498,304 B).",
+                  "size": {
+                    "device_bytes": 11023498304
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         }
@@ -3469,6 +3701,23 @@
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.6.11",
+          "overlays": {
+            "sm_121": {
+              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,347,200 + kv 3,815,850,240 = 5,369,771,520 B).",
+                  "size": {
+                    "device_bytes": 5369771520
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         },
@@ -3501,6 +3750,23 @@
         },
         "rocm": {
           "min_tesserax": ">=0.6.11",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,347,200 + kv 3,818,635,552 = 5,372,556,832 B).",
+                  "size": {
+                    "device_bytes": 5372556832
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         }
@@ -3515,7 +3781,18 @@
         "cuda": {
           "overlays": {
             "sm_121": {
-              "note": "DGX Spark (GB10), smoke checked on tesserax 0.7.1 by transcribing the streamed output back with an ASR model. The 8 GiB budget was set by the maintainers and was not taken from tesserax size.",
+              "note": "DGX Spark (GB10): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,347,200 + kv 3,815,850,240 = 5,369,771,520 B).",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,347,200 + kv 3,815,850,240 = 5,369,771,520 B).",
+                  "size": {
+                    "device_bytes": 5369771520
+                  }
+                }
+              ],
               "source": "hand",
               "status": "stable"
             }
@@ -3541,9 +3818,9 @@
                   "for": {
                     "variant": "k4"
                   },
-                  "note": "Measured on DGX Spark GB10 with tesserax 0.7.2 (tesserax size at 32K context, 4 slots: weights 1,242,704,640 + load copy 320,888,832 + scratch 753,664 + KV 192).",
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,242,704,640 + load copy 320,888,832 + scratch 3,154,116,608 + kv 192 = 4,717,710,272 B).",
                   "size": {
-                    "device_bytes": 1564347328
+                    "device_bytes": 4717710272
                   }
                 }
               ],
@@ -3600,9 +3877,9 @@
                   "for": {
                     "variant": "k4"
                   },
-                  "note": "Measured on AMD Strix Halo gfx1151 with tesserax 0.7.2 (tesserax size at 32K context, 4 slots: weights 1,242,704,640 + load copy 320,888,832 + scratch 884,736 + KV 320).",
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 1,242,704,640 + load copy 320,888,832 + scratch 3,154,116,608 + kv 320 = 4,717,710,400 B).",
                   "size": {
-                    "device_bytes": 1564478528
+                    "device_bytes": 4717710400
                   }
                 }
               ],
@@ -3627,6 +3904,23 @@
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.4.19",
+          "overlays": {
+            "sm_121": {
+              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 4,836,763,136 + load copy 641,777,664 + scratch 5,570,035,712 + kv 272 = 11,048,576,784 B).",
+                  "size": {
+                    "device_bytes": 11048576784
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         },
@@ -3661,6 +3955,23 @@
         },
         "rocm": {
           "min_tesserax": ">=0.4.19",
+          "overlays": {
+            "gfx1151": {
+              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 4,836,763,136 + load copy 641,777,664 + scratch 5,570,035,712 + kv 272 = 11,048,576,784 B).",
+                  "size": {
+                    "device_bytes": 11048576784
+                  }
+                }
+              ],
+              "source": "hand"
+            }
+          },
           "source": "hand",
           "status": "stable"
         }
@@ -4764,7 +5075,7 @@
           "overlays": {
             "sm_121": {
               "min_tesserax": ">=0.8.2",
-              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), EXLR8 v2 k4 (>=0.8.2).",
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), EXLR8 v2 k4 (>=0.8.2): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 34,460,407,296 + load copy 540,344,320 + scratch 5,595,512,832 + kv 2,649,215,424 + ple 172,298,240 = 43,417,778,112 B).",
               "source": "hand",
               "status": "stable"
             }
@@ -5196,7 +5507,18 @@
           },
           "overlays": {
             "sm_121": {
-              "note": "DGX Spark (GB10)"
+              "note": "DGX Spark (GB10)",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "640"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 303,319,552 + load copy 101,187,584 + scratch 436,273,152 = 840,780,288 B).",
+                  "size": {
+                    "device_bytes": 840780288
+                  }
+                }
+              ]
             }
           },
           "serve": {
@@ -5245,7 +5567,18 @@
           },
           "overlays": {
             "gfx1151": {
-              "note": "Strix Halo (Radeon 8060S)"
+              "note": "Strix Halo (Radeon 8060S)",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "640"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 303,319,552 + load copy 101,187,584 + scratch 436,273,152 = 840,780,288 B).",
+                  "size": {
+                    "device_bytes": 840780288
+                  }
+                }
+              ]
             }
           },
           "serve": {

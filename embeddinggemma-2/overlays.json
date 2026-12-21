@@ -23,27 +23,27 @@
           "for": {
             "variant": "bit400"
           },
-          "note": "Measured on DGX Spark GB10 (tesserax size: weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 96).",
+          "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,152,267,584 B).",
           "size": {
-            "device_bytes": 347092832
+            "device_bytes": 1152267584
           }
         },
         {
           "for": {
             "variant": "bit300"
           },
-          "note": "Derived from DGX Spark GB10 bit400 measurement minus 17,088,512 B exact text and global trellis code reduction.",
+          "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,135,179,072 B).",
           "size": {
-            "device_bytes": 330004320
+            "device_bytes": 1135179072
           }
         },
         {
           "for": {
             "variant": "bit200"
           },
-          "note": "Derived from DGX Spark GB10 bit400 measurement minus 34,177,024 B exact text and global trellis code reduction.",
+          "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,118,090,560 B).",
           "size": {
-            "device_bytes": 312915808
+            "device_bytes": 1118090560
           }
         }
       ]
@@ -97,27 +97,27 @@
           "for": {
             "variant": "bit400"
           },
-          "note": "Measured on AMD Strix Halo gfx1151 (tesserax size: weights 208,549,120 + load copy 138,412,032 + scratch 131,584 + kv 64).",
+          "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 872,415,232 + kv 64 = 1,219,376,448 B).",
           "size": {
-            "device_bytes": 347092800
+            "device_bytes": 1219376448
           }
         },
         {
           "for": {
             "variant": "bit300"
           },
-          "note": "Derived from Strix Halo bit400 measurement minus 17,088,512 B exact text and global trellis code reduction.",
+          "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 872,415,232 + kv 64 = 1,202,287,936 B).",
           "size": {
-            "device_bytes": 330004288
+            "device_bytes": 1202287936
           }
         },
         {
           "for": {
             "variant": "bit200"
           },
-          "note": "Derived from Strix Halo bit400 measurement minus 34,177,024 B exact text and global trellis code reduction.",
+          "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 872,415,232 + kv 64 = 1,185,199,424 B).",
           "size": {
-            "device_bytes": 312915776
+            "device_bytes": 1185199424
           }
         }
       ]

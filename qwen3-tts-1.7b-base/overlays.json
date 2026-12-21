@@ -6,7 +6,18 @@
     "cuda": {
       "overlays": {
         "sm_121": {
-          "note": "DGX Spark (GB10), smoke checked on tesserax 0.7.1 by transcribing the streamed output back with an ASR model. The 8 GiB budget was set by the maintainers and was not taken from tesserax size.",
+          "note": "DGX Spark (GB10): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,347,200 + kv 3,815,850,240 = 5,369,771,520 B).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,347,200 + kv 3,815,850,240 = 5,369,771,520 B).",
+              "size": {
+                "device_bytes": 5369771520
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         }

@@ -46,7 +46,7 @@
     {
       "label": "EXLR8 k4, BF16 dense",
       "name": "k4-bf16-dense",
-      "note": "EXLR8 k4 keeping BF16 dense projections instead of MXFP8 repacking.",
+      "note": "EXLR8 k4 keeping BF16 dense projections instead of the MXFP8 repack (mean field KL 0.00218 vs BF16 reference).",
       "requires": {
         "arch": "sm_121",
         "backend": "cuda"
@@ -73,7 +73,7 @@
     {
       "label": "EXLR8 k3",
       "name": "k3",
-      "note": "Smaller EXLR8 k3 weights for extra VRAM headroom.",
+      "note": "EXLR8 k3 (16.04 GB weights, mean field KL 0.00479) for extra VRAM headroom.",
       "requires": {
         "backend": "cuda"
       },

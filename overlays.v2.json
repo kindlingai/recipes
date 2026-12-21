@@ -2944,6 +2944,31 @@
         "cuda": {
           "overlays": {
             "sm_121": {
+              "lower": {
+                "barred": [
+                  "flash_sunk_cuda"
+                ],
+                "compute": "bf16",
+                "favor": "cuda_nvfp4_mm",
+                "shape": [
+                  [
+                    "nvfp4:a4",
+                    1
+                  ],
+                  [
+                    "nvfp4_route:mma_rows",
+                    1
+                  ],
+                  [
+                    "fast_gqa_attend:splits",
+                    8
+                  ],
+                  [
+                    "cuda_decode_sunk:max_rows",
+                    65
+                  ]
+                ]
+              },
               "min_tesserax": ">=0.8.12",
               "note": "One DGX Spark with the official NVFP4 weights and DFlash-2 assistant.",
               "scoped": [

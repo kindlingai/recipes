@@ -2841,7 +2841,7 @@
                     }
                   ],
                   "source": "hand",
-                  "status": "experimental"
+                  "status": "stable"
                 }
               }
             }
@@ -2864,7 +2864,7 @@
               "min_tesserax": ">=0.8.12",
               "note": "Apple M4 family enables bf16 compute lowering.",
               "source": "hand",
-              "status": "experimental"
+              "status": "stable"
             },
             "applegpu_g17*": {
               "lower": {
@@ -2873,7 +2873,7 @@
               "min_tesserax": ">=0.8.12",
               "note": "Apple M5 family enables bf16 compute lowering; certified on Apple M5 Ultra (applegpu_g17d, 256 GB unified memory) with EXLR8 k2 and MTP auto (118.0 code, 120.8 prose, 108.0 structured, 165.3 counting tok/s, C=8 370.4 tok/s, RealMark RIPAL 2,111.2, BusinessMark Full 93.67% Quality, 10/24 Solved pass^3, 0 API errors).",
               "source": "hand",
-              "status": "experimental"
+              "status": "stable"
             }
           },
           "scoped": [
@@ -2905,7 +2905,7 @@
               "min_tesserax": ">=0.8.9",
               "note": "AMD Radeon 8060S (Strix Halo gfx1151, 128 GB unified memory): BF16 + MTP-3 (20.7 tok/s M=1, 35.8 tok/s Rust MTP) and Q8_0 + INT4 G32 + MTP-3 (34.6 tok/s M=1, 42.4 tok/s prose MTP, 52.3 tok/s Rust MTP), measured on tessera origin/main 5ad416479.",
               "source": "hand",
-              "status": "experimental"
+              "status": "stable"
             }
           },
           "scoped": [

@@ -2923,9 +2923,7 @@
         "default_model_name": "yolo26s",
         "gated": false,
         "id": "yolo26s",
-        "owner": 1,
         "params": "9.5M",
-        "sort": 620,
         "title": "YOLO26s",
         "workload": "detect"
       },

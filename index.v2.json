@@ -1812,7 +1812,7 @@
             "device_bytes": 1637548032,
             "disk_bytes": 1519182365
           },
-          "status": "experimental"
+          "status": "stable"
         }
       ]
     },

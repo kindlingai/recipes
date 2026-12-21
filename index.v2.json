@@ -361,7 +361,7 @@
             "device_bytes": 347485952,
             "disk_bytes": 684976259
           },
-          "status": "experimental"
+          "status": "stable"
         },
         {
           "label": "EXLR8 bit300, 3.00 bpw",
@@ -374,7 +374,7 @@
             "device_bytes": 330397440,
             "disk_bytes": 616097923
           },
-          "status": "experimental"
+          "status": "stable"
         },
         {
           "label": "EXLR8 bit200, 2.00 bpw",
@@ -387,7 +387,7 @@
             "device_bytes": 313308928,
             "disk_bytes": 537585795
           },
-          "status": "experimental"
+          "status": "stable"
         }
       ]
     },

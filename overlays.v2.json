@@ -4721,7 +4721,7 @@
               "min_tesserax": ">=0.8.0",
               "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), measured on tesserax 0.8.0.",
               "source": "hand",
-              "status": "experimental"
+              "status": "stable"
             }
           }
         }

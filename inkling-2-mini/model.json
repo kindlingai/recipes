@@ -62,7 +62,7 @@
         "device_bytes": 19280743812,
         "disk_bytes": 30651462242
       },
-      "status": "experimental",
+      "status": "stable",
       "weights": {
         "hf": "kindlingai/inkling-2-mini-exlr8-k2-k3-k4@8f6cef158b591e7dbad8e11a8e325eb76ffcd033"
       }
@@ -76,7 +76,7 @@
         "device_bytes": 16223077764,
         "disk_bytes": 19053510567
       },
-      "status": "experimental",
+      "status": "stable",
       "weights": {
         "hf": "kindlingai/inkling-2-mini-exlr8-bit225@98e823b483cd0edaf7ed964300615d1625388f9b"
       }

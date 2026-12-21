@@ -14,7 +14,7 @@
             "weight_dtype": "mxfp8"
           },
           "source": "hand",
-          "status": "experimental"
+          "status": "stable"
         }
       }
     },
@@ -48,7 +48,7 @@
         "max_batch_rows": 2048
       },
       "source": "hand",
-      "status": "experimental"
+      "status": "stable"
     }
   },
   "schema": "2.0.0"

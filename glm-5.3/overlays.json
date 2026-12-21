@@ -5,7 +5,7 @@
   "note": "Hardware overlays for GLM-5.3 on 4x DGX Spark (sm_121) TP=4, measured on tesserax >=0.6.12.",
   "overlays": {
     "cuda": {
-      "min_tesserax": ">=0.6.12",
+      "min_tesserax": ">=0.8.2",
       "note": "CUDA backend root.",
       "overlays": {
         "sm_121": {

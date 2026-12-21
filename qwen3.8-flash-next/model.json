@@ -12,6 +12,7 @@
     "min_tesserax": ">=0.6.7",
     "serve": {
       "draft": "auto",
+      "guided": true,
       "manifest": "bit300",
       "sampling_defaults": "model",
       "served_model_name": "qwen3.8-flash-next",

@@ -11,6 +11,7 @@
     },
     "min_tesserax": ">=0.8.12",
     "serve": {
+      "guided": true,
       "max_batch_rows": 2048,
       "reuse_prefix": true,
       "sampling_defaults": "model",

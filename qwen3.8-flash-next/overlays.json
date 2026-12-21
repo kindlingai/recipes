@@ -9,7 +9,7 @@
       "note": "CUDA backend root.",
       "overlays": {
         "sm_70": {
-          "min_tesserax": ">=0.6.7",
+          "min_tesserax": ">=0.8.2",
           "note": "Volta V100-SXM2-32GB (sm_70): 4x TP=4 in one host over NVLink P2P with FP8 KV (V100 has no BF16 support).",
           "scoped": [
             {

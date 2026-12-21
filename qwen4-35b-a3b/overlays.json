@@ -499,9 +499,8 @@
                     ],
                     "opt_in": []
                   },
-                  "note": "Two-rank TP=2 on DGX Spark: sharded FP8 KV slope measured at 7052 B/tok per rank; disable guided because TP=2 speculative decoding rejects response_format.",
+                  "note": "Two-rank TP=2 on DGX Spark: sharded FP8 KV slope measured at 7052 B/tok per rank.",
                   "serve": {
-                    "guided": false,
                     "moe": "tp",
                     "sum_wire": "fp8",
                     "sums": "arx"

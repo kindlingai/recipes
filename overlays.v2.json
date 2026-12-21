@@ -9,7 +9,7 @@
       "note": "Hardware overlays for Amazon Ergo on 4x DGX Spark (sm_121) EP=4, measured on tesserax v0.6.6.",
       "overlays": {
         "cuda": {
-          "min_tesserax": ">=0.6.6",
+          "min_tesserax": ">=0.8.2",
           "note": "CUDA backend root.",
           "overlays": {
             "sm_121": {
@@ -882,7 +882,7 @@
       "note": "Hardware overlays for GLM-5.3 on 4x DGX Spark (sm_121) TP=4, measured on tesserax >=0.6.12.",
       "overlays": {
         "cuda": {
-          "min_tesserax": ">=0.6.12",
+          "min_tesserax": ">=0.8.2",
           "note": "CUDA backend root.",
           "overlays": {
             "sm_121": {
@@ -1061,7 +1061,6 @@
                   "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-rtx-pro-6000. Base: the v1 total (94,773,897,984 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
                   "serve": {
                     "dtype": ":operand=bf16",
-                    "guided": true,
                     "head_dtype": "fp8_g128"
                   },
                   "size": {
@@ -1630,7 +1629,6 @@
                   "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-spark-fast. Base: the v1 total (108,620,000,000 B) less 2,097,152 FP8 KV tokens at 5,985 B/tok.",
                   "serve": {
                     "dtype": ":operand=bf16",
-                    "guided": true,
                     "head_dtype": "int4_g32"
                   },
                   "size": {
@@ -1728,7 +1726,6 @@
                   },
                   "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark. Base: the v1 total (110,330,036,752 B) less 2,097,152 FP8 KV tokens at 5,985 B/tok.",
                   "serve": {
-                    "guided": true,
                     "head_dtype": "fp8_g128",
                     "max_batch_rows": 8192,
                     "moe": "tp",
@@ -1831,7 +1828,6 @@
                   },
                   "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-fast. Base: the v1 total (95,205,780,480 B) less 2,097,152 FP8 KV tokens at 5,985 B/tok.",
                   "serve": {
-                    "guided": true,
                     "head_dtype": "fp8_g128",
                     "max_batch_rows": 8192,
                     "moe": "tp",
@@ -1934,7 +1930,6 @@
                   },
                   "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-bf16-kv. Base: the v1 total (110,497,808,912 B) less 1,048,576 BF16 KV tokens at 11,969 B/tok.",
                   "serve": {
-                    "guided": true,
                     "head_dtype": "fp8_g128",
                     "max_batch_rows": 8192,
                     "moe": "tp",
@@ -2037,7 +2032,6 @@
                   },
                   "note": "v1 id glm-5.3-flash-exlr8-tessera-2x-spark-int4-kv. Base: the v1 total (112,544,629,264 B) less 4,194,304 INT4 KV tokens at 3,521 B/tok.",
                   "serve": {
-                    "guided": true,
                     "head_dtype": "fp8_g128",
                     "max_batch_rows": 8192,
                     "moe": "tp",
@@ -2105,7 +2099,6 @@
               },
               "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-cuda-portable. Base: the v1 total (117,037,858,816 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
               "serve": {
-                "guided": true,
                 "head_dtype": "fp8_g128"
               },
               "size": {
@@ -2133,7 +2126,6 @@
               },
               "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-intel. Base: the v1 total (117,037,858,816 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
               "serve": {
-                "guided": true,
                 "head_dtype": "fp8_g128"
               },
               "size": {
@@ -2166,7 +2158,6 @@
               },
               "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-metal. Base: the v1 total (116,830,779,424 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
               "serve": {
-                "guided": true,
                 "head_dtype": "fp8_g128",
                 "max_batch_rows": 2048
               },
@@ -2194,7 +2185,6 @@
               },
               "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-mac-studio-256gb. Base: the v1 total (177,420,000,000 B) less 2,097,152 BF16 KV tokens at 11,969 B/tok.",
               "serve": {
-                "guided": true,
                 "head_dtype": "fp8_g128",
                 "max_batch_rows": 2048
               },
@@ -2222,7 +2212,6 @@
               },
               "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-mac-studio-512gb. Base: the v1 total (212,920,000,000 B) less 2,097,152 BF16 KV tokens at 11,969 B/tok.",
               "serve": {
-                "guided": true,
                 "head_dtype": "fp8_g128",
                 "max_batch_rows": 4096
               },
@@ -2251,7 +2240,6 @@
               },
               "note": "v1 id glm-5.3-flash-exlr8-tessera-1x-rocm. Base: the v1 total (117,037,858,816 B) less 1,048,576 INT4 KV tokens at 3,521 B/tok.",
               "serve": {
-                "guided": true,
                 "head_dtype": "fp8_g128"
               },
               "size": {
@@ -3757,7 +3745,6 @@
               },
               "note": "24 GB Apple Silicon: BF16 compute, guided decoding and prefix reuse. Base 11,191,360,512 B at 4 slots from tesserax size v0.8.3 on Metal (pools of 131,072, 262,144 and 524,288 tokens; 69,632 B/tok BF16 KV, 34,816 B/tok FP8 KV).",
               "serve": {
-                "guided": true,
                 "sampling_defaults": "model"
               },
               "size": {
@@ -3799,7 +3786,7 @@
           "note": "CUDA backend root.",
           "overlays": {
             "sm_70": {
-              "min_tesserax": ">=0.6.7",
+              "min_tesserax": ">=0.8.2",
               "note": "Volta V100-SXM2-32GB (sm_70): 4x TP=4 in one host over NVLink P2P with FP8 KV (V100 has no BF16 support).",
               "scoped": [
                 {
@@ -4332,9 +4319,8 @@
                         ],
                         "opt_in": []
                       },
-                      "note": "Two-rank TP=2 on DGX Spark: sharded FP8 KV slope measured at 7052 B/tok per rank; disable guided because TP=2 speculative decoding rejects response_format.",
+                      "note": "Two-rank TP=2 on DGX Spark: sharded FP8 KV slope measured at 7052 B/tok per rank.",
                       "serve": {
-                        "guided": false,
                         "moe": "tp",
                         "sum_wire": "fp8",
                         "sums": "arx"

@@ -14,8 +14,9 @@
         "top_p": 0.95
       }
     },
-    "min_tesserax": ">=0.6.12",
+    "min_tesserax": ">=0.8.2",
     "serve": {
+      "guided": true,
       "manifest": "bit387",
       "max_batch_rows": 8192,
       "reuse_prefix": true,

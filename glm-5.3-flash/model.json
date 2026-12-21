@@ -12,6 +12,7 @@
     "min_tesserax": ">=0.7.3",
     "serve": {
       "default_reasoning_effort": "low",
+      "guided": true,
       "reuse_prefix": true,
       "sampling_defaults": "model",
       "served_model_name": "glm-5.3-flash",
@@ -107,7 +108,7 @@
     },
     {
       "label": "EXLR8 bit414",
-      "min_tesserax": ">=0.8.0",
+      "min_tesserax": ">=0.8.2",
       "name": "bit414",
       "note": "EXLR8 bit414 high-precision weights for two-node tensor parallelism.",
       "requires": {
@@ -125,7 +126,7 @@
     },
     {
       "label": "EXLR8 bit414, INT4 KV",
-      "min_tesserax": ">=0.8.0",
+      "min_tesserax": ">=0.8.2",
       "name": "bit414-int4-kv",
       "note": "EXLR8 bit414 configured for pooled INT4 KV.",
       "requires": {

@@ -14,10 +14,11 @@
         "activations": "bf16"
       }
     },
-    "min_tesserax": ">=0.6.6",
+    "min_tesserax": ">=0.8.2",
     "serve": {
       "draft": "auto",
       "dtype": ":operand=bf16",
+      "guided": true,
       "head_dtype": "mxfp8",
       "manifest": "exlr8-2p5",
       "max_batch_rows": 2048,

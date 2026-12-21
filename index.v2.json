@@ -18,10 +18,11 @@
             "activations": "bf16"
           }
         },
-        "min_tesserax": ">=0.6.6",
+        "min_tesserax": ">=0.8.2",
         "serve": {
           "draft": "auto",
           "dtype": ":operand=bf16",
+          "guided": true,
           "head_dtype": "mxfp8",
           "manifest": "exlr8-2p5",
           "max_batch_rows": 2048,
@@ -538,6 +539,7 @@
       "base": {
         "min_tesserax": ">=0.6.10",
         "serve": {
+          "guided": true,
           "manifest": "bit309",
           "served_model_name": "gemma-4-e4b"
         },
@@ -609,8 +611,9 @@
             "top_p": 0.95
           }
         },
-        "min_tesserax": ">=0.6.12",
+        "min_tesserax": ">=0.8.2",
         "serve": {
+          "guided": true,
           "manifest": "bit387",
           "max_batch_rows": 8192,
           "reuse_prefix": true,
@@ -683,6 +686,7 @@
         "min_tesserax": ">=0.7.3",
         "serve": {
           "default_reasoning_effort": "low",
+          "guided": true,
           "reuse_prefix": true,
           "sampling_defaults": "model",
           "served_model_name": "glm-5.3-flash",
@@ -778,7 +782,7 @@
         },
         {
           "label": "EXLR8 bit414",
-          "min_tesserax": ">=0.8.0",
+          "min_tesserax": ">=0.8.2",
           "name": "bit414",
           "note": "EXLR8 bit414 high-precision weights for two-node tensor parallelism.",
           "requires": {
@@ -796,7 +800,7 @@
         },
         {
           "label": "EXLR8 bit414, INT4 KV",
-          "min_tesserax": ">=0.8.0",
+          "min_tesserax": ">=0.8.2",
           "name": "bit414-int4-kv",
           "note": "EXLR8 bit414 configured for pooled INT4 KV.",
           "requires": {
@@ -1042,6 +1046,7 @@
         "min_tesserax": ">=0.8.2",
         "serve": {
           "dtype": ":operand=bf16",
+          "guided": true,
           "head_dtype": "bf16",
           "manifest": "k1",
           "max_batch_rows": 512,
@@ -1433,6 +1438,7 @@
         },
         "min_tesserax": ">=0.8.12",
         "serve": {
+          "guided": true,
           "max_batch_rows": 2048,
           "reuse_prefix": true,
           "sampling_defaults": "model",
@@ -1606,6 +1612,7 @@
       "base": {
         "min_tesserax": ">=0.7.1",
         "serve": {
+          "guided": true,
           "kv_store": "off",
           "served_model_name": "nemotron-3.5-parse",
           "slots": 1
@@ -1651,6 +1658,7 @@
       "base": {
         "min_tesserax": ">=0.6.6",
         "serve": {
+          "guided": true,
           "reuse_prefix": true,
           "served_model_name": "ornith-1.5-9b",
           "task": "generate"
@@ -1764,6 +1772,7 @@
       "base": {
         "min_tesserax": ">=0.4.8",
         "serve": {
+          "guided": true,
           "served_model_name": "qwen3-0.6b"
         },
         "weights": {
@@ -2034,6 +2043,7 @@
       "base": {
         "min_tesserax": ">=0.4.16",
         "serve": {
+          "guided": true,
           "reuse_prefix": true,
           "served_model_name": "qwen3.8-27b",
           "task": "generate"
@@ -2082,6 +2092,7 @@
         {
           "default": true,
           "label": "Compact",
+          "min_tesserax": ">=0.6.1",
           "name": "exlr8",
           "note": "EXLR8 bit235 weights with MTP-7.",
           "serve": {
@@ -2116,6 +2127,7 @@
         "min_tesserax": ">=0.6.7",
         "serve": {
           "draft": "auto",
+          "guided": true,
           "manifest": "bit300",
           "sampling_defaults": "model",
           "served_model_name": "qwen3.8-flash-next",
@@ -2356,7 +2368,7 @@
         {
           "label": "Official FP8 weights",
           "min_kv": "fp8",
-          "min_tesserax": ">=0.8.0",
+          "min_tesserax": ">=0.8.2",
           "name": "fp8",
           "size": {
             "device_bytes": 72241841664,
@@ -2542,7 +2554,7 @@
           },
           "label": "EXLR8 k4, DFlash2, TP=2 (legacy)",
           "min_kv": "fp8",
-          "min_tesserax": ">=0.8.0",
+          "min_tesserax": ">=0.8.2",
           "name": "k4-dflash2-tp2",
           "note": "Legacy EXLR8 k4 + DFlash2 TP=2 variant retained for backwards compatibility.",
           "requires": {
@@ -2550,7 +2562,6 @@
             "backend": "cuda"
           },
           "serve": {
-            "guided": null,
             "manifest": "k4",
             "max_batch_rows": 4096,
             "spec_adaptive": true

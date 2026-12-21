@@ -3,6 +3,7 @@
   "base": {
     "min_tesserax": ">=0.7.1",
     "serve": {
+      "guided": true,
       "kv_store": "off",
       "served_model_name": "nemotron-3.5-parse",
       "slots": 1

@@ -3,6 +3,7 @@
   "base": {
     "min_tesserax": ">=0.4.16",
     "serve": {
+      "guided": true,
       "reuse_prefix": true,
       "served_model_name": "qwen3.8-27b",
       "task": "generate"
@@ -51,6 +52,7 @@
     {
       "default": true,
       "label": "Compact",
+      "min_tesserax": ">=0.6.1",
       "name": "exlr8",
       "note": "EXLR8 bit235 weights with MTP-7.",
       "serve": {

@@ -12,6 +12,7 @@
     "min_tesserax": ">=0.8.2",
     "serve": {
       "dtype": ":operand=bf16",
+      "guided": true,
       "head_dtype": "bf16",
       "manifest": "k1",
       "max_batch_rows": 512,

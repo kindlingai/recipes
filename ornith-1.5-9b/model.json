@@ -3,6 +3,7 @@
   "base": {
     "min_tesserax": ">=0.6.6",
     "serve": {
+      "guided": true,
       "reuse_prefix": true,
       "served_model_name": "ornith-1.5-9b",
       "task": "generate"

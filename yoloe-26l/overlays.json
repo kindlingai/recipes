@@ -25,6 +25,17 @@
           ]
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "640"
+          },
+          "note": "Measured on discrete CUDA (RTX 2080/3080/3090/4070/4080/4090/5090) with tesserax 0.8.16 size (weights 303,319,552 + scratch 436,273,152 = 739,592,704 B).",
+          "size": {
+            "device_bytes": 739592704
+          }
+        }
+      ],
       "serve": {
         "weight_dtype": "f16"
       }
@@ -59,6 +70,17 @@
           "activations": "f16"
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "640"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 303,319,552 + load copy 101,187,584 + scratch 570,490,880 = 974,998,016 B).",
+          "size": {
+            "device_bytes": 974998016
+          }
+        }
+      ],
       "serve": {
         "weight_dtype": "f16"
       }

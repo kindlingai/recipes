@@ -48,6 +48,17 @@
           "activations": "f16"
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "640"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 40,919,296 + load copy 4,718,592 + scratch 301,989,888 = 347,627,776 B).",
+          "size": {
+            "device_bytes": 347627776
+          }
+        }
+      ],
       "serve": {
         "weight_dtype": "f16"
       }

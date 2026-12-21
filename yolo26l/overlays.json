@@ -10,7 +10,19 @@
         }
       }
     },
-    "metal": {},
+    "metal": {
+      "scoped": [
+        {
+          "for": {
+            "variant": "640"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 49,731,584 + load copy 4,718,592 + scratch 301,989,888 = 356,440,064 B).",
+          "size": {
+            "device_bytes": 356440064
+          }
+        }
+      ]
+    },
     "rocm": {
       "overlays": {
         "gfx1151": {

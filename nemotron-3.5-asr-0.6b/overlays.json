@@ -22,6 +22,17 @@
           "source": "hand"
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on discrete CUDA (RTX 2080/3080/3090/4070/5090) with tesserax 0.8.16 size (weights 357,959,424 + scratch 2,248,302,592 + kv 128 = 2,606,262,144 B).",
+          "size": {
+            "device_bytes": 2606262144
+          }
+        }
+      ],
       "source": "hand",
       "status": "stable"
     },
@@ -32,23 +43,17 @@
     },
     "metal": {
       "min_tesserax": ">=0.6.10",
-      "overlays": {
-        "applegpu_g14s": {
-          "note": "Measured with tesserax 0.8.11 size (includes fixed KV of 0 bytes).",
-          "scoped": [
-            {
-              "for": {
-                "variant": "k4"
-              },
-              "size": {
-                "device_bytes": 380643072
-              }
-            }
-          ],
-          "source": "hand",
-          "status": "stable"
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 357,959,424 + load copy 16,752,640 + scratch 2,181,193,728 = 2,555,905,792 B).",
+          "size": {
+            "device_bytes": 2555905792
+          }
         }
-      },
+      ],
       "source": "hand",
       "status": "stable"
     },

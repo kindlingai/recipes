@@ -4,6 +4,7 @@
   "model_id": "qwen-image-2.1",
   "overlays": {
     "cuda": {
+      "note": "Discrete CUDA backend root, measured on RTX 3090/5090/RTX PRO 6000 with tesserax 0.8.16 size (load copy stays in host RAM).",
       "overlays": {
         "sm_12*": {
           "lower": {
@@ -27,17 +28,7 @@
                   ]
                 ]
               },
-              "note": "Flash attention launch shape and discrete CUDA footprint.",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "size": {
-                    "device_bytes": 11474834176
-                  }
-                }
-              ],
+              "note": "Flash attention launch shape for discrete Blackwell (inherits discrete CUDA footprint).",
               "source": "hand"
             },
             "sm_121": {
@@ -99,17 +90,7 @@
                   ]
                 ]
               },
-              "note": "Flash attention launch shape and discrete CUDA footprint.",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "size": {
-                    "device_bytes": 11474834176
-                  }
-                }
-              ],
+              "note": "Flash attention launch shape for Ampere (inherits discrete CUDA footprint).",
               "source": "hand"
             },
             "sm_89": {
@@ -125,24 +106,27 @@
                   ]
                 ]
               },
-              "note": "Flash attention launch shape and discrete CUDA footprint.",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "size": {
-                    "device_bytes": 11474834176
-                  }
-                }
-              ],
+              "note": "Flash attention launch shape for Ada (inherits discrete CUDA footprint).",
               "source": "hand"
             }
           }
         }
-      }
+      },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on discrete CUDA (sm_86/sm_120) with tesserax 0.8.16 size (weights 9,258,634,240 + scratch 2,860,515,328 + kv 768 = 12,119,150,336 B).",
+          "size": {
+            "device_bytes": 12119150336
+          }
+        }
+      ],
+      "source": "hand"
     },
     "metal": {
+      "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size --task image --image-size 1024.",
       "overlays": {
         "applegpu_g14s": {
           "lower": {
@@ -154,7 +138,19 @@
           "note": "BF16 compute and activation pins for Metal.",
           "source": "hand"
         }
-      }
+      },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 9,258,634,240 + load copy 1,244,659,712 + scratch 3,061,841,920 = 13,565,135,872 B).",
+          "size": {
+            "device_bytes": 13565135872
+          }
+        }
+      ],
+      "source": "hand"
     },
     "rocm": {
       "overlays": {

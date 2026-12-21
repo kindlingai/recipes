@@ -4,6 +4,7 @@
   "model_id": "qwen3-tts-1.7b-base",
   "overlays": {
     "cuda": {
+      "note": "Discrete CUDA backend root, measured on RTX 3080/3090 with tesserax 0.8.16 size (load copy stays in host RAM).",
       "overlays": {
         "sm_121": {
           "note": "DGX Spark (GB10): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,347,200 + kv 3,815,850,240 = 5,369,771,520 B).",
@@ -20,8 +21,35 @@
           ],
           "source": "hand",
           "status": "stable"
+        },
+        "sm_75": {
+          "note": "Turing discrete GPUs (sm_75): F32 KV cache measured on RTX 2080 with tesserax 0.8.16 size.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,207,465,216 + scratch 279,740,416 + kv 7,576,731,968 = 9,063,937,600 B).",
+              "size": {
+                "device_bytes": 9063937600
+              }
+            }
+          ],
+          "source": "hand"
         }
-      }
+      },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on discrete CUDA (RTX 3080/3090, sm_86) with tesserax 0.8.16 size (weights 1,207,465,216 + scratch 279,740,416 + kv 3,818,635,584 = 5,305,841,216 B).",
+          "size": {
+            "device_bytes": 5305841216
+          }
+        }
+      ],
+      "source": "hand"
     }
   },
   "schema": "2.0.0"

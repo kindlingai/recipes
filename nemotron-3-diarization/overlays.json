@@ -22,6 +22,17 @@
           "source": "hand"
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Discrete CUDA upper bound measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 52,646,144 + scratch 35,651,584 + kv 64 = 88,297,792 B; sm_75/sm_86 are 71,520,576 B and sm_89 is 63,131,968 B).",
+          "size": {
+            "device_bytes": 88297792
+          }
+        }
+      ],
       "source": "hand",
       "status": "stable"
     },
@@ -32,23 +43,17 @@
     },
     "metal": {
       "min_tesserax": ">=0.6.10",
-      "overlays": {
-        "applegpu_g14s": {
-          "note": "Measured with tesserax 0.8.11 size (includes fixed KV of 0 bytes).",
-          "scoped": [
-            {
-              "for": {
-                "variant": "k4"
-              },
-              "size": {
-                "device_bytes": 73289984
-              }
-            }
-          ],
-          "source": "hand",
-          "status": "stable"
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 52,646,144 + load copy 1,769,472 + scratch 18,874,368 = 73,289,984 B).",
+          "size": {
+            "device_bytes": 73289984
+          }
         }
-      },
+      ],
       "source": "hand",
       "status": "stable"
     },

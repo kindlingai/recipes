@@ -2058,9 +2058,22 @@
           "default": true,
           "label": "EXLR8 K4",
           "name": "k4",
-          "note": "4-bit EXLR8 weights for 4096-dimensional Matryoshka text and image embeddings.",
+          "note": "4-bit EXLR8 weights for 4096-dimensional Matryoshka text and image embeddings at 32K context.",
           "size": {
-            "device_bytes": 5798205850,
+            "device_bytes": 11048576784,
+            "disk_bytes": 4674267709
+          }
+        },
+        {
+          "label": "EXLR8 K4 (8K context)",
+          "min_tesserax": ">=0.8.17",
+          "name": "k4-8k",
+          "note": "Same 4-bit EXLR8 weights capped at 8K context to fit 8-10 GB discrete GPUs and 16 GB Macs.",
+          "serve": {
+            "max_model_len": 8192
+          },
+          "size": {
+            "device_bytes": 7827351312,
             "disk_bytes": 4674267709
           }
         }

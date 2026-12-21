@@ -26,8 +26,34 @@
           },
           "source": "hand",
           "status": "stable"
+        },
+        "sm_75": {
+          "note": "Turing discrete GPUs (sm_75): F32 scratch measured on RTX 2080 with tesserax 0.8.16 size.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,242,704,640 + scratch 4,227,858,432 + kv 320 = 5,470,563,392 B; drops to 3,927,059,520 B at 16K on tesserax >=0.8.17).",
+              "size": {
+                "device_bytes": 5470563392
+              }
+            }
+          ],
+          "source": "hand"
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on discrete CUDA (RTX 3080/3090/4080/4090/5090) with tesserax 0.8.16 size (weights 1,242,704,640 + scratch 3,154,116,608 + kv 320 = 4,396,821,568 B; drops to 3,323,079,744 B at 16K on tesserax >=0.8.17).",
+          "size": {
+            "device_bytes": 4396821568
+          }
+        }
+      ],
       "source": "hand",
       "status": "stable"
     },
@@ -41,18 +67,7 @@
       "overlays": {
         "applegpu_g16*": {
           "min_tesserax": ">=0.7.5",
-          "note": "Apple M4 family at 32K context on /v1/embeddings. The device size is the v1 M4 budget and was measured on an Apple M2 Max.",
-          "scoped": [
-            {
-              "for": {
-                "variant": "k4"
-              },
-              "note": "v1 M4 budget, measured with tesserax 0.7.5 size on an Apple M2 Max (Metal) at 32K context and 4 slots.",
-              "size": {
-                "device_bytes": 1564478208
-              }
-            }
-          ],
+          "note": "Apple M4 family at 32K context on /v1/embeddings (inherits Metal root footprint measured on M2 Max with tesserax 0.8.16).",
           "serve": {
             "max_model_len": 32768
           },
@@ -60,6 +75,17 @@
           "status": "stable"
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 1,242,704,640 + load copy 320,888,832 + scratch 5,167,382,528 = 6,730,976,000 B; drops to 4,717,710,080 B at 16K on tesserax >=0.8.17).",
+          "size": {
+            "device_bytes": 6730976000
+          }
+        }
+      ],
       "source": "hand",
       "status": "stable"
     },

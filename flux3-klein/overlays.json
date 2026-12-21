@@ -4,7 +4,7 @@
   "model_id": "flux3-klein",
   "overlays": {
     "cuda": {
-      "note": "Discrete GPUs, tesserax 0.8.0 size --task image --image-size 1024 on RTX 3090, 4090 and 5090: weights 5,493,700,096 + scratch 2,217,346,048 = 7,711,047,024 B. The load copy stays in host RAM.",
+      "note": "Discrete GPUs, measured on RTX 3080/3090/4070/4080/4090/5090/RTX PRO 6000 with tesserax 0.8.16 size --task image --image-size 1024 (load copy stays in host RAM).",
       "overlays": {
         "sm_121": {
           "note": "DGX Spark (GB10, unified memory): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,357,198,848 + kv 288 = 8,628,811,552 B).",
@@ -27,14 +27,29 @@
           "for": {
             "variant": "k4"
           },
+          "note": "Measured on discrete CUDA (sm_86/sm_89/sm_120) with tesserax 0.8.16 size (weights 5,493,700,096 + scratch 2,357,198,848 + kv 880 = 7,850,899,824 B).",
           "size": {
-            "device_bytes": 7711047024
+            "device_bytes": 7850899824
           }
         }
       ],
       "source": "hand"
     },
-    "metal": {},
+    "metal": {
+      "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size --task image --image-size 1024.",
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,759,852,032 = 9,031,464,448 B).",
+          "size": {
+            "device_bytes": 9031464448
+          }
+        }
+      ],
+      "source": "hand"
+    },
     "rocm": {
       "overlays": {
         "gfx1151": {

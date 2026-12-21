@@ -19,7 +19,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-35 models (75 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+35 models (76 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
@@ -50,7 +50,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 | [**Qwen3-TTS 1.7B**](qwen3-tts-1.7b) | 1.7B | speech | `k4` | cuda, intel, metal, rocm | – |
 | [**Qwen3-TTS-12Hz-1.7B-Base**](qwen3-tts-1.7b-base) | 1.7B | speech | `k4` | cuda | – |
 | [**Qwen3-VL-Embedding 2B**](qwen3-vl-embedding-2b) | 2B | embed | `k4` | cuda, intel, metal, rocm | – |
-| [**Qwen3-VL-Embedding 8B**](qwen3-vl-embedding-8b) | 8B | embed | `k4` | cuda, intel, metal, rocm | – |
+| [**Qwen3-VL-Embedding 8B**](qwen3-vl-embedding-8b) | 8B | embed | **`k4`**, `k4-8k` | cuda, intel, metal, rocm | – |
 | [**Qwen3.8 27B**](qwen3.8-27b) | 27B | llm | `bf16`, **`exlr8`** | cuda, intel, metal, rocm | 262,144 |
 | [**Qwen3.8-Flash-Next**](qwen3.8-flash-next) | 180B-A6B | llm | `bit300` | cuda | 262,144 |
 | [**Qwen4 35B-A3B**](qwen4-35b-a3b) | 35B-A3B | llm | `bf16`, `fp8`, `bit555`, `k6`, **`k4`**, `bit300`, `bit300-k4d`, `bit272-k4d`, `bit245-k4d`, `k4-dflash2-tp2`, `k6-q8` | cuda, metal, rocm | 1,048,576 |

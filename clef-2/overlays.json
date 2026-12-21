@@ -6,29 +6,42 @@
     "cuda": {
       "overlays": {
         "sm_120": {
-          "note": "RTX 5090 (32 GB): k4 and k4p5 at four slots.",
+          "note": "RTX 5090 / RTX PRO 6000 (sm_120): k3, k4, and k4p5 at four slots, measured with tesserax 0.8.16 size.",
           "scoped": [
             {
               "for": {
                 "variant": "k4"
               },
+              "note": "Measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 21,085,852,160 + scratch 1,442,840,576 + kv 1,144,094,720 = 23,672,787,456 B).",
               "serve": {
                 "slots": 4
               },
               "size": {
-                "device_bytes": 23620758016
+                "device_bytes": 23672787456
               }
             },
             {
               "for": {
                 "variant": "k4p5"
               },
-              "note": "25.63 GB size need, 7.55 GB headroom on 32 GB VRAM.",
+              "note": "Measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 23,099,118,080 + scratch 1,442,840,576 + kv 1,144,094,720 = 25,686,053,376 B).",
               "serve": {
                 "slots": 4
               },
               "size": {
-                "device_bytes": 25634023936
+                "device_bytes": 25686053376
+              }
+            },
+            {
+              "for": {
+                "variant": "k3"
+              },
+              "note": "Measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 17,059,320,320 + scratch 1,442,840,576 + kv 1,144,094,720 = 19,646,255,616 B).",
+              "serve": {
+                "slots": 4
+              },
+              "size": {
+                "device_bytes": 19646255616
               }
             }
           ],
@@ -120,58 +133,60 @@
           "source": "hand"
         },
         "sm_86": {
-          "note": "RTX 3090 (24 GB): k4 at 2 slots, k3 at 4 slots.",
+          "note": "RTX 3090 (24 GB): k4 at 2 slots, k3 at 4 slots, measured with tesserax 0.8.16 size.",
           "scoped": [
             {
               "for": {
                 "variant": "k4"
               },
+              "note": "Measured on RTX 3080/3090 (sm_86) with tesserax 0.8.16 size (weights 21,085,852,160 + scratch 1,174,405,120 + kv 605,126,656 = 22,865,383,936 B).",
               "serve": {
                 "slots": 2
               },
               "size": {
-                "device_bytes": 23083883520
+                "device_bytes": 22865383936
               }
             },
             {
               "for": {
                 "variant": "k3"
               },
-              "note": "Conservative bound from the larger k4 weights at four slots.",
+              "note": "Measured on RTX 3080/3090 (sm_86) with tesserax 0.8.16 size (weights 17,059,320,320 + scratch 1,174,405,120 + kv 1,144,094,720 = 19,377,820,160 B).",
               "serve": {
                 "slots": 4
               },
               "size": {
-                "device_bytes": 23083883520
+                "device_bytes": 19377820160
               }
             }
           ],
           "source": "hand"
         },
         "sm_89": {
-          "note": "RTX 4090 (24 GB): k4 at 2 slots, k3 at 4 slots.",
+          "note": "RTX 4090 (24 GB): k4 at 2 slots, k3 at 4 slots, measured with tesserax 0.8.16 size.",
           "scoped": [
             {
               "for": {
                 "variant": "k4"
               },
+              "note": "Measured on RTX 4070/4080/4090 (sm_89) with tesserax 0.8.16 size (weights 21,085,852,160 + scratch 1,174,405,120 + kv 605,126,656 = 22,865,383,936 B).",
               "serve": {
                 "slots": 2
               },
               "size": {
-                "device_bytes": 23083883520
+                "device_bytes": 22865383936
               }
             },
             {
               "for": {
                 "variant": "k3"
               },
-              "note": "Conservative bound from the larger k4 weights at four slots.",
+              "note": "Measured on RTX 4070/4080/4090 (sm_89) with tesserax 0.8.16 size (weights 17,059,320,320 + scratch 1,174,405,120 + kv 1,144,094,720 = 19,377,820,160 B).",
               "serve": {
                 "slots": 4
               },
               "size": {
-                "device_bytes": 23083883520
+                "device_bytes": 19377820160
               }
             }
           ],

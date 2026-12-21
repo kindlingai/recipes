@@ -5,17 +5,79 @@
   "note": "Hardware overlays for EmbeddingGemma 2 across CUDA, ROCm, Metal, and CPU host backends.",
   "overlays": {
     "cuda": {
-      "note": "CUDA backend root with measured device footprints for bit400, bit300, and bit200.",
+      "note": "Discrete CUDA backend root with measured footprints across RTX 3080/3090/4070/4080/4090/5090 (load copy stays in host RAM).",
       "overlays": {
         "sm_12*": {
           "note": "Blackwell CUDA family uses Tessera default BF16 GPU embedder lowering.",
           "overlays": {
             "sm_121": {
               "note": "DGX Spark (GB10 unified memory): validated with default int8 trellis activations and listed-key flash attention.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "bit400"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,152,267,584 B).",
+                  "size": {
+                    "device_bytes": 1152267584
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "bit300"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,135,179,072 B).",
+                  "size": {
+                    "device_bytes": 1135179072
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "bit200"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,118,090,560 B).",
+                  "size": {
+                    "device_bytes": 1118090560
+                  }
+                }
+              ],
               "source": "hand",
               "status": "stable"
             }
           }
+        },
+        "sm_75": {
+          "note": "Turing discrete GPUs (sm_75): larger F32 scratch measured on RTX 2080.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit400"
+              },
+              "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 208,549,120 + scratch 1,409,286,144 + kv 64 = 1,617,835,328 B).",
+              "size": {
+                "device_bytes": 1617835328
+              }
+            },
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 191,460,608 + scratch 1,409,286,144 + kv 64 = 1,600,746,816 B).",
+              "size": {
+                "device_bytes": 1600746816
+              }
+            },
+            {
+              "for": {
+                "variant": "bit200"
+              },
+              "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 174,372,096 + scratch 1,409,286,144 + kv 64 = 1,583,658,304 B).",
+              "size": {
+                "device_bytes": 1583658304
+              }
+            }
+          ],
+          "source": "hand"
         }
       },
       "scoped": [
@@ -23,27 +85,27 @@
           "for": {
             "variant": "bit400"
           },
-          "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,152,267,584 B).",
+          "note": "Measured on discrete CUDA (sm_86/sm_89/sm_120) with tesserax 0.8.16 size (weights 208,549,120 + scratch 872,415,232 + kv 64 = 1,080,964,416 B).",
           "size": {
-            "device_bytes": 1152267584
+            "device_bytes": 1080964416
           }
         },
         {
           "for": {
             "variant": "bit300"
           },
-          "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,135,179,072 B).",
+          "note": "Measured on discrete CUDA (sm_86/sm_89/sm_120) with tesserax 0.8.16 size (weights 191,460,608 + scratch 872,415,232 + kv 64 = 1,063,875,904 B).",
           "size": {
-            "device_bytes": 1135179072
+            "device_bytes": 1063875904
           }
         },
         {
           "for": {
             "variant": "bit200"
           },
-          "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,118,090,560 B).",
+          "note": "Measured on discrete CUDA (sm_86/sm_89/sm_120) with tesserax 0.8.16 size (weights 174,372,096 + scratch 872,415,232 + kv 64 = 1,046,787,392 B).",
           "size": {
-            "device_bytes": 1118090560
+            "device_bytes": 1046787392
           }
         }
       ]
@@ -64,7 +126,7 @@
       }
     },
     "metal": {
-      "note": "Metal backend root; baseline device footprints match Apple M2 Max measurements (weights 208,549,120 + load copy 138,412,032 + scratch 524,800).",
+      "note": "Metal backend root with footprints measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size.",
       "overlays": {
         "applegpu_g14*": {
           "note": "Apple M2 family (validated on M2 Max): default BF16 compute, pipelined trellis prefill, GeGLU epilogue fusion, and listed-key flash attention.",
@@ -81,7 +143,36 @@
           "source": "hand",
           "status": "stable"
         }
-      }
+      },
+      "scoped": [
+        {
+          "for": {
+            "variant": "bit400"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 1,073,741,824 = 1,420,702,976 B).",
+          "size": {
+            "device_bytes": 1420702976
+          }
+        },
+        {
+          "for": {
+            "variant": "bit300"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 1,073,741,824 = 1,403,614,464 B).",
+          "size": {
+            "device_bytes": 1403614464
+          }
+        },
+        {
+          "for": {
+            "variant": "bit200"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 1,073,741,824 = 1,386,525,952 B).",
+          "size": {
+            "device_bytes": 1386525952
+          }
+        }
+      ]
     },
     "rocm": {
       "note": "ROCm backend root with measured device footprints for bit400, bit300, and bit200.",

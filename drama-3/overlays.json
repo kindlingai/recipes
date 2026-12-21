@@ -4,8 +4,23 @@
   "model_id": "drama-3",
   "overlays": {
     "cuda": {
-      "note": "Uses the carried 20 GiB memory budget until measured with tesserax size on CUDA.",
+      "note": "Discrete CUDA fallback uses the measured sm_120 upper bound (RTX 5090/RTX PRO 6000) because step-runner KV placement varies by GPU architecture.",
       "overlays": {
+        "sm_120": {
+          "note": "Blackwell discrete GPUs (sm_120), measured on RTX 5090 and RTX PRO 6000.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 283,115,520 + kv 5,571,068,576 = 20,160,746,400 B).",
+              "size": {
+                "device_bytes": 20160746400
+              }
+            }
+          ],
+          "source": "hand"
+        },
         "sm_121": {
           "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
           "scoped": [
@@ -20,29 +35,80 @@
             }
           ],
           "source": "hand"
-        }
-      },
-      "source": "hand",
-      "status": "stable"
-    },
-    "metal": {
-      "overlays": {
-        "applegpu_g14s": {
-          "note": "Measured on Apple M2 Max via tesserax 0.8.11 size (weights 14,306,562,304 + kv 3,255,812,096 + scratch 112,197,632 + load_copy 100,663,312 = 17,775,235,344 B). This full total keeps the fixed 3,255,812,096 B KV allocation at 4096 context and 8 slots because this speech model has no kv table and the resolver adds no KV bytes on top of device_bytes.",
+        },
+        "sm_75": {
+          "note": "Turing discrete GPUs (sm_75), measured on RTX 2080 with tesserax 0.8.16 size.",
           "scoped": [
             {
               "for": {
                 "variant": "bit300"
               },
+              "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 216,006,656 + kv 5,571,068,576 = 20,093,637,536 B).",
               "size": {
-                "device_bytes": 17775235344
+                "device_bytes": 20093637536
               }
             }
           ],
-          "source": "hand",
-          "status": "stable"
+          "source": "hand"
+        },
+        "sm_86": {
+          "note": "Ampere discrete GPUs (sm_86), measured on RTX 3080/3090 with tesserax 0.8.16 size.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Measured on RTX 3080/3090 (sm_86) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 216,006,656 + kv 3,255,813,408 = 17,778,382,368 B).",
+              "size": {
+                "device_bytes": 17778382368
+              }
+            }
+          ],
+          "source": "hand"
+        },
+        "sm_89": {
+          "note": "Ada discrete GPUs (sm_89), using the measured RTX 4070/4080 upper bound (RTX 4090 is 17,778,382,368 B).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Measured on RTX 4070/4080 (sm_89) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 216,006,656 + kv 4,262,445,728 = 18,785,014,688 B).",
+              "size": {
+                "device_bytes": 18785014688
+              }
+            }
+          ],
+          "source": "hand"
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "bit300"
+          },
+          "note": "Conservative discrete CUDA upper bound measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 283,115,520 + kv 5,571,068,576 = 20,160,746,400 B).",
+          "size": {
+            "device_bytes": 20160746400
+          }
+        }
+      ],
+      "source": "hand",
+      "status": "stable"
+    },
+    "metal": {
+      "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size; includes fixed 3,255,812,096 B KV at 4096 context and 8 slots.",
+      "scoped": [
+        {
+          "for": {
+            "variant": "bit300"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 14,306,562,304 + load copy 100,663,312 + scratch 249,561,088 + kv 3,255,812,096 = 17,912,598,800 B).",
+          "size": {
+            "device_bytes": 17912598800
+          }
+        }
+      ],
       "source": "hand",
       "status": "stable"
     },

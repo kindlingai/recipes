@@ -22,14 +22,15 @@
           "source": "hand"
         },
         "sm_75": {
-          "note": "Measured with tesserax size (fixed KV bytes included in device_bytes).",
+          "note": "Turing discrete GPUs (sm_75): measured on RTX 2080 with tesserax 0.8.16 size (F32 KV; drops to 3,639,401,536 B on tesserax >=0.8.17).",
           "scoped": [
             {
               "for": {
                 "variant": "k4"
               },
+              "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,198,316,288 + scratch 9,269,411,840 + kv 469,762,368 = 10,937,490,496 B).",
               "size": {
-                "device_bytes": 3907836992
+                "device_bytes": 10937490496
               }
             }
           ],
@@ -37,6 +38,17 @@
           "status": "stable"
         }
       },
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on discrete CUDA (RTX 3090, sm_86) with tesserax 0.8.16 size (weights 1,198,316,288 + scratch 9,269,411,840 + kv 234,881,344 = 10,702,609,472 B; drops to ~3.17-3.23 GiB on tesserax >=0.8.17).",
+          "size": {
+            "device_bytes": 10702609472
+          }
+        }
+      ],
       "source": "hand",
       "status": "stable"
     },
@@ -47,23 +59,17 @@
     },
     "metal": {
       "min_tesserax": ">=0.5.1",
-      "overlays": {
-        "applegpu_g14s": {
-          "note": "Measured with tesserax 0.8.11 size (fixed KV bytes included in device_bytes).",
-          "scoped": [
-            {
-              "for": {
-                "variant": "k4"
-              },
-              "size": {
-                "device_bytes": 3993844480
-              }
-            }
-          ],
-          "source": "hand",
-          "status": "stable"
+      "scoped": [
+        {
+          "for": {
+            "variant": "k4"
+          },
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 1,198,316,288 + load copy 320,888,832 + scratch 8,262,778,880 + kv 234,881,024 = 10,016,865,024 B; drops to 3,524,082,432 B on tesserax >=0.8.17).",
+          "size": {
+            "device_bytes": 10016865024
+          }
         }
-      },
+      ],
       "source": "hand",
       "status": "stable"
     },

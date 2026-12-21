@@ -53,29 +53,42 @@
         "cuda": {
           "overlays": {
             "sm_120": {
-              "note": "RTX 5090 (32 GB): k4 and k4p5 at four slots.",
+              "note": "RTX 5090 / RTX PRO 6000 (sm_120): k3, k4, and k4p5 at four slots, measured with tesserax 0.8.16 size.",
               "scoped": [
                 {
                   "for": {
                     "variant": "k4"
                   },
+                  "note": "Measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 21,085,852,160 + scratch 1,442,840,576 + kv 1,144,094,720 = 23,672,787,456 B).",
                   "serve": {
                     "slots": 4
                   },
                   "size": {
-                    "device_bytes": 23620758016
+                    "device_bytes": 23672787456
                   }
                 },
                 {
                   "for": {
                     "variant": "k4p5"
                   },
-                  "note": "25.63 GB size need, 7.55 GB headroom on 32 GB VRAM.",
+                  "note": "Measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 23,099,118,080 + scratch 1,442,840,576 + kv 1,144,094,720 = 25,686,053,376 B).",
                   "serve": {
                     "slots": 4
                   },
                   "size": {
-                    "device_bytes": 25634023936
+                    "device_bytes": 25686053376
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "k3"
+                  },
+                  "note": "Measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 17,059,320,320 + scratch 1,442,840,576 + kv 1,144,094,720 = 19,646,255,616 B).",
+                  "serve": {
+                    "slots": 4
+                  },
+                  "size": {
+                    "device_bytes": 19646255616
                   }
                 }
               ],
@@ -167,58 +180,60 @@
               "source": "hand"
             },
             "sm_86": {
-              "note": "RTX 3090 (24 GB): k4 at 2 slots, k3 at 4 slots.",
+              "note": "RTX 3090 (24 GB): k4 at 2 slots, k3 at 4 slots, measured with tesserax 0.8.16 size.",
               "scoped": [
                 {
                   "for": {
                     "variant": "k4"
                   },
+                  "note": "Measured on RTX 3080/3090 (sm_86) with tesserax 0.8.16 size (weights 21,085,852,160 + scratch 1,174,405,120 + kv 605,126,656 = 22,865,383,936 B).",
                   "serve": {
                     "slots": 2
                   },
                   "size": {
-                    "device_bytes": 23083883520
+                    "device_bytes": 22865383936
                   }
                 },
                 {
                   "for": {
                     "variant": "k3"
                   },
-                  "note": "Conservative bound from the larger k4 weights at four slots.",
+                  "note": "Measured on RTX 3080/3090 (sm_86) with tesserax 0.8.16 size (weights 17,059,320,320 + scratch 1,174,405,120 + kv 1,144,094,720 = 19,377,820,160 B).",
                   "serve": {
                     "slots": 4
                   },
                   "size": {
-                    "device_bytes": 23083883520
+                    "device_bytes": 19377820160
                   }
                 }
               ],
               "source": "hand"
             },
             "sm_89": {
-              "note": "RTX 4090 (24 GB): k4 at 2 slots, k3 at 4 slots.",
+              "note": "RTX 4090 (24 GB): k4 at 2 slots, k3 at 4 slots, measured with tesserax 0.8.16 size.",
               "scoped": [
                 {
                   "for": {
                     "variant": "k4"
                   },
+                  "note": "Measured on RTX 4070/4080/4090 (sm_89) with tesserax 0.8.16 size (weights 21,085,852,160 + scratch 1,174,405,120 + kv 605,126,656 = 22,865,383,936 B).",
                   "serve": {
                     "slots": 2
                   },
                   "size": {
-                    "device_bytes": 23083883520
+                    "device_bytes": 22865383936
                   }
                 },
                 {
                   "for": {
                     "variant": "k3"
                   },
-                  "note": "Conservative bound from the larger k4 weights at four slots.",
+                  "note": "Measured on RTX 4070/4080/4090 (sm_89) with tesserax 0.8.16 size (weights 17,059,320,320 + scratch 1,174,405,120 + kv 1,144,094,720 = 19,377,820,160 B).",
                   "serve": {
                     "slots": 4
                   },
                   "size": {
-                    "device_bytes": 23083883520
+                    "device_bytes": 19377820160
                   }
                 }
               ],
@@ -598,8 +613,23 @@
       "model_id": "drama-3",
       "overlays": {
         "cuda": {
-          "note": "Uses the carried 20 GiB memory budget until measured with tesserax size on CUDA.",
+          "note": "Discrete CUDA fallback uses the measured sm_120 upper bound (RTX 5090/RTX PRO 6000) because step-runner KV placement varies by GPU architecture.",
           "overlays": {
+            "sm_120": {
+              "note": "Blackwell discrete GPUs (sm_120), measured on RTX 5090 and RTX PRO 6000.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "bit300"
+                  },
+                  "note": "Measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 283,115,520 + kv 5,571,068,576 = 20,160,746,400 B).",
+                  "size": {
+                    "device_bytes": 20160746400
+                  }
+                }
+              ],
+              "source": "hand"
+            },
             "sm_121": {
               "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
               "scoped": [
@@ -614,29 +644,80 @@
                 }
               ],
               "source": "hand"
-            }
-          },
-          "source": "hand",
-          "status": "stable"
-        },
-        "metal": {
-          "overlays": {
-            "applegpu_g14s": {
-              "note": "Measured on Apple M2 Max via tesserax 0.8.11 size (weights 14,306,562,304 + kv 3,255,812,096 + scratch 112,197,632 + load_copy 100,663,312 = 17,775,235,344 B). This full total keeps the fixed 3,255,812,096 B KV allocation at 4096 context and 8 slots because this speech model has no kv table and the resolver adds no KV bytes on top of device_bytes.",
+            },
+            "sm_75": {
+              "note": "Turing discrete GPUs (sm_75), measured on RTX 2080 with tesserax 0.8.16 size.",
               "scoped": [
                 {
                   "for": {
                     "variant": "bit300"
                   },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 216,006,656 + kv 5,571,068,576 = 20,093,637,536 B).",
                   "size": {
-                    "device_bytes": 17775235344
+                    "device_bytes": 20093637536
                   }
                 }
               ],
-              "source": "hand",
-              "status": "stable"
+              "source": "hand"
+            },
+            "sm_86": {
+              "note": "Ampere discrete GPUs (sm_86), measured on RTX 3080/3090 with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "bit300"
+                  },
+                  "note": "Measured on RTX 3080/3090 (sm_86) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 216,006,656 + kv 3,255,813,408 = 17,778,382,368 B).",
+                  "size": {
+                    "device_bytes": 17778382368
+                  }
+                }
+              ],
+              "source": "hand"
+            },
+            "sm_89": {
+              "note": "Ada discrete GPUs (sm_89), using the measured RTX 4070/4080 upper bound (RTX 4090 is 17,778,382,368 B).",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "bit300"
+                  },
+                  "note": "Measured on RTX 4070/4080 (sm_89) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 216,006,656 + kv 4,262,445,728 = 18,785,014,688 B).",
+                  "size": {
+                    "device_bytes": 18785014688
+                  }
+                }
+              ],
+              "source": "hand"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Conservative discrete CUDA upper bound measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 14,306,562,304 + scratch 283,115,520 + kv 5,571,068,576 = 20,160,746,400 B).",
+              "size": {
+                "device_bytes": 20160746400
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        },
+        "metal": {
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size; includes fixed 3,255,812,096 B KV at 4096 context and 8 slots.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 14,306,562,304 + load copy 100,663,312 + scratch 249,561,088 + kv 3,255,812,096 = 17,912,598,800 B).",
+              "size": {
+                "device_bytes": 17912598800
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -672,17 +753,79 @@
       "note": "Hardware overlays for EmbeddingGemma 2 across CUDA, ROCm, Metal, and CPU host backends.",
       "overlays": {
         "cuda": {
-          "note": "CUDA backend root with measured device footprints for bit400, bit300, and bit200.",
+          "note": "Discrete CUDA backend root with measured footprints across RTX 3080/3090/4070/4080/4090/5090 (load copy stays in host RAM).",
           "overlays": {
             "sm_12*": {
               "note": "Blackwell CUDA family uses Tessera default BF16 GPU embedder lowering.",
               "overlays": {
                 "sm_121": {
                   "note": "DGX Spark (GB10 unified memory): validated with default int8 trellis activations and listed-key flash attention.",
+                  "scoped": [
+                    {
+                      "for": {
+                        "variant": "bit400"
+                      },
+                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,152,267,584 B).",
+                      "size": {
+                        "device_bytes": 1152267584
+                      }
+                    },
+                    {
+                      "for": {
+                        "variant": "bit300"
+                      },
+                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,135,179,072 B).",
+                      "size": {
+                        "device_bytes": 1135179072
+                      }
+                    },
+                    {
+                      "for": {
+                        "variant": "bit200"
+                      },
+                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,118,090,560 B).",
+                      "size": {
+                        "device_bytes": 1118090560
+                      }
+                    }
+                  ],
                   "source": "hand",
                   "status": "stable"
                 }
               }
+            },
+            "sm_75": {
+              "note": "Turing discrete GPUs (sm_75): larger F32 scratch measured on RTX 2080.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "bit400"
+                  },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 208,549,120 + scratch 1,409,286,144 + kv 64 = 1,617,835,328 B).",
+                  "size": {
+                    "device_bytes": 1617835328
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "bit300"
+                  },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 191,460,608 + scratch 1,409,286,144 + kv 64 = 1,600,746,816 B).",
+                  "size": {
+                    "device_bytes": 1600746816
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "bit200"
+                  },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 174,372,096 + scratch 1,409,286,144 + kv 64 = 1,583,658,304 B).",
+                  "size": {
+                    "device_bytes": 1583658304
+                  }
+                }
+              ],
+              "source": "hand"
             }
           },
           "scoped": [
@@ -690,27 +833,27 @@
               "for": {
                 "variant": "bit400"
               },
-              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,152,267,584 B).",
+              "note": "Measured on discrete CUDA (sm_86/sm_89/sm_120) with tesserax 0.8.16 size (weights 208,549,120 + scratch 872,415,232 + kv 64 = 1,080,964,416 B).",
               "size": {
-                "device_bytes": 1152267584
+                "device_bytes": 1080964416
               }
             },
             {
               "for": {
                 "variant": "bit300"
               },
-              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,135,179,072 B).",
+              "note": "Measured on discrete CUDA (sm_86/sm_89/sm_120) with tesserax 0.8.16 size (weights 191,460,608 + scratch 872,415,232 + kv 64 = 1,063,875,904 B).",
               "size": {
-                "device_bytes": 1135179072
+                "device_bytes": 1063875904
               }
             },
             {
               "for": {
                 "variant": "bit200"
               },
-              "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 805,306,368 + kv 64 = 1,118,090,560 B).",
+              "note": "Measured on discrete CUDA (sm_86/sm_89/sm_120) with tesserax 0.8.16 size (weights 174,372,096 + scratch 872,415,232 + kv 64 = 1,046,787,392 B).",
               "size": {
-                "device_bytes": 1118090560
+                "device_bytes": 1046787392
               }
             }
           ]
@@ -731,7 +874,7 @@
           }
         },
         "metal": {
-          "note": "Metal backend root; baseline device footprints match Apple M2 Max measurements (weights 208,549,120 + load copy 138,412,032 + scratch 524,800).",
+          "note": "Metal backend root with footprints measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size.",
           "overlays": {
             "applegpu_g14*": {
               "note": "Apple M2 family (validated on M2 Max): default BF16 compute, pipelined trellis prefill, GeGLU epilogue fusion, and listed-key flash attention.",
@@ -748,7 +891,36 @@
               "source": "hand",
               "status": "stable"
             }
-          }
+          },
+          "scoped": [
+            {
+              "for": {
+                "variant": "bit400"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 208,549,120 + load copy 138,412,032 + scratch 1,073,741,824 = 1,420,702,976 B).",
+              "size": {
+                "device_bytes": 1420702976
+              }
+            },
+            {
+              "for": {
+                "variant": "bit300"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 191,460,608 + load copy 138,412,032 + scratch 1,073,741,824 = 1,403,614,464 B).",
+              "size": {
+                "device_bytes": 1403614464
+              }
+            },
+            {
+              "for": {
+                "variant": "bit200"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 174,372,096 + load copy 138,412,032 + scratch 1,073,741,824 = 1,386,525,952 B).",
+              "size": {
+                "device_bytes": 1386525952
+              }
+            }
+          ]
         },
         "rocm": {
           "note": "ROCm backend root with measured device footprints for bit400, bit300, and bit200.",
@@ -916,7 +1088,7 @@
       "model_id": "flux3-klein",
       "overlays": {
         "cuda": {
-          "note": "Discrete GPUs, tesserax 0.8.0 size --task image --image-size 1024 on RTX 3090, 4090 and 5090: weights 5,493,700,096 + scratch 2,217,346,048 = 7,711,047,024 B. The load copy stays in host RAM.",
+          "note": "Discrete GPUs, measured on RTX 3080/3090/4070/4080/4090/5090/RTX PRO 6000 with tesserax 0.8.16 size --task image --image-size 1024 (load copy stays in host RAM).",
           "overlays": {
             "sm_121": {
               "note": "DGX Spark (GB10, unified memory): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,357,198,848 + kv 288 = 8,628,811,552 B).",
@@ -939,14 +1111,29 @@
               "for": {
                 "variant": "k4"
               },
+              "note": "Measured on discrete CUDA (sm_86/sm_89/sm_120) with tesserax 0.8.16 size (weights 5,493,700,096 + scratch 2,357,198,848 + kv 880 = 7,850,899,824 B).",
               "size": {
-                "device_bytes": 7711047024
+                "device_bytes": 7850899824
               }
             }
           ],
           "source": "hand"
         },
-        "metal": {},
+        "metal": {
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size --task image --image-size 1024.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 5,493,700,096 + load copy 777,912,320 + scratch 2,759,852,032 = 9,031,464,448 B).",
+              "size": {
+                "device_bytes": 9031464448
+              }
+            }
+          ],
+          "source": "hand"
+        },
         "rocm": {
           "overlays": {
             "gfx1151": {
@@ -3193,6 +3380,17 @@
               "source": "hand"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Discrete CUDA upper bound measured on RTX 5090 (sm_120) with tesserax 0.8.16 size (weights 52,646,144 + scratch 35,651,584 + kv 64 = 88,297,792 B; sm_75/sm_86 are 71,520,576 B and sm_89 is 63,131,968 B).",
+              "size": {
+                "device_bytes": 88297792
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3203,23 +3401,17 @@
         },
         "metal": {
           "min_tesserax": ">=0.6.10",
-          "overlays": {
-            "applegpu_g14s": {
-              "note": "Measured with tesserax 0.8.11 size (includes fixed KV of 0 bytes).",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "size": {
-                    "device_bytes": 73289984
-                  }
-                }
-              ],
-              "source": "hand",
-              "status": "stable"
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 52,646,144 + load copy 1,769,472 + scratch 18,874,368 = 73,289,984 B).",
+              "size": {
+                "device_bytes": 73289984
+              }
             }
-          },
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3272,6 +3464,17 @@
               "source": "hand"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on discrete CUDA (RTX 2080/3080/3090/4070/5090) with tesserax 0.8.16 size (weights 357,959,424 + scratch 2,248,302,592 + kv 128 = 2,606,262,144 B).",
+              "size": {
+                "device_bytes": 2606262144
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3282,23 +3485,17 @@
         },
         "metal": {
           "min_tesserax": ">=0.6.10",
-          "overlays": {
-            "applegpu_g14s": {
-              "note": "Measured with tesserax 0.8.11 size (includes fixed KV of 0 bytes).",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "size": {
-                    "device_bytes": 380643072
-                  }
-                }
-              ],
-              "source": "hand",
-              "status": "stable"
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 357,959,424 + load copy 16,752,640 + scratch 2,181,193,728 = 2,555,905,792 B).",
+              "size": {
+                "device_bytes": 2555905792
+              }
             }
-          },
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3395,6 +3592,7 @@
       "model_id": "qwen-image-2.1",
       "overlays": {
         "cuda": {
+          "note": "Discrete CUDA backend root, measured on RTX 3090/5090/RTX PRO 6000 with tesserax 0.8.16 size (load copy stays in host RAM).",
           "overlays": {
             "sm_12*": {
               "lower": {
@@ -3418,17 +3616,7 @@
                       ]
                     ]
                   },
-                  "note": "Flash attention launch shape and discrete CUDA footprint.",
-                  "scoped": [
-                    {
-                      "for": {
-                        "variant": "k4"
-                      },
-                      "size": {
-                        "device_bytes": 11474834176
-                      }
-                    }
-                  ],
+                  "note": "Flash attention launch shape for discrete Blackwell (inherits discrete CUDA footprint).",
                   "source": "hand"
                 },
                 "sm_121": {
@@ -3490,17 +3678,7 @@
                       ]
                     ]
                   },
-                  "note": "Flash attention launch shape and discrete CUDA footprint.",
-                  "scoped": [
-                    {
-                      "for": {
-                        "variant": "k4"
-                      },
-                      "size": {
-                        "device_bytes": 11474834176
-                      }
-                    }
-                  ],
+                  "note": "Flash attention launch shape for Ampere (inherits discrete CUDA footprint).",
                   "source": "hand"
                 },
                 "sm_89": {
@@ -3516,24 +3694,27 @@
                       ]
                     ]
                   },
-                  "note": "Flash attention launch shape and discrete CUDA footprint.",
-                  "scoped": [
-                    {
-                      "for": {
-                        "variant": "k4"
-                      },
-                      "size": {
-                        "device_bytes": 11474834176
-                      }
-                    }
-                  ],
+                  "note": "Flash attention launch shape for Ada (inherits discrete CUDA footprint).",
                   "source": "hand"
                 }
               }
             }
-          }
+          },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on discrete CUDA (sm_86/sm_120) with tesserax 0.8.16 size (weights 9,258,634,240 + scratch 2,860,515,328 + kv 768 = 12,119,150,336 B).",
+              "size": {
+                "device_bytes": 12119150336
+              }
+            }
+          ],
+          "source": "hand"
         },
         "metal": {
+          "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size --task image --image-size 1024.",
           "overlays": {
             "applegpu_g14s": {
               "lower": {
@@ -3545,7 +3726,19 @@
               "note": "BF16 compute and activation pins for Metal.",
               "source": "hand"
             }
-          }
+          },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 9,258,634,240 + load copy 1,244,659,712 + scratch 3,061,841,920 = 13,565,135,872 B).",
+              "size": {
+                "device_bytes": 13565135872
+              }
+            }
+          ],
+          "source": "hand"
         },
         "rocm": {
           "overlays": {
@@ -3624,14 +3817,15 @@
               "source": "hand"
             },
             "sm_75": {
-              "note": "Measured with tesserax size (fixed KV bytes included in device_bytes).",
+              "note": "Turing discrete GPUs (sm_75): measured on RTX 2080 with tesserax 0.8.16 size (F32 KV; drops to 3,639,401,536 B on tesserax >=0.8.17).",
               "scoped": [
                 {
                   "for": {
                     "variant": "k4"
                   },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,198,316,288 + scratch 9,269,411,840 + kv 469,762,368 = 10,937,490,496 B).",
                   "size": {
-                    "device_bytes": 3907836992
+                    "device_bytes": 10937490496
                   }
                 }
               ],
@@ -3639,6 +3833,17 @@
               "status": "stable"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on discrete CUDA (RTX 3090, sm_86) with tesserax 0.8.16 size (weights 1,198,316,288 + scratch 9,269,411,840 + kv 234,881,344 = 10,702,609,472 B; drops to ~3.17-3.23 GiB on tesserax >=0.8.17).",
+              "size": {
+                "device_bytes": 10702609472
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3649,23 +3854,17 @@
         },
         "metal": {
           "min_tesserax": ">=0.5.1",
-          "overlays": {
-            "applegpu_g14s": {
-              "note": "Measured with tesserax 0.8.11 size (fixed KV bytes included in device_bytes).",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "size": {
-                    "device_bytes": 3993844480
-                  }
-                }
-              ],
-              "source": "hand",
-              "status": "stable"
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 1,198,316,288 + load copy 320,888,832 + scratch 8,262,778,880 + kv 234,881,024 = 10,016,865,024 B; drops to 3,524,082,432 B on tesserax >=0.8.17).",
+              "size": {
+                "device_bytes": 10016865024
+              }
             }
-          },
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3716,8 +3915,34 @@
                 }
               ],
               "source": "hand"
+            },
+            "sm_75": {
+              "note": "Turing discrete GPUs (sm_75): F32 KV cache measured on RTX 2080 with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,207,465,216 + scratch 279,740,416 + kv 7,576,731,968 = 9,063,937,600 B).",
+                  "size": {
+                    "device_bytes": 9063937600
+                  }
+                }
+              ],
+              "source": "hand"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on discrete CUDA (RTX 3080/3090/5080) with tesserax 0.8.16 size (weights 1,207,465,216 + scratch 279,740,416 + kv 3,818,635,584 = 5,305,841,216 B).",
+              "size": {
+                "device_bytes": 5305841216
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3728,23 +3953,17 @@
         },
         "metal": {
           "min_tesserax": ">=0.6.11",
-          "overlays": {
-            "applegpu_g14s": {
-              "note": "Full tesserax 0.8.11 size total (weights 1,207,465,216 + fixed KV 3,818,635,264 at 4096 context and 8 slots + scratch 5,867,520 + load copy 67,108,864 bytes). Kept as the full total because this model has no kv table and the resolver adds no KV memory.",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "size": {
-                    "device_bytes": 5099076864
-                  }
-                }
-              ],
-              "source": "hand",
-              "status": "stable"
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,609,344 + kv 3,818,635,264 = 5,372,818,688 B).",
+              "size": {
+                "device_bytes": 5372818688
+              }
             }
-          },
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3779,6 +3998,7 @@
       "model_id": "qwen3-tts-1.7b-base",
       "overlays": {
         "cuda": {
+          "note": "Discrete CUDA backend root, measured on RTX 3080/3090 with tesserax 0.8.16 size (load copy stays in host RAM).",
           "overlays": {
             "sm_121": {
               "note": "DGX Spark (GB10): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 1,207,465,216 + load copy 67,108,864 + scratch 279,347,200 + kv 3,815,850,240 = 5,369,771,520 B).",
@@ -3795,8 +4015,35 @@
               ],
               "source": "hand",
               "status": "stable"
+            },
+            "sm_75": {
+              "note": "Turing discrete GPUs (sm_75): F32 KV cache measured on RTX 2080 with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,207,465,216 + scratch 279,740,416 + kv 7,576,731,968 = 9,063,937,600 B).",
+                  "size": {
+                    "device_bytes": 9063937600
+                  }
+                }
+              ],
+              "source": "hand"
             }
-          }
+          },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on discrete CUDA (RTX 3080/3090, sm_86) with tesserax 0.8.16 size (weights 1,207,465,216 + scratch 279,740,416 + kv 3,818,635,584 = 5,305,841,216 B).",
+              "size": {
+                "device_bytes": 5305841216
+              }
+            }
+          ],
+          "source": "hand"
         }
       },
       "schema": "2.0.0"
@@ -3829,8 +4076,34 @@
               },
               "source": "hand",
               "status": "stable"
+            },
+            "sm_75": {
+              "note": "Turing discrete GPUs (sm_75): F32 scratch measured on RTX 2080 with tesserax 0.8.16 size.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,242,704,640 + scratch 4,227,858,432 + kv 320 = 5,470,563,392 B; drops to 3,927,059,520 B at 16K on tesserax >=0.8.17).",
+                  "size": {
+                    "device_bytes": 5470563392
+                  }
+                }
+              ],
+              "source": "hand"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on discrete CUDA (RTX 3080/3090/4080/4090/5090) with tesserax 0.8.16 size (weights 1,242,704,640 + scratch 3,154,116,608 + kv 320 = 4,396,821,568 B; drops to 3,323,079,744 B at 16K on tesserax >=0.8.17).",
+              "size": {
+                "device_bytes": 4396821568
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3844,18 +4117,7 @@
           "overlays": {
             "applegpu_g16*": {
               "min_tesserax": ">=0.7.5",
-              "note": "Apple M4 family at 32K context on /v1/embeddings. The device size is the v1 M4 budget and was measured on an Apple M2 Max.",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "note": "v1 M4 budget, measured with tesserax 0.7.5 size on an Apple M2 Max (Metal) at 32K context and 4 slots.",
-                  "size": {
-                    "device_bytes": 1564478208
-                  }
-                }
-              ],
+              "note": "Apple M4 family at 32K context on /v1/embeddings (inherits Metal root footprint measured on M2 Max with tesserax 0.8.16).",
               "serve": {
                 "max_model_len": 32768
               },
@@ -3863,6 +4125,17 @@
               "status": "stable"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 1,242,704,640 + load copy 320,888,832 + scratch 5,167,382,528 = 6,730,976,000 B; drops to 4,717,710,080 B at 16K on tesserax >=0.8.17).",
+              "size": {
+                "device_bytes": 6730976000
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3906,7 +4179,7 @@
           "min_tesserax": ">=0.4.19",
           "overlays": {
             "sm_121": {
-              "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
+              "note": "DGX Spark GB10 (sm_121) unified memory.",
               "scoped": [
                 {
                   "for": {
@@ -3916,11 +4189,64 @@
                   "size": {
                     "device_bytes": 11048576784
                   }
+                },
+                {
+                  "for": {
+                    "variant": "k4-8k"
+                  },
+                  "note": "DGX Spark GB10 (sm_121) unified memory at max_model_len=8192 (weights 4,836,763,136 + sm_121 load copy 641,777,664 + scratch 2,348,810,240 + kv 272 = 7,827,351,312 B).",
+                  "size": {
+                    "device_bytes": 7827351312
+                  }
+                }
+              ],
+              "source": "hand"
+            },
+            "sm_75": {
+              "note": "Turing discrete GPUs (sm_75): F32 scratch measured on RTX 2080.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 4,836,763,136 + scratch 7,180,648,448 + kv 528 = 12,017,412,112 B).",
+                  "size": {
+                    "device_bytes": 12017412112
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "k4-8k"
+                  },
+                  "note": "Measured on RTX 2080 (sm_75) at max_model_len=8192 with tesserax >=0.8.17 (weights 4,836,763,136 + scratch 2,751,463,424 + kv 528 = 7,588,227,088 B).",
+                  "size": {
+                    "device_bytes": 7588227088
+                  }
                 }
               ],
               "source": "hand"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on discrete CUDA (RTX 3080/3090/4080/4090/5080/5090) with tesserax 0.8.16 size (weights 4,836,763,136 + scratch 5,570,035,712 + kv 528 = 10,406,799,376 B).",
+              "size": {
+                "device_bytes": 10406799376
+              }
+            },
+            {
+              "for": {
+                "variant": "k4-8k"
+              },
+              "note": "Measured on discrete CUDA (RTX 3080/3090/4080/4090/5080/5090) at max_model_len=8192 with tesserax >=0.8.17 (weights 4,836,763,136 + scratch 2,348,810,240 + kv 528 = 7,185,573,904 B).",
+              "size": {
+                "device_bytes": 7185573904
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3931,25 +4257,26 @@
         },
         "metal": {
           "min_tesserax": ">=0.4.19",
-          "overlays": {
-            "applegpu_g16*": {
-              "min_tesserax": ">=0.7.5",
-              "note": "Apple M4 family at 32K context on /v1/embeddings. The device size is the v1 M4 budget and was measured on an Apple M2 Max.",
-              "scoped": [
-                {
-                  "for": {
-                    "variant": "k4"
-                  },
-                  "note": "v1 M4 budget, measured with tesserax 0.7.5 size on an Apple M2 Max (Metal) at 32K context and 4 slots.",
-                  "size": {
-                    "device_bytes": 5479753216
-                  }
-                }
-              ],
-              "source": "hand",
-              "status": "stable"
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 4,836,763,136 + load copy 641,777,664 + scratch 9,730,785,280 = 15,209,326,080 B).",
+              "size": {
+                "device_bytes": 15209326080
+              }
+            },
+            {
+              "for": {
+                "variant": "k4-8k"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) at max_model_len=8192 with tesserax >=0.8.17 (weights 4,836,763,136 + load copy 641,777,664 + scratch 3,690,987,520 = 9,169,528,320 B).",
+              "size": {
+                "device_bytes": 9169528320
+              }
             }
-          },
+          ],
           "source": "hand",
           "status": "stable"
         },
@@ -3957,7 +4284,7 @@
           "min_tesserax": ">=0.4.19",
           "overlays": {
             "gfx1151": {
-              "note": "AMD Strix Halo (gfx1151), measured with tesserax 0.8.16 size.",
+              "note": "AMD Strix Halo (gfx1151) unified memory.",
               "scoped": [
                 {
                   "for": {
@@ -3966,6 +4293,15 @@
                   "note": "Measured on AMD Strix Halo (gfx1151) with tesserax 0.8.16 size (weights 4,836,763,136 + load copy 641,777,664 + scratch 5,570,035,712 + kv 272 = 11,048,576,784 B).",
                   "size": {
                     "device_bytes": 11048576784
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "k4-8k"
+                  },
+                  "note": "Measured on AMD Strix Halo (gfx1151) at max_model_len=8192 with tesserax >=0.8.17 (weights 4,836,763,136 + load copy 641,777,664 + scratch 2,348,810,240 + kv 272 = 7,827,351,312 B).",
+                  "size": {
+                    "device_bytes": 7827351312
                   }
                 }
               ],
@@ -5141,6 +5477,26 @@
               "activations": "f16"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "l"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 49,731,584 + load copy 4,718,592 + scratch 301,989,888 = 356,440,064 B).",
+              "size": {
+                "device_bytes": 356440064
+              }
+            },
+            {
+              "for": {
+                "variant": "m"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 40,919,296 + load copy 4,718,592 + scratch 301,989,888 = 347,627,776 B).",
+              "size": {
+                "device_bytes": 347627776
+              }
+            }
+          ],
           "serve": {
             "weight_dtype": "f16"
           },
@@ -5172,7 +5528,19 @@
             }
           }
         },
-        "metal": {},
+        "metal": {
+          "scoped": [
+            {
+              "for": {
+                "variant": "640"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 49,731,584 + load copy 4,718,592 + scratch 301,989,888 = 356,440,064 B).",
+              "size": {
+                "device_bytes": 356440064
+              }
+            }
+          ]
+        },
         "rocm": {
           "overlays": {
             "gfx1151": {
@@ -5233,6 +5601,17 @@
               "activations": "f16"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "640"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 40,919,296 + load copy 4,718,592 + scratch 301,989,888 = 347,627,776 B).",
+              "size": {
+                "device_bytes": 347627776
+              }
+            }
+          ],
           "serve": {
             "weight_dtype": "f16"
           }
@@ -5521,6 +5900,17 @@
               ]
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "640"
+              },
+              "note": "Measured on discrete CUDA (RTX 2080/3080/3090/4070/4080/4090/5090) with tesserax 0.8.16 size (weights 303,319,552 + scratch 436,273,152 = 739,592,704 B).",
+              "size": {
+                "device_bytes": 739592704
+              }
+            }
+          ],
           "serve": {
             "weight_dtype": "f16"
           }
@@ -5555,6 +5945,17 @@
               "activations": "f16"
             }
           },
+          "scoped": [
+            {
+              "for": {
+                "variant": "640"
+              },
+              "note": "Measured on Apple M2 Max (applegpu_g14s) with tesserax 0.8.16 size (weights 303,319,552 + load copy 101,187,584 + scratch 570,490,880 = 974,998,016 B).",
+              "size": {
+                "device_bytes": 974998016
+              }
+            }
+          ],
           "serve": {
             "weight_dtype": "f16"
           }

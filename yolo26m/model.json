@@ -18,9 +18,7 @@
     "default_model_name": "yolo26m",
     "gated": false,
     "id": "yolo26m",
-    "owner": 1,
     "params": "20.4M",
-    "sort": 630,
     "title": "YOLO26m",
     "workload": "detect"
   },

@@ -23,9 +23,7 @@
     "default_model_name": "clef-2",
     "gated": false,
     "id": "clef-2",
-    "owner": 3,
     "params": "56.8B-A3.1B",
-    "sort": 100,
     "summary": "56.8B-A3.1B structured-decision model served on POST /v1/systemone.",
     "title": "Clef-2",
     "workload": "decide"
@@ -48,7 +46,7 @@
     {
       "label": "EXLR8 k4, BF16 dense",
       "name": "k4-bf16-dense",
-      "note": "EXLR8 k4 keeping BF16 dense projections instead of the MXFP8 repack (mean field KL 0.00218 vs BF16 reference).",
+      "note": "EXLR8 k4 keeping BF16 dense projections instead of MXFP8 repacking.",
       "requires": {
         "arch": "sm_121",
         "backend": "cuda"
@@ -75,7 +73,7 @@
     {
       "label": "EXLR8 k3",
       "name": "k3",
-      "note": "EXLR8 k3 (16.04 GB weights, mean field KL 0.00479) for extra VRAM headroom.",
+      "note": "Smaller EXLR8 k3 weights for extra VRAM headroom.",
       "requires": {
         "backend": "cuda"
       },

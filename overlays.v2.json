@@ -4095,34 +4095,34 @@
                     },
                     {
                       "for": {
-                        "variant": "k3"
+                        "variant": "bit300"
                       },
                       "size": {
-                        "device_bytes": 16631664128
+                        "device_bytes": 17169383424
                       }
                     },
                     {
                       "for": {
-                        "variant": "bit275"
+                        "variant": "bit300-k4d"
                       },
                       "size": {
-                        "device_bytes": 15625031168
+                        "device_bytes": 16460546048
                       }
                     },
                     {
                       "for": {
-                        "variant": "bit250"
+                        "variant": "bit272-k4d"
                       },
                       "size": {
-                        "device_bytes": 14618398208
+                        "device_bytes": 15343812608
                       }
                     },
                     {
                       "for": {
-                        "variant": "k2"
+                        "variant": "bit245-k4d"
                       },
                       "size": {
-                        "device_bytes": 12605132288
+                        "device_bytes": 14259585024
                       }
                     },
                     {
@@ -4273,37 +4273,37 @@
                     {
                       "for": {
                         "nodes": 1,
-                        "variant": "k3"
+                        "variant": "bit300"
                       },
                       "size": {
-                        "device_bytes": 17172008448
+                        "device_bytes": 17310941184
                       }
                     },
                     {
                       "for": {
                         "nodes": 1,
-                        "variant": "bit275"
+                        "variant": "bit300-k4d"
                       },
                       "size": {
-                        "device_bytes": 16165375488
+                        "device_bytes": 16602103808
                       }
                     },
                     {
                       "for": {
                         "nodes": 1,
-                        "variant": "bit250"
+                        "variant": "bit272-k4d"
                       },
                       "size": {
-                        "device_bytes": 15158742528
+                        "device_bytes": 15485370368
                       }
                     },
                     {
                       "for": {
                         "nodes": 1,
-                        "variant": "k2"
+                        "variant": "bit245-k4d"
                       },
                       "size": {
-                        "device_bytes": 13145476608
+                        "device_bytes": 14401142784
                       }
                     },
                     {
@@ -4438,9 +4438,9 @@
                         "nodes": 2,
                         "variant": "k4-dflash2-tp2"
                       },
-                      "note": "Per-rank size of the legacy TP=2 recipe on 2x DGX Spark, from its v1 sizing.",
+                      "note": "Per-rank size of the legacy TP=2 recipe on 2x DGX Spark on EXLR8 v2 k4.",
                       "size": {
-                        "device_bytes": 14011539072
+                        "device_bytes": 14214525632
                       }
                     }
                   ],
@@ -4482,34 +4482,34 @@
                 },
                 {
                   "for": {
-                    "variant": "k3"
+                    "variant": "bit300"
                   },
                   "size": {
-                    "device_bytes": 16631664128
+                    "device_bytes": 17169383424
                   }
                 },
                 {
                   "for": {
-                    "variant": "bit275"
+                    "variant": "bit300-k4d"
                   },
                   "size": {
-                    "device_bytes": 15625031168
+                    "device_bytes": 16460546048
                   }
                 },
                 {
                   "for": {
-                    "variant": "bit250"
+                    "variant": "bit272-k4d"
                   },
                   "size": {
-                    "device_bytes": 14618398208
+                    "device_bytes": 15343812608
                   }
                 },
                 {
                   "for": {
-                    "variant": "k2"
+                    "variant": "bit245-k4d"
                   },
                   "size": {
-                    "device_bytes": 12605132288
+                    "device_bytes": 14259585024
                   }
                 }
               ],
@@ -4711,34 +4711,34 @@
                 },
                 {
                   "for": {
-                    "variant": "k3"
+                    "variant": "bit300"
                   },
                   "size": {
-                    "device_bytes": 17171873408
+                    "device_bytes": 17310941184
                   }
                 },
                 {
                   "for": {
-                    "variant": "bit275"
+                    "variant": "bit300-k4d"
                   },
                   "size": {
-                    "device_bytes": 16165240448
+                    "device_bytes": 16602103808
                   }
                 },
                 {
                   "for": {
-                    "variant": "bit250"
+                    "variant": "bit272-k4d"
                   },
                   "size": {
-                    "device_bytes": 15158607488
+                    "device_bytes": 15485370368
                   }
                 },
                 {
                   "for": {
-                    "variant": "k2"
+                    "variant": "bit245-k4d"
                   },
                   "size": {
-                    "device_bytes": 13145341568
+                    "device_bytes": 14401142784
                   }
                 }
               ],
@@ -4763,8 +4763,8 @@
           "note": "CUDA backend root.",
           "overlays": {
             "sm_121": {
-              "min_tesserax": ">=0.8.0",
-              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), measured on tesserax 0.8.0.",
+              "min_tesserax": ">=0.8.2",
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), EXLR8 v2 k4 (>=0.8.2).",
               "source": "hand",
               "status": "stable"
             }

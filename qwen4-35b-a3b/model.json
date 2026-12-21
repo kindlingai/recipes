@@ -41,18 +41,18 @@
         },
         {
           "name": "nf4_row",
-          "note": "Compact 10.56 GB nf4_row host PLE table with weaker tool calling; last resort for lower-RAM hosts.",
+          "note": "Compatibility rung preserved on EXLR8 v2 @d6134ef5 (v2 k4 manifest uses 40.96 GB BF16 PLE; lower-RAM hosts resolve to bit300-k4d / bit272-k4d / bit245-k4d with 20.80 GB FP8 PLE).",
           "size": {
-            "disk_bytes": 10560238657,
-            "host_bytes": 10560000000
+            "disk_bytes": 40960919593,
+            "host_bytes": 40960000000
           },
           "weights": {
-            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d3642c1435a1e1c5e685a44bdb01bc6bf125c853"
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
           }
         }
       ],
       "name": "ple_v2",
-      "note": "Host-side PLE table for default EXLR8 v2 k4 (BF16 PLE with built-in MTP-3 at @d6134ef5; falls back to compact nf4_row PLE on lower-RAM hosts).",
+      "note": "Host-side BF16 PLE table for default EXLR8 v2 k4 with built-in MTP-3 at @d6134ef5.",
       "required": true
     },
     {
@@ -67,29 +67,29 @@
       "ladder": [
         {
           "name": "bf16",
-          "note": "Full 40.96 GB BF16 host PLE table.",
+          "note": "EXLR8 v2 40.96 GB BF16 host PLE table (compatibility rung for retired variants).",
           "size": {
             "disk_bytes": 40960919593,
             "host_bytes": 40960000000
           },
           "weights": {
-            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
           }
         },
         {
           "name": "nf4_row",
-          "note": "Compact 10.56 GB nf4_row host PLE table with weaker tool calling; last resort for lower-RAM hosts.",
+          "note": "EXLR8 v2 compatibility rung for retired variants (use bit300-k4d / bit272-k4d / bit245-k4d for 20.80 GB FP8 PLE).",
           "size": {
-            "disk_bytes": 10560238657,
-            "host_bytes": 10560000000
+            "disk_bytes": 20800486496,
+            "host_bytes": 20800000000
           },
           "weights": {
-            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d3642c1435a1e1c5e685a44bdb01bc6bf125c853"
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
           }
         }
       ],
       "name": "ple",
-      "note": "Host-side PLE table shared by the EXLR8 variants.",
+      "note": "Compatibility PLE component for retired v1 variant names (migrated to EXLR8 v2 @d6134ef5).",
       "required": true
     },
     {
@@ -97,10 +97,10 @@
         "variant": [
           "bf16",
           "fp8",
-          "k3",
-          "bit275",
-          "bit250",
-          "k2"
+          "bit300",
+          "bit300-k4d",
+          "bit272-k4d",
+          "bit245-k4d"
         ]
       },
       "ladder": [
@@ -307,60 +307,136 @@
       "status": "stable"
     },
     {
-      "label": "EXLR8 k3, 3.00 bpw",
+      "label": "EXLR8 v2 bit300, 3.00 bpw",
       "min_kv": "fp8",
-      "min_tesserax": ">=0.7.4",
+      "min_tesserax": ">=0.8.2",
+      "name": "bit300",
+      "note": "EXLR8 v2 bit300 with INT8 dense weights and full 40.96 GB BF16 host PLE.",
+      "serve": {
+        "manifest": "bit300"
+      },
+      "size": {
+        "device_bytes": 17847812096,
+        "disk_bytes": 77094097605,
+        "host_bytes": 40960000000
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
+      }
+    },
+    {
+      "label": "EXLR8 v2 bit300-k4d, 3.00 bpw",
+      "min_kv": "fp8",
+      "min_tesserax": ">=0.8.2",
+      "name": "bit300-k4d",
+      "note": "EXLR8 v2 bit300-k4d with compact K4 dense weights and 20.80 GB FP8 host PLE for 32-64 GB RAM hosts.",
+      "serve": {
+        "manifest": "bit300-k4d"
+      },
+      "size": {
+        "device_bytes": 17138974720,
+        "disk_bytes": 61551116649,
+        "host_bytes": 20800000000
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
+      }
+    },
+    {
+      "label": "EXLR8 v2 bit272-k4d, 2.72 bpw",
+      "min_kv": "fp8",
+      "min_tesserax": ">=0.8.2",
+      "name": "bit272-k4d",
+      "note": "EXLR8 v2 bit272-k4d with compact K4 dense weights and 20.80 GB FP8 host PLE.",
+      "serve": {
+        "manifest": "bit272-k4d"
+      },
+      "size": {
+        "device_bytes": 16022241280,
+        "disk_bytes": 57636010921,
+        "host_bytes": 20800000000
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
+      }
+    },
+    {
+      "label": "EXLR8 v2 bit245-k4d, 2.45 bpw",
+      "min_kv": "fp8",
+      "min_tesserax": ">=0.8.2",
+      "name": "bit245-k4d",
+      "note": "Ultra-compact EXLR8 v2 bit245-k4d with K4 dense weights and 20.80 GB FP8 host PLE for 16 GB VRAM or 48 GB unified hosts.",
+      "serve": {
+        "manifest": "bit245-k4d"
+      },
+      "size": {
+        "device_bytes": 14938013696,
+        "disk_bytes": 51746356097,
+        "host_bytes": 20800000000
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
+      }
+    },
+    {
+      "label": "EXLR8 k3, 3.00 bpw (retired, use bit300)",
+      "min_kv": "fp8",
+      "min_tesserax": ">=0.8.2",
       "name": "k3",
       "serve": {
-        "manifest": "k3"
+        "manifest": "bit300"
       },
       "size": {
-        "device_bytes": 17708875264,
-        "disk_bytes": 17558725433
+        "device_bytes": 17847812096,
+        "disk_bytes": 36133158845
       },
-      "status": "stable"
+      "status": "retired"
     },
     {
-      "label": "EXLR8 bit275, 2.75 bpw",
+      "label": "EXLR8 bit275, 2.75 bpw (retired, use bit272-k4d)",
       "min_kv": "fp8",
-      "min_tesserax": ">=0.7.7",
+      "min_tesserax": ">=0.8.2",
       "name": "bit275",
       "serve": {
-        "manifest": "bit275"
+        "manifest": "bit272-k4d"
       },
       "size": {
-        "device_bytes": 16702242304,
-        "disk_bytes": 19572421409
+        "device_bytes": 16022241280,
+        "disk_bytes": 36835524425
       },
-      "status": "stable"
+      "status": "retired"
     },
     {
-      "label": "EXLR8 bit250, 2.50 bpw",
+      "label": "EXLR8 bit250, 2.50 bpw (retired, use bit245-k4d)",
       "min_kv": "fp8",
-      "min_tesserax": ">=0.7.4",
+      "min_tesserax": ">=0.8.2",
       "name": "bit250",
       "serve": {
-        "manifest": "bit250"
+        "manifest": "bit245-k4d"
       },
       "size": {
-        "device_bytes": 15695609344,
-        "disk_bytes": 23600489361
+        "device_bytes": 14938013696,
+        "disk_bytes": 30945869601
       },
-      "status": "stable"
+      "status": "retired"
     },
     {
-      "label": "EXLR8 k2, 2.00 bpw",
+      "label": "EXLR8 k2, 2.00 bpw (retired, use bit245-k4d)",
       "min_kv": "fp8",
-      "min_tesserax": ">=0.7.4",
+      "min_tesserax": ">=0.8.2",
       "name": "k2",
       "serve": {
-        "manifest": "k2"
+        "manifest": "bit245-k4d"
       },
       "size": {
-        "device_bytes": 13682343424,
-        "disk_bytes": 25614410553
+        "device_bytes": 14938013696,
+        "disk_bytes": 30945869601
       },
-      "status": "stable"
+      "status": "retired"
     },
     {
       "config": {
@@ -372,11 +448,11 @@
           "top_p": 0.95
         }
       },
-      "label": "EXLR8 k4, DFlash2, TP=2 (legacy)",
+      "label": "EXLR8 v2 k4, DFlash2, TP=2 (legacy)",
       "min_kv": "fp8",
       "min_tesserax": ">=0.8.2",
       "name": "k4-dflash2-tp2",
-      "note": "Legacy EXLR8 k4 + DFlash2 TP=2 variant retained for backwards compatibility.",
+      "note": "Legacy EXLR8 v2 k4 + DFlash2 TP=2 variant retained for backwards compatibility.",
       "requires": {
         "arch": "sm_121",
         "backend": "cuda"
@@ -387,8 +463,8 @@
         "spec_adaptive": true
       },
       "size": {
-        "device_bytes": 14011539072,
-        "disk_bytes": 62951348812,
+        "device_bytes": 14214525632,
+        "disk_bytes": 62615555159,
         "host_bytes": 40960000000
       },
       "status": "stable",
@@ -396,7 +472,7 @@
         "extra": {
           "draft": "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8"
         },
-        "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@73fae1d0c5861237fa3f8b046edf25f8b27bdb4f"
+        "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
       }
     },
     {

@@ -8,8 +8,8 @@
       "note": "CUDA backend root.",
       "overlays": {
         "sm_121": {
-          "min_tesserax": ">=0.8.0",
-          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), measured on tesserax 0.8.0.",
+          "min_tesserax": ">=0.8.2",
+          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), EXLR8 v2 k4 (>=0.8.2).",
           "source": "hand",
           "status": "stable"
         }

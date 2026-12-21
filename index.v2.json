@@ -261,7 +261,7 @@
             "device_bytes": 297850000000,
             "disk_bytes": 494004201080
           },
-          "status": "experimental"
+          "status": "stable"
         },
         {
           "label": "EXLR8 k3, 3.00 bpw",
@@ -278,7 +278,7 @@
             "device_bytes": 229900000000,
             "disk_bytes": 697849996920
           },
-          "status": "experimental"
+          "status": "stable"
         }
       ]
     },

@@ -2885,9 +2885,7 @@
         "default_model_name": "yolo26n",
         "gated": false,
         "id": "yolo26n",
-        "owner": 1,
         "params": "2.4M",
-        "sort": 610,
         "title": "YOLO26n",
         "workload": "detect"
       },

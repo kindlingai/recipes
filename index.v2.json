@@ -1581,9 +1581,7 @@
         "default_model_name": "nemotron-3.5-asr-0.6b",
         "gated": false,
         "id": "nemotron-3.5-asr-0.6b",
-        "owner": 1,
         "params": "0.6B",
-        "sort": 220,
         "summary": "Fast streaming speech-to-text model for low-latency audio transcription.",
         "title": "Nemotron 3.5 ASR 0.6B",
         "workload": "transcribe"

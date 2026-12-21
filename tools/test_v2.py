@@ -1172,6 +1172,19 @@ class V2ValidationTests(unittest.TestCase):
         probs = v2.check_overlays_doc(bad_sec, m, self.validator, self.schema_ver, engine=self.engine)
         self.assertTrue(any('disallowed serve key' in p for p in probs), probs)
 
+    def test_model_capabilities_allowed_and_validated(self):
+        m = valid_model()
+        m['model']['capabilities'] = ['vision', 'ocr']
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+
+        bad = copy.deepcopy(m)
+        bad['model']['capabilities'] = ['vision', 'vision']
+        self.assertTrue(v2.check_model_doc(bad, self.validator, self.schema_ver, engine=self.engine))
+
+        bad_val = copy.deepcopy(m)
+        bad_val['model']['capabilities'] = ['telepathy']
+        self.assertTrue(v2.check_model_doc(bad_val, self.validator, self.schema_ver, engine=self.engine))
+
 
 if __name__ == '__main__':
     unittest.main()

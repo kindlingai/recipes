@@ -2255,58 +2255,10 @@
               "weights": {
                 "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
               }
-            },
-            {
-              "name": "nf4_row",
-              "note": "Compatibility rung preserved on EXLR8 v2 @d6134ef5 (v2 k4 manifest uses 40.96 GB BF16 PLE; lower-RAM hosts resolve to bit300-k4d / bit272-k4d / bit245-k4d with 20.80 GB FP8 PLE).",
-              "size": {
-                "disk_bytes": 40960919593,
-                "host_bytes": 40960000000
-              },
-              "weights": {
-                "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
-              }
             }
           ],
           "name": "ple_v2",
           "note": "Host-side BF16 PLE table for default EXLR8 v2 k4 with built-in MTP-3 at @d6134ef5.",
-          "required": true
-        },
-        {
-          "for": {
-            "variant": [
-              "k3",
-              "bit275",
-              "bit250",
-              "k2"
-            ]
-          },
-          "ladder": [
-            {
-              "name": "bf16",
-              "note": "EXLR8 v2 40.96 GB BF16 host PLE table (compatibility rung for retired variants).",
-              "size": {
-                "disk_bytes": 40960919593,
-                "host_bytes": 40960000000
-              },
-              "weights": {
-                "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
-              }
-            },
-            {
-              "name": "nf4_row",
-              "note": "EXLR8 v2 compatibility rung for retired variants (use bit300-k4d / bit272-k4d / bit245-k4d for 20.80 GB FP8 PLE).",
-              "size": {
-                "disk_bytes": 20800486496,
-                "host_bytes": 20800000000
-              },
-              "weights": {
-                "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
-              }
-            }
-          ],
-          "name": "ple",
-          "note": "Compatibility PLE component for retired v1 variant names (migrated to EXLR8 v2 @d6134ef5).",
           "required": true
         },
         {

@@ -587,7 +587,28 @@
           }
         },
         "sm_70": {
-          "note": "Volta GPUs omit bf16 compute lowering; multi-node 4x V100 requires per-rank sizing before enabling.",
+          "min_tesserax": ">=0.6.7",
+          "note": "Volta V100 (sm_70) omits bf16 compute lowering; 4x V100 TP=4 over NVLink P2P with FP8 KV.",
+          "scoped": [
+            {
+              "for": {
+                "nodes": 4,
+                "variant": "k4"
+              },
+              "kv": {
+                "ladder": [
+                  "fp8"
+                ]
+              },
+              "note": "4x V100-SXM2 (sm_70) TP=4 over NVLink P2P: v1 measured per-rank memory (10,043,280,896 B) less 16,384 FP8 KV tokens at 12,172 B/tok.",
+              "serve": {
+                "sums": "p2p"
+              },
+              "size": {
+                "device_bytes": 9843854848
+              }
+            }
+          ],
           "source": "hand",
           "status": "experimental"
         },
@@ -647,6 +668,19 @@
               },
               "size": {
                 "device_bytes": 14259585024
+              }
+            },
+            {
+              "for": {
+                "nodes": 2,
+                "variant": "k4"
+              },
+              "note": "2x RTX 3090 (sm_86) TP=2 over NVLink P2P: v1 measured per-rank memory (15,047,487,488 B) less 16,384 FP8 KV tokens at 12,172 B/tok.",
+              "serve": {
+                "sums": "p2p"
+              },
+              "size": {
+                "device_bytes": 14848061440
               }
             }
           ],

@@ -42,7 +42,7 @@
     "default_model_name": "qwen3.8-flash-next",
     "gated": false,
     "id": "qwen3.8-flash-next",
-    "max_slots": 2,
+    "max_slots": 16,
     "min_context": 131072,
     "native_max_model_len": 262144,
     "params": "180B-A6B",
@@ -63,7 +63,7 @@
       },
       "size": {
         "device_bytes": 70103687184,
-        "disk_bytes": 0
+        "disk_bytes": 224680482233
       },
       "status": "stable"
     }

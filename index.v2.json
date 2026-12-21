@@ -1156,7 +1156,6 @@
           "dtype": ":operand=bf16",
           "guided": true,
           "head_dtype": "bf16",
-          "manifest": "k1",
           "max_batch_rows": 512,
           "reuse_prefix": true,
           "sampling_defaults": "model",
@@ -1203,12 +1202,36 @@
       "schema": "2.0.0",
       "variants": [
         {
+          "label": "EXLR8 K1.5+K2",
+          "name": "k1p5",
+          "note": "Higher-precision EXLR8 K1.5+K2 weights (MXFP8 dense, INT4 head) with the DSpark drafter for 6x clusters.",
+          "requires": {
+            "backend": "cuda"
+          },
+          "serve": {
+            "head_dtype": "int4_g32",
+            "manifest": "k1p5",
+            "weight_dtype": "mxfp8"
+          },
+          "size": {
+            "device_bytes": 605138786648,
+            "disk_bytes": 610098748537
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/Kimi-K3.1-Pro-exlr8-k1p5@84b2e312cd722750104c1730ec89d468ef56760b"
+          }
+        },
+        {
           "default": true,
           "label": "EXLR8 K1.0+K3",
           "name": "k1",
           "note": "EXLR8 K1.0+K3 with the DSpark drafter.",
           "requires": {
             "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "k1"
           },
           "size": {
             "device_bytes": 404559669266,
@@ -2294,7 +2317,7 @@
         "default_model_name": "qwen3.8-flash-next",
         "gated": false,
         "id": "qwen3.8-flash-next",
-        "max_slots": 2,
+        "max_slots": 16,
         "min_context": 131072,
         "native_max_model_len": 262144,
         "params": "180B-A6B",
@@ -2315,7 +2338,7 @@
           },
           "size": {
             "device_bytes": 70103687184,
-            "disk_bytes": 0
+            "disk_bytes": 224680482233
           },
           "status": "stable"
         }

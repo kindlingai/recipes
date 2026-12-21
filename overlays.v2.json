@@ -2379,13 +2379,13 @@
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",
       "model_id": "kimi-k3.1-pro",
-      "note": "Hardware overlays for Kimi-K3.1-Pro on 4x DGX Spark (sm_121) TP=4, measured on tesserax v0.8.2.",
+      "note": "Hardware overlays for Kimi-K3.1-Pro on 4x and 6x DGX Spark (sm_121) TP clusters.",
       "overlays": {
         "cuda": {
           "note": "CUDA backend root.",
           "overlays": {
             "sm_121": {
-              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): 4x TP=4 over 200G RoCEv2 with moe tp2 and ARX sums.",
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): 4x TP=4 and 6x TP=6 over 200G RoCEv2 with ARX sums.",
               "scoped": [
                 {
                   "for": {
@@ -2400,6 +2400,72 @@
                   },
                   "size": {
                     "device_bytes": 103978123648
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 6,
+                    "variant": "k1p5"
+                  },
+                  "lower": {
+                    "compute": "bf16",
+                    "shape": [
+                      [
+                        "ranks:own_rows",
+                        0
+                      ],
+                      [
+                        "picked_trellis:pre_min_rows",
+                        2048
+                      ],
+                      [
+                        "picked_trellis_decode:fc1_split_k",
+                        4
+                      ],
+                      [
+                        "arx_sum:direct_stage",
+                        1
+                      ],
+                      [
+                        "spec:ttt_lr",
+                        200
+                      ],
+                      [
+                        "spec:ttt_every",
+                        4
+                      ],
+                      [
+                        "spec:suffix_min",
+                        2
+                      ]
+                    ]
+                  },
+                  "note": "Per-rank base 103,501,766,864 B: the v1 6x Spark per-rank memory (109,491,691,728 B) less 458,752 INT4 KV tokens at 13,057 B/tok, with tuned GB10 TP=6 lowering.",
+                  "serve": {
+                    "attic": true,
+                    "moe": "tp",
+                    "read_threads": 2,
+                    "reads": "direct",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
+                  "size": {
+                    "device_bytes": 103501766864
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 6,
+                    "variant": "k1"
+                  },
+                  "note": "6x DGX Spark TP=6 per-rank base memory for k1 (calibrated from measured 4x k1).",
+                  "serve": {
+                    "moe": "tp2",
+                    "reads": "direct",
+                    "sums": "arx"
+                  },
+                  "size": {
+                    "device_bytes": 72000000000
                   }
                 }
               ],
@@ -3434,15 +3500,16 @@
               "source": "hand"
             },
             "sm_75": {
-              "note": "Turing discrete GPUs (sm_75): measured on RTX 2080 with tesserax 0.8.16 size (F32 KV; drops to 3,639,401,536 B on tesserax >=0.8.17).",
+              "min_tesserax": ">=0.8.17",
+              "note": "Turing discrete GPUs (sm_75): measured on RTX 2080 with tesserax >=0.8.17 size (3,639,401,536 B; older 0.8.16 builds fall back to cuda root 10.7 GB).",
               "scoped": [
                 {
                   "for": {
                     "variant": "k4"
                   },
-                  "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,198,316,288 + scratch 9,269,411,840 + kv 469,762,368 = 10,937,490,496 B).",
+                  "note": "Measured on RTX 2080 (sm_75) with tesserax >=0.8.17 size (3,639,401,536 B with F32 KV).",
                   "size": {
-                    "device_bytes": 10937490496
+                    "device_bytes": 3639401536
                   }
                 }
               ],
@@ -4043,12 +4110,35 @@
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",
       "model_id": "qwen3.8-flash-next",
-      "note": "Hardware overlays for Qwen3.8-Flash-Next on 4x V100-SXM2-32GB TP=4 in one host, measured on a tesserax build ahead of v0.6.7.",
+      "note": "Hardware overlays for Qwen3.8-Flash-Next on 4x V100-SXM2-32GB (sm_70) and 2x DGX Spark (sm_121).",
       "overlays": {
         "cuda": {
           "min_tesserax": ">=0.6.7",
           "note": "CUDA backend root.",
           "overlays": {
+            "sm_121": {
+              "min_tesserax": ">=0.8.2",
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): 2x TP=2 over ConnectX-7 RoCEv2 with ARX sums and FP8 wire.",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 2,
+                    "variant": "bit300"
+                  },
+                  "note": "2x DGX Spark TP=2 per-rank base memory for EXLR8 bit300 (calibrated from 1x 70.1 GB / 4x 17.5 GB/rank).",
+                  "serve": {
+                    "moe": "tp",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
+                  "size": {
+                    "device_bytes": 36500000000
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "stable"
+            },
             "sm_70": {
               "min_tesserax": ">=0.8.2",
               "note": "Volta V100-SXM2-32GB (sm_70): 4x TP=4 in one host over NVLink P2P with FP8 KV (V100 has no BF16 support).",
@@ -4671,7 +4761,28 @@
               }
             },
             "sm_70": {
-              "note": "Volta GPUs omit bf16 compute lowering; multi-node 4x V100 requires per-rank sizing before enabling.",
+              "min_tesserax": ">=0.6.7",
+              "note": "Volta V100 (sm_70) omits bf16 compute lowering; 4x V100 TP=4 over NVLink P2P with FP8 KV.",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 4,
+                    "variant": "k4"
+                  },
+                  "kv": {
+                    "ladder": [
+                      "fp8"
+                    ]
+                  },
+                  "note": "4x V100-SXM2 (sm_70) TP=4 over NVLink P2P: v1 measured per-rank memory (10,043,280,896 B) less 16,384 FP8 KV tokens at 12,172 B/tok.",
+                  "serve": {
+                    "sums": "p2p"
+                  },
+                  "size": {
+                    "device_bytes": 9843854848
+                  }
+                }
+              ],
               "source": "hand",
               "status": "experimental"
             },
@@ -4731,6 +4842,19 @@
                   },
                   "size": {
                     "device_bytes": 14259585024
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 2,
+                    "variant": "k4"
+                  },
+                  "note": "2x RTX 3090 (sm_86) TP=2 over NVLink P2P: v1 measured per-rank memory (15,047,487,488 B) less 16,384 FP8 KV tokens at 12,172 B/tok.",
+                  "serve": {
+                    "sums": "p2p"
+                  },
+                  "size": {
+                    "device_bytes": 14848061440
                   }
                 }
               ],

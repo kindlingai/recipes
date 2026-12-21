@@ -19,7 +19,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-35 models (79 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+35 models (80 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
@@ -36,7 +36,7 @@ tesserax --recipe kindling:qwen4-35b-a3b serve
 | [**GLM-5.3-Flash**](glm-5.3-flash) | 320B-A18B | llm | `bit429`, `bit414`, `bit349`, **`bit248`**, `bit201` | cuda, intel, metal, rocm | 1,048,576 |
 | [**Hy4-Flash**](hy4-flash) | 220B-A12B | llm | **`k4`**, `bit350-v3` | cuda, metal | 1,048,576 |
 | [**Inkling-2-Mini**](inkling-2-mini) | 26.4B-A3.4B | llm | `bit325`, **`bit225`** | cuda, metal | 1,048,576 |
-| [**Kimi-K3.1-Pro**](kimi-k3.1-pro) | 2.8T-A104B | llm | `k1` | cuda | 1,048,576 |
+| [**Kimi-K3.1-Pro**](kimi-k3.1-pro) | 2.8T-A104B | llm | `k1p5`, **`k1`** | cuda | 1,048,576 |
 | [**Mistral 5 Flash**](mistral-5-flash) | 422B-A24B | llm | `mxfp8`, `bit250`, **`k2`**, `k1p5` | cuda | 1,048,576 |
 | [**Mistral 5 Nano**](mistral-5-nano) | 95B-A7B | llm | `bf16`, `bf16-cuda`, `mxfp8`, `exlr8-dense`, **`q8`**, `k2` | cuda, metal, rocm | 1,048,576 |
 | [**Muse Glimmer 1.5 30B**](muse-glimmer-1.5-30b) | 30B | llm | `nvfp4` | cuda | 1,048,576 |

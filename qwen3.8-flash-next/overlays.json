@@ -2,12 +2,35 @@
   "$schema": "../schema/model.v2.json",
   "kind": "overlays",
   "model_id": "qwen3.8-flash-next",
-  "note": "Hardware overlays for Qwen3.8-Flash-Next on 4x V100-SXM2-32GB TP=4 in one host, measured on a tesserax build ahead of v0.6.7.",
+  "note": "Hardware overlays for Qwen3.8-Flash-Next on 4x V100-SXM2-32GB (sm_70) and 2x DGX Spark (sm_121).",
   "overlays": {
     "cuda": {
       "min_tesserax": ">=0.6.7",
       "note": "CUDA backend root.",
       "overlays": {
+        "sm_121": {
+          "min_tesserax": ">=0.8.2",
+          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): 2x TP=2 over ConnectX-7 RoCEv2 with ARX sums and FP8 wire.",
+          "scoped": [
+            {
+              "for": {
+                "nodes": 2,
+                "variant": "bit300"
+              },
+              "note": "2x DGX Spark TP=2 per-rank base memory for EXLR8 bit300 (calibrated from 1x 70.1 GB / 4x 17.5 GB/rank).",
+              "serve": {
+                "moe": "tp",
+                "sum_wire": "fp8",
+                "sums": "arx"
+              },
+              "size": {
+                "device_bytes": 36500000000
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        },
         "sm_70": {
           "min_tesserax": ">=0.8.2",
           "note": "Volta V100-SXM2-32GB (sm_70): 4x TP=4 in one host over NVLink P2P with FP8 KV (V100 has no BF16 support).",

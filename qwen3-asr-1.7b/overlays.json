@@ -22,15 +22,16 @@
           "source": "hand"
         },
         "sm_75": {
-          "note": "Turing discrete GPUs (sm_75): measured on RTX 2080 with tesserax 0.8.16 size (F32 KV; drops to 3,639,401,536 B on tesserax >=0.8.17).",
+          "min_tesserax": ">=0.8.17",
+          "note": "Turing discrete GPUs (sm_75): measured on RTX 2080 with tesserax >=0.8.17 size (3,639,401,536 B; older 0.8.16 builds fall back to cuda root 10.7 GB).",
           "scoped": [
             {
               "for": {
                 "variant": "k4"
               },
-              "note": "Measured on RTX 2080 (sm_75) with tesserax 0.8.16 size (weights 1,198,316,288 + scratch 9,269,411,840 + kv 469,762,368 = 10,937,490,496 B).",
+              "note": "Measured on RTX 2080 (sm_75) with tesserax >=0.8.17 size (3,639,401,536 B with F32 KV).",
               "size": {
-                "device_bytes": 10937490496
+                "device_bytes": 3639401536
               }
             }
           ],

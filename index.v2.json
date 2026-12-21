@@ -422,9 +422,7 @@
         "default_model_name": "flux2-klein",
         "gated": false,
         "id": "flux2-klein",
-        "owner": 2,
         "params": "4B",
-        "sort": 510,
         "summary": "Fast 4-step image generation model from text prompts.",
         "title": "FLUX.2 klein 4B",
         "workload": "image"

@@ -1126,6 +1126,18 @@ class V2ValidationTests(unittest.TestCase):
             self.assertIn('v2: warning: test-model/model.json:', err.getvalue())
             self.assertIn('--strict', err.getvalue())
 
+            # --strict-models fails only when a listed model has warnings
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                v2.main(['--strict-models', 'other-model', '--cli-json', str(cli_json)], root=root)
+            self.assertIn('v2: warning: test-model/model.json:', err.getvalue())
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit) as cm:
+                    v2.main(['--strict-models', 'test-model', '--cli-json', str(cli_json)], root=root)
+            self.assertEqual(cm.exception.code, 1)
+            self.assertIn('--strict-models', err.getvalue())
+
             # Clean model passes --strict with exit 0
             (mdir / 'model.json').write_text(json.dumps(valid_model()))
             (mdir / 'overlays.json').write_text(json.dumps(valid_overlays()))

@@ -25,6 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       check: ${{ steps.pick.outputs.check }}
+      touched: ${{ steps.pick.outputs.touched }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -62,7 +63,14 @@ jobs:
       - name: Validate v2 model and overlay documents
         env:
           BIN: ${{ steps.tesserax.outputs.bin }}
-        run: python3 tools/v2.py --tesserax "$BIN"
+          TOUCHED: ${{ needs.select.outputs.touched }}
+        run: |
+          mapfile -t strict_models < <(jq -r '.[]' <<< "${TOUCHED:-[]}")
+          if [ "${#strict_models[@]}" -gt 0 ]; then
+            python3 tools/v2.py --warnings --tesserax "$BIN" --strict-models "${strict_models[@]}"
+          else
+            python3 tools/v2.py --warnings --tesserax "$BIN"
+          fi
       - name: v2 models validate with pinned tesserax
         env:
           DIRS: ${{ needs.select.outputs.check }}

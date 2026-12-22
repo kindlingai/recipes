@@ -3192,7 +3192,7 @@
                         "nodes": 1,
                         "variant": "exlr8-dense"
                       },
-                      "note": "Tested 2026-12-22 on tesserax 0.8.17 with 4.56 GiB free. That build used different MTP and zskip settings.",
+                      "note": "adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19 left 4.56 GiB free on tesserax 0.8.17 (2026-12-22). It used MTP 4 and zskip_max_layers 0. This overlay uses 3 and 26.",
                       "serve": {
                         "kv_cache_tokens": 3670016,
                         "kv_dtype": "fp8",
@@ -3206,7 +3206,7 @@
                         "nodes": 2,
                         "variant": "exlr8-dense"
                       },
-                      "note": "Tested 2026-12-22 on tesserax 0.8.17 with 18.47 GiB free. That build used different MTP and zskip settings.",
+                      "note": "adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19 left 18.47 GiB free on tesserax 0.8.17 (2026-12-22). It used MTP 2, as here, and zskip_max_layers 0. This overlay uses 64.",
                       "serve": {
                         "kv_cache_tokens": 7340032,
                         "kv_dtype": "fp8",

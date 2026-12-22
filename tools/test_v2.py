@@ -1417,13 +1417,16 @@ class V2ValidationTests(unittest.TestCase):
             ('tested_max_model_len_exceeds_native', mut_pin(lambda m, o, e: e['tested'].__setitem__('max_model_len', 1_048_577)), 'exceeds native_max_model_len'),
             ('tested_max_model_len_exceeds_kv_tokens', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 1), e['tested'].__setitem__('kv_cache_tokens', 262_144), e['tested'].__setitem__('max_model_len', 524_288))), 'or kv_cache_tokens'),
             ('tested_kv_tokens_exceeds_slots_times_native', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 2), e['tested'].__setitem__('kv_cache_tokens', 2_097_216))), 'slots * native_max_model_len'),
-            ('tested_kv_tokens_per_slot_below_min_context', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 4), e['tested'].__setitem__('kv_cache_tokens', 262_144), e['tested'].__setitem__('max_model_len', 262_144))), 'one session gets 65536'),
-            ('tested_max_model_len_below_min_context', mut_pin(lambda m, o, e: e['tested'].__setitem__('max_model_len', 65_536)), 'one session gets 65536'),
+            ('tested_max_model_len_below_min_context', mut_pin(lambda m, o, e: e['tested'].__setitem__('max_model_len', 65_536)), '65536 is below min_context'),
         ]
 
         # Sanity-check that the unmodified base pair passes
         m0, o0 = base_pair()
         self.assertEqual(v2.check_model_doc(m0, self.validator, self.schema_ver, engine=self.engine), [])
+        self.assertEqual(v2.check_overlays_doc(o0, m0, self.validator, self.schema_ver, engine=self.engine), [])
+
+        # Slots share the KV pool, so a tested pin may give each less than min_context.
+        pin_entry(o0)['tested'].update(slots=4, kv_cache_tokens=262_144, max_model_len=262_144)
         self.assertEqual(v2.check_overlays_doc(o0, m0, self.validator, self.schema_ver, engine=self.engine), [])
 
         for name, mutate, needle in cases:

@@ -861,8 +861,9 @@ def _check_pins_and_defaults(doc, model_doc):
             problems.append(f'{where}.max_model_len: {max_len} exceeds native_max_model_len or kv_cache_tokens')
         if pool > slots * native:
             problems.append(f'{where}.kv_cache_tokens: {pool} exceeds slots * native_max_model_len')
-        if min(max_len, pool // slots) < min(meta.get('min_context', 131072), native):
-            problems.append(f'{where}: one session gets {min(max_len, pool // slots)} tokens, below min_context')
+        # Slots share the KV pool, so a tested pin may give them less than min_context each when all are full.
+        if max_len < min(meta.get('min_context', 131072), native):
+            problems.append(f'{where}.max_model_len: {max_len} is below min_context')
 
     used = set()
     for backend, arch_globs, chain, forbidden in iter_overlay_paths(doc):

@@ -66,6 +66,27 @@ class CheckHfPinsTests(unittest.TestCase):
         errors, _ = chp.check_dirs(['test-model'], root=self.root, fetcher=lambda r, s: (siblings, False))
         self.assertTrue(any('model.gated is true' in e for _, e in errors), errors)
 
+    def test_warns_when_a_chat_model_has_no_sampling_defaults(self):
+        siblings = {'model.safetensors', 'manifests/exlr8-manifest-k4.json'}
+
+        def warned(m, extra=()):
+            self.write_model('test-model', m)
+            warnings = []
+            errors, _ = chp.check_dirs(
+                ['test-model'], root=self.root, fetcher=lambda r, s: (siblings | set(extra), False), warnings=warnings,
+            )
+            self.assertEqual(errors, [])
+            return warnings
+
+        m = test_v2.valid_model()
+        self.assertEqual(len(warned(m)), 2)  # one per weights repo: PIN_A and PIN_B
+        self.assertEqual(warned(m, ['generation_config.json']), [])
+        m['base']['config'] = {'generation_config.json': {'temperature': 0.8}}
+        self.assertEqual(warned(m), [])
+        del m['base']['config']
+        m['model']['workload'] = 'embed'
+        self.assertEqual(warned(m), [])
+
     def test_manifest_and_weight_file_checks(self):
         m = test_v2.valid_model()
         m['variants'][0]['weights']['file'] = 'missing.pt'
@@ -271,6 +292,10 @@ v = args[args.index("--variant") + 1] if "--variant" in args else "k4"
 print(json.dumps({"name": "test-model", "chosen": None, "weights": None, "notes": [{"kind": "upgrade_tesserax", "variant": v}]}))
 ''')
         self.assertEqual(ct.check_dir(matching_upgrade, 'test-model', root=self.root), [])
+
+        # So does missing_size: `size` is optional, and engines up to 0.8.19 do not offer a variant without one
+        unsized = self.fake_bin(matching_upgrade.read_text().split('\n', 1)[1].replace('upgrade_tesserax', 'missing_size'))
+        self.assertEqual(ct.check_dir(unsized, 'test-model', root=self.root), [])
 
     def test_check_dir_empty_overlays_uses_default_backend(self):
         d = self.root / 'no-ov'

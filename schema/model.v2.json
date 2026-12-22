@@ -3,7 +3,7 @@
   "$id": "https://github.com/kindlingai/recipes/blob/main/schema/model.v2.json",
   "title": "Kindling model definition and overlay document",
   "description": "Two kinds of document, told apart by `kind`. A model definition (`model.json`) says what the model is: base recipe, weight variants in quality order, optional components. It never names hardware. An overlay document (`overlays.json`) holds the tuning for that model on particular hardware, as a tree keyed by backend, then chip architecture. They are separate files so that the model definition can ship without any model-by-hardware content, and so that more overlay documents can be plugged in after the official one. The resolver turns a definition, an ordered list of overlay documents, a machine and an ask into at most two options with a context-versus-sessions envelope.",
-  "$comment": "Rules this schema cannot express, which release lint must check: (1) variant names and component names are unique, and rung names are unique within a component; (2) sibling overlay keys must not match the same device_arch; (3) every non-retired variant has a size or an evidence file, never both, and the same holds for a rung that takes memory; (4) min_kv appears in the effective ladder, no dtype is in both ladder and opt_in, and every ladder and opt_in dtype has a bytes_per_token; (5) every variant named in a `for`, in either document, is a real variant of the model; (6) each variant resolves to a weights pin (`weights.hf` or peer-to-peer `weights.magnet`): its own, the base's or a required component's; (7) target_context is not below min_context; (8) when the model has a `kv` table, no overlay document sets max_model_len, kv_cache_tokens, slots or kv_dtype in a serve patch; (9) context_exception.approved_by is a recipe gatekeeper, and that person approved the change; (10) a document's `schema` is not higher than `$defs.schema_version`; (11) an overlay document that uses `default_variant` or `tested` declares `schema` 2.1.0 or higher; (12) `default_variant` names a real, non-retired variant whose `requires` allows the node's backend and chip; (13) `tested` only appears when the model has a `kv` table, its `variant` is real, non-retired, allowed on the node, and in `for.variant` when given, its `components` names every component that applies to the variant with a real rung or `none` when not required, its `kv_dtype` is in the effective ladder, not past the variant's `min_kv`, and not an `opt_in` dtype, and its `slots`, `max_model_len` and `kv_cache_tokens` stay within `max_slots`, `native_max_model_len` and `min_context`.",
+  "$comment": "Rules this schema cannot express, which release lint must check: (1) variant names and component names are unique, and rung names are unique within a component; (2) sibling overlay keys must not match the same device_arch; (3) no longer used (`size` is optional); (4) min_kv appears in the effective ladder, no dtype is in both ladder and opt_in, and every ladder and opt_in dtype has a bytes_per_token; (5) every variant named in a `for`, in either document, is a real variant of the model; (6) each variant resolves to a weights pin (`weights.hf` or peer-to-peer `weights.magnet`): its own, the base's or a required component's; (7) target_context is not below min_context; (8) a merged recipe that states kv_cache_tokens also states slots, max_model_len and kv_dtype; the pool is a multiple of 131072, or slots times native_max_model_len, or 32768, 65536 or 98304 with one slot; two or more slots get at least 131072 tokens each, or native_max_model_len when that is lower; max_model_len is at most native_max_model_len and the pool; kv.max_slots is at least slots; and a session under 131072 needs a context_exception; (9) context_exception.approved_by is a recipe gatekeeper, and that person approved the change; (10) a document's `schema` is not higher than `$defs.schema_version`; (11) every `default_variant` names a real, non-retired variant whose `requires` allows the node's backend and chip; (12) every component and rung named in `rungs` is real, and the component applies to the variants in `for`.",
   "type": "object",
   "required": ["schema", "kind"],
   "properties": {
@@ -25,8 +25,8 @@
   ],
   "$defs": {
     "schema_version": {
-      "description": "The version of this schema file. Raise the patch for a change of wording or lint. Raise the minor for an addition that leaves every valid document valid and unchanged in meaning. Anything else is a new major and a new file.",
-      "const": "2.1.0"
+      "description": "The version of this schema file. Raise the patch for a change of wording or lint, or for an addition that an older reader can ignore and still serve the model. Raise the minor for an addition that an older reader must refuse. Anything else is a new major and a new file.",
+      "const": "2.0.1"
     },
     "semver": {
       "description": "The lowest schema version that has everything the document uses, as major.minor.patch. This file covers major 2. A reader accepts its own major with a minor no higher than its own, and otherwise asks for an upgrade.",
@@ -45,10 +45,10 @@
         "model": { "$ref": "#/$defs/model" },
         "base": { "$ref": "#/$defs/base" },
         "kv": {
-          "description": "KV cache cost for this model on any backend, unless an overlay node overrides it. Present for models that keep a KV cache. Its presence hands context, slots, pool and KV dtype to the resolver.",
+          "description": "KV cache cost for this model on any backend, unless an overlay node overrides it. Present for models that keep a KV cache. It is used only where no overlay states kv_cache_tokens.",
           "$ref": "#/$defs/kv",
           "type": "object",
-          "properties": { "ladder": true, "bytes_per_token": true },
+          "properties": { "ladder": true, "bytes_per_token": true, "max_slots": false },
           "required": ["ladder", "bytes_per_token"]
         },
         "components": {
@@ -73,10 +73,9 @@
       },
       "allOf": [
         {
-          "$comment": "With a kv table the resolver owns the four serve knobs, and the model must state its native context.",
+          "$comment": "With a kv table the model must state its native context.",
           "if": { "type": "object", "properties": { "kv": true }, "required": ["kv"] },
           "then": {
-            "$ref": "#/$defs/resolver_owns_knobs",
             "type": "object",
             "properties": {
               "model": {
@@ -257,9 +256,15 @@
       }
     },
     "serve": {
-      "description": "Serve flags by name, with `_` for `-`: the `[serve]` table of recipe.toml. When the model has a `kv` table, the resolver sets max_model_len, kv_cache_tokens, slots and kv_dtype. A model definition that sets one is refused here. An overlay document that sets one is refused by release lint, which can see both files.",
+      "description": "Serve flags by name, with `_` for `-`: the `[serve]` table of recipe.toml. slots, kv_cache_tokens, max_model_len and kv_dtype say how much KV to serve. A merged recipe that states kv_cache_tokens is tuned: it states all four, and they are served as written. A null removes an inherited key.",
       "type": "object",
-      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" }
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "properties": {
+        "slots": { "description": "Concurrent sessions.", "type": ["integer", "null"], "minimum": 1 },
+        "kv_cache_tokens": { "description": "The KV pool all sessions share, in tokens.", "type": ["integer", "null"], "minimum": 1 },
+        "max_model_len": { "description": "The longest context one session may reach, in tokens.", "type": ["integer", "null"], "minimum": 1 },
+        "kv_dtype": { "anyOf": [{ "$ref": "#/$defs/kv_dtype" }, { "type": "null" }] }
+      }
     },
     "config": {
       "description": "Config values by file, relative to the weights: the `[config]` table of recipe.toml.",
@@ -267,7 +272,7 @@
       "additionalProperties": { "type": "object" }
     },
     "size": {
-      "description": "Measured memory, per rank, from `tesserax size`. In a patch, only the parts that change.",
+      "description": "Measured memory, per rank, from `tesserax size`. Optional everywhere: leave it out when it was not measured. It never changes a stated KV size. In a patch, only the parts that change.",
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
@@ -313,6 +318,11 @@
           "minProperties": 1,
           "propertyNames": { "$ref": "#/$defs/kv_dtype" },
           "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "max_slots": {
+          "description": "Overlay documents only: the most sessions tested with the stated KV. The slider stops here. Left out, it stops at the stated `slots`.",
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -441,7 +451,7 @@
         "serve": { "$ref": "#/$defs/serve" },
         "config": { "$ref": "#/$defs/config" },
         "size": {
-          "description": "Measured size of the weights alone, on one rank. Leave it out when an evidence file carries the measured one. Components add their own.",
+          "description": "Measured size of the weights alone, on one rank. Leave it out when it was not measured. Components add their own. Engines up to tesserax 0.8.19 do not offer a variant without one.",
           "$ref": "#/$defs/size",
           "type": "object",
           "properties": { "device_bytes": true },
@@ -522,6 +532,10 @@
             { "$ref": "#/$defs/fabric" },
             { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/fabric" } }
           ]
+        },
+        "memory_gb": {
+          "description": "The least installed memory per machine, as the nominal size sold: device memory on a discrete GPU, host memory where the two are shared. Among the entries of one overlay node, those with memory_gb apply after those without, smallest first, so the largest value the machine meets wins. An entry with memory_gb may hold only default_variant, rungs, kv.max_slots, and slots, kv_cache_tokens, max_model_len and kv_dtype under serve, because engines up to tesserax 0.8.19 ignore the condition.",
+          "enum": [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 512]
         }
       }
     },
@@ -540,64 +554,8 @@
         "size": { "$ref": "#/$defs/size" }
       }
     },
-    "tested": {
-      "description": "A hardware-tested sizing pin for one variant, rank count and memory step. Replaces auto-sizing on matching machines when the ask does not override sizing knobs.",
-      "type": "object",
-      "required": [
-        "variant",
-        "ram_step",
-        "min_room_bytes",
-        "kv_dtype",
-        "slots",
-        "kv_cache_tokens",
-        "max_model_len"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "variant": {
-          "description": "The variant this pin applies to.",
-          "$ref": "#/$defs/name"
-        },
-        "ram_step": {
-          "description": "Machine memory step in GiB, matching the resolver's step ladder so a smaller card's pin does not capture a larger card of the same architecture.",
-          "type": "integer",
-          "enum": [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 512]
-        },
-        "min_room_bytes": {
-          "description": "Minimum usable room (room_bytes - reserve_bytes) required for this pin to match.",
-          "type": "integer",
-          "exclusiveMinimum": 0
-        },
-        "kv_dtype": {
-          "description": "Pinned KV cache dtype; must be in the effective ladder, not past the variant's min_kv, and never opt_in.",
-          "$ref": "#/$defs/kv_dtype"
-        },
-        "slots": {
-          "description": "Pinned concurrent session count.",
-          "type": "integer",
-          "minimum": 1
-        },
-        "kv_cache_tokens": {
-          "description": "Pinned pooled KV cache size in tokens; must be a positive multiple of 64.",
-          "type": "integer",
-          "minimum": 64,
-          "multipleOf": 64
-        },
-        "max_model_len": {
-          "description": "Pinned maximum single-session context length in tokens.",
-          "type": "integer",
-          "minimum": 1
-        },
-        "components": {
-          "description": "Pinned rung for each component that applies to the variant, or `none` to leave an optional component out. Required when the variant has components.",
-          "type": "object",
-          "propertyNames": { "$ref": "#/$defs/name" },
-          "additionalProperties": { "$ref": "#/$defs/name" }
-        }
-      }
-    },
     "scoped_patch": {
-      "description": "A patch inside an overlay node that applies only under `for`: to some variants, some rank counts, some fabrics. It also carries per-rank sizes for multi-node options and hardware-tested sizing pins.",
+      "description": "A patch inside an overlay node that applies only under `for`: to some variants, rank counts, fabrics or memory sizes.",
       "type": "object",
       "required": ["for"],
       "minProperties": 2,
@@ -624,25 +582,45 @@
             "additionalProperties": { "$ref": "#/$defs/component_rung_patch" }
           }
         },
-        "tested": { "$ref": "#/$defs/tested" }
+        "default_variant": {
+          "description": "Variant name replacing the model-wide `default: true` on machines this entry matches. It cannot be combined with `for.variant`. A later match wins, as in any overlay merge.",
+          "$ref": "#/$defs/name"
+        },
+        "rungs": {
+          "description": "The rung to serve for a component (component name -> rung name), e.g. `{\"speculate\": \"mtp3\"}`. Left out, the first rung in the component's ladder is served.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/name" }
+        }
       },
-      "if": {
-        "type": "object",
-        "properties": { "tested": true },
-        "required": ["tested"]
-      },
-      "then": {
-        "type": "object",
-        "properties": {
-          "for": {
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "default_variant": true }, "required": ["default_variant"] },
+          "then": { "type": "object", "properties": { "for": { "type": "object", "properties": { "variant": false } } } }
+        },
+        {
+          "$comment": "Engines up to tesserax 0.8.19 ignore memory_gb and apply the entry everywhere. They size KV themselves, so these fields are safe there and the rest are not.",
+          "if": {
             "type": "object",
-            "required": ["nodes"],
+            "properties": { "for": { "type": "object", "properties": { "memory_gb": true }, "required": ["memory_gb"] } },
+            "required": ["for"]
+          },
+          "then": {
+            "type": "object",
             "properties": {
-              "nodes": { "type": "integer", "minimum": 1 }
+              "weights": false,
+              "lower": false,
+              "draft": false,
+              "config": false,
+              "size": false,
+              "components": false,
+              "serve": { "type": "object", "propertyNames": { "enum": ["slots", "kv_cache_tokens", "max_model_len", "kv_dtype"] } },
+              "kv": { "type": "object", "propertyNames": { "const": "max_slots" } }
             }
           }
         }
-      }
+      ]
     },
     "node": {
       "description": "One node of the overlay tree: patches for a backend or a chip architecture, and the narrower nodes inside it. A backend node holds only what every chip of that backend can run, because an unknown chip stops there.",
@@ -655,7 +633,7 @@
         "owner_override": { "type": "integer", "minimum": 1 },
         "min_tesserax": { "description": "A machine below this skips the node and everything inside it.", "$ref": "#/$defs/tesserax_gate" },
         "default_variant": {
-          "description": "Variant name replacing the model-wide `default: true` for machines on this node's path. Narrowest matched node and later overlay documents win.",
+          "description": "Variant name replacing the model-wide `default: true` for machines on this node's path. A matching `scoped` entry on the same node, a narrower node and a later overlay document each win over it.",
           "$ref": "#/$defs/name"
         },
         "weights": { "$ref": "#/$defs/weights" },
@@ -665,7 +643,7 @@
         "config": { "$ref": "#/$defs/config" },
         "kv": { "$ref": "#/$defs/kv" },
         "scoped": {
-          "description": "Patches that apply here only to some variants, rank counts or fabrics. They are applied in list order, after the node's own patch.",
+          "description": "Patches that apply here only to some variants, rank counts, fabrics or memory sizes. They are applied after the node's own patch, in list order, with memory_gb entries last and smallest first.",
           "type": "array",
           "minItems": 1,
           "items": { "$ref": "#/$defs/scoped_patch" }
@@ -676,39 +654,6 @@
           "minProperties": 1,
           "propertyNames": { "$ref": "#/$defs/arch_glob" },
           "additionalProperties": { "$ref": "#/$defs/node" }
-        }
-      }
-    },
-    "no_knobs_serve": {
-      "$comment": "The four serve keys the resolver computes. Refused wherever a serve patch can appear in a model definition.",
-      "type": "object",
-      "properties": {
-        "max_model_len": false,
-        "kv_cache_tokens": false,
-        "slots": false,
-        "kv_dtype": false
-      }
-    },
-    "no_knobs_patch": {
-      "type": "object",
-      "properties": {
-        "serve": { "$ref": "#/$defs/no_knobs_serve" }
-      }
-    },
-    "resolver_owns_knobs": {
-      "$comment": "Applied to a model definition that has a `kv` table. Walks every place a serve patch can appear in it.",
-      "type": "object",
-      "properties": {
-        "base": { "$ref": "#/$defs/no_knobs_patch" },
-        "variants": { "type": "array", "items": { "$ref": "#/$defs/no_knobs_patch" } },
-        "components": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "ladder": { "type": "array", "items": { "$ref": "#/$defs/no_knobs_patch" } }
-            }
-          }
         }
       }
     }

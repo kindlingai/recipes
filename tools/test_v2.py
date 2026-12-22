@@ -149,11 +149,17 @@ class V2ValidationTests(unittest.TestCase):
         bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver)
         self.assertTrue(any('can match the same device_arch' in p for p in bad), bad)
 
-    def test_rule3_missing_size(self):
+    def test_size_is_optional(self):
         m = valid_model()
-        del m['variants'][0]['size']
-        bad = v2.check_model_doc(m, self.validator, self.schema_ver)
-        self.assertTrue(any('needs size or evidence' in p for p in bad), bad)
+        for entry in m['variants'] + [r for c in m['components'] for r in c['ladder']]:
+            del entry['size']
+        o = valid_overlays()
+        o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['scoped'] = [
+            {'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'ring'}, 'serve': {'weight_dtype': 'mxfp8'}},
+        ]
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+        self.assertEqual(v2.check_overlay_warnings(o, m), [])
 
     def test_rule4_kv_rules(self):
         m = valid_model()
@@ -277,12 +283,116 @@ class V2ValidationTests(unittest.TestCase):
         bad = v2.check_model_doc(m, self.validator, self.schema_ver)
         self.assertTrue(any('below min_context' in p for p in bad), bad)
 
-    def test_rule8_overlay_cannot_pin_resolver_knobs(self):
+    def tuned(self, scope=None, meta=None, kv=None, variant='k4', **serve):
+        """Problems with a test model whose sm_121 entry states KV settings."""
         m = valid_model()
+        m['model'].update(meta or {})
         o = valid_overlays()
-        o['overlays']['cuda']['overlays']['sm_8*']['serve'] = {'max_model_len': 131072}
-        bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver)
-        self.assertTrue(any('resolver owns max_model_len' in p for p in bad), bad)
+        entry = {'for': {'variant': variant, **(scope or {})}, 'serve': serve}
+        if kv:
+            entry['kv'] = kv
+        o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['scoped'].append(entry)
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+        return v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+
+    def test_rule8_accepts_published_kv(self):
+        signed = {'context_exception': {'reason': 'Small machines'}}
+        short = {'native_max_model_len': 40960, 'min_context': 32768, 'target_context': 32768, **signed}
+        cases = [
+            ('plan example', {}, dict(slots=16, kv_cache_tokens=4194304, max_model_len=1048576, kv_dtype='int4')),
+            ('uneven share', {}, dict(slots=8, kv_cache_tokens=3670016, max_model_len=1048576, kv_dtype='fp8')),
+            ('six on 786432', {}, dict(slots=6, kv_cache_tokens=786432, max_model_len=786432, kv_dtype='fp8')),
+            ('64K, signed', signed, dict(slots=1, kv_cache_tokens=65536, max_model_len=65536, kv_dtype='fp8')),
+            ('exact maximum', short, dict(slots=4, kv_cache_tokens=163840, max_model_len=40960, kv_dtype='fp8')),
+        ]
+        for name, meta, serve in cases:
+            with self.subTest(name):
+                self.assertEqual(self.tuned({'nodes': 1, 'memory_gb': 128}, meta, {'max_slots': 16}, **serve), [])
+
+    def test_rule8_rejects_unpublishable_kv(self):
+        good = dict(slots=16, kv_cache_tokens=4194304, max_model_len=1048576, kv_dtype='fp8')
+        signed = {'context_exception': {'reason': 'Small machines'}}
+        cases = [
+            ('off step', {}, None, dict(kv_cache_tokens=4253696), 'not a multiple of 131072'),
+            ('48K each', {}, None, dict(kv_cache_tokens=786432, max_model_len=786432), 'get 49152 tokens each'),
+            ('48K each, signed', signed, None, dict(kv_cache_tokens=786432, max_model_len=786432), 'get 49152 tokens each'),
+            ('small pool, two slots', signed, None, dict(slots=2, kv_cache_tokens=65536, max_model_len=65536), 'not a multiple'),
+            ('64K, unsigned', {}, None, dict(slots=1, kv_cache_tokens=65536, max_model_len=65536), 'context_exception'),
+            ('short max_model_len, unsigned', {}, None, dict(max_model_len=65536), 'context_exception'),
+            ('over the model', {}, None, dict(max_model_len=1179648), 'exceeds native_max_model_len'),
+            ('over the pool', {}, None, dict(slots=1, kv_cache_tokens=131072, max_model_len=262144), 'exceeds native_max_model_len'),
+            ('max_slots', {}, {'max_slots': 8}, {}, 'kv.max_slots 8 is below slots 16'),
+            ('partial', {}, None, dict(kv_dtype=None), 'without kv_dtype'),
+            ('dtype', {}, None, dict(kv_dtype='fp4'), 'fp4'),
+            ('string', {}, None, dict(slots='8'), 'is not of type'),
+        ]
+        for name, meta, kv, change, needle in cases:
+            with self.subTest(name):
+                bad = self.tuned({'nodes': 1}, meta, kv, **{**good, **change})
+                self.assertTrue(any(needle in p for p in bad), bad)
+                self.assertEqual(len(bad), len(set(bad)), bad)
+
+    def test_rule8_covers_model_json_and_component_patches(self):
+        m = valid_model()
+        m['base']['serve'].update(slots=16, kv_cache_tokens=786432, max_model_len=786432, kv_dtype='fp8')
+        bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any('get 49152 tokens each' in p for p in bad), bad)
+        m = valid_model()
+        m['kv']['max_slots'] = 8
+        self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine))
+
+        o = valid_overlays()
+        o['overlays']['cuda']['scoped'] = [
+            {'for': {'variant': 'k4'}, 'components': {'ple': {'bf16': {'serve': {'kv_cache_tokens': 5}}}}},
+        ]
+        bad = v2.check_overlays_doc(o, valid_model(), self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(any("entry's own serve" in p for p in bad), bad)
+
+    def test_memory_gb_largest_match_wins(self):
+        kv = dict(slots=8, max_model_len=1048576, kv_dtype='fp8')
+        o = valid_overlays()
+        chip = o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']
+        # Listed largest first: list order must not decide.
+        chip['scoped'] = [
+            {'for': {'variant': 'k4', 'memory_gb': 256}, 'serve': {'kv_cache_tokens': 4194304}},
+            {'for': {'variant': 'k4', 'memory_gb': 128}, 'serve': {'kv_cache_tokens': 2097152}},
+            {'for': {'variant': 'k4'}, 'serve': {'kv_cache_tokens': 1048576, **kv}},
+        ]
+        m = valid_model()
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+        pools = {
+            label.rsplit('memory_gb=', 1)[1][:-1] if 'memory_gb=' in label else '0': st['serve']['kv_cache_tokens']
+            for label, st in v2.iter_overlay_states(m, o) if 'sm_121' in label and 'variants.k4' in label
+        }
+        self.assertEqual(pools, {'0': 1048576, '128': 2097152, '256': 4194304})
+
+        # A bad value that only the largest machine gets is still found.
+        chip['scoped'][0]['serve']['kv_cache_tokens'] = 4253696
+        bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertEqual(len(bad), 1, bad)
+        self.assertIn('memory_gb=256', bad[0])
+
+    def test_memory_gb_entry_holds_only_kv_choices(self):
+        allowed = {
+            'note': 'why', 'default_variant': 'k4', 'rungs': {'speculate': 'dflash2'}, 'kv': {'max_slots': 4},
+            'serve': {'slots': 4, 'kv_cache_tokens': 524288, 'max_model_len': 524288, 'kv_dtype': 'fp8'},
+        }
+        refused = {
+            'size': {'device_bytes': 1}, 'weights': {'hf': PIN_A}, 'lower': {'compute': 'bf16'}, 'draft': {},
+            'config': {}, 'components': {'ple': {'bf16': {'size': {'host_bytes': 1}}}},
+            'serve': {'weight_dtype': 'mxfp8'}, 'kv': {'ladder': ['fp8']},
+        }
+
+        def check(entry, memory_gb=96):
+            o = valid_overlays()
+            o['overlays']['cuda']['scoped'] = [{'for': {'memory_gb': memory_gb}, **entry}]
+            return v2.check_overlays_doc(o, valid_model(), self.validator, self.schema_ver, engine=self.engine)
+
+        self.assertEqual(check(allowed), [])
+        self.assertTrue(check(allowed, memory_gb=100))
+        for key, value in refused.items():
+            with self.subTest(key):
+                self.assertTrue(check({key: value}))
 
     def test_rule9_context_exception_gatekeeper(self):
         m = valid_model()
@@ -297,12 +407,6 @@ class V2ValidationTests(unittest.TestCase):
         m['schema'] = '2.2.0'
         bad = v2.check_model_doc(m, self.validator, self.schema_ver)
         self.assertTrue(any('higher than schema_version' in p for p in bad), bad)
-
-    def test_schema_rejects_knobs_in_model_with_kv(self):
-        m = valid_model()
-        m['base']['serve']['kv_dtype'] = 'fp8'
-        bad = v2.check_model_doc(m, self.validator, self.schema_ver)
-        self.assertTrue(len(bad) > 0)
 
     def test_schema_rejects_under_128k_without_exception(self):
         m = valid_model()
@@ -561,34 +665,6 @@ class V2ValidationTests(unittest.TestCase):
         bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
         self.assertTrue(any('sm_120.kv' in p and 'both ladder and opt_in' in p for p in bad), bad)
 
-    def test_rule3_exact_prefix_and_component_rung_evidence(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            ev = Path(tmp) / 'evidence'
-            ev.mkdir()
-            # Variant k4.v2 has evidence file; variant k4 has inline size -> must NOT collide with k4.v2!
-            m = valid_model()
-            m['variants'].append({
-                'name': 'k4.v2',
-                'label': 'EXLR8 k4.v2',
-                'weights': {'hf': PIN_A},
-            })
-            (ev / 'k4.v2.cuda.json').write_text('{}\n')
-            self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine), [])
-
-            # Component rung ple.bf16 has neither size nor evidence -> rejected!
-            m_missing = copy.deepcopy(m)
-            del m_missing['components'][0]['ladder'][0]['size']
-            bad = v2.check_model_doc(m_missing, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine)
-            self.assertTrue(any('components.ple.ladder.bf16' in p and 'needs size or evidence' in p for p in bad), bad)
-
-            # Adding evidence file for ple.bf16 satisfies Rule 3 when inline size is omitted
-            (ev / 'ple.bf16.cuda.json').write_text('{}\n')
-            self.assertEqual(v2.check_model_doc(m_missing, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine), [])
-
-            # Component rung ple.bf16 has BOTH inline size and evidence file -> rejected!
-            bad = v2.check_model_doc(m, self.validator, self.schema_ver, evidence_dir=ev, engine=self.engine)
-            self.assertTrue(any('components.ple.ladder.bf16' in p and 'both inline size and evidence' in p for p in bad), bad)
-
     def test_rule7_contexts_within_native_max_model_len(self):
         m = valid_model()
         m['model']['native_max_model_len'] = 131072
@@ -618,7 +694,7 @@ class V2ValidationTests(unittest.TestCase):
             mdir = root / 'test-model'
             mdir.mkdir()
             m = valid_model()
-            del m['variants'][0]['size']  # model.json error
+            del m['variants'][0]['weights']  # model.json error
             o = valid_overlays()
             o['overlays']['cuda']['serve'] = {'host': '127.0.0.1'}  # overlays.json error
             (mdir / 'model.json').write_text(json.dumps(m))
@@ -665,10 +741,8 @@ class V2ValidationTests(unittest.TestCase):
         o_same_gate['overlays']['cuda']['min_tesserax'] = '>=0.9.0'
         self.assertEqual(v2.check_overlays_doc(o_same_gate, m, self.validator, self.schema_ver, engine=self.engine), [])
 
-    def test_iter_overlay_states_skips_impossible_multinode_fabric_combinations(self):
-        # A 2-node patch without fabric + a ring-scoped patch providing the ONLY 2-node size:
-        # (nodes=2, fabric=None) has no multi-node size (resolver rejects with missing_multinode_size),
-        # so only (1, None) and (2, 'ring') are validated!
+    def test_unsized_multinode_combinations_are_validated(self):
+        # `size` is optional, so (nodes=2, fabric=None) can be served although only the ring entry has a size.
         m = valid_model()
         m['model']['workload'] = 'live'
         m['base']['serve'] = {'task': 'live'}
@@ -693,28 +767,11 @@ class V2ValidationTests(unittest.TestCase):
                 },
             },
         }
-        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
-
-    def test_rule4_kv_validation_skips_impossible_multinode_fabric_combinations(self):
-        # A 2-node patch removes fp8 (variant min_kv = fp8), then the ring-scoped patch providing
-        # the ONLY 2-node size restores fp8. (2, None) is impossible -> passes!
-        m = valid_model()
-        o = {
-            'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
-            'overlays': {
-                'cuda': {
-                    'scoped': [
-                        {'for': {'variant': 'k4', 'nodes': 2}, 'kv': {'ladder': ['bf16']}},
-                        {
-                            'for': {'variant': 'k4', 'nodes': 2, 'fabric': 'ring'},
-                            'kv': {'ladder': ['fp8']},
-                            'size': {'device_bytes': 10_000_000_000, 'disk_bytes': 20_000_000_000},
-                        },
-                    ],
-                },
-            },
-        }
-        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+        bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+        self.assertTrue(bad)
+        self.assertTrue(all('nodes=2)' in p for p in bad), bad)
+        # Engines up to 0.8.19 still offer only the sized combinations.
+        self.assertEqual(v2.node_fabric_targets(m['variants'][0], [o['overlays']['cuda']]), [(1, None), (1, 'ring'), (2, 'ring')])
 
     def test_rule4_kv_validation_skips_unreachable_intermediate_parent(self):
         # Variant requires sm_121; parent cuda removes fp8 on 2-node ring, mandatory sm_121 child restores fp8.
@@ -804,7 +861,7 @@ class V2ValidationTests(unittest.TestCase):
             self.assertTrue(any('test-model/overlays.json:' in p and 'serve.host' in p for p in problems), problems)
 
     def test_float_integer_device_bytes_does_not_skip_multinode_validation(self):
-        # JSON Schema accepts 1e10 (float with integer value) as integer; node_fabric_targets must validate it.
+        # JSON Schema accepts 1e10 (float with integer value) as integer; overlay_targets must validate it.
         m = valid_model()
         o = {
             'schema': '2.0.0', 'kind': 'overlays', 'model_id': 'test-model',
@@ -938,10 +995,9 @@ class V2ValidationTests(unittest.TestCase):
         self.assertFalse(any(w.startswith('overlays.cuda.overlays.sm_121') for w in warns), warns)
         self.assertFalse(any(w.startswith('overlays.intel') for w in warns), warns)
 
-    def test_warning_dead_scoped_nodes_and_fabric_and_unreachable_shape(self):
-        # A 2-node mesh patch with only a 2-node ring size is dead; a 2-node mesh patch whose
-        # size is supplied by a matching descendant (sm_121) is NOT dead; and a shape override
-        # under an unreachable Metal branch of a CUDA-only model does NOT false-positive.
+    def test_no_warning_for_unsized_nodes_or_unreachable_shape(self):
+        # Patches for node counts without a size are live, and a shape override under an unreachable Metal branch
+        # of a CUDA-only model does not false-positive.
         m = valid_model()
         m['base']['lower'] = {'shape': [['k:a', 1], ['k:b', 2]]}
         m['variants'] = [{
@@ -974,9 +1030,7 @@ class V2ValidationTests(unittest.TestCase):
         }
         self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
         warns = v2.check_overlay_warnings(o, m)
-        self.assertTrue(any('overlays.cuda.scoped[1]' in w and 'mesh' in w for w in warns), warns)
-        self.assertFalse(any('overlays.cuda.scoped[2]' in w for w in warns), warns)
-        self.assertFalse(any('overlays.metal' in w for w in warns), warns)
+        self.assertEqual(warns, [])
 
     def test_warning_lower_shape_parent_truncation(self):
         # 1. Base -> overlay node drops a key; child restating all keys is clean
@@ -1162,11 +1216,6 @@ class V2ValidationTests(unittest.TestCase):
         }]
         self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
 
-        bad = copy.deepcopy(o)
-        bad['overlays']['cuda']['scoped'][0]['components']['spec']['draft']['serve'] = {'slots': 4}
-        probs = v2.check_overlays_doc(bad, m, self.validator, self.schema_ver, engine=self.engine)
-        self.assertTrue(any('resolver owns slots' in p for p in probs), probs)
-
         bad_sec = copy.deepcopy(o)
         bad_sec['overlays']['cuda']['scoped'][0]['components']['spec']['draft']['serve'] = {'port': 9999}
         probs = v2.check_overlays_doc(bad_sec, m, self.validator, self.schema_ver, engine=self.engine)
@@ -1199,239 +1248,44 @@ class V2ValidationTests(unittest.TestCase):
         bad_val['model']['capabilities'] = ['telepathy']
         self.assertTrue(v2.check_model_doc(bad_val, self.validator, self.schema_ver, engine=self.engine))
 
-    def test_schema_2_1_default_variant_and_tested_valid(self):
+    def test_default_variant_and_rungs(self):
         m = valid_model()
-        m['variants'].append({
-            'name': 'k4-cuda',
-            'label': 'CUDA-only k4',
-            'requires': {'backend': 'cuda', 'arch': 'sm_12*'},
-            'weights': {'hf': PIN_A},
-            'size': {'device_bytes': 18_000_000_000},
-        })
-        m['components'][1]['for'] = {'variant': ['k4', 'bf16']}
-        o = {
-            'schema': '2.1.0',
-            'kind': 'overlays',
-            'model_id': 'test-model',
-            'overlays': {
-                'cuda': {
-                    'default_variant': 'bf16',
-                    'overlays': {
-                        'sm_12*': {
-                            'default_variant': 'k4-cuda',
-                            'kv': {'opt_in': ['nvfp4'], 'bytes_per_token': {'nvfp4': 6086}},
-                            'overlays': {
-                                'sm_121': {
-                                    'scoped': [
-                                        {
-                                            'for': {'variant': 'k4', 'nodes': 2},
-                                            'size': {'device_bytes': 12_000_000_000},
-                                        },
-                                        {
-                                            'for': {'variant': 'k4', 'nodes': 2},
-                                            'tested': {
-                                                'variant': 'k4',
-                                                'ram_step': 128,
-                                                'min_room_bytes': 113_000_000_000,
-                                                'kv_dtype': 'fp8',
-                                                'slots': 8,
-                                                'kv_cache_tokens': 5_152_768,
-                                                'max_model_len': 1_048_576,
-                                                'components': {'ple': 'bf16', 'speculate': 'dflash2'},
-                                            },
-                                        },
-                                        {
-                                            'for': {'nodes': 1},
-                                            'tested': {
-                                                'variant': 'bf16',
-                                                'ram_step': 96,
-                                                'min_room_bytes': 90_000_000_000,
-                                                'kv_dtype': 'bf16',
-                                                'slots': 2,
-                                                'kv_cache_tokens': 262_144,
-                                                'max_model_len': 262_144,
-                                                'components': {'speculate': 'none'},
-                                            },
-                                        },
-                                        {
-                                            'for': {'variant': 'k4-cuda', 'nodes': 1},
-                                            'tested': {
-                                                'variant': 'k4-cuda',
-                                                'ram_step': 32,
-                                                'min_room_bytes': 28_000_000_000,
-                                                'kv_dtype': 'fp8',
-                                                'slots': 1,
-                                                'kv_cache_tokens': 131_072,
-                                                'max_model_len': 131_072,
-                                            },
-                                        },
-                                    ],
-                                },
-                            },
-                        },
-                    },
-                },
-            },
-        }
-        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
-        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
-        self.assertEqual(v2.check_overlay_warnings(o, m), [])
-
-    def test_schema_2_1_default_variant_and_tested_rules(self):
-        def base_pair():
-            m = valid_model()
-            m['kv'] = {
-                'ladder': ['bf16', 'fp8', 'int4'],
-                'bytes_per_token': {'bf16': 24344, 'fp8': 12172, 'int4': 6086},
-            }
-            m['variants'].extend([
-                {
-                    'name': 'metal-only',
-                    'label': 'Metal only',
-                    'requires': {'backend': 'metal'},
-                    'weights': {'hf': PIN_A},
-                    'size': {'device_bytes': 20_000_000_000},
-                },
-                {
-                    'name': 'sm120-only',
-                    'label': 'SM120 only',
-                    'requires': {'backend': 'cuda', 'arch': 'sm_120'},
-                    'weights': {'hf': PIN_A},
-                    'size': {'device_bytes': 20_000_000_000},
-                },
-                {
-                    'name': 'old',
-                    'label': 'Retired',
-                    'status': 'retired',
-                    'weights': {'hf': PIN_A},
-                    'size': {'device_bytes': 20_000_000_000},
-                },
-            ])
-            o = {
-                'schema': '2.1.0',
-                'kind': 'overlays',
-                'model_id': 'test-model',
-                'overlays': {
-                    'cuda': {
-                        'default_variant': 'k4',
-                        'overlays': {
-                            'sm_12*': {
-                                'kv': {'opt_in': ['nvfp4'], 'bytes_per_token': {'nvfp4': 6086}},
-                                'overlays': {
-                                    'sm_121': {
-                                        'scoped': [
-                                            {
-                                                'for': {'variant': 'k4', 'nodes': 2},
-                                                'size': {'device_bytes': 12_000_000_000},
-                                            },
-                                            {
-                                                'for': {'variant': 'k4', 'nodes': 2},
-                                                'tested': {
-                                                    'variant': 'k4',
-                                                    'ram_step': 128,
-                                                    'min_room_bytes': 113_000_000_000,
-                                                    'kv_dtype': 'fp8',
-                                                    'slots': 8,
-                                                    'kv_cache_tokens': 5_152_768,
-                                                    'max_model_len': 1_048_576,
-                                                    'components': {'ple': 'bf16', 'speculate': 'dflash2'},
-                                                },
-                                            },
-                                        ],
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            }
-            return m, o
-
-        def pin_entry(o):
-            return o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['scoped'][1]
-
-        def set_schema_2_0_default_only(m, o):
-            o['schema'] = '2.0.0'
-            o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['scoped'].pop()
-
-        def set_schema_2_0_tested_only(m, o):
-            o['schema'] = '2.0.0'
-            del o['overlays']['cuda']['default_variant']
-
-        def set_dv(name):
-            def _mut(m, o):
-                o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['default_variant'] = name
-            return _mut
-
-        def remove_kv(m, o):
-            del m['kv']
-            del m['variants'][1]['min_kv']
-            del o['overlays']['cuda']['overlays']['sm_12*']['kv']
-
-        def mut_pin(fn):
-            def _mut(m, o):
-                fn(m, o, pin_entry(o))
-            return _mut
-
-        def narrower_ladder(m, o):
-            del m['variants'][1]['min_kv']
-            family = o['overlays']['cuda']['overlays']['sm_12*']
-            family['scoped'] = family['overlays']['sm_121'].pop('scoped')
-            family['overlays']['sm_121']['kv'] = {'ladder': ['bf16'], 'opt_in': ['fp8']}
-
-        cases = [
-            # Schema-enforced rules
-            ('tested_missing_for_nodes', mut_pin(lambda m, o, e: e['for'].pop('nodes')), 'nodes'),
-            ('tested_for_nodes_array', mut_pin(lambda m, o, e: e['for'].__setitem__('nodes', [2, 4])), 'integer'),
-            ('tested_bad_ram_step', mut_pin(lambda m, o, e: e['tested'].__setitem__('ram_step', 100)), 'ram_step'),
-            ('tested_kv_tokens_not_mult_64', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_cache_tokens', 5_152_769)), 'multiple of 64'),
-            ('tested_kv_tokens_zero', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_cache_tokens', 0)), 'kv_cache_tokens'),
-            ('tested_extra_property', mut_pin(lambda m, o, e: e['tested'].__setitem__('extra', 1)), 'Additional properties'),
-            ('tested_missing_required', mut_pin(lambda m, o, e: e['tested'].pop('min_room_bytes')), 'min_room_bytes'),
-            ('tested_zero_min_room_bytes', mut_pin(lambda m, o, e: e['tested'].__setitem__('min_room_bytes', 0)), 'min_room_bytes'),
-            # Version gating (Rule 11)
-            ('schema_2_0_with_default_variant', set_schema_2_0_default_only, 'below 2.1.0'),
-            ('schema_2_0_with_tested', set_schema_2_0_tested_only, 'below 2.1.0'),
-            # default_variant (Rule 12)
-            ('default_variant_unknown', set_dv('nope'), 'unknown variant'),
-            ('default_variant_retired', set_dv('old'), 'retired variant'),
-            ('default_variant_wrong_backend', set_dv('metal-only'), 'cannot run here'),
-            ('default_variant_wrong_chip', set_dv('sm120-only'), 'cannot run here'),
-            # tested (Rule 13)
-            ('tested_model_no_kv', remove_kv, 'no kv table'),
-            ('tested_variant_unknown', mut_pin(lambda m, o, e: (e['for'].pop('variant'), e['tested'].__setitem__('variant', 'nope'))), 'unknown variant'),
-            ('tested_variant_retired', mut_pin(lambda m, o, e: (e['for'].__setitem__('variant', 'old'), e['tested'].__setitem__('variant', 'old'))), 'retired variant'),
-            ('tested_variant_wrong_node', mut_pin(lambda m, o, e: (e['for'].__setitem__('variant', 'sm120-only'), e['tested'].__setitem__('variant', 'sm120-only'))), 'cannot run here'),
-            ('tested_variant_not_in_for_variant', mut_pin(lambda m, o, e: e['for'].__setitem__('variant', 'bf16')), 'not in for.variant'),
-            ('tested_components_omitted', mut_pin(lambda m, o, e: e['tested'].pop('components')), 'missing component'),
-            ('tested_components_missing_one', mut_pin(lambda m, o, e: e['tested']['components'].pop('speculate')), "missing component 'speculate'"),
-            ('tested_components_unknown_comp', mut_pin(lambda m, o, e: e['tested']['components'].__setitem__('bogus', 'r1')), 'components.bogus: component does not apply'),
-            ('tested_components_inapplicable_comp', mut_pin(lambda m, o, e: (e['for'].__setitem__('variant', 'bf16'), e['tested'].__setitem__('variant', 'bf16'))), "does not apply to variant 'bf16'"),
-            ('tested_components_unknown_rung', mut_pin(lambda m, o, e: e['tested']['components'].__setitem__('speculate', 'nope')), "unknown rung 'nope'"),
-            ('tested_components_required_none', mut_pin(lambda m, o, e: e['tested']['components'].__setitem__('ple', 'none')), 'cannot be "none"'),
-            ('tested_kv_dtype_not_in_ladder', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_dtype', 'f32')), "may not pick 'f32'"),
-            ('tested_kv_dtype_past_min_kv', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_dtype', 'int4')), "may not pick 'int4'"),
-            ('tested_kv_dtype_opt_in', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_dtype', 'nvfp4')), "may not pick 'nvfp4'"),
-            ('tested_kv_dtype_dropped_by_narrower_chip', narrower_ladder, "may not pick 'fp8' for 'k4' on overlays.cuda.overlays.sm_12*.overlays.sm_121 (['bf16'])"),
-            ('tested_slots_exceeds_max_slots', mut_pin(lambda m, o, e: e['tested'].__setitem__('slots', 17)), 'exceeds model.max_slots'),
-            ('tested_max_model_len_exceeds_native', mut_pin(lambda m, o, e: e['tested'].__setitem__('max_model_len', 1_048_577)), 'exceeds native_max_model_len'),
-            ('tested_max_model_len_exceeds_kv_tokens', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 1), e['tested'].__setitem__('kv_cache_tokens', 262_144), e['tested'].__setitem__('max_model_len', 524_288))), 'or kv_cache_tokens'),
-            ('tested_kv_tokens_exceeds_slots_times_native', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 2), e['tested'].__setitem__('kv_cache_tokens', 2_097_216))), 'slots * native_max_model_len'),
-            ('tested_kv_tokens_per_slot_below_min_context', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 4), e['tested'].__setitem__('kv_cache_tokens', 262_144), e['tested'].__setitem__('max_model_len', 262_144))), 'one session gets 65536'),
-            ('tested_max_model_len_below_min_context', mut_pin(lambda m, o, e: e['tested'].__setitem__('max_model_len', 65_536)), 'one session gets 65536'),
+        m['variants'] += [
+            {'name': 'metal-only', 'requires': {'backend': 'metal'}, 'weights': {'hf': PIN_A}},
+            {'name': 'sm120-only', 'requires': {'backend': 'cuda', 'arch': 'sm_120'}, 'weights': {'hf': PIN_A}},
+            {'name': 'old', 'status': 'retired', 'weights': {'hf': PIN_A}},
         ]
+        m['components'][1]['ladder'].append({'name': 'mtp3', 'serve': {'mtp': 3}})
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
 
-        # Sanity-check that the unmodified base pair passes
-        m0, o0 = base_pair()
-        self.assertEqual(v2.check_model_doc(m0, self.validator, self.schema_ver, engine=self.engine), [])
-        self.assertEqual(v2.check_overlays_doc(o0, m0, self.validator, self.schema_ver, engine=self.engine), [])
+        def check(entry, node=None):
+            o = valid_overlays()
+            chip = o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']
+            chip.update(node or {})
+            if entry:
+                chip['scoped'].append(entry)
+            return v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
 
-        for name, mutate, needle in cases:
-            with self.subTest(case=name):
-                m, o = base_pair()
-                mutate(m, o)
-                bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
-                self.assertTrue(any(needle in p for p in bad), (name, needle, bad))
+        self.assertEqual(check({'for': {'nodes': 6}, 'default_variant': 'bf16'}, {'default_variant': 'k4'}), [])
+        self.assertEqual(check({'for': {'memory_gb': 128}, 'default_variant': 'bf16', 'rungs': {'speculate': 'mtp3'}}), [])
+        self.assertEqual(check({'for': {'variant': 'k4'}, 'rungs': {'speculate': 'mtp3', 'ple': 'nf4_row'}}), [])
+
+        for name, needle in (('nope', 'unknown variant'), ('old', 'retired variant'),
+                             ('metal-only', 'cannot run here'), ('sm120-only', 'cannot run here')):
+            with self.subTest(name):
+                self.assertTrue(any(needle in p for p in check(None, {'default_variant': name})))
+                self.assertTrue(any(needle in p for p in check({'for': {'nodes': 6}, 'default_variant': name})))
+        self.assertTrue(check({'for': {'variant': 'k4', 'nodes': 6}, 'default_variant': 'k4'}))
+        self.assertTrue(check({'for': {'nodes': 1}, 'tested': {'variant': 'k4'}}))
+
+        for scope, rungs, needle in (
+            ({'nodes': 1}, {'nope': 'x'}, "unknown component 'nope'"),
+            ({'nodes': 1}, {'speculate': 'none'}, "unknown rung 'none'"),
+            ({'variant': 'bf16'}, {'ple': 'bf16'}, "does not apply to variant 'bf16'"),
+        ):
+            with self.subTest(rungs):
+                bad = check({'for': scope, 'rungs': rungs})
+                self.assertTrue(any(needle in p for p in bad), bad)
 
 
 if __name__ == '__main__':

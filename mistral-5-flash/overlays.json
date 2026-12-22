@@ -188,6 +188,70 @@
                   "size": {
                     "device_bytes": 87646826496
                   }
+                },
+                {
+                  "default_variant": "k2",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2
+                  },
+                  "note": "Three variants have tested KV settings. k2 was already the default."
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2,
+                    "variant": "k2"
+                  },
+                  "note": "kindlingai/recipes#304 used 16 sessions. Lowered to 12 so each gets 128K.",
+                  "serve": {
+                    "kv_cache_tokens": 1572864,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 12
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2,
+                    "variant": "bit250"
+                  },
+                  "note": "kindlingai/recipes#304 used 16 sessions. Lowered to 8 so each gets 128K.",
+                  "serve": {
+                    "kv_cache_tokens": 1048576,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2,
+                    "variant": "k1p5"
+                  },
+                  "note": "kindlingai/recipes#304.",
+                  "serve": {
+                    "kv_cache_tokens": 2097152,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 4,
+                    "variant": "mxfp8"
+                  },
+                  "note": "kindlingai/recipes@29d0ae8.",
+                  "serve": {
+                    "kv_cache_tokens": 2621440,
+                    "kv_dtype": "bf16",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
                 }
               ],
               "source": "hand",
@@ -198,5 +262,5 @@
       }
     }
   },
-  "schema": "2.0.0"
+  "schema": "2.0.1"
 }

@@ -7,6 +7,27 @@
     "cuda": {
       "min_tesserax": ">=0.4.16",
       "note": "CUDA backend root.",
+      "overlays": {
+        "sm_121": {
+          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory).",
+          "scoped": [
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1,
+                "variant": "bf16"
+              },
+              "note": "Run qwen38-27b-20261214-smb-tp1-01, which repacked the weights to MXFP8 at load. This recipe does not, so it uses more memory.",
+              "serve": {
+                "kv_cache_tokens": 1048576,
+                "kv_dtype": "bf16",
+                "max_model_len": 262144,
+                "slots": 8
+              }
+            }
+          ]
+        }
+      },
       "scoped": [
         {
           "for": {
@@ -43,6 +64,27 @@
     "metal": {
       "min_tesserax": ">=0.4.16",
       "note": "Metal backend root.",
+      "overlays": {
+        "applegpu_g16g": {
+          "note": "M4 (24 GB Mac mini).",
+          "scoped": [
+            {
+              "for": {
+                "memory_gb": 24,
+                "nodes": 1,
+                "variant": "exlr8"
+              },
+              "note": "Run qwen38-27b-20261217-mac-m4-v082-cert-01 (24 GB M4) used 4 sessions on 196,608 tokens. Lowered to a 128K step.",
+              "serve": {
+                "kv_cache_tokens": 131072,
+                "kv_dtype": "fp8",
+                "max_model_len": 131072,
+                "slots": 1
+              }
+            }
+          ]
+        }
+      },
       "scoped": [
         {
           "for": {
@@ -104,5 +146,5 @@
       ]
     }
   },
-  "schema": "2.0.0"
+  "schema": "2.0.1"
 }

@@ -35,6 +35,20 @@
                   "size": {
                     "device_bytes": 97312897680
                   }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 4,
+                    "variant": "exlr8-2p5"
+                  },
+                  "note": "kindlingai/recipes@aaf4705 stated 10 sessions of 131,072 tokens and no pool.",
+                  "serve": {
+                    "kv_cache_tokens": 1310720,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 131072,
+                    "slots": 10
+                  }
                 }
               ],
               "source": "hand",
@@ -43,7 +57,7 @@
           }
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "clef-2": {
       "$schema": "../schema/model.v2.json",
@@ -538,6 +552,20 @@
                       "size": {
                         "device_bytes": 120000000000
                       }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 4,
+                        "variant": "native"
+                      },
+                      "note": "Run ds41-20261221-tessera-native-v0815-bench-01 used 4,913,152 tokens. Rounded down to a 128K step.",
+                      "serve": {
+                        "kv_cache_tokens": 4849664,
+                        "kv_dtype": "nvfp4",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
                     }
                   ],
                   "serve": {
@@ -552,7 +580,7 @@
           }
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "drama-3": {
       "$schema": "../schema/model.v2.json",
@@ -1261,6 +1289,20 @@
                   "size": {
                     "device_bytes": 64571956948
                   }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 4,
+                    "variant": "qh387"
+                  },
+                  "note": "Run glm53-20261213-kv-c319-fp8 used 8 sessions on 163,840 tokens. Lowered to a 128K step.",
+                  "serve": {
+                    "kv_cache_tokens": 131072,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 131072,
+                    "slots": 1
+                  }
                 }
               ],
               "serve": {
@@ -1278,7 +1320,7 @@
           }
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "glm-5.3-flash": {
       "$schema": "../schema/model.v2.json",
@@ -1559,6 +1601,56 @@
                   "size": {
                     "device_bytes": 77828930560,
                     "disk_bytes": 280158257585
+                  }
+                },
+                {
+                  "default_variant": "bit414",
+                  "for": {
+                    "memory_gb": 96,
+                    "nodes": 2
+                  },
+                  "note": "Both variants have tested KV settings. bit414 was already the default."
+                },
+                {
+                  "for": {
+                    "memory_gb": 96,
+                    "nodes": 1,
+                    "variant": "bit201"
+                  },
+                  "note": "Run glm53f-20261213-pro6000-1x-v073.",
+                  "serve": {
+                    "kv_cache_tokens": 1048576,
+                    "kv_dtype": "int4",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 96,
+                    "nodes": 2,
+                    "variant": "bit414"
+                  },
+                  "note": "Run glm53f-20261216-pro6000-2x-v080-bit414 used 16 sessions. Lowered to 6 so each gets 128K.",
+                  "serve": {
+                    "kv_cache_tokens": 786432,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 786432,
+                    "slots": 6
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 96,
+                    "nodes": 2,
+                    "variant": "bit349"
+                  },
+                  "note": "Run glm53f-20261216-pro6000-2x-v080-bit349-fast.",
+                  "serve": {
+                    "kv_cache_tokens": 2097152,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 16
                   }
                 }
               ]
@@ -1906,6 +1998,67 @@
                     "device_bytes": 82654325760,
                     "disk_bytes": 280158257585
                   }
+                },
+                {
+                  "default_variant": "bit248",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1
+                  },
+                  "note": "Both variants have tested KV settings. bit248 was already the default."
+                },
+                {
+                  "default_variant": "bit429",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2
+                  },
+                  "note": "Both variants have tested KV settings. bit429 was already the default."
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "bit248"
+                  },
+                  "note": "Run glm53f-20261213-spark1x-v075-bit248 used 8 sessions. Lowered to 4 so each gets 128K.",
+                  "serve": {
+                    "kv_cache_tokens": 524288,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 524288,
+                    "slots": 4
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "bit201"
+                  },
+                  "note": "Run glm53f-20261213-spark1x-v075-fast.",
+                  "serve": {
+                    "kv_cache_tokens": 2097152,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2,
+                    "variant": [
+                      "bit429",
+                      "bit349"
+                    ]
+                  },
+                  "note": "Run glm53f-20261216-spark2x-6671fd614.",
+                  "serve": {
+                    "kv_cache_tokens": 2097152,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
                 }
               ]
             }
@@ -2022,6 +2175,20 @@
                 "device_bytes": 187819187712,
                 "disk_bytes": 181000000000
               }
+            },
+            {
+              "for": {
+                "memory_gb": 256,
+                "nodes": 1,
+                "variant": "bit349"
+              },
+              "note": "Run glm53f-20261213-kv-mac1x (256 GB Mac Studio).",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
             }
           ],
           "serve": {
@@ -2057,7 +2224,7 @@
           ]
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "hy4-flash": {
       "$schema": "../schema/model.v2.json",
@@ -2272,8 +2439,65 @@
         "cuda": {
           "note": "CUDA backend root.",
           "overlays": {
+            "sm_120": {
+              "note": "Discrete Blackwell (RTX 5090).",
+              "scoped": [
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 1,
+                    "variant": "bit225"
+                  },
+                  "note": "Run ink2-20261211-c305-v070-gate-01 (RTX 5090) used 1,048,576 tokens. Lowered because only about 0.9 GiB is left by estimate.",
+                  "serve": {
+                    "kv_cache_tokens": 917504,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 917504,
+                    "slots": 4
+                  }
+                }
+              ]
+            },
             "sm_121": {
               "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): MXFP8 weights and 2048 batch rows, measured on tesserax v0.8.0.",
+              "scoped": [
+                {
+                  "default_variant": "bit225",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1
+                  },
+                  "note": "Both variants have tested KV settings. bit225 was already the default."
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "bit225"
+                  },
+                  "note": "Run ink2-20261215-spark-v080-bit225-bench-01.",
+                  "serve": {
+                    "kv_cache_tokens": 5242880,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "bit325"
+                  },
+                  "note": "Run ink2-20261215-spark-v080-bit325-bench-01.",
+                  "serve": {
+                    "kv_cache_tokens": 4194304,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                }
+              ],
               "serve": {
                 "max_batch_rows": 2048,
                 "weight_dtype": "mxfp8"
@@ -2285,6 +2509,27 @@
         },
         "metal": {
           "note": "Apple Silicon Metal 4 with BF16 compute. Sizes from tesserax size on v0.8.0.",
+          "overlays": {
+            "applegpu_g16g": {
+              "note": "M4 (24 GB Mac mini).",
+              "scoped": [
+                {
+                  "for": {
+                    "memory_gb": 24,
+                    "nodes": 1,
+                    "variant": "bit225"
+                  },
+                  "note": "Run ink2-20261216-mac-m4-v080-cert-01 (24 GB M4) used 4 sessions. Lowered to 2 so each gets 128K.",
+                  "serve": {
+                    "kv_cache_tokens": 262144,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 262144,
+                    "slots": 2
+                  }
+                }
+              ]
+            }
+          },
           "scoped": [
             {
               "for": {
@@ -2307,6 +2552,20 @@
               "size": {
                 "device_bytes": 14446381056
               }
+            },
+            {
+              "for": {
+                "memory_gb": 256,
+                "nodes": 1,
+                "variant": "bit325"
+              },
+              "note": "Run ink2-20261215-mac-studio-v080-bench-01, on an earlier commit of the weights.",
+              "serve": {
+                "kv_cache_tokens": 4194304,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
             }
           ],
           "serve": {
@@ -2316,7 +2575,7 @@
           "status": "stable"
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "kimi-k3.1-pro": {
       "$schema": "../schema/model.v2.json",
@@ -2410,6 +2669,28 @@
                   "size": {
                     "device_bytes": 72000000000
                   }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 4,
+                    "variant": "k1"
+                  },
+                  "note": "kindlingai/recipes@9e8ce8c used 4 sessions on 196,608 tokens. Lowered to a 128K step.",
+                  "serve": {
+                    "kv_cache_tokens": 131072,
+                    "kv_dtype": "int4",
+                    "max_model_len": 131072,
+                    "slots": 1
+                  }
+                },
+                {
+                  "default_variant": "k1p5",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 6
+                  },
+                  "note": "Six Sparks hold the higher-precision weights."
                 }
               ],
               "source": "hand",
@@ -2418,7 +2699,7 @@
           }
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "mistral-5-flash": {
       "$schema": "../schema/model.v2.json",
@@ -2610,6 +2891,70 @@
                       "size": {
                         "device_bytes": 87646826496
                       }
+                    },
+                    {
+                      "default_variant": "k2",
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 2
+                      },
+                      "note": "Three variants have tested KV settings. k2 was already the default."
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 2,
+                        "variant": "k2"
+                      },
+                      "note": "kindlingai/recipes#304 used 16 sessions. Lowered to 12 so each gets 128K.",
+                      "serve": {
+                        "kv_cache_tokens": 1572864,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 12
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 2,
+                        "variant": "bit250"
+                      },
+                      "note": "kindlingai/recipes#304 used 16 sessions. Lowered to 8 so each gets 128K.",
+                      "serve": {
+                        "kv_cache_tokens": 1048576,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 8
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 2,
+                        "variant": "k1p5"
+                      },
+                      "note": "kindlingai/recipes#304.",
+                      "serve": {
+                        "kv_cache_tokens": 2097152,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 4,
+                        "variant": "mxfp8"
+                      },
+                      "note": "kindlingai/recipes@29d0ae8.",
+                      "serve": {
+                        "kv_cache_tokens": 2621440,
+                        "kv_dtype": "bf16",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
                     }
                   ],
                   "source": "hand",
@@ -2620,7 +2965,7 @@
           }
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "mistral-5-nano": {
       "$schema": "../schema/model.v2.json",
@@ -4187,6 +4532,27 @@
         "cuda": {
           "min_tesserax": ">=0.4.16",
           "note": "CUDA backend root.",
+          "overlays": {
+            "sm_121": {
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory).",
+              "scoped": [
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "bf16"
+                  },
+                  "note": "Run qwen38-27b-20261214-smb-tp1-01, which repacked the weights to MXFP8 at load. This recipe does not, so it uses more memory.",
+                  "serve": {
+                    "kv_cache_tokens": 1048576,
+                    "kv_dtype": "bf16",
+                    "max_model_len": 262144,
+                    "slots": 8
+                  }
+                }
+              ]
+            }
+          },
           "scoped": [
             {
               "for": {
@@ -4223,6 +4589,27 @@
         "metal": {
           "min_tesserax": ">=0.4.16",
           "note": "Metal backend root.",
+          "overlays": {
+            "applegpu_g16g": {
+              "note": "M4 (24 GB Mac mini).",
+              "scoped": [
+                {
+                  "for": {
+                    "memory_gb": 24,
+                    "nodes": 1,
+                    "variant": "exlr8"
+                  },
+                  "note": "Run qwen38-27b-20261217-mac-m4-v082-cert-01 (24 GB M4) used 4 sessions on 196,608 tokens. Lowered to a 128K step.",
+                  "serve": {
+                    "kv_cache_tokens": 131072,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 131072,
+                    "slots": 1
+                  }
+                }
+              ]
+            }
+          },
           "scoped": [
             {
               "for": {
@@ -4284,7 +4671,7 @@
           ]
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "qwen3.8-flash-next": {
       "$schema": "../schema/model.v2.json",
@@ -4340,6 +4727,20 @@
                   "size": {
                     "device_bytes": 17525921796
                   }
+                },
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 4,
+                    "variant": "bit300"
+                  },
+                  "note": "kindlingai/recipes@816240c (4x V100 32 GB).",
+                  "serve": {
+                    "kv_cache_tokens": 262144,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 262144,
+                    "slots": 1
+                  }
                 }
               ],
               "source": "hand",
@@ -4350,7 +4751,7 @@
           "status": "stable"
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "qwen4-35b-a3b": {
       "$schema": "../schema/model.v2.json",
@@ -4672,6 +5073,84 @@
                         }
                       },
                       "note": "Measured FP8 KV slope (12,422 B/tok) for 1x RTX PRO 6000 Blackwell EXLR8 v2 k6 + DFlash2 on tesserax v0.8.14 (opt-in NVFP4 KV inherited from sm_12*)."
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 32,
+                        "nodes": 1,
+                        "variant": "k4"
+                      },
+                      "note": "kindlingai/recipes@f26058d (RTX 5090), on earlier weights. 256K is the longest context it was tuned for.",
+                      "serve": {
+                        "kv_cache_tokens": 655360,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 262144,
+                        "slots": 4
+                      }
+                    },
+                    {
+                      "default_variant": "k4",
+                      "for": {
+                        "memory_gb": 96,
+                        "nodes": 1
+                      },
+                      "note": "Four variants have tested KV settings. k4 was already the default."
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 96,
+                        "nodes": 1,
+                        "variant": "k6"
+                      },
+                      "note": "Run qwen4-20261220-bench-pro6000-v0814 used 5,111,808 tokens. Lowered because only about 2.5 GiB is left by estimate.",
+                      "serve": {
+                        "kv_cache_tokens": 4980736,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 96,
+                        "nodes": 1,
+                        "variant": "k4"
+                      },
+                      "note": "Run qwen4-20261214-bench-pro6000-v077, on earlier weights.",
+                      "serve": {
+                        "kv_cache_tokens": 5505024,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 96,
+                        "nodes": 1,
+                        "variant": "bf16"
+                      },
+                      "note": "Run qwen4-20261220-pro6000-1x-bf16-v0814.",
+                      "serve": {
+                        "kv_cache_tokens": 4194304,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 96,
+                        "nodes": 1,
+                        "variant": "fp8"
+                      },
+                      "note": "Run qwen4-20261215-bench-pro-fp8-v080.",
+                      "serve": {
+                        "kv_cache_tokens": 4194304,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
                     }
                   ],
                   "source": "hand",
@@ -4933,6 +5412,70 @@
                         "device_bytes": 30859273216,
                         "disk_bytes": 43256755293
                       }
+                    },
+                    {
+                      "default_variant": "k4",
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 1
+                      },
+                      "note": "Three variants have tested KV settings. k4 was already the default."
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 1,
+                        "variant": "k4"
+                      },
+                      "note": "Run qwen4-20261220-bench-spark-exlr8-v0814.",
+                      "serve": {
+                        "kv_cache_tokens": 4194304,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 1,
+                        "variant": "fp8"
+                      },
+                      "note": "Run qwen4-20261215-bench-spark-fp8-v080.",
+                      "serve": {
+                        "kv_cache_tokens": 4194304,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 1,
+                        "variant": "bf16"
+                      },
+                      "note": "Run qwen4-20261220-bench-spark-bf16-v0814.",
+                      "serve": {
+                        "kv_cache_tokens": 3145728,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 2,
+                        "variant": "k4"
+                      },
+                      "note": "Run qwen4-20261220-bench-tp2-spark-v0814.",
+                      "serve": {
+                        "kv_cache_tokens": 6291456,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
                     }
                   ],
                   "source": "hand",
@@ -5036,6 +5579,42 @@
                   "size": {
                     "device_bytes": 14848061440
                   }
+                },
+                {
+                  "for": {
+                    "memory_gb": 16,
+                    "nodes": 1,
+                    "variant": "bit245-k4d"
+                  },
+                  "note": "kindlingai/recipes@4cff069 (RTX 4080), on earlier weights.",
+                  "serve": {
+                    "kv_cache_tokens": 131072,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 131072,
+                    "slots": 1
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 24,
+                    "nodes": 1,
+                    "variant": "bit245-k4d"
+                  },
+                  "note": "kindlingai/recipes@8113d23 (RTX 3090), on earlier weights, used 4 sessions. Lowered to 2 so each gets 128K.",
+                  "serve": {
+                    "kv_cache_tokens": 262144,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 262144,
+                    "slots": 2
+                  }
+                },
+                {
+                  "default_variant": "k4",
+                  "for": {
+                    "memory_gb": 48,
+                    "nodes": 1
+                  },
+                  "note": "Keeps k4 as the default on 48 GB cards. bit245-k4d has a tested KV setting only for smaller cards."
                 }
               ],
               "source": "hand",
@@ -5195,7 +5774,45 @@
               "source": "hand",
               "status": "stable"
             }
-          }
+          },
+          "scoped": [
+            {
+              "default_variant": "k4",
+              "for": {
+                "memory_gb": 256,
+                "nodes": 1
+              },
+              "note": "Both variants have tested KV settings. k4 was already the default."
+            },
+            {
+              "for": {
+                "memory_gb": 256,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "note": "Run qwen4-20261220-bench-mac-studio-exlr8-v0814 (M5 Ultra).",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 256,
+                "nodes": 1,
+                "variant": "bf16"
+              },
+              "note": "Run qwen4-20261220-bench-mac-studio-bf16-v0814 (M5 Ultra).",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            }
+          ]
         },
         "rocm": {
           "note": "ROCm backend root.",
@@ -5265,6 +5882,20 @@
                   "size": {
                     "device_bytes": 14401142784
                   }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "k4"
+                  },
+                  "note": "Run qwen4-20261217-bench-strix-halo-v084, on earlier weights.",
+                  "serve": {
+                    "kv_cache_tokens": 4194304,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
                 }
               ],
               "serve": {
@@ -5276,7 +5907,7 @@
           }
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "qwen4-35b-a3b-live": {
       "$schema": "../schema/model.v2.json",

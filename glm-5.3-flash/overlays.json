@@ -278,6 +278,56 @@
                 "device_bytes": 77828930560,
                 "disk_bytes": 280158257585
               }
+            },
+            {
+              "default_variant": "bit414",
+              "for": {
+                "memory_gb": 96,
+                "nodes": 2
+              },
+              "note": "Both variants have tested KV settings. bit414 was already the default."
+            },
+            {
+              "for": {
+                "memory_gb": 96,
+                "nodes": 1,
+                "variant": "bit201"
+              },
+              "note": "Run glm53f-20261213-pro6000-1x-v073.",
+              "serve": {
+                "kv_cache_tokens": 1048576,
+                "kv_dtype": "int4",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 96,
+                "nodes": 2,
+                "variant": "bit414"
+              },
+              "note": "Run glm53f-20261216-pro6000-2x-v080-bit414 used 16 sessions. Lowered to 6 so each gets 128K.",
+              "serve": {
+                "kv_cache_tokens": 786432,
+                "kv_dtype": "fp8",
+                "max_model_len": 786432,
+                "slots": 6
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 96,
+                "nodes": 2,
+                "variant": "bit349"
+              },
+              "note": "Run glm53f-20261216-pro6000-2x-v080-bit349-fast.",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "fp8",
+                "max_model_len": 1048576,
+                "slots": 16
+              }
             }
           ]
         },
@@ -624,6 +674,67 @@
                 "device_bytes": 82654325760,
                 "disk_bytes": 280158257585
               }
+            },
+            {
+              "default_variant": "bit248",
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1
+              },
+              "note": "Both variants have tested KV settings. bit248 was already the default."
+            },
+            {
+              "default_variant": "bit429",
+              "for": {
+                "memory_gb": 128,
+                "nodes": 2
+              },
+              "note": "Both variants have tested KV settings. bit429 was already the default."
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1,
+                "variant": "bit248"
+              },
+              "note": "Run glm53f-20261213-spark1x-v075-bit248 used 8 sessions. Lowered to 4 so each gets 128K.",
+              "serve": {
+                "kv_cache_tokens": 524288,
+                "kv_dtype": "fp8",
+                "max_model_len": 524288,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1,
+                "variant": "bit201"
+              },
+              "note": "Run glm53f-20261213-spark1x-v075-fast.",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "fp8",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 2,
+                "variant": [
+                  "bit429",
+                  "bit349"
+                ]
+              },
+              "note": "Run glm53f-20261216-spark2x-6671fd614.",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "fp8",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
             }
           ]
         }
@@ -740,6 +851,20 @@
             "device_bytes": 187819187712,
             "disk_bytes": 181000000000
           }
+        },
+        {
+          "for": {
+            "memory_gb": 256,
+            "nodes": 1,
+            "variant": "bit349"
+          },
+          "note": "Run glm53f-20261213-kv-mac1x (256 GB Mac Studio).",
+          "serve": {
+            "kv_cache_tokens": 2097152,
+            "kv_dtype": "bf16",
+            "max_model_len": 1048576,
+            "slots": 8
+          }
         }
       ],
       "serve": {
@@ -775,5 +900,5 @@
       ]
     }
   },
-  "schema": "2.0.0"
+  "schema": "2.0.1"
 }

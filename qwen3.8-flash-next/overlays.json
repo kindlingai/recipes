@@ -52,6 +52,20 @@
               "size": {
                 "device_bytes": 17525921796
               }
+            },
+            {
+              "for": {
+                "memory_gb": 32,
+                "nodes": 4,
+                "variant": "bit300"
+              },
+              "note": "kindlingai/recipes@816240c (4x V100 32 GB).",
+              "serve": {
+                "kv_cache_tokens": 262144,
+                "kv_dtype": "fp8",
+                "max_model_len": 262144,
+                "slots": 1
+              }
             }
           ],
           "source": "hand",
@@ -62,5 +76,5 @@
       "status": "stable"
     }
   },
-  "schema": "2.0.0"
+  "schema": "2.0.1"
 }

@@ -266,6 +266,20 @@
                   "size": {
                     "device_bytes": 120000000000
                   }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 4,
+                    "variant": "native"
+                  },
+                  "note": "Run ds41-20261221-tessera-native-v0815-bench-01 used 4,913,152 tokens. Rounded down to a 128K step.",
+                  "serve": {
+                    "kv_cache_tokens": 4849664,
+                    "kv_dtype": "nvfp4",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
                 }
               ],
               "serve": {
@@ -280,5 +294,5 @@
       }
     }
   },
-  "schema": "2.0.0"
+  "schema": "2.0.1"
 }

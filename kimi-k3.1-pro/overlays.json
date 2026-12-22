@@ -90,6 +90,28 @@
               "size": {
                 "device_bytes": 72000000000
               }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 4,
+                "variant": "k1"
+              },
+              "note": "kindlingai/recipes@9e8ce8c used 4 sessions on 196,608 tokens. Lowered to a 128K step.",
+              "serve": {
+                "kv_cache_tokens": 131072,
+                "kv_dtype": "int4",
+                "max_model_len": 131072,
+                "slots": 1
+              }
+            },
+            {
+              "default_variant": "k1p5",
+              "for": {
+                "memory_gb": 128,
+                "nodes": 6
+              },
+              "note": "Six Sparks hold the higher-precision weights."
             }
           ],
           "source": "hand",
@@ -98,5 +120,5 @@
       }
     }
   },
-  "schema": "2.0.0"
+  "schema": "2.0.1"
 }

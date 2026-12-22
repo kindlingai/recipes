@@ -120,6 +120,20 @@
               "size": {
                 "device_bytes": 64571956948
               }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 4,
+                "variant": "qh387"
+              },
+              "note": "Run glm53-20261213-kv-c319-fp8 used 8 sessions on 163,840 tokens. Lowered to a 128K step.",
+              "serve": {
+                "kv_cache_tokens": 131072,
+                "kv_dtype": "fp8",
+                "max_model_len": 131072,
+                "slots": 1
+              }
             }
           ],
           "serve": {
@@ -137,5 +151,5 @@
       }
     }
   },
-  "schema": "2.0.0"
+  "schema": "2.0.1"
 }

@@ -2086,6 +2086,22 @@
                 ]
               },
               "note": "RTX PRO 6000 Blackwell (96 GB): sm_120 prefill shapes, 1024 batch rows and spec_len 5, measured with bit350-v3.",
+              "scoped": [
+                {
+                  "for": {
+                    "memory_gb": 96,
+                    "nodes": 1,
+                    "variant": "bit350-v3"
+                  },
+                  "note": "Run hy4-flash-20261215-recipe-pro6000-v080-01.",
+                  "serve": {
+                    "kv_cache_tokens": 3145728,
+                    "kv_dtype": "int4",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                }
+              ],
               "serve": {
                 "max_batch_rows": 1024,
                 "spec_len": 5
@@ -2155,6 +2171,34 @@
                   "size": {
                     "device_bytes": 68020140416
                   }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "k4"
+                  },
+                  "note": "Run hy4-flash-20261222-recipe-spark1x-v0818-01 used 4,253,696 tokens. Rounded down to a 128K step.",
+                  "serve": {
+                    "kv_cache_tokens": 4194304,
+                    "kv_dtype": "int4",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2,
+                    "variant": "k4"
+                  },
+                  "note": "Run hy4-flash-20261222-recipe-spark2x-v0818-01 used 10,446,848 tokens. Rounded down to a 128K step.",
+                  "serve": {
+                    "kv_cache_tokens": 10354688,
+                    "kv_dtype": "int4",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
                 }
               ],
               "source": "hand",
@@ -2193,6 +2237,20 @@
               "weights": {
                 "hf": "kindlingai/Hy4-flash-exlr8-k2-k3-k4@e423a8517d2ea804d40bece8ec4929e6ff7f73b9"
               }
+            },
+            {
+              "for": {
+                "memory_gb": 256,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "note": "Run hy4-flash-20261215-recipe-mac-studio-v080-01 (M5 Ultra).",
+              "serve": {
+                "kv_cache_tokens": 4194304,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
             }
           ],
           "serve": {
@@ -2203,7 +2261,7 @@
           "status": "stable"
         }
       },
-      "schema": "2.0.0"
+      "schema": "2.0.1"
     },
     "inkling-2-mini": {
       "$schema": "../schema/model.v2.json",

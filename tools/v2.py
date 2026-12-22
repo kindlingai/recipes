@@ -25,7 +25,10 @@ SCHEMA_PATH = ROOT / 'schema' / 'model.v2.json'
 INDEX_V2 = ROOT / 'index.v2.json'
 OVERLAYS_V2 = ROOT / 'overlays.v2.json'
 NOT_MODELS = {'tools', 'schema', 'cli', 'template'}
-RESOLVER_SERVE_KEYS = ('max_model_len', 'kv_cache_tokens', 'slots', 'kv_dtype')
+KV_KEYS = ('slots', 'kv_cache_tokens', 'max_model_len', 'kv_dtype')
+KV_STEP = 131072
+SMALL_POOLS = (32768, 65536, 98304)
+STATE_KEYS = ('weights', 'serve', 'config', 'kv')
 SEMVER_RE = re.compile(r'^([0-9]+)\.([0-9]+)\.([0-9]+)\Z')
 MAGNET_URI = re.compile(
     r'^magnet:\?([^\s]*&)?xt=urn:(btmh:1220[0-9a-fA-F]{64}|btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32}))(&[^\s]*)?\Z'
@@ -101,8 +104,8 @@ def merge_patch(base, patch):
     return out
 
 
-def apply_recipe_patch(state, patch, keys=('weights', 'serve')):
-    """Apply a patch dict's `weights` and `serve` tables onto state (matching resolve.js::applyRecipePatch)."""
+def apply_recipe_patch(state, patch, keys=STATE_KEYS):
+    """Apply a patch dict's STATE_KEYS tables onto state (matching resolve.js::applyRecipePatch)."""
     out = {k: copy.deepcopy(state[k]) for k in keys if k in state}
     if not isinstance(patch, dict):
         return out
@@ -458,61 +461,40 @@ def _pos_int(val):
     return False
 
 
+def overlay_targets(variant, chain_nodes):
+    """Every (nodes, fabric) pair the scoped entries along chain_nodes name for variant, plus one node and no fabric."""
+    vname = variant.get('name') if isinstance(variant, dict) else None
+    nodes, fabrics = {1}, {None}
+    for node in chain_nodes:
+        for sp in node.get('scoped') or []:
+            scope = sp.get('for') if isinstance(sp, dict) and isinstance(sp.get('for'), dict) else {}
+            if 'variant' in scope and vname not in _names(scope['variant']):
+                continue
+            nodes.update(int(n) for n in _names(scope.get('nodes')) if _pos_int(n))
+            fabrics.update(f for f in _names(scope.get('fabric')) if isinstance(f, str))
+    return list(itertools.product(sorted(nodes), sorted(fabrics, key=lambda f: f or '')))
+
+
 def node_fabric_targets(variant, chain_nodes):
-    """Return applicable (nodes, fabric) pairs with a valid size for variant along chain_nodes."""
+    """The overlay_targets that engines up to tesserax 0.8.19 offer: they need a size measured at that node count."""
     if not isinstance(variant, dict):
         return [(1, None)]
     vname = variant.get('name')
     size = variant.get('size')
-    # Inline 1x size (positive device_bytes) or evidence-backed variant (no inline size dict) can run at 1x.
     has_1x_size = (size is None) or (isinstance(size, dict) and _pos_int(size.get('device_bytes')))
-    fabrics = {None}
-    multi_nodes = set()
-    scoped_patches = []
-
-    for node in chain_nodes:
-        for sp in node.get('scoped') or []:
-            if not isinstance(sp, dict):
-                continue
-            scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
-            if 'variant' in scope and vname not in _names(scope['variant']):
-                continue
-            scoped_patches.append(sp)
-            for f in _names(scope.get('fabric')):
-                if isinstance(f, str):
-                    fabrics.add(f)
-            for n in _names(scope.get('nodes')):
-                if _pos_int(n) and n > 1:
-                    multi_nodes.add(int(n))
-
-    targets = []
-    sorted_fabrics = sorted(fabrics, key=lambda x: '' if x is None else str(x))
-    for f in sorted_fabrics:
-        if has_1x_size or any(
-            _scope_matches(sp.get('for'), vname, 1, f)
-            and isinstance(sp.get('size'), dict)
-            and _pos_int(sp['size'].get('device_bytes'))
-            for sp in scoped_patches
-        ):
-            targets.append((1, f))
-
-    for n in sorted(multi_nodes):
-        for f in sorted_fabrics:
-            has_mn_size = any(
-                isinstance(sp.get('for'), dict)
-                and 'nodes' in sp['for']
-                and _scope_matches(sp['for'], vname, n, f)
-                and isinstance(sp.get('size'), dict)
-                and _pos_int(sp['size'].get('device_bytes'))
-                for sp in scoped_patches
-            )
-            if has_mn_size:
-                targets.append((n, f))
-
-    return targets
+    sized = [
+        sp['for'] for node in chain_nodes for sp in node.get('scoped') or []
+        if isinstance(sp, dict) and isinstance(sp.get('for'), dict)
+        and isinstance(sp.get('size'), dict) and _pos_int(sp['size'].get('device_bytes'))
+    ]
+    return [
+        (n, f) for n, f in overlay_targets(variant, chain_nodes)
+        if (n == 1 and has_1x_size)
+        or any((n == 1 or 'nodes' in scope) and _scope_matches(scope, vname, n, f) for scope in sized)
+    ]
 
 
-def _scope_matches(scope, variant_name, nodes_val, fabric_val):
+def _scope_matches(scope, variant_name, nodes_val, fabric_val, memory_gb=None):
     if not isinstance(scope, dict):
         return False
     if 'variant' in scope:
@@ -524,7 +506,14 @@ def _scope_matches(scope, variant_name, nodes_val, fabric_val):
     if 'fabric' in scope:
         if fabric_val is None or fabric_val not in _names(scope['fabric']):
             return False
+    if 'memory_gb' in scope:
+        if memory_gb is None or memory_gb < scope['memory_gb']:
+            return False
     return True
+
+
+def _memory_gb(sp):
+    return (sp.get('for') or {}).get('memory_gb', 0) if isinstance(sp, dict) else 0
 
 
 def iter_overlay_paths(overlays_doc):
@@ -623,17 +612,18 @@ def iter_overlay_states(model_doc, overlays_doc):
             if not _node_is_reachable_terminal(last_node, arch_globs, req_arch, forbidden, inherited_gate):
                 continue
             vname = v.get('name') if isinstance(v, dict) else None
-            targets = node_fabric_targets(v, chain_nodes)
+            targets = overlay_targets(v, chain_nodes)
             distinct_nodes = {n for n, _ in targets}
-            for n_val, f_val in targets:
+            memory = sorted({_memory_gb(sp) for pn in chain_nodes for sp in pn.get('scoped') or []} | {0})
+            for (n_val, f_val), mem in itertools.product(targets, memory):
                 st = base_st
                 matched_scoped = []
                 for p_path, pn in chain:
                     st = apply_recipe_patch(st, pn)
-                    for si, sp in enumerate(pn.get('scoped') or []):
+                    for si, sp in sorted(enumerate(pn.get('scoped') or []), key=lambda e: _memory_gb(e[1])):
                         if not isinstance(sp, dict):
                             continue
-                        if _scope_matches(sp.get('for'), vname, n_val, f_val):
+                        if _scope_matches(sp.get('for'), vname, n_val, f_val, mem):
                             st = apply_recipe_patch(st, sp)
                             if p_path == last_path:
                                 matched_scoped.append(si)
@@ -642,12 +632,59 @@ def iter_overlay_states(model_doc, overlays_doc):
                     scope_desc.append(f'nodes={n_val}')
                 if f_val is not None:
                     scope_desc.append(f'fabric={f_val}')
+                if mem:
+                    scope_desc.append(f'memory_gb={mem}')
                 where = f'{last_path}.scoped[{matched_scoped[-1]}]' if matched_scoped else last_path
                 suffix = f' ({base_label}' + (f', {", ".join(scope_desc)}' if scope_desc else '') + ')'
                 yield f'{where}{suffix}', st
 
 
-def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepers=None, engine=None):
+def _kv_problems(state, meta):
+    """Rule 8: why the KV settings a merged recipe states are not publishable."""
+    serve = state.get('serve') or {}
+    if 'kv_cache_tokens' not in serve:
+        return []
+    missing = [k for k in KV_KEYS if k not in serve]
+    if missing:
+        return [f'serve states kv_cache_tokens without {", ".join(missing)}']
+    native = meta.get('native_max_model_len')
+    if native is None:
+        return ['serve states kv_cache_tokens, but the model has no native_max_model_len']
+    slots, pool, length = serve['slots'], serve['kv_cache_tokens'], serve['max_model_len']
+    share = pool // slots
+    max_slots = (state.get('kv') or {}).get('max_slots', slots)
+    problems = []
+    if pool % KV_STEP and pool != slots * native and not (slots == 1 and pool in SMALL_POOLS):
+        problems.append(
+            f'kv_cache_tokens {pool} is not a multiple of {KV_STEP}, slots * native_max_model_len, '
+            f'or one of {", ".join(map(str, SMALL_POOLS))} with one slot'
+        )
+    if slots > 1 and share < min(KV_STEP, native):
+        problems.append(f'{slots} slots on kv_cache_tokens {pool} get {share} tokens each, below {min(KV_STEP, native)}')
+    if length > min(native, pool):
+        problems.append(f'max_model_len {length} exceeds native_max_model_len {native} or kv_cache_tokens {pool}')
+    if max_slots < slots:
+        problems.append(f'kv.max_slots {max_slots} is below slots {slots}')
+    if min(share, length) < KV_STEP and 'context_exception' not in meta:
+        problems.append(f'one session gets {min(share, length)} tokens, below {KV_STEP}, without a model.context_exception')
+    return problems
+
+
+def _check_states(states, meta):
+    """Problems with merged recipes, from (label, state) pairs: live rules (tessera live::check), and Rule 8 given meta."""
+    problems = {}
+    for label, state in states:
+        weights = state.get('weights') if isinstance(state.get('weights'), dict) else {}
+        why = _live_problem(state.get('serve'), weights.get('extra'))
+        if why:
+            problems[f'{label}: {why}'] = f'{label}: {why}'
+        # One bad entry reaches many variant and component combinations: report it once.
+        for why in _kv_problems(state, meta) if meta else ():
+            problems.setdefault((label.split(' (')[0].split('+')[0], why), f'{label}: {why}')
+    return list(problems.values())
+
+
+def check_model_doc(doc, validator, schema_version, gatekeepers=None, engine=None):
     """Validate one model.json document against schema + cross-field + security rules."""
     problems = [
         f'{"/".join(str(p) for p in e.absolute_path) or "(root)"}: {e.message}'
@@ -700,48 +737,6 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
         cn = c['name']
         for r in c.get('ladder') or []:
             _check_patch_security(r, f'components.{cn}.ladder.{r["name"]}', engine, problems)
-
-    # Rule 3: every non-retired variant has a size or an evidence file, never both,
-    # and the same holds for a component rung that takes memory.
-    ev_dir = Path(evidence_dir) if evidence_dir else None
-    ev_files = (
-        sorted(p.name for p in ev_dir.iterdir() if p.is_file() and p.name.endswith('.json'))
-        if (ev_dir and ev_dir.is_dir())
-        else []
-    )
-    all_ev_prefixes = (
-        {v['name'] + '.' for v in variants}
-        | {f'{c["name"]}.{r["name"]}.' for c in components for r in (c.get('ladder') or [])}
-    )
-
-    def _has_evidence(name):
-        prefix = name + '.'
-        longer = [p for p in all_ev_prefixes if len(p) > len(prefix) and p.startswith(prefix)]
-        for fn in ev_files:
-            if fn.startswith(prefix) and not any(fn.startswith(lp) for lp in longer):
-                return True
-        return False
-
-    for v in variants:
-        if v.get('status') == 'retired':
-            continue
-        has_size = 'size' in v
-        has_ev = _has_evidence(v['name'])
-        if has_size and has_ev:
-            problems.append(f'variants.{v["name"]}: has both inline size and evidence file(s)')
-        elif not has_size and not has_ev:
-            problems.append(f'variants.{v["name"]}: non-retired variant needs size or evidence file')
-
-    for c in components:
-        cn = c['name']
-        for r in c.get('ladder') or []:
-            rn = r['name']
-            has_size = 'size' in r
-            has_ev = _has_evidence(f'{cn}.{rn}')
-            if has_size and has_ev:
-                problems.append(f'components.{cn}.ladder.{rn}: has both inline size and evidence file(s)')
-            elif not has_size and not has_ev:
-                problems.append(f'components.{cn}.ladder.{rn}: component rung needs size or evidence file')
 
     # Rule 4: kv ladder/opt_in disjoint, all dtypes have bytes_per_token, min_kv in ladder
     kv = doc.get('kv')
@@ -804,100 +799,48 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
     if exc and gatekeepers is not None and 'approved_by' in exc and exc['approved_by'] not in gatekeepers:
         problems.append(f'model.context_exception.approved_by: {exc["approved_by"]} is not a recipe gatekeeper')
 
-    # Effective-recipe live rules (tessera live::check) across base -> variant -> applicable component rungs
-    seen_live = set()
-    for _, label, state in iter_model_states(doc):
-        weights = state.get('weights') if isinstance(state.get('weights'), dict) else {}
-        why = _live_problem(state.get('serve'), weights.get('extra'))
-        if why:
-            msg = f'{label}: {why}'
-            if msg not in seen_live:
-                seen_live.add(msg)
-                problems.append(msg)
-
-    return problems
+    # Merged-recipe rules across base -> variant -> applicable component rungs
+    return problems + _check_states(((label, st) for _, label, st in iter_model_states(doc)), model_meta)
 
 
-def _check_pins_and_defaults(doc, model_doc):
-    """Rules 11 to 13: `default_variant` and `tested` in an overlay document, against a schema-valid model.
-
-    A pin's kv_dtype is checked with Rule 4, which knows the effective kv table of every reachable path.
-    """
+def _check_defaults_and_rungs(doc, model_doc):
+    """Rules 11 and 12: `default_variant` and `rungs` in an overlay document, against a schema-valid model."""
     problems = []
-    meta = model_doc['model']
-    native = meta.get('native_max_model_len')
     variants = {v['name']: v for v in model_doc['variants']}
+    components = {c['name']: c for c in model_doc.get('components') or []}
 
-    def check_variant(where, name, backend, arch_globs, forbidden):
-        if name not in variants:
-            problems.append(f'{where}: unknown variant {name!r}')
-        elif variants[name].get('status') == 'retired':
-            problems.append(f'{where}: retired variant {name!r}')
-        elif not _variant_matches_node(variants[name], backend, arch_globs, forbidden):
-            problems.append(f'{where}: variant {name!r} cannot run here')
-
-    def check_pin(where, scope, pin):
-        name = pin['variant']
-        if 'variant' in scope and name not in _names(scope['variant']):
-            problems.append(f'{where}.variant: {name!r} is not in for.variant')
-        pinned = pin.get('components') or {}
-        applicable = {
-            c['name']: c for c in model_doc.get('components') or [] if 'for' not in c or name in _names(c['for']['variant'])
-        }
-        for cn in sorted(applicable.keys() - pinned.keys()):
-            problems.append(f'{where}.components: missing component {cn!r}')
-        for cn, rung in sorted(pinned.items()):
-            if cn not in applicable:
-                problems.append(f'{where}.components.{cn}: component does not apply to variant {name!r}')
-            elif rung == 'none':
-                if applicable[cn].get('required'):
-                    problems.append(f'{where}.components.{cn}: required component cannot be "none"')
-            elif rung not in [r['name'] for r in applicable[cn]['ladder']]:
-                problems.append(f'{where}.components.{cn}: unknown rung {rung!r}')
-        slots, pool, max_len = pin['slots'], pin['kv_cache_tokens'], pin['max_model_len']
-        if slots > meta.get('max_slots', 16):
-            problems.append(f'{where}.slots: {slots} exceeds model.max_slots')
-        if max_len > min(native, pool):
-            problems.append(f'{where}.max_model_len: {max_len} exceeds native_max_model_len or kv_cache_tokens')
-        if pool > slots * native:
-            problems.append(f'{where}.kv_cache_tokens: {pool} exceeds slots * native_max_model_len')
-        if min(max_len, pool // slots) < min(meta.get('min_context', 131072), native):
-            problems.append(f'{where}: one session gets {min(max_len, pool // slots)} tokens, below min_context')
-
-    used = set()
     for backend, arch_globs, chain, forbidden in iter_overlay_paths(doc):
         path, node = chain[-1]
-        if 'default_variant' in node:
-            used.add('default_variant')
-            check_variant(f'{path}.default_variant', node['default_variant'], backend, arch_globs, forbidden)
-        for i, sp in enumerate(node.get('scoped') or []):
-            if 'tested' not in sp:
-                continue
-            used.add('tested')
-            where = f'{path}.scoped[{i}].tested'
-            check_variant(f'{where}.variant', sp['tested']['variant'], backend, arch_globs, forbidden)
-            if 'kv' in model_doc:
-                check_pin(where, sp['for'], sp['tested'])
-            else:
-                problems.append(f'{where}: model has no kv table')
-    if used and parse_semver(doc['schema']) < (2, 1, 0):
-        problems.append(f'schema: {doc["schema"]} is below 2.1.0, required by {", ".join(sorted(used))}')
+        entries = [(path, node)] + [(f'{path}.scoped[{i}]', sp) for i, sp in enumerate(node.get('scoped') or [])]
+        for where, entry in entries:
+            name = entry.get('default_variant')
+            if name is None:
+                pass
+            elif name not in variants:
+                problems.append(f'{where}.default_variant: unknown variant {name!r}')
+            elif variants[name].get('status') == 'retired':
+                problems.append(f'{where}.default_variant: retired variant {name!r}')
+            elif not _variant_matches_node(variants[name], backend, arch_globs, forbidden):
+                problems.append(f'{where}.default_variant: variant {name!r} cannot run here')
+            for cn, rung in (entry.get('rungs') or {}).items():
+                comp = components.get(cn)
+                if comp is None:
+                    problems.append(f'{where}.rungs.{cn}: unknown component {cn!r}')
+                    continue
+                if rung not in [r['name'] for r in comp['ladder']]:
+                    problems.append(f'{where}.rungs.{cn}: unknown rung {rung!r}')
+                for vn in _names(entry['for'].get('variant')):
+                    if 'for' in comp and vn not in _names(comp['for']['variant']):
+                        problems.append(f'{where}.rungs.{cn}: component does not apply to variant {vn!r}')
     return problems
 
 
 def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, base_gate, variants, variant_names,
-                       component_rungs, has_kv, base_kv, engine, problems):
+                       component_rungs, base_kv, engine, problems):
     # Security checks on overlay node
     _check_patch_security(node, path, engine, problems)
 
-    # Rule 8: no resolver-owned serve knobs when model has kv
-    if has_kv:
-        serve = node.get('serve') or {}
-        for k in RESOLVER_SERVE_KEYS:
-            if k in serve:
-                problems.append(f'{path}.serve.{k}: resolver owns {k} when model has a kv table')
-
-    # Rule 5, 8, and security checks on scoped patches
+    # Rule 5 and security checks on scoped patches
     scoped = node.get('scoped') or []
     for idx, sp in enumerate(scoped):
         sp_path = f'{path}.scoped[{idx}]'
@@ -905,11 +848,6 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
         for vn in _names((sp.get('for') or {}).get('variant')):
             if variant_names and vn not in variant_names:
                 problems.append(f'{sp_path}.for.variant: unknown variant {vn!r}')
-        if has_kv:
-            serve = sp.get('serve') or {}
-            for k in RESOLVER_SERVE_KEYS:
-                if k in serve:
-                    problems.append(f'{sp_path}.serve.{k}: resolver owns {k} when model has a kv table')
         for comp_name, rung_map in (sp.get('components') or {}).items():
             if component_rungs is not None and comp_name not in component_rungs:
                 problems.append(f'{sp_path}.components.{comp_name}: unknown component {comp_name!r}')
@@ -923,11 +861,8 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
                 if not isinstance(rung_patch, dict):
                     continue
                 _check_patch_security(rung_patch, rp_path, engine, problems)
-                if has_kv:
-                    rserve = rung_patch.get('serve') or {}
-                    for k in RESOLVER_SERVE_KEYS:
-                        if k in rserve:
-                            problems.append(f'{rp_path}.serve.{k}: resolver owns {k} when model has a kv table')
+                if 'kv_cache_tokens' in (rung_patch.get('serve') or {}):
+                    problems.append(f'{rp_path}.serve.kv_cache_tokens: state KV in the entry\'s own serve table')
 
     # Rule 4 (accumulated effective kv across unscoped and scoped patches along cur_path_nodes,
     # validated at every reachable terminal state including inherited version gates)
@@ -938,11 +873,7 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
         bool(pn.get('kv')) or any(bool(sp.get('kv')) for sp in (pn.get('scoped') or []) if isinstance(sp, dict))
         for _, pn in path_nodes
     )
-    pins = [
-        (f'{p}.scoped[{i}].tested', sp['for'], sp['tested'])
-        for p, pn in cur_path_nodes for i, sp in enumerate(pn.get('scoped') or []) if has_kv and 'tested' in sp
-    ]
-    if path_touches_kv or pins:
+    if path_touches_kv:
         chain_gates = [pn.get('min_tesserax') for pn in chain_only]
         applicable = [
             v for v in variants
@@ -966,7 +897,7 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
             inherited_gate = _max_gate_ver(base_gate, var_gate, *chain_gates)
             if not _node_is_reachable_terminal(node, arch_globs, req_arch, forbidden, inherited_gate):
                 continue
-            for n_val, f_val in node_fabric_targets(v, chain_only):
+            for n_val, f_val in overlay_targets(v, chain_only):
                 eff = _apply_kv_patch(base_kv, None)
                 last_kv_where = None
                 ladder_overridden = False
@@ -986,14 +917,6 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
                             last_kv_where = f'{p_path}.scoped[{si}]'
                             if 'ladder' in skv:
                                 ladder_overridden = True
-                for where, scope, pin in pins:
-                    if pin['variant'] != vname or not _scope_matches(scope, vname, n_val, f_val):
-                        continue
-                    allowed = eff['ladder']
-                    if vmin_kv in allowed:
-                        allowed = allowed[:allowed.index(vmin_kv) + 1]
-                    if pin['kv_dtype'] not in allowed:
-                        emit(f'{where}.kv_dtype: the resolver may not pick {pin["kv_dtype"]!r} for {vname!r} on {path} ({allowed})')
                 if last_kv_where is None:
                     continue
                 ov = set(eff['ladder']) & set(eff['opt_in'])
@@ -1019,7 +942,7 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
         higher = tuple(s for s in keys if s != k and _outranks_glob(s, k))
         _walk_overlay_node(
             child, f'{path}.overlays.{k}', backend, arch_globs + (k,), cur_path_nodes,
-            forbidden + higher, base_gate, variants, variant_names, component_rungs, has_kv, base_kv, engine, problems,
+            forbidden + higher, base_gate, variants, variant_names, component_rungs, base_kv, engine, problems,
         )
 
 
@@ -1072,23 +995,16 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
     for backend, node in (doc.get('overlays') or {}).items():
         _walk_overlay_node(
             node, f'overlays.{backend}', backend, (), [], (), base_gate,
-            variants, variant_names, component_rungs, has_kv, base_kv, engine, problems,
+            variants, variant_names, component_rungs, base_kv, engine, problems,
         )
 
-    if validator.is_valid(mdoc):
-        problems += _check_pins_and_defaults(doc, mdoc)
+    model_ok = validator.is_valid(mdoc)
+    if model_ok:
+        problems += _check_defaults_and_rungs(doc, mdoc)
 
-    # Effective-recipe live rules (tessera live::check) across model -> overlay path + matching scoped patches
+    # Merged-recipe rules across model -> overlay path + matching scoped patches
     if mdoc:
-        seen_live = set()
-        for label, state in iter_overlay_states(mdoc, doc):
-            weights = state.get('weights') if isinstance(state.get('weights'), dict) else {}
-            why = _live_problem(state.get('serve'), weights.get('extra'))
-            if why:
-                msg = f'{label}: {why}'
-                if msg not in seen_live:
-                    seen_live.add(msg)
-                    problems.append(msg)
+        problems += _check_states(iter_overlay_states(mdoc, doc), mmeta if model_ok else None)
 
     return problems
 
@@ -1229,50 +1145,23 @@ def check_overlay_warnings(doc, model_doc):
     for backend, arch_globs, chain, forbidden in all_paths:
         path_str, node = chain[-1]
         chain_nodes = [pn for _, pn in chain]
-        depth = len(chain)
-        sub_paths = [
-            p for p in all_paths
-            if len(p[2]) >= depth and p[2][depth - 1][0] == path_str
-        ]
         any_active_matches = (not variants) or any(
             v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs, forbidden)
             for v in variants
         )
 
-        # (a) Dead scoped patches (check variant, node count, and fabric reachability across descendants)
+        # (a) Dead scoped patches
         for si, sp in enumerate(node.get('scoped') or []):
             if not isinstance(sp, dict):
                 continue
             scope = sp.get('for') if isinstance(sp.get('for'), dict) else {}
             vnames = _names(scope.get('variant'))
-            has_nf_scope = 'nodes' in scope or 'fabric' in scope
-
-            def _nf_reachable(variant_obj):
-                v_id = variant_obj['name'] if isinstance(variant_obj, dict) else None
-                for sb, sag, schain, sforb in sub_paths:
-                    if variant_obj is not None and not _variant_matches_node(variant_obj, sb, sag, sforb):
-                        continue
-                    targets = node_fabric_targets(variant_obj, [pn for _, pn in schain]) if variant_obj is not None else [(1, None)]
-                    if any(_scope_matches(scope, v_id, n_val, f_val) for n_val, f_val in targets):
-                        return True
-                return False
-
-            def _nf_label():
-                parts = []
-                if 'nodes' in scope:
-                    parts.append(f'nodes={scope["nodes"]!r}')
-                if 'fabric' in scope:
-                    parts.append(f'fabric={scope["fabric"]!r}')
-                return f'no matching size for {", ".join(parts)}'
-
             if vnames:
                 known = [vn for vn in vnames if vn in variant_map]
                 dead = []
                 for vn in known:
                     v_obj = variant_map[vn]
                     why = _variant_dead_reason(v_obj, backend, arch_globs, forbidden)
-                    if why is None and has_nf_scope and not _nf_reachable(v_obj):
-                        why = _nf_label()
                     if why:
                         dead.append(f'{vn!r} ({why})')
                 if dead:
@@ -1290,15 +1179,6 @@ def check_overlay_warnings(doc, model_doc):
                 warnings.append(
                     f'{path_str}.scoped[{si}]: dead scoped patch; no active variant can match on {path_str}'
                 )
-            elif has_nf_scope:
-                cand_vs = [
-                    v for v in variants
-                    if v.get('status') != 'retired' and _variant_matches_node(v, backend, arch_globs, forbidden)
-                ] if variants else [None]
-                if not any(_nf_reachable(v) for v in cand_vs):
-                    warnings.append(
-                        f'{path_str}.scoped[{si}]: dead scoped patch; {_nf_label()} on {path_str}'
-                    )
 
         # (b) lower.shape / draft.lower.shape parent-truncation footgun (reachable branches only)
         for field_label, keys in _SHAPE_FIELDS:
@@ -1311,7 +1191,7 @@ def check_overlay_warnings(doc, model_doc):
 
             for v, init_shape in matching_states:
                 vname = v.get('name') if isinstance(v, dict) else None
-                targets = node_fabric_targets(v, chain_nodes) if v is not None else [(1, None)]
+                targets = overlay_targets(v, chain_nodes) if v is not None else [(1, None)]
                 for n_val, f_val in targets:
                     cur = init_shape
                     for p_path, pn in chain:
@@ -1357,7 +1237,7 @@ def collect_v2(root=None, engine=None):
             mdoc = None
             bad = [f'not JSON: {e}']
         else:
-            bad = check_model_doc(mdoc, validator, schema_version, evidence_dir=mf.parent / 'evidence', engine=engine)
+            bad = check_model_doc(mdoc, validator, schema_version, engine=engine)
             problems += [f'{slug}/model.json: {b}' for b in bad]
             if not bad:
                 mid = mdoc['model']['id']

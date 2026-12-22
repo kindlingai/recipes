@@ -24,9 +24,14 @@ SAMPLE_CLI_JSON = {
     'recipe': {
         'remote_allow': [
             'guided',
+            'kv_cache_tokens',
+            'kv_dtype',
             'manifest',
+            'max_model_len',
+            'mtp',
             'reuse_prefix',
             'served_model_name',
+            'slots',
             'task',
             'voc_strides',
             'weight_dtype',

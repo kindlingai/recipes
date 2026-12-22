@@ -6,8 +6,9 @@
 Without DIRs, checks every v2 model folder (<model>/model.json + optional <model>/overlays.json).
 Never sends Authorization / HF_TOKEN so private weights fail immediately (HTTP 401/403 or API private flag),
 and force-pushed or missing SHAs fail immediately (HTTP 404). Verifies `bool(hf.gated) == bool(model.gated)` so
-ungated models never point at gated HF repos and gated models declare `model.gated: true`. Retries transient
-429/5xx/network errors. Peer-to-peer-only weights (`weights.magnet` without `weights.hf`) have their magnet URI
+ungated models never point at gated HF repos and gated models declare `model.gated: true`. Warns when a chat model's
+weights repo has no generation_config.json and the recipe sets no sampling defaults (tesserax then samples greedily).
+Retries transient 429/5xx/network errors. Peer-to-peer-only weights (`weights.magnet` without `weights.hf`) have their magnet URI
 syntax validated and skip Hugging Face API checks.
 """
 import argparse
@@ -78,7 +79,7 @@ def _iter_raw_weights_patches(mdoc, odoc):
 
 
 def collect_checks(rel, root=None):
-    """Extract (file_name, where, repo, sha, manifest, weight_file, is_extra, model_gated) checks from one v2 model."""
+    """Extract (file_name, where, repo, sha, manifest, weight_file, is_extra, model_gated, no_sampling) checks from one v2 model."""
     base = Path(root) if root is not None else ROOT
     d = base / rel
     mf = d / 'model.json'
@@ -109,22 +110,24 @@ def collect_checks(rel, root=None):
             add_error('overlays.json', f'overlays.json does not parse: {e}')
             odoc = None
 
-    model_gated = bool((mdoc.get('model') or {}).get('gated')) if isinstance(mdoc.get('model'), dict) else False
+    meta = mdoc['model'] if isinstance(mdoc.get('model'), dict) else {}
+    model_gated = bool(meta.get('gated'))
+    generates = meta.get('workload') in ('llm', 'live')
     checks = []
     seen_checks = set()
     covered_refs = set()
 
-    def add_ref(doc_name, where, ref, manifest=None, weight_file=None, is_extra=False):
+    def add_ref(doc_name, where, ref, manifest=None, weight_file=None, is_extra=False, no_sampling=False):
         if not isinstance(ref, str) or not HF_PIN.match(ref):
             add_error(doc_name, f'`{where}` ({ref!r}) is not pinned as `<owner>/<repo>@<40 hex commit>`')
             return
         repo, sha = ref.split('@', 1)
         covered_refs.add((repo, sha))
-        dedup = (repo, sha, manifest, weight_file, is_extra, model_gated)
+        dedup = (repo, sha, manifest, weight_file, is_extra, model_gated, no_sampling)
         if dedup in seen_checks:
             return
         seen_checks.add(dedup)
-        checks.append((doc_name, where, repo, sha, manifest, weight_file, is_extra, model_gated))
+        checks.append((doc_name, where, *dedup))
 
     def check_p2p_fields(doc_name, weights, prefix):
         if not isinstance(weights, dict):
@@ -154,7 +157,15 @@ def collect_checks(rel, root=None):
         manifest = serve.get('manifest') if isinstance(serve.get('manifest'), str) else None
         weight_file = weights.get('file') if isinstance(weights.get('file'), str) else None
         if 'hf' in weights:
-            add_ref(doc_name, f'{where}.weights.hf', weights['hf'], manifest=manifest, weight_file=weight_file)
+            no_sampling = (
+                generates
+                and 'generation_config.json' not in (state.get('config') or {})
+                and serve.get('sampling_defaults') != 'greedy'
+            )
+            add_ref(
+                doc_name, f'{where}.weights.hf', weights['hf'], manifest=manifest, weight_file=weight_file,
+                no_sampling=no_sampling,
+            )
         extra = weights.get('extra')
         if isinstance(extra, dict):
             for k, ref in sorted(extra.items()):
@@ -272,8 +283,11 @@ def verify_siblings(where, repo, sha, siblings, hf_gated=False, model_gated=Fals
     return errors
 
 
-def check_dirs(dirs, root=None, workers=4, fetcher=None):
-    """Check all given v2 model directories; return ([(file_rel, error_message)], n_unique_refs)."""
+def check_dirs(dirs, root=None, workers=4, fetcher=None, warnings=None):
+    """Check all given v2 model directories; return ([(file_rel, error_message)], n_unique_refs).
+
+    Appends (file_rel, message) to `warnings` when given.
+    """
     base = Path(root) if root is not None else ROOT
     fetch = fetcher or fetch_repo
     all_checks = []
@@ -298,7 +312,8 @@ def check_dirs(dirs, root=None, workers=4, fetcher=None):
                 except Exception as e:  # noqa: BLE001
                     results[key] = (None, str(e))
 
-    for rel, doc_name, where, repo, sha, manifest, weight_file, is_extra, model_gated in all_checks:
+    warned = set()
+    for rel, doc_name, where, repo, sha, manifest, weight_file, is_extra, model_gated, no_sampling in all_checks:
         info, fetch_err = results[(repo, sha)]
         if fetch_err:
             errors.append((f'{rel}/{doc_name}', f'`{where}`: {fetch_err}'))
@@ -309,6 +324,16 @@ def check_dirs(dirs, root=None, workers=4, fetcher=None):
                 manifest=manifest, file_name=weight_file, is_extra=is_extra,
             ):
                 errors.append((f'{rel}/{doc_name}', err))
+            if (
+                warnings is not None and no_sampling and 'generation_config.json' not in siblings
+                and (rel, repo, sha) not in warned
+            ):
+                warned.add((rel, repo, sha))
+                warnings.append((
+                    f'{rel}/{doc_name}',
+                    f'`{where}` ({repo}@{sha}): repository has no generation_config.json and the recipe sets no '
+                    'config."generation_config.json", so tesserax samples greedily',
+                ))
 
     return errors, len(unique_refs)
 
@@ -320,7 +345,10 @@ def main():
     args = ap.parse_args()
 
     dirs = args.dirs or v2.model_dirs(ROOT)
-    errors, n_refs = check_dirs(dirs, root=ROOT, workers=args.workers)
+    warnings = []
+    errors, n_refs = check_dirs(dirs, root=ROOT, workers=args.workers, warnings=warnings)
+    for file_rel, msg in warnings:
+        print(f'::warning file={file_rel}::{msg}')
     for file_rel, err in errors:
         print(f'::error file={file_rel}::{err}')
     print(f'check_hf_pins: {len(dirs)} model(s), {n_refs} unique HF pin(s), {len(errors)} error(s)')

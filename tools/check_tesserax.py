@@ -225,13 +225,14 @@ def check_dir(binary, rel, root=None, env=None, bin_version=None):
             )
             if not resolved_ok:
                 notes = parsed.get('notes') if isinstance(parsed.get('notes'), list) else []
-                gated_upgrade = any(
+                # Engines up to 0.8.19 do not offer a variant without a measured size.
+                not_offered = any(
                     isinstance(n, dict)
-                    and n.get('kind') == 'upgrade_tesserax'
+                    and n.get('kind') in ('upgrade_tesserax', 'missing_size')
                     and n.get('variant') == require_variant
                     for n in notes
                 )
-                if not gated_upgrade:
+                if not not_offered:
                     got_var = chosen.get('variant') if isinstance(chosen, dict) else None
                     errors.append(
                         f'tesserax ({label}) did not resolve variant {require_variant!r} '

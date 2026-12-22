@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate schema v2 model.json and overlays.json files and assemble index.v2.json / overlays.v2.json.
 
-Implements JSON Schema Draft 2020-12 validation against schema/model.v2.json, all 10 cross-field
+Implements JSON Schema Draft 2020-12 validation against schema/model.v2.json, all cross-field
 rules documented in schema/model.v2.json's $comment, and tessera's shared-recipe security rules
 ([serve] allowlist / value-checked knobs and [weights.extra]/[weights.extra_magnets] companions
 read from tessera's cli.json via tools/vocab.py).
@@ -818,6 +818,73 @@ def check_model_doc(doc, validator, schema_version, evidence_dir=None, gatekeepe
     return problems
 
 
+def _check_pins_and_defaults(doc, model_doc):
+    """Rules 11 to 13: `default_variant` and `tested` in an overlay document, against a schema-valid model.
+
+    A pin's kv_dtype is checked with Rule 4, which knows the effective kv table of every reachable path.
+    """
+    problems = []
+    meta = model_doc['model']
+    native = meta.get('native_max_model_len')
+    variants = {v['name']: v for v in model_doc['variants']}
+
+    def check_variant(where, name, backend, arch_globs, forbidden):
+        if name not in variants:
+            problems.append(f'{where}: unknown variant {name!r}')
+        elif variants[name].get('status') == 'retired':
+            problems.append(f'{where}: retired variant {name!r}')
+        elif not _variant_matches_node(variants[name], backend, arch_globs, forbidden):
+            problems.append(f'{where}: variant {name!r} cannot run here')
+
+    def check_pin(where, scope, pin):
+        name = pin['variant']
+        if 'variant' in scope and name not in _names(scope['variant']):
+            problems.append(f'{where}.variant: {name!r} is not in for.variant')
+        pinned = pin.get('components') or {}
+        applicable = {
+            c['name']: c for c in model_doc.get('components') or [] if 'for' not in c or name in _names(c['for']['variant'])
+        }
+        for cn in sorted(applicable.keys() - pinned.keys()):
+            problems.append(f'{where}.components: missing component {cn!r}')
+        for cn, rung in sorted(pinned.items()):
+            if cn not in applicable:
+                problems.append(f'{where}.components.{cn}: component does not apply to variant {name!r}')
+            elif rung == 'none':
+                if applicable[cn].get('required'):
+                    problems.append(f'{where}.components.{cn}: required component cannot be "none"')
+            elif rung not in [r['name'] for r in applicable[cn]['ladder']]:
+                problems.append(f'{where}.components.{cn}: unknown rung {rung!r}')
+        slots, pool, max_len = pin['slots'], pin['kv_cache_tokens'], pin['max_model_len']
+        if slots > meta.get('max_slots', 16):
+            problems.append(f'{where}.slots: {slots} exceeds model.max_slots')
+        if max_len > min(native, pool):
+            problems.append(f'{where}.max_model_len: {max_len} exceeds native_max_model_len or kv_cache_tokens')
+        if pool > slots * native:
+            problems.append(f'{where}.kv_cache_tokens: {pool} exceeds slots * native_max_model_len')
+        if min(max_len, pool // slots) < min(meta.get('min_context', 131072), native):
+            problems.append(f'{where}: one session gets {min(max_len, pool // slots)} tokens, below min_context')
+
+    used = set()
+    for backend, arch_globs, chain, forbidden in iter_overlay_paths(doc):
+        path, node = chain[-1]
+        if 'default_variant' in node:
+            used.add('default_variant')
+            check_variant(f'{path}.default_variant', node['default_variant'], backend, arch_globs, forbidden)
+        for i, sp in enumerate(node.get('scoped') or []):
+            if 'tested' not in sp:
+                continue
+            used.add('tested')
+            where = f'{path}.scoped[{i}].tested'
+            check_variant(f'{where}.variant', sp['tested']['variant'], backend, arch_globs, forbidden)
+            if 'kv' in model_doc:
+                check_pin(where, sp['for'], sp['tested'])
+            else:
+                problems.append(f'{where}: model has no kv table')
+    if used and parse_semver(doc['schema']) < (2, 1, 0):
+        problems.append(f'schema: {doc["schema"]} is below 2.1.0, required by {", ".join(sorted(used))}')
+    return problems
+
+
 def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, base_gate, variants, variant_names,
                        component_rungs, has_kv, base_kv, engine, problems):
     # Security checks on overlay node
@@ -871,7 +938,11 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
         bool(pn.get('kv')) or any(bool(sp.get('kv')) for sp in (pn.get('scoped') or []) if isinstance(sp, dict))
         for _, pn in path_nodes
     )
-    if path_touches_kv:
+    pins = [
+        (f'{p}.scoped[{i}].tested', sp['for'], sp['tested'])
+        for p, pn in cur_path_nodes for i, sp in enumerate(pn.get('scoped') or []) if has_kv and 'tested' in sp
+    ]
+    if path_touches_kv or pins:
         chain_gates = [pn.get('min_tesserax') for pn in chain_only]
         applicable = [
             v for v in variants
@@ -915,6 +986,14 @@ def _walk_overlay_node(node, path, backend, arch_globs, path_nodes, forbidden, b
                             last_kv_where = f'{p_path}.scoped[{si}]'
                             if 'ladder' in skv:
                                 ladder_overridden = True
+                for where, scope, pin in pins:
+                    if pin['variant'] != vname or not _scope_matches(scope, vname, n_val, f_val):
+                        continue
+                    allowed = eff['ladder']
+                    if vmin_kv in allowed:
+                        allowed = allowed[:allowed.index(vmin_kv) + 1]
+                    if pin['kv_dtype'] not in allowed:
+                        emit(f'{where}.kv_dtype: the resolver may not pick {pin["kv_dtype"]!r} for {vname!r} on {path} ({allowed})')
                 if last_kv_where is None:
                     continue
                 ov = set(eff['ladder']) & set(eff['opt_in'])
@@ -995,6 +1074,9 @@ def check_overlays_doc(doc, model_doc, validator, schema_version, engine=None):
             node, f'overlays.{backend}', backend, (), [], (), base_gate,
             variants, variant_names, component_rungs, has_kv, base_kv, engine, problems,
         )
+
+    if validator.is_valid(mdoc):
+        problems += _check_pins_and_defaults(doc, mdoc)
 
     # Effective-recipe live rules (tessera live::check) across model -> overlay path + matching scoped patches
     if mdoc:

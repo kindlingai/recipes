@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for schema v2 validation and the 10 cross-field lint rules."""
+"""Unit tests for schema v2 validation and the cross-field lint rules."""
 import contextlib
 import copy
 import io
@@ -294,7 +294,7 @@ class V2ValidationTests(unittest.TestCase):
 
     def test_rule10_schema_version_ceiling(self):
         m = valid_model()
-        m['schema'] = '2.1.0'
+        m['schema'] = '2.2.0'
         bad = v2.check_model_doc(m, self.validator, self.schema_ver)
         self.assertTrue(any('higher than schema_version' in p for p in bad), bad)
 
@@ -1198,6 +1198,240 @@ class V2ValidationTests(unittest.TestCase):
         bad_val = copy.deepcopy(m)
         bad_val['model']['capabilities'] = ['telepathy']
         self.assertTrue(v2.check_model_doc(bad_val, self.validator, self.schema_ver, engine=self.engine))
+
+    def test_schema_2_1_default_variant_and_tested_valid(self):
+        m = valid_model()
+        m['variants'].append({
+            'name': 'k4-cuda',
+            'label': 'CUDA-only k4',
+            'requires': {'backend': 'cuda', 'arch': 'sm_12*'},
+            'weights': {'hf': PIN_A},
+            'size': {'device_bytes': 18_000_000_000},
+        })
+        m['components'][1]['for'] = {'variant': ['k4', 'bf16']}
+        o = {
+            'schema': '2.1.0',
+            'kind': 'overlays',
+            'model_id': 'test-model',
+            'overlays': {
+                'cuda': {
+                    'default_variant': 'bf16',
+                    'overlays': {
+                        'sm_12*': {
+                            'default_variant': 'k4-cuda',
+                            'kv': {'opt_in': ['nvfp4'], 'bytes_per_token': {'nvfp4': 6086}},
+                            'overlays': {
+                                'sm_121': {
+                                    'scoped': [
+                                        {
+                                            'for': {'variant': 'k4', 'nodes': 2},
+                                            'size': {'device_bytes': 12_000_000_000},
+                                        },
+                                        {
+                                            'for': {'variant': 'k4', 'nodes': 2},
+                                            'tested': {
+                                                'variant': 'k4',
+                                                'ram_step': 128,
+                                                'min_room_bytes': 113_000_000_000,
+                                                'kv_dtype': 'fp8',
+                                                'slots': 8,
+                                                'kv_cache_tokens': 5_152_768,
+                                                'max_model_len': 1_048_576,
+                                                'components': {'ple': 'bf16', 'speculate': 'dflash2'},
+                                            },
+                                        },
+                                        {
+                                            'for': {'nodes': 1},
+                                            'tested': {
+                                                'variant': 'bf16',
+                                                'ram_step': 96,
+                                                'min_room_bytes': 90_000_000_000,
+                                                'kv_dtype': 'bf16',
+                                                'slots': 2,
+                                                'kv_cache_tokens': 262_144,
+                                                'max_model_len': 262_144,
+                                                'components': {'speculate': 'none'},
+                                            },
+                                        },
+                                        {
+                                            'for': {'variant': 'k4-cuda', 'nodes': 1},
+                                            'tested': {
+                                                'variant': 'k4-cuda',
+                                                'ram_step': 32,
+                                                'min_room_bytes': 28_000_000_000,
+                                                'kv_dtype': 'fp8',
+                                                'slots': 1,
+                                                'kv_cache_tokens': 131_072,
+                                                'max_model_len': 131_072,
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        }
+        self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+        self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+        self.assertEqual(v2.check_overlay_warnings(o, m), [])
+
+    def test_schema_2_1_default_variant_and_tested_rules(self):
+        def base_pair():
+            m = valid_model()
+            m['kv'] = {
+                'ladder': ['bf16', 'fp8', 'int4'],
+                'bytes_per_token': {'bf16': 24344, 'fp8': 12172, 'int4': 6086},
+            }
+            m['variants'].extend([
+                {
+                    'name': 'metal-only',
+                    'label': 'Metal only',
+                    'requires': {'backend': 'metal'},
+                    'weights': {'hf': PIN_A},
+                    'size': {'device_bytes': 20_000_000_000},
+                },
+                {
+                    'name': 'sm120-only',
+                    'label': 'SM120 only',
+                    'requires': {'backend': 'cuda', 'arch': 'sm_120'},
+                    'weights': {'hf': PIN_A},
+                    'size': {'device_bytes': 20_000_000_000},
+                },
+                {
+                    'name': 'old',
+                    'label': 'Retired',
+                    'status': 'retired',
+                    'weights': {'hf': PIN_A},
+                    'size': {'device_bytes': 20_000_000_000},
+                },
+            ])
+            o = {
+                'schema': '2.1.0',
+                'kind': 'overlays',
+                'model_id': 'test-model',
+                'overlays': {
+                    'cuda': {
+                        'default_variant': 'k4',
+                        'overlays': {
+                            'sm_12*': {
+                                'kv': {'opt_in': ['nvfp4'], 'bytes_per_token': {'nvfp4': 6086}},
+                                'overlays': {
+                                    'sm_121': {
+                                        'scoped': [
+                                            {
+                                                'for': {'variant': 'k4', 'nodes': 2},
+                                                'size': {'device_bytes': 12_000_000_000},
+                                            },
+                                            {
+                                                'for': {'variant': 'k4', 'nodes': 2},
+                                                'tested': {
+                                                    'variant': 'k4',
+                                                    'ram_step': 128,
+                                                    'min_room_bytes': 113_000_000_000,
+                                                    'kv_dtype': 'fp8',
+                                                    'slots': 8,
+                                                    'kv_cache_tokens': 5_152_768,
+                                                    'max_model_len': 1_048_576,
+                                                    'components': {'ple': 'bf16', 'speculate': 'dflash2'},
+                                                },
+                                            },
+                                        ],
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            }
+            return m, o
+
+        def pin_entry(o):
+            return o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['scoped'][1]
+
+        def set_schema_2_0_default_only(m, o):
+            o['schema'] = '2.0.0'
+            o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['scoped'].pop()
+
+        def set_schema_2_0_tested_only(m, o):
+            o['schema'] = '2.0.0'
+            del o['overlays']['cuda']['default_variant']
+
+        def set_dv(name):
+            def _mut(m, o):
+                o['overlays']['cuda']['overlays']['sm_12*']['overlays']['sm_121']['default_variant'] = name
+            return _mut
+
+        def remove_kv(m, o):
+            del m['kv']
+            del m['variants'][1]['min_kv']
+            del o['overlays']['cuda']['overlays']['sm_12*']['kv']
+
+        def mut_pin(fn):
+            def _mut(m, o):
+                fn(m, o, pin_entry(o))
+            return _mut
+
+        def narrower_ladder(m, o):
+            del m['variants'][1]['min_kv']
+            family = o['overlays']['cuda']['overlays']['sm_12*']
+            family['scoped'] = family['overlays']['sm_121'].pop('scoped')
+            family['overlays']['sm_121']['kv'] = {'ladder': ['bf16'], 'opt_in': ['fp8']}
+
+        cases = [
+            # Schema-enforced rules
+            ('tested_missing_for_nodes', mut_pin(lambda m, o, e: e['for'].pop('nodes')), 'nodes'),
+            ('tested_for_nodes_array', mut_pin(lambda m, o, e: e['for'].__setitem__('nodes', [2, 4])), 'integer'),
+            ('tested_bad_ram_step', mut_pin(lambda m, o, e: e['tested'].__setitem__('ram_step', 100)), 'ram_step'),
+            ('tested_kv_tokens_not_mult_64', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_cache_tokens', 5_152_769)), 'multiple of 64'),
+            ('tested_kv_tokens_zero', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_cache_tokens', 0)), 'kv_cache_tokens'),
+            ('tested_extra_property', mut_pin(lambda m, o, e: e['tested'].__setitem__('extra', 1)), 'Additional properties'),
+            ('tested_missing_required', mut_pin(lambda m, o, e: e['tested'].pop('min_room_bytes')), 'min_room_bytes'),
+            ('tested_zero_min_room_bytes', mut_pin(lambda m, o, e: e['tested'].__setitem__('min_room_bytes', 0)), 'min_room_bytes'),
+            # Version gating (Rule 11)
+            ('schema_2_0_with_default_variant', set_schema_2_0_default_only, 'below 2.1.0'),
+            ('schema_2_0_with_tested', set_schema_2_0_tested_only, 'below 2.1.0'),
+            # default_variant (Rule 12)
+            ('default_variant_unknown', set_dv('nope'), 'unknown variant'),
+            ('default_variant_retired', set_dv('old'), 'retired variant'),
+            ('default_variant_wrong_backend', set_dv('metal-only'), 'cannot run here'),
+            ('default_variant_wrong_chip', set_dv('sm120-only'), 'cannot run here'),
+            # tested (Rule 13)
+            ('tested_model_no_kv', remove_kv, 'no kv table'),
+            ('tested_variant_unknown', mut_pin(lambda m, o, e: (e['for'].pop('variant'), e['tested'].__setitem__('variant', 'nope'))), 'unknown variant'),
+            ('tested_variant_retired', mut_pin(lambda m, o, e: (e['for'].__setitem__('variant', 'old'), e['tested'].__setitem__('variant', 'old'))), 'retired variant'),
+            ('tested_variant_wrong_node', mut_pin(lambda m, o, e: (e['for'].__setitem__('variant', 'sm120-only'), e['tested'].__setitem__('variant', 'sm120-only'))), 'cannot run here'),
+            ('tested_variant_not_in_for_variant', mut_pin(lambda m, o, e: e['for'].__setitem__('variant', 'bf16')), 'not in for.variant'),
+            ('tested_components_omitted', mut_pin(lambda m, o, e: e['tested'].pop('components')), 'missing component'),
+            ('tested_components_missing_one', mut_pin(lambda m, o, e: e['tested']['components'].pop('speculate')), "missing component 'speculate'"),
+            ('tested_components_unknown_comp', mut_pin(lambda m, o, e: e['tested']['components'].__setitem__('bogus', 'r1')), 'components.bogus: component does not apply'),
+            ('tested_components_inapplicable_comp', mut_pin(lambda m, o, e: (e['for'].__setitem__('variant', 'bf16'), e['tested'].__setitem__('variant', 'bf16'))), "does not apply to variant 'bf16'"),
+            ('tested_components_unknown_rung', mut_pin(lambda m, o, e: e['tested']['components'].__setitem__('speculate', 'nope')), "unknown rung 'nope'"),
+            ('tested_components_required_none', mut_pin(lambda m, o, e: e['tested']['components'].__setitem__('ple', 'none')), 'cannot be "none"'),
+            ('tested_kv_dtype_not_in_ladder', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_dtype', 'f32')), "may not pick 'f32'"),
+            ('tested_kv_dtype_past_min_kv', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_dtype', 'int4')), "may not pick 'int4'"),
+            ('tested_kv_dtype_opt_in', mut_pin(lambda m, o, e: e['tested'].__setitem__('kv_dtype', 'nvfp4')), "may not pick 'nvfp4'"),
+            ('tested_kv_dtype_dropped_by_narrower_chip', narrower_ladder, "may not pick 'fp8' for 'k4' on overlays.cuda.overlays.sm_12*.overlays.sm_121 (['bf16'])"),
+            ('tested_slots_exceeds_max_slots', mut_pin(lambda m, o, e: e['tested'].__setitem__('slots', 17)), 'exceeds model.max_slots'),
+            ('tested_max_model_len_exceeds_native', mut_pin(lambda m, o, e: e['tested'].__setitem__('max_model_len', 1_048_577)), 'exceeds native_max_model_len'),
+            ('tested_max_model_len_exceeds_kv_tokens', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 1), e['tested'].__setitem__('kv_cache_tokens', 262_144), e['tested'].__setitem__('max_model_len', 524_288))), 'or kv_cache_tokens'),
+            ('tested_kv_tokens_exceeds_slots_times_native', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 2), e['tested'].__setitem__('kv_cache_tokens', 2_097_216))), 'slots * native_max_model_len'),
+            ('tested_kv_tokens_per_slot_below_min_context', mut_pin(lambda m, o, e: (e['tested'].__setitem__('slots', 4), e['tested'].__setitem__('kv_cache_tokens', 262_144), e['tested'].__setitem__('max_model_len', 262_144))), 'one session gets 65536'),
+            ('tested_max_model_len_below_min_context', mut_pin(lambda m, o, e: e['tested'].__setitem__('max_model_len', 65_536)), 'one session gets 65536'),
+        ]
+
+        # Sanity-check that the unmodified base pair passes
+        m0, o0 = base_pair()
+        self.assertEqual(v2.check_model_doc(m0, self.validator, self.schema_ver, engine=self.engine), [])
+        self.assertEqual(v2.check_overlays_doc(o0, m0, self.validator, self.schema_ver, engine=self.engine), [])
+
+        for name, mutate, needle in cases:
+            with self.subTest(case=name):
+                m, o = base_pair()
+                mutate(m, o)
+                bad = v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine)
+                self.assertTrue(any(needle in p for p in bad), (name, needle, bad))
 
 
 if __name__ == '__main__':

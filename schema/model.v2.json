@@ -3,7 +3,7 @@
   "$id": "https://github.com/kindlingai/recipes/blob/main/schema/model.v2.json",
   "title": "Kindling model definition and overlay document",
   "description": "Two kinds of document, told apart by `kind`. A model definition (`model.json`) says what the model is: base recipe, weight variants in quality order, optional components. It never names hardware. An overlay document (`overlays.json`) holds the tuning for that model on particular hardware, as a tree keyed by backend, then chip architecture. They are separate files so that the model definition can ship without any model-by-hardware content, and so that more overlay documents can be plugged in after the official one. The resolver turns a definition, an ordered list of overlay documents, a machine and an ask into at most two options with a context-versus-sessions envelope.",
-  "$comment": "Rules this schema cannot express, which release lint must check: (1) variant names and component names are unique, and rung names are unique within a component; (2) sibling overlay keys must not match the same device_arch; (3) every non-retired variant has a size or an evidence file, never both, and the same holds for a rung that takes memory; (4) min_kv appears in the effective ladder, no dtype is in both ladder and opt_in, and every ladder and opt_in dtype has a bytes_per_token; (5) every variant named in a `for`, in either document, is a real variant of the model; (6) each variant resolves to a weights pin (`weights.hf` or peer-to-peer `weights.magnet`): its own, the base's or a required component's; (7) target_context is not below min_context; (8) when the model has a `kv` table, no overlay document sets max_model_len, kv_cache_tokens, slots or kv_dtype in a serve patch; (9) context_exception.approved_by is a recipe gatekeeper, and that person approved the change; (10) a document's `schema` is not higher than `$defs.schema_version`.",
+  "$comment": "Rules this schema cannot express, which release lint must check: (1) variant names and component names are unique, and rung names are unique within a component; (2) sibling overlay keys must not match the same device_arch; (3) every non-retired variant has a size or an evidence file, never both, and the same holds for a rung that takes memory; (4) min_kv appears in the effective ladder, no dtype is in both ladder and opt_in, and every ladder and opt_in dtype has a bytes_per_token; (5) every variant named in a `for`, in either document, is a real variant of the model; (6) each variant resolves to a weights pin (`weights.hf` or peer-to-peer `weights.magnet`): its own, the base's or a required component's; (7) target_context is not below min_context; (8) when the model has a `kv` table, no overlay document sets max_model_len, kv_cache_tokens, slots or kv_dtype in a serve patch; (9) context_exception.approved_by is a recipe gatekeeper, and that person approved the change; (10) a document's `schema` is not higher than `$defs.schema_version`; (11) an overlay document that uses `default_variant` or `tested` declares `schema` 2.1.0 or higher; (12) `default_variant` names a real, non-retired variant whose `requires` allows the node's backend and chip; (13) `tested` only appears when the model has a `kv` table, its `variant` is real, non-retired, allowed on the node, and in `for.variant` when given, its `components` names every component that applies to the variant with a real rung or `none` when not required, its `kv_dtype` is in the effective ladder, not past the variant's `min_kv`, and not an `opt_in` dtype, and its `slots`, `max_model_len` and `kv_cache_tokens` stay within `max_slots`, `native_max_model_len` and `min_context`.",
   "type": "object",
   "required": ["schema", "kind"],
   "properties": {
@@ -26,7 +26,7 @@
   "$defs": {
     "schema_version": {
       "description": "The version of this schema file. Raise the patch for a change of wording or lint. Raise the minor for an addition that leaves every valid document valid and unchanged in meaning. Anything else is a new major and a new file.",
-      "const": "2.0.0"
+      "const": "2.1.0"
     },
     "semver": {
       "description": "The lowest schema version that has everything the document uses, as major.minor.patch. This file covers major 2. A reader accepts its own major with a minor no higher than its own, and otherwise asks for an upgrade.",
@@ -540,8 +540,64 @@
         "size": { "$ref": "#/$defs/size" }
       }
     },
+    "tested": {
+      "description": "A hardware-tested sizing pin for one variant, rank count and memory step. Replaces auto-sizing on matching machines when the ask does not override sizing knobs.",
+      "type": "object",
+      "required": [
+        "variant",
+        "ram_step",
+        "min_room_bytes",
+        "kv_dtype",
+        "slots",
+        "kv_cache_tokens",
+        "max_model_len"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "variant": {
+          "description": "The variant this pin applies to.",
+          "$ref": "#/$defs/name"
+        },
+        "ram_step": {
+          "description": "Machine memory step in GiB, matching the resolver's step ladder so a smaller card's pin does not capture a larger card of the same architecture.",
+          "type": "integer",
+          "enum": [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 512]
+        },
+        "min_room_bytes": {
+          "description": "Minimum usable room (room_bytes - reserve_bytes) required for this pin to match.",
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "kv_dtype": {
+          "description": "Pinned KV cache dtype; must be in the effective ladder, not past the variant's min_kv, and never opt_in.",
+          "$ref": "#/$defs/kv_dtype"
+        },
+        "slots": {
+          "description": "Pinned concurrent session count.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "kv_cache_tokens": {
+          "description": "Pinned pooled KV cache size in tokens; must be a positive multiple of 64.",
+          "type": "integer",
+          "minimum": 64,
+          "multipleOf": 64
+        },
+        "max_model_len": {
+          "description": "Pinned maximum single-session context length in tokens.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "components": {
+          "description": "Pinned rung for each component that applies to the variant, or `none` to leave an optional component out. Required when the variant has components.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/name" }
+        }
+      }
+    },
     "scoped_patch": {
-      "description": "A patch inside an overlay node that applies only under `for`: to some variants, some rank counts, some fabrics. It also carries per-rank sizes for multi-node options.",
+      "description": "A patch inside an overlay node that applies only under `for`: to some variants, some rank counts, some fabrics. It also carries per-rank sizes for multi-node options and hardware-tested sizing pins.",
       "type": "object",
       "required": ["for"],
       "minProperties": 2,
@@ -567,6 +623,24 @@
             "propertyNames": { "$ref": "#/$defs/name" },
             "additionalProperties": { "$ref": "#/$defs/component_rung_patch" }
           }
+        },
+        "tested": { "$ref": "#/$defs/tested" }
+      },
+      "if": {
+        "type": "object",
+        "properties": { "tested": true },
+        "required": ["tested"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "for": {
+            "type": "object",
+            "required": ["nodes"],
+            "properties": {
+              "nodes": { "type": "integer", "minimum": 1 }
+            }
+          }
         }
       }
     },
@@ -580,6 +654,10 @@
         "source": { "$ref": "#/$defs/source" },
         "owner_override": { "type": "integer", "minimum": 1 },
         "min_tesserax": { "description": "A machine below this skips the node and everything inside it.", "$ref": "#/$defs/tesserax_gate" },
+        "default_variant": {
+          "description": "Variant name replacing the model-wide `default: true` for machines on this node's path. Narrowest matched node and later overlay documents win.",
+          "$ref": "#/$defs/name"
+        },
         "weights": { "$ref": "#/$defs/weights" },
         "lower": { "$ref": "#/$defs/lower" },
         "draft": { "$ref": "#/$defs/draft" },

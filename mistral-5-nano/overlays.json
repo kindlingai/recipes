@@ -205,6 +205,73 @@
                   "size": {
                     "device_bytes": 65863440192
                   }
+                },
+                {
+                  "default_variant": "exlr8-dense",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": [
+                      1,
+                      2
+                    ]
+                  },
+                  "note": "exlr8-dense is the most recently tested build on one and two Sparks."
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "exlr8-dense"
+                  },
+                  "note": "Tested 2026-12-22 on tesserax 0.8.17 with 4.56 GiB free. That build used different MTP and zskip settings.",
+                  "serve": {
+                    "kv_cache_tokens": 3670016,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2,
+                    "variant": "exlr8-dense"
+                  },
+                  "note": "Tested 2026-12-22 on tesserax 0.8.17 with 18.47 GiB free. That build used different MTP and zskip settings.",
+                  "serve": {
+                    "kv_cache_tokens": 7340032,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "mxfp8"
+                  },
+                  "note": "Run m5n-20261217-recipe-spark1x-v087-01. Tested only on tesserax 0.8.7.",
+                  "serve": {
+                    "kv_cache_tokens": 5242880,
+                    "kv_dtype": "bf16",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2,
+                    "variant": "mxfp8"
+                  },
+                  "note": "Run m5n-20261217-recipe-spark2x-v087-01. Tested only on tesserax 0.8.7.",
+                  "serve": {
+                    "kv_cache_tokens": 7340032,
+                    "kv_dtype": "bf16",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
                 }
               ],
               "source": "hand",
@@ -251,6 +318,20 @@
           "note": "Measured on Apple M5 Ultra (applegpu_g17d) with EXLR8 k2, load-time MXFP8 dense and LM head, and MTP auto (tesserax size: weights 29,087,761,664 + scratch 8,927,576,064 + load_copy 855,638,016 + ple 50,401,280 + fixed GDP and MTP state 285,933,568).",
           "size": {
             "device_bytes": 39207310592
+          }
+        },
+        {
+          "for": {
+            "memory_gb": 256,
+            "nodes": 1,
+            "variant": "k2"
+          },
+          "note": "Run m5n-20261221-recipe-mac-studio-v0815-mxfp8-01 (tesserax f74ad2408, M5 Ultra).",
+          "serve": {
+            "kv_cache_tokens": 4194304,
+            "kv_dtype": "fp8",
+            "max_model_len": 1048576,
+            "slots": 8
           }
         }
       ],
@@ -300,5 +381,5 @@
       }
     }
   },
-  "schema": "2.0.0"
+  "schema": "2.0.1"
 }

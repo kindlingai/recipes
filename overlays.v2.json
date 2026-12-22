@@ -1,5 +1,5 @@
 {
-  "schema": "2.0.0",
+  "schema": "2.1.0",
   "repo": "kindlingai/recipes",
   "overlays": {
     "amazon-ergo": {

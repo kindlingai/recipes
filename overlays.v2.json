@@ -491,6 +491,10 @@
                             2
                           ],
                           [
+                            "fast_ds41_index:radix11,rows=1..1",
+                            0
+                          ],
+                          [
                             "fast_ds41_index:scratch_mb",
                             192
                           ],
@@ -516,7 +520,7 @@
                           ]
                         ]
                       },
-                      "note": "Per-rank 4x DGX Spark (TP=4) native MXFP4/FP8 Unified v2 on Tessera >=0.8.15 (mxfp4p,mxfp8p + rpe=4 + row-scoped prefill/decode shapes + planar_min_rows=32); two-point tesserax size gives 102,724,781,376 B base and exact 900 B/tok/rank NVFP4 KV slope; scoped device_bytes=120,000,000,000 B resolves 4,913,152 KV tokens with 0 spills and 0 MiB swap delta through 966K cold prefill.",
+                      "note": "Per-rank 4x DGX Spark (TP=4) native MXFP4/FP8 Unified v2 on Tessera >=0.8.15 (mxfp4p,mxfp8p + rpe=4 + row-scoped prefill/decode shapes + planar_min_rows=32); two-point tesserax size gives 102,724,781,376 B base and exact 900 B/tok/rank NVFP4 KV slope; scoped device_bytes=120,000,000,000 B resolves 4,913,152 KV tokens with 0 spills and 0 MiB swap delta through 966K cold prefill. One-row steps set radix11=0 because the radix index kernel fails to launch for them on Tessera 0.8.16 through 0.8.19.",
                       "serve": {
                         "attic": true,
                         "default_reasoning_effort": "low",

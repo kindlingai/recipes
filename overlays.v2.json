@@ -5777,6 +5777,50 @@
           },
           "scoped": [
             {
+              "for": {
+                "memory_gb": 24,
+                "nodes": 1,
+                "variant": "bit272-k4d-small"
+              },
+              "note": "kindlingai/recipes@0df5e7d (24 GB M4), on earlier weights, used 2 sessions. Lowered to 1 so it gets 128K.",
+              "serve": {
+                "kv_cache_tokens": 131072,
+                "kv_dtype": "fp8",
+                "max_model_len": 131072,
+                "slots": 1
+              }
+            },
+            {
+              "default_variant": "bit300-small",
+              "for": {
+                "memory_gb": 32,
+                "nodes": 1
+              },
+              "note": "Two small-table variants have tested KV settings. bit300-small is the higher quality one."
+            },
+            {
+              "for": {
+                "memory_gb": 32,
+                "nodes": 1,
+                "variant": "bit300-small"
+              },
+              "note": "kindlingai/recipes@4cff069 (32 to 48 GB Macs), on earlier weights, used 4 sessions. Lowered to 2 so each gets 128K.",
+              "serve": {
+                "kv_cache_tokens": 262144,
+                "kv_dtype": "fp8",
+                "max_model_len": 262144,
+                "slots": 2
+              }
+            },
+            {
+              "default_variant": "k4",
+              "for": {
+                "memory_gb": 64,
+                "nodes": 1
+              },
+              "note": "k4 stays the default from 64 GB. The small-table variants are for smaller Macs."
+            },
+            {
               "default_variant": "k4",
               "for": {
                 "memory_gb": 256,

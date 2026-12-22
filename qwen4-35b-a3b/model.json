@@ -52,7 +52,9 @@
           "bit300",
           "bit300-k4d",
           "bit272-k4d",
-          "bit245-k4d"
+          "bit245-k4d",
+          "bit300-small",
+          "bit272-k4d-small"
         ]
       },
       "ladder": [
@@ -297,6 +299,27 @@
       }
     },
     {
+      "label": "EXLR8 v2 bit300, 3.00 bpw, small PLE",
+      "min_kv": "fp8",
+      "min_tesserax": ">=0.8.2",
+      "name": "bit300-small",
+      "note": "Same weights as bit300 with a 10.56 GB NF4 PLE table. Weaker at tool calls than the larger tables.",
+      "requires": {
+        "backend": "metal"
+      },
+      "serve": {
+        "manifest": "bit300-small"
+      },
+      "size": {
+        "device_bytes": 17847812096,
+        "disk_bytes": 46693415629
+      },
+      "status": "experimental",
+      "weights": {
+        "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1db144d0748bc8a427abed487f0b56e9d0081715"
+      }
+    },
+    {
       "label": "EXLR8 v2 bit272-k4d, 2.72 bpw",
       "min_kv": "fp8",
       "min_tesserax": ">=0.8.2",
@@ -313,6 +336,27 @@
       "status": "stable",
       "weights": {
         "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
+      }
+    },
+    {
+      "label": "EXLR8 v2 bit272-k4d, 2.72 bpw, small PLE",
+      "min_kv": "fp8",
+      "min_tesserax": ">=0.8.2",
+      "name": "bit272-k4d-small",
+      "note": "Same weights as bit272-k4d with a 10.56 GB NF4 PLE table. Weaker at tool calls than the larger tables.",
+      "requires": {
+        "backend": "metal"
+      },
+      "serve": {
+        "manifest": "bit272-k4d-small"
+      },
+      "size": {
+        "device_bytes": 16022241280,
+        "disk_bytes": 47395781209
+      },
+      "status": "experimental",
+      "weights": {
+        "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@1db144d0748bc8a427abed487f0b56e9d0081715"
       }
     },
     {

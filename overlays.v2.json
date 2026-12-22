@@ -5586,7 +5586,10 @@
                     "nodes": 1,
                     "variant": "bit245-k4d"
                   },
-                  "note": "kindlingai/recipes@4cff069 (RTX 4080), on earlier weights.",
+                  "note": "kindlingai/recipes@4cff069 (RTX 4080), on earlier weights and with no drafter. The drafter does not fit beside this KV on a 16 GB card.",
+                  "rungs": {
+                    "speculate": "off"
+                  },
                   "serve": {
                     "kv_cache_tokens": 131072,
                     "kv_dtype": "fp8",
@@ -5601,6 +5604,9 @@
                     "variant": "bit245-k4d"
                   },
                   "note": "kindlingai/recipes@8113d23 (RTX 3090), on earlier weights, used 4 sessions. Lowered to 2 so each gets 128K.",
+                  "rungs": {
+                    "speculate": "dflash2"
+                  },
                   "serve": {
                     "kv_cache_tokens": 262144,
                     "kv_dtype": "fp8",

@@ -84,6 +84,13 @@
           "size": {
             "device_bytes": 2386068992
           }
+        },
+        {
+          "name": "off",
+          "note": "No drafter. Slower, and leaves more memory for KV.",
+          "serve": {
+            "draft": false
+          }
         }
       ],
       "name": "speculate",

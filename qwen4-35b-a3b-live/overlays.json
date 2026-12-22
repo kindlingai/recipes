@@ -2,16 +2,208 @@
   "$schema": "../schema/model.v2.json",
   "kind": "overlays",
   "model_id": "qwen4-35b-a3b-live",
-  "note": "Hardware overlays for Qwen4 35B-A3B Live Voice on one DGX Spark (sm_121).",
+  "note": "Hardware overlays for Qwen4 35B-A3B Live Voice across DGX Spark (sm_121), RTX PRO 6000 Blackwell (sm_120), RTX 6000 Ada (sm_89), and Strix Halo (gfx1151), sized with tesserax 0.8.18 size.",
   "overlays": {
     "cuda": {
-      "note": "CUDA backend root.",
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 23942,
+          "fp8": 12422,
+          "int4": 7942
+        }
+      },
+      "note": "CUDA backend root sets measured CUDA LLM KV slopes (bf16 23,942, fp8 12,422, int4 7,942 B/tok) across sm_89, sm_120, and sm_121.",
       "overlays": {
-        "sm_121": {
-          "min_tesserax": ">=0.8.2",
-          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory), EXLR8 v2 k4 (>=0.8.2): Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.16 size (weights 34,460,407,296 + load copy 540,344,320 + scratch 5,595,512,832 + kv 2,649,215,424 + ple 172,298,240 = 43,417,778,112 B).",
+        "sm_12*": {
+          "kv": {
+            "bytes_per_token": {
+              "nvfp4": 7942
+            },
+            "opt_in": [
+              "int4",
+              "nvfp4"
+            ]
+          },
+          "lower": {
+            "barred": [
+              "fast_qsa_cert"
+            ],
+            "compute": "bf16"
+          },
+          "note": "Blackwell family: bf16 compute, barred fast_qsa_cert (prevents double-KV-arena reallocation above 2048 tokens), and opt-in NVFP4 KV cache at 7,942 B/tok.",
+          "overlays": {
+            "sm_120": {
+              "note": "Discrete Blackwell (RTX PRO 6000 Blackwell 96 GB; RTX 5090 32 GB verified unfit since bit300 requires 39,548,101,580 B > 32.6 GB): measured tesserax 0.8.18 size bases.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "bf16"
+                  },
+                  "note": "Measured on RTX PRO 6000 Blackwell (sm_120) with tesserax 0.8.18 size at 65,536 and 524,288 FP8 KV tokens (mxfp8 dense/head, asr_batch=4, tts_slots=4, max_batch_rows=2048; weights 50,908,225,024 + fixed_kv 4,048,602,400 + scratch 6,487,113,728 = 61,443,941,152 B).",
+                  "serve": {
+                    "asr_batch": 4,
+                    "head_dtype": "mxfp8",
+                    "max_batch_rows": 2048,
+                    "tts_slots": 4,
+                    "weight_dtype": "mxfp8"
+                  },
+                  "size": {
+                    "device_bytes": 61443941152
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "k6"
+                  },
+                  "note": "Measured on RTX PRO 6000 Blackwell (sm_120) with tesserax 0.8.18 size at 65,536 and 524,288 FP8 KV tokens (mxfp8 dense/head, asr_batch=4, tts_slots=4, max_batch_rows=2048; weights 41,949,206,016 + fixed_kv 4,048,604,620 + scratch 6,688,440,320 = 52,686,250,956 B).",
+                  "serve": {
+                    "asr_batch": 4,
+                    "head_dtype": "mxfp8",
+                    "max_batch_rows": 2048,
+                    "tts_slots": 4,
+                    "weight_dtype": "mxfp8"
+                  },
+                  "size": {
+                    "device_bytes": 52686250956
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "k4-sm120"
+                  },
+                  "note": "Measured on RTX PRO 6000 Blackwell (sm_120) with tesserax 0.8.18 size (weight_dtype=mxint8, head_dtype=q8_0, asr_batch=4, tts_slots=4, max_batch_rows=1024; weights 33,896,142,336 + fixed_kv 4,048,604,620 + scratch 6,453,559,296 = 44,398,306,252 B).",
+                  "serve": {
+                    "asr_batch": 4,
+                    "head_dtype": "q8_0",
+                    "max_batch_rows": 1024,
+                    "tts_slots": 4,
+                    "weight_dtype": "mxint8"
+                  },
+                  "size": {
+                    "device_bytes": 44398306252
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "experimental"
+            },
+            "sm_121": {
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): native Q8 dense weights with measured tesserax 0.8.18 size bases.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.18 size across bf16/fp8/int4/nvfp4 KV at 65,536 and 524,288 pool tokens (asr_batch=4, tts_slots=4, max_batch_rows=1024; weights 34,021,848,576 + fixed_kv 2,505,102,240 + scratch 6,168,346,624 + load_copy 540,344,320 + ple 172,298,240 = 43,407,940,000 B).",
+                  "serve": {
+                    "asr_batch": 4,
+                    "max_batch_rows": 1024,
+                    "tts_slots": 4
+                  },
+                  "size": {
+                    "device_bytes": 43407940000
+                  }
+                },
+                {
+                  "for": {
+                    "variant": "bit555"
+                  },
+                  "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.18 size (asr_batch=2, tts_slots=2, max_batch_rows=1024; need 49,354,565,792 - 65,536 * 12,422 = 48,540,477,600 B).",
+                  "serve": {
+                    "asr_batch": 2,
+                    "max_batch_rows": 1024,
+                    "tts_slots": 2
+                  },
+                  "size": {
+                    "device_bytes": 48540477600
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "experimental"
+            }
+          }
+        },
+        "sm_89": {
+          "lower": {
+            "compute": "bf16"
+          },
+          "note": "Ada discrete GPUs (RTX 6000 Ada 48 GB; RTX 4090 24 GB unfit): bf16 compute and 2-slot ASR/TTS defaults to preserve 256K+ KV room on 48 GB VRAM, sized with tesserax 0.8.18 size.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4-sm89"
+              },
+              "note": "Measured on RTX 6000 Ada 48 GB (sm_89) with tesserax 0.8.18 size across bf16/fp8/int4 KV at 65,536 and 524,288 pool tokens (native Q8 dense, asr_batch=2, tts_slots=2, max_batch_rows=1024; weights 34,021,848,576 + fixed_kv 1,967,474,592 + scratch 5,612,290,048 = 41,601,613,216 B).",
+              "serve": {
+                "asr_batch": 2,
+                "max_batch_rows": 1024,
+                "tts_slots": 2
+              },
+              "size": {
+                "device_bytes": 41601613216
+              }
+            },
+            {
+              "for": {
+                "variant": "bit300-sm89"
+              },
+              "note": "Measured on RTX 6000 Ada 48 GB (sm_89) with tesserax 0.8.18 size (native Q8 dense, asr_batch=2, tts_slots=2, max_batch_rows=1024; weights 29,994,747,392 + fixed_kv 1,835,128,480 + scratch 5,679,398,912 = 37,509,274,784 B).",
+              "serve": {
+                "asr_batch": 2,
+                "max_batch_rows": 1024,
+                "tts_slots": 2
+              },
+              "size": {
+                "device_bytes": 37509274784
+              }
+            }
+          ],
           "source": "hand",
-          "status": "stable"
+          "status": "experimental"
+        }
+      }
+    },
+    "rocm": {
+      "note": "ROCm backend root inherits measured ROCm LLM KV slopes from model.json (bf16 23,692, fp8 12,172, int4 7,692 B/tok).",
+      "overlays": {
+        "gfx1151": {
+          "lower": {
+            "compute": "bf16"
+          },
+          "note": "AMD Radeon 8060S (Strix Halo, 128 GB unified memory): bf16 compute and measured tesserax 0.8.18 size bases.",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4-gfx1151"
+              },
+              "note": "Measured on AMD Radeon 8060S Strix Halo (gfx1151) with tesserax 0.8.18 size (asr_batch=4, tts_slots=4, max_batch_rows=2048; weights 34,021,848,576 + fixed_kv 2,505,098,016 + scratch 6,487,113,728 + load_copy 540,344,320 + ple 172,298,240 = 43,726,702,880 B).",
+              "serve": {
+                "asr_batch": 4,
+                "max_batch_rows": 2048,
+                "tts_slots": 4
+              },
+              "size": {
+                "device_bytes": 43726702880
+              }
+            },
+            {
+              "for": {
+                "variant": "bit300-gfx1151"
+              },
+              "note": "Measured on AMD Radeon 8060S Strix Halo (gfx1151) with tesserax 0.8.18 size (asr_batch=2, tts_slots=2, max_batch_rows=1024; weights 29,994,747,392 + fixed_kv 1,835,127,584 + scratch 5,746,507,776 + load_copy 540,344,320 + ple 172,298,240 = 38,289,025,312 B).",
+              "serve": {
+                "asr_batch": 2,
+                "max_batch_rows": 1024,
+                "tts_slots": 2
+              },
+              "size": {
+                "device_bytes": 38289025312
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "experimental"
         }
       }
     }

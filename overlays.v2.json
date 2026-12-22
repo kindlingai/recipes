@@ -2277,14 +2277,14 @@
                     "nodes": 2,
                     "variant": "k4"
                   },
-                  "note": "2x DGX Spark TP=2 per-rank tesserax size on v0.8.0: base 47,347,453,824 B, INT4 KV slope 5,376 B/tok.",
+                  "note": "2x DGX Spark TP=2 per-rank tesserax size on v0.8.7: 114,996,345,216 B need at 11,534,336 INT4 KV tokens and 11 slots, less KV at 5,376 B/tok -> 52,987,754,880 B base. Runs at that pool dropped to 3.23 GiB MemAvailable (v0.8.0 soak) and 6.23 GiB (v0.8.7), up to about 7 GiB more use than sized. A v0.8.18 boot with a 12 GiB allowance (10,846,272 tokens, 16 slots) still dropped to 4.81 GiB. Adds a 14 GiB (15,032,385,536 B) runtime and unified-memory headroom allowance -> 68,020,140,416 B effective per-rank device_bytes.",
                   "serve": {
                     "moe": "tp",
                     "spec_len": 5,
                     "sums": "arx"
                   },
                   "size": {
-                    "device_bytes": 47347453824
+                    "device_bytes": 68020140416
                   }
                 }
               ],

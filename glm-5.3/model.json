@@ -94,7 +94,7 @@
       "label": "EXLR8 qh280 (tuned)",
       "min_tesserax": ">=0.8.17",
       "name": "qh280",
-      "note": "Tuned 2.80 bpw EXLR8 1.0 manifest for 3x DGX Spark clusters.",
+      "note": "Tuned 2.80 bpw EXLR8 1.0 manifest.",
       "serve": {
         "manifest": "qh280"
       },
@@ -146,7 +146,7 @@
     {
       "label": "EXLR8 bit280",
       "name": "bit280",
-      "note": "EXLR8 1.0 bit280 weights for 3x DGX Spark clusters.",
+      "note": "EXLR8 1.0 bit280 weights.",
       "serve": {
         "manifest": "bit280"
       },

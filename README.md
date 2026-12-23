@@ -14,6 +14,8 @@ curl -LsSf https://tessera.kindlingai.dev/install | sh
 tesserax --recipe kindling:qwen4-35b-a3b serve
 ```
 
+You can also run a recipe from any public git repository, and publish your own. See [PUBLISHING.md](PUBLISHING.md).
+
 ## Models
 
 <!-- recipes:index:start -->

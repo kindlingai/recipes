@@ -1287,6 +1287,16 @@ class V2ValidationTests(unittest.TestCase):
                 bad = check({'for': scope, 'rungs': rungs})
                 self.assertTrue(any(needle in p for p in bad), bad)
 
+    def test_example_repo_is_valid(self):
+        found = sorted((v2.ROOT / 'examples').glob('*/*/model.json'))
+        self.assertTrue(found)
+        for mf in found:
+            with self.subTest(mf.parent.name):
+                m, o = (json.loads((mf.parent / name).read_text()) for name in ('model.json', 'overlays.json'))
+                self.assertEqual(m['model']['id'], mf.parent.name)
+                self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
+                self.assertEqual(v2.check_overlays_doc(o, m, self.validator, self.schema_ver, engine=self.engine), [])
+
 
 if __name__ == '__main__':
     unittest.main()

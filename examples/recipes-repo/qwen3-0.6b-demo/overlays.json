@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/kindlingai/recipes/main/schema/model.v2.json",
+  "schema": "2.0.1",
+  "kind": "overlays",
+  "model_id": "qwen3-0.6b-demo",
+  "overlays": {
+    "metal": {
+      "scoped": [
+        {
+          "for": { "variant": "bf16", "memory_gb": 32 },
+          "note": "Apple M2 Max with 32 GB, on a tesserax build from main after 0.8.20. Two sessions held prompts of 40,187 tokens at the same time with 0 preemptions.",
+          "serve": {
+            "slots": 2,
+            "kv_cache_tokens": 81920,
+            "max_model_len": 40960,
+            "kv_dtype": "fp8"
+          },
+          "kv": { "max_slots": 2 }
+        }
+      ]
+    }
+  }
+}

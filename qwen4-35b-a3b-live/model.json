@@ -62,7 +62,7 @@
     "title": "Qwen4 35B-A3B Live Voice",
     "workload": "live"
   },
-  "schema": "2.0.0",
+  "schema": "2.0.1",
   "variants": [
     {
       "label": "Official BF16 weights",
@@ -115,11 +115,11 @@
         "manifest": "bit555"
       },
       "size": {
-        "device_bytes": 48540477600,
+        "device_bytes": 44105375328,
         "disk_bytes": 117565480058,
         "host_bytes": 40960000000
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "default": true,
@@ -135,11 +135,11 @@
         "manifest": "k4"
       },
       "size": {
-        "device_bytes": 43407940000,
+        "device_bytes": 38057385568,
         "disk_bytes": 95568583650,
         "host_bytes": 40960000000
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "label": "EXLR8 v2 k4, 4.00 bpw",
@@ -192,11 +192,11 @@
         "manifest": "k4"
       },
       "size": {
-        "device_bytes": 43726702880,
+        "device_bytes": 34876681440,
         "disk_bytes": 95568583650,
         "host_bytes": 40960000000
       },
-      "status": "experimental"
+      "status": "stable"
     },
     {
       "label": "EXLR8 v2 bit300, 3.00 bpw",
@@ -230,11 +230,11 @@
         "manifest": "bit300"
       },
       "size": {
-        "device_bytes": 38289025312,
+        "device_bytes": 36621581536,
         "disk_bytes": 110452523314,
         "host_bytes": 40960000000
       },
-      "status": "experimental"
+      "status": "stable"
     }
   ]
 }

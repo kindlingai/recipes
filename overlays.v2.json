@@ -3471,10 +3471,96 @@
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",
       "model_id": "muse-glimmer-1.5-30b",
-      "note": "Hardware overlays for Muse Glimmer 1.5 30B on Blackwell CUDA (1x DGX Spark sm_121), Ampere CUDA (1x RTX 3090 sm_86), and RDNA 3.5 ROCm (1x Strix Halo gfx1151).",
+      "note": "Hardware overlays for Muse Glimmer 1.5 30B on Blackwell CUDA (1x DGX Spark sm_121 and 1x RTX 5090 sm_120), Ampere CUDA (1x RTX 3090 sm_86), and RDNA 3.5 ROCm (1x Strix Halo gfx1151).",
       "overlays": {
         "cuda": {
           "overlays": {
+            "sm_120": {
+              "kv": {
+                "bytes_per_token": {
+                  "nvfp4": 3744
+                },
+                "opt_in": [
+                  "int4",
+                  "nvfp4"
+                ]
+              },
+              "lower": {
+                "compute": "bf16"
+              },
+              "min_tesserax": ">=0.8.22",
+              "note": "Blackwell discrete CUDA (RTX 5090 32 GB): INT8 dense activation tensor cores (+59.8% 8K prefill), adaptive MXFP8 DFlash-2 (+24.6% C=4 prose vs INT4 draft, 100% greedy parity), opt-in NVFP4 KV cache (3,744 B/tok, 2.36x faster prefill than INT4 KV), and 0 shape overrides (95/95 kernels, 0/0 B spills on CUDA 13.0 sm_120a ptxas).",
+              "scoped": [
+                {
+                  "components": {
+                    "speculate": {
+                      "dflash2": {
+                        "serve": {
+                          "draft_quant": "mxfp8"
+                        },
+                        "size": {
+                          "device_bytes": 4873776256
+                        }
+                      }
+                    }
+                  },
+                  "for": {
+                    "variant": [
+                      "k4",
+                      "k3"
+                    ]
+                  },
+                  "note": "Adaptive MXFP8 DFlash-2 drafter on Blackwell sm_120 (measured delta 4,873,776,256 B across both k4 and k3 via tesserax v0.8.22 size --boot)."
+                },
+                {
+                  "default_variant": "k4",
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 1
+                  },
+                  "note": "Both EXLR8 k4 and k3 are verified on 32 GB RTX 5090 with adaptive MXFP8 DFlash-2 and full 1M FP8 KV across 4 slots; k4 is the default."
+                },
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 1,
+                    "variant": "k4"
+                  },
+                  "kv": {
+                    "max_slots": 4
+                  },
+                  "note": "Boot-calibrated on 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22: k4 nodraft 13,778,025,872 B, MXFP8 DFlash-2 delta 4,873,776,256 B, calibrated 18,651,802,128 B, peak VRAM 26,126,319,616 B (24.33 GiB) at 1,048,576 FP8 KV tokens across 4 slots. Cert: 95/95 0-spill sm_120a, gr8bench PASS (473.6 code / 156.4 prose / 5,237 PF128K), RealMark 2,711.2 (A) 48/48, 5-min C=4 soak 551 reqs 446.77 tok/s 0 err 0 swap.",
+                  "serve": {
+                    "kv_cache_tokens": 1048576,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 4
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 1,
+                    "variant": "k3"
+                  },
+                  "kv": {
+                    "max_slots": 4
+                  },
+                  "note": "Boot-calibrated on 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22: k3 nodraft 10,632,297,872 B, MXFP8 DFlash-2 delta 4,873,776,256 B, calibrated 15,506,074,128 B, peak VRAM 22,980,591,616 B (21.40 GiB) at 1,048,576 FP8 KV tokens across 4 slots.",
+                  "serve": {
+                    "kv_cache_tokens": 1048576,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 4
+                  }
+                }
+              ],
+              "serve": {
+                "act_dtype": "dense=int8"
+              },
+              "source": "hand",
+              "status": "stable"
+            },
             "sm_121": {
               "lower": {
                 "compute": "bf16"
@@ -3854,10 +3940,85 @@
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",
       "model_id": "muse-glimmer-1.5-30b-live",
-      "note": "Hardware overlays for Muse Glimmer 1.5 30B Live Voice (Nemotron ASR + Qwen3-TTS 1.7B): tuned and boot-calibrated on 1x RTX 3090 (sm_86, 24 GB) with tesserax v0.8.22.",
+      "note": "Hardware overlays for Muse Glimmer 1.5 30B Live Voice (Nemotron ASR + Qwen3-TTS 1.7B): tuned and boot-calibrated on 1x RTX 3090 (sm_86, 24 GB) and 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22.",
       "overlays": {
         "cuda": {
           "overlays": {
+            "sm_120": {
+              "kv": {
+                "bytes_per_token": {
+                  "nvfp4": 3744
+                },
+                "opt_in": [
+                  "int4",
+                  "nvfp4"
+                ]
+              },
+              "lower": {
+                "compute": "bf16"
+              },
+              "min_tesserax": ">=0.8.22",
+              "note": "Blackwell discrete CUDA (RTX 5090 32 GB): INT8 dense activation tensor cores, adaptive INT4 DFlash-2 (beats MXFP8 draft on live E2E and saves 1,092 MiB VRAM), voc_strides 1,2,4, live_tts_ahead_ms 100, opt-in NVFP4 KV cache (3,744 B/tok), and 4 concurrent live slots with 1M FP8 KV on both k4 and k3.",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Enable 4 concurrent ASR and Qwen3-TTS slots for k4 on discrete Blackwell GPUs (32 GB+ VRAM).",
+                  "serve": {
+                    "asr_batch": 4,
+                    "tts_slots": 4
+                  }
+                },
+                {
+                  "default_variant": "k4",
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 1
+                  },
+                  "note": "Both EXLR8 k4 and k3 are boot-calibrated and certified for 4 concurrent live sessions with 1M FP8 KV on 32 GB RTX 5090; k4 is the default."
+                },
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 1,
+                    "variant": "k4"
+                  },
+                  "kv": {
+                    "max_slots": 4
+                  },
+                  "note": "Boot-calibrated on 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22: k4 nodraft live 15,268,166,608 B, INT4 DFlash-2 delta 3,258,974,208 B, calibrated 18,527,140,816 B, peak VRAM 26,967,277,568 B (25.12 GiB) at 1,048,576 FP8 KV tokens across 4 live slots. Live cert: C=1 e2e 722/851 ms (la=3 451/645 ms, q2 534/616 ms, ttfa 12-13 ms, rtf 0.052-0.064), C=2 495/823 ms, C=4 12/12 833/1,279 ms (rtf 0.114 max 0.569), barge-in, over-slot 503, and 5-min C=2 soak 236/236 PASS (549/791 ms server, 414/656 ms client, rtf 0.082 max 0.121, 0 swap).",
+                  "serve": {
+                    "kv_cache_tokens": 1048576,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 4
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 1,
+                    "variant": "k3"
+                  },
+                  "kv": {
+                    "max_slots": 4
+                  },
+                  "note": "Boot-calibrated on 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22: k3 nodraft live 12,122,438,608 B, INT4 DFlash-2 delta 3,258,974,208 B, calibrated 15,381,412,816 B, peak VRAM 23,821,549,568 B (22.19 GiB) at 1,048,576 FP8 KV tokens across 4 live slots. Live cert: C=1 e2e 725/777 ms (la=3 453/483 ms, q2 447/520 ms), C=2 511/807 ms, C=4 12/12 770/1,636 ms (ttfa 23 ms, rtf 0.170 max 0.462), barge-in and over-slot 503 PASS.",
+                  "serve": {
+                    "kv_cache_tokens": 1048576,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 4
+                  }
+                }
+              ],
+              "serve": {
+                "act_dtype": "dense=int8"
+              },
+              "source": "hand",
+              "status": "stable"
+            },
             "sm_86": {
               "lower": {
                 "compute": "bf16",

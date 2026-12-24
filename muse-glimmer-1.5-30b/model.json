@@ -19,13 +19,57 @@
       "task": "generate"
     }
   },
+  "components": [
+    {
+      "for": {
+        "variant": [
+          "k4",
+          "k3"
+        ]
+      },
+      "ladder": [
+        {
+          "name": "dflash2",
+          "note": "Adaptive DFlash-2 drafter repacked to INT4.",
+          "serve": {
+            "draft_quant": "int4",
+            "spec_adaptive": true
+          },
+          "size": {
+            "device_bytes": 3738919664,
+            "disk_bytes": 5544365263
+          },
+          "weights": {
+            "extra": {
+              "draft": "meta-models/Muse-Glimmer-1.5-30B-assistant@f8417c127ef82fd30337acd210ea2a89c9f9f65c"
+            }
+          }
+        },
+        {
+          "name": "off",
+          "note": "No drafter. Leaves more memory for KV.",
+          "serve": {
+            "draft": false
+          }
+        }
+      ],
+      "name": "speculate",
+      "note": "Adaptive DFlash-2 speculative drafter for EXLR8 variants."
+    }
+  ],
   "kind": "model",
   "kv": {
     "bytes_per_token": {
-      "bf16": 3980.0625
+      "bf16": 13312,
+      "fp8": 6656,
+      "int4": 3744
     },
     "ladder": [
-      "bf16"
+      "bf16",
+      "fp8"
+    ],
+    "opt_in": [
+      "int4"
     ]
   },
   "model": {
@@ -48,7 +92,7 @@
     "title": "Muse Glimmer 1.5 30B",
     "workload": "llm"
   },
-  "schema": "2.0.0",
+  "schema": "2.0.1",
   "variants": [
     {
       "config": {
@@ -98,6 +142,44 @@
           "draft": "meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant@29586efd3008f8df8f0c6fd573ec283e3cd85e43"
         },
         "hf": "meta-models/Muse-Glimmer-1.5-30B-NVFP4@10be8b0abc62ea899ac715f7d9ad29517b203604"
+      }
+    },
+    {
+      "label": "EXLR8 k4, 4.00 bpw",
+      "min_tesserax": ">=0.8.21",
+      "name": "k4",
+      "note": "4-bit EXLR8 weights with compact INT4 language head and host-resident embeddings.",
+      "serve": {
+        "head_dtype": "int4_g32",
+        "manifest": "k4"
+      },
+      "size": {
+        "device_bytes": 13770071040,
+        "disk_bytes": 18005839270,
+        "host_bytes": 2689662976
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/muse-glimmer-1.5-30b-exlr8@b29834a44f8ca7c15b0863c9fcc7ce7112391bf1"
+      }
+    },
+    {
+      "label": "EXLR8 k3, 3.00 bpw",
+      "min_tesserax": ">=0.8.21",
+      "name": "k3",
+      "note": "3-bit EXLR8 weights with compact INT4 language head and host-resident embeddings.",
+      "serve": {
+        "head_dtype": "int4_g32",
+        "manifest": "k3"
+      },
+      "size": {
+        "device_bytes": 10624605184,
+        "disk_bytes": 14860372998,
+        "host_bytes": 2689662976
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/muse-glimmer-1.5-30b-exlr8@b29834a44f8ca7c15b0863c9fcc7ce7112391bf1"
       }
     }
   ]

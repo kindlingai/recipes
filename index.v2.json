@@ -1961,6 +1961,195 @@
         }
       ]
     },
+    "muse-glimmer-1.5-30b-live-drama-3": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "config": {
+          "generation_config.json": {
+            "min_p": 0.05,
+            "temperature": 1,
+            "top_k": 20,
+            "top_p": 0.95
+          }
+        },
+        "min_tesserax": ">=0.8.22",
+        "serve": {
+          "asr_batch": 2,
+          "asr_manifest": "k4",
+          "asr_priority": true,
+          "head_dtype": "int4_g32",
+          "live_tts_ahead_ms": 100,
+          "max_batch_rows": 1024,
+          "reuse_prefix": true,
+          "sampling_defaults": "model",
+          "served_model_name": "muse-glimmer-1.5-30b-live-drama-3",
+          "task": "live",
+          "tts_context": 4096,
+          "tts_manifest": "bit300",
+          "tts_slots": 2
+        },
+        "weights": {
+          "extra": {
+            "asr": "kindlingai/nemotron-3.5-asr-streaming-0.6b-exlr8@0f935a2bf06653f2fa7e31000c612144d0dcf394",
+            "tts": "kindlingai/drama-3-exlr8@95b21251662a72d6d0b10864c536d9bd4d627982"
+          },
+          "hf": "kindlingai/muse-glimmer-1.5-30b-exlr8@b29834a44f8ca7c15b0863c9fcc7ce7112391bf1"
+        }
+      },
+      "components": [
+        {
+          "for": {
+            "variant": [
+              "k4",
+              "k3",
+              "k4-gfx1151",
+              "k3-gfx1151"
+            ]
+          },
+          "ladder": [
+            {
+              "name": "dflash2",
+              "note": "Adaptive DFlash-2 drafter repacked to INT4.",
+              "serve": {
+                "draft_quant": "int4",
+                "spec_adaptive": true
+              },
+              "size": {
+                "device_bytes": 2822880256,
+                "disk_bytes": 5544365263
+              },
+              "weights": {
+                "extra": {
+                  "draft": "meta-models/Muse-Glimmer-1.5-30B-assistant@f8417c127ef82fd30337acd210ea2a89c9f9f65c"
+                }
+              }
+            },
+            {
+              "name": "off",
+              "note": "No drafter. Leaves more memory for KV.",
+              "serve": {
+                "draft": false
+              }
+            }
+          ],
+          "name": "speculate",
+          "note": "Adaptive DFlash-2 speculative drafter for live voice generation."
+        }
+      ],
+      "kind": "model",
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 13312,
+          "fp8": 6656,
+          "int4": 3744
+        },
+        "ladder": [
+          "bf16",
+          "fp8"
+        ],
+        "opt_in": [
+          "int4"
+        ]
+      },
+      "model": {
+        "available": true,
+        "default_model_name": "muse-glimmer-1.5-30b-live-drama-3",
+        "gated": false,
+        "id": "muse-glimmer-1.5-30b-live-drama-3",
+        "max_slots": 8,
+        "min_context": 131072,
+        "native_max_model_len": 1048576,
+        "params": "30B",
+        "summary": "Speak with Muse Glimmer 1.5 30B using Nemotron streaming recognition and Drama-3 speech output.",
+        "supported_reasoning_efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "target_context": 262144,
+        "title": "Muse Glimmer 1.5 30B Live Voice (Drama 3)",
+        "workload": "live"
+      },
+      "schema": "2.0.1",
+      "variants": [
+        {
+          "default": true,
+          "label": "EXLR8 k4, 4.00 bpw",
+          "min_tesserax": ">=0.8.22",
+          "name": "k4",
+          "note": "4-bit EXLR8 weights with streaming ASR and Drama-3 speech output.",
+          "requires": {
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "k4"
+          },
+          "size": {
+            "device_bytes": 32423484752,
+            "disk_bytes": 51364264979,
+            "host_bytes": 40960000000
+          },
+          "status": "stable"
+        },
+        {
+          "label": "EXLR8 k3, 3.00 bpw",
+          "min_tesserax": ">=0.8.22",
+          "name": "k3",
+          "note": "Compact 3-bit EXLR8 weights with streaming ASR and Drama-3 speech output.",
+          "requires": {
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "k3"
+          },
+          "size": {
+            "device_bytes": 29162151248,
+            "disk_bytes": 48218798707,
+            "host_bytes": 40960000000
+          },
+          "status": "stable"
+        },
+        {
+          "label": "EXLR8 k4, 4.00 bpw",
+          "min_tesserax": ">=0.8.22",
+          "name": "k4-gfx1151",
+          "note": "4-bit EXLR8 weights with streaming ASR and Drama-3 speech output on Strix Halo ROCm.",
+          "requires": {
+            "arch": "gfx1151",
+            "backend": "rocm"
+          },
+          "serve": {
+            "manifest": "k4"
+          },
+          "size": {
+            "device_bytes": 32499457168,
+            "disk_bytes": 51364264979,
+            "host_bytes": 40960000000
+          },
+          "status": "stable"
+        },
+        {
+          "label": "EXLR8 k3, 3.00 bpw",
+          "min_tesserax": ">=0.8.22",
+          "name": "k3-gfx1151",
+          "note": "Compact 3-bit EXLR8 weights with streaming ASR and Drama-3 speech output on Strix Halo ROCm.",
+          "requires": {
+            "arch": "gfx1151",
+            "backend": "rocm"
+          },
+          "serve": {
+            "manifest": "k3"
+          },
+          "size": {
+            "device_bytes": 28572437648,
+            "disk_bytes": 48218798707,
+            "host_bytes": 40960000000
+          },
+          "status": "stable"
+        }
+      ]
+    },
     "nemotron-3-diarization": {
       "$schema": "../schema/model.v2.json",
       "base": {

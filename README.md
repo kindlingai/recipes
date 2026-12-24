@@ -21,7 +21,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-38 models (104 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+39 models (108 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
@@ -43,6 +43,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 | [**Mistral 5 Nano**](mistral-5-nano) | 95B-A7B | llm | `bf16`, `bf16-cuda`, `mxfp8`, `exlr8-dense`, **`q8`**, `k2` | cuda, metal, rocm | 1,048,576 |
 | [**Muse Glimmer 1.5 30B**](muse-glimmer-1.5-30b) | 30B | llm | **`k4`**, `k3`, `nvfp4` | cuda, rocm | 1,048,576 |
 | [**Muse Glimmer 1.5 30B Live Voice**](muse-glimmer-1.5-30b-live) | 30B | live | **`k4`**, `k3`, `k4-gfx1151`, `k3-gfx1151` | cuda, rocm | 1,048,576 |
+| [**Muse Glimmer 1.5 30B Live Voice (Drama 3)**](muse-glimmer-1.5-30b-live-drama-3) | 30B | live | **`k4`**, `k3`, `k4-gfx1151`, `k3-gfx1151` | cuda, rocm | 1,048,576 |
 | [**Nemotron 3 Diarization**](nemotron-3-diarization) | 0.1B | diarize | `k4` | cuda, intel, metal, rocm | – |
 | [**Nemotron 3.5 ASR 0.6B**](nemotron-3.5-asr-0.6b) | 0.6B | transcribe | `k4` | cuda, intel, metal, rocm | – |
 | [**Nemotron-3.5-Parse**](nemotron-3.5-parse) | 630M | llm | `k4` | cuda | – |

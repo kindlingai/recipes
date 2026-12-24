@@ -5537,11 +5537,10 @@
             },
             "sm_70": {
               "min_tesserax": ">=0.6.7",
-              "note": "Volta V100 (sm_70) omits bf16 compute lowering; 4x V100 TP=4 over NVLink P2P with FP8 KV.",
+              "note": "Volta V100-SXM2 (sm_70): k4 uses BF16 compute lowering and FP8 KV. 2x and 4x run tensor parallel over NVLink P2P. Contributed by jkyamog in kindlingai/recipes#425.",
               "scoped": [
                 {
                   "for": {
-                    "nodes": 4,
                     "variant": "k4"
                   },
                   "kv": {
@@ -5549,12 +5548,92 @@
                       "fp8"
                     ]
                   },
-                  "note": "4x V100-SXM2 (sm_70) TP=4 over NVLink P2P: v1 measured per-rank memory (10,043,280,896 B) less 16,384 FP8 KV tokens at 12,172 B/tok.",
+                  "lower": {
+                    "compute": "bf16"
+                  },
+                  "note": "k4 needs BF16 compute on sm_70. The default falls back to a generic path. On 4x V100-SXM2-32GB, BF16 compute raised prefill at 3,030 tokens to 3,527.4 tok/s (216 without it) and essay decode to 109.3 tok/s (18.3 without it)."
+                },
+                {
+                  "for": {
+                    "nodes": 1,
+                    "variant": "k4"
+                  },
+                  "note": "Measured 2026-12-11 with EXLR8 k4 @161790ba (before the v2 weights), MTP-1 and the 40.96 GB BF16 host PLE: 1,545.1 tok/s prefill at 3,030 tokens, 90.2 tok/s essay decode, 26.48 GiB live VRAM. Size is weights 23,851,312,128 B + scratch 1,145,602,048 B + 16,384 FP8 KV tokens at 12,172 B/tok.",
                   "serve": {
+                    "mtp": 1
+                  },
+                  "size": {
+                    "device_bytes": 25196340224
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 2,
+                    "variant": "k4"
+                  },
+                  "note": "Measured 2026-12-11 with EXLR8 k4 @161790ba (before the v2 weights), MTP-1 and the 40.96 GB BF16 host PLE: 2,330.8 tok/s prefill at 3,030 tokens, 105.9 tok/s essay decode, 16.99 GiB live VRAM on rank 0. Per-rank size is weights 13,266,183,168 B + scratch 1,143,504,896 B + 16,384 FP8 KV tokens at 12,172 B/tok.",
+                  "serve": {
+                    "mtp": 1,
                     "sums": "p2p"
                   },
                   "size": {
-                    "device_bytes": 9843854848
+                    "device_bytes": 14609114112
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 4,
+                    "variant": "k4"
+                  },
+                  "note": "Measured 2026-12-11 with EXLR8 k4 @161790ba (before the v2 weights), MTP-1 and the 40.96 GB BF16 host PLE: 3,527.4 tok/s prefill at 3,030 tokens, 109.3 tok/s essay decode, 15.4 GiB live VRAM per GPU. Per-rank size is weights 8,510,014,464 B + scratch 1,145,602,048 B + 16,384 FP8 KV tokens at 12,172 B/tok.",
+                  "serve": {
+                    "mtp": 1,
+                    "sums": "p2p"
+                  },
+                  "size": {
+                    "device_bytes": 9855042560
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 1,
+                    "variant": "k4"
+                  },
+                  "note": "kindlingai/recipes#425 (V100-SXM2-32GB), on earlier weights. 256K left only 1.53 GB free, so the limit is 128K. Tested with one stream.",
+                  "serve": {
+                    "kv_cache_tokens": 262144,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 131072,
+                    "slots": 2
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 2,
+                    "variant": "k4"
+                  },
+                  "note": "kindlingai/recipes#425 (2x V100-SXM2-32GB), on earlier weights. Tested with one stream.",
+                  "serve": {
+                    "kv_cache_tokens": 524288,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 262144,
+                    "slots": 2
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 32,
+                    "nodes": 4,
+                    "variant": "k4"
+                  },
+                  "note": "kindlingai/recipes#425 (4x V100-SXM2-32GB), on earlier weights. Tested with one stream.",
+                  "serve": {
+                    "kv_cache_tokens": 524288,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 262144,
+                    "slots": 2
                   }
                 }
               ],

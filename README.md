@@ -21,7 +21,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-36 models (96 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+37 models (100 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
@@ -58,6 +58,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 | [**Qwen3.8-Flash-Next**](qwen3.8-flash-next) | 180B-A6B | llm | `bit300` | cuda | 262,144 |
 | [**Qwen4 35B-A3B**](qwen4-35b-a3b) | 35B-A3B | llm | `bf16`, `fp8`, `bit555`, `k6`, **`k4`**, `bit300`, `bit300-k4d`, `bit300-small`, `bit272-k4d`, `bit272-k4d-small`, `bit245-k4d`, `k6-q8` | cuda, metal, rocm | 1,048,576 |
 | [**Qwen4 35B-A3B Live Voice**](qwen4-35b-a3b-live) | 35B-A3B | live | `bf16`, `k6`, `bit555`, **`k4`**, `k4-sm120`, `k4-sm89`, `k4-gfx1151`, `bit300-sm89`, `bit300-gfx1151` | cuda, rocm | 1,048,576 |
+| [**Qwen4 35B-A3B Live Voice (Qwen3-TTS)**](qwen4-35b-a3b-live-qwen3-tts) | 35B-A3B | live | `bit555`, **`k4`**, `k4-gfx1151`, `bit300-gfx1151` | cuda, rocm | 1,048,576 |
 | [**YOLO26**](yolo26) | 2.4M-55.7M | detect | `x`, `l`, **`m`**, `s`, `n` | cuda, host, metal, rocm | – |
 | [**YOLO26s-Pose**](yolo26s-pose) | 10.4M | detect | `640` | cuda, host, metal, rocm | – |
 | [**YOLOE-26L**](yoloe-26l) | 25M+63M | detect | `640` | cuda, host, metal, rocm | – |

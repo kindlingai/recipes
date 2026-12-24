@@ -1806,7 +1806,9 @@
           "for": {
             "variant": [
               "k4",
-              "k3"
+              "k3",
+              "k4-gfx1151",
+              "k3-gfx1151"
             ]
           },
           "ladder": [
@@ -1859,7 +1861,7 @@
         "default_model_name": "muse-glimmer-1.5-30b-live",
         "gated": false,
         "id": "muse-glimmer-1.5-30b-live",
-        "max_slots": 4,
+        "max_slots": 8,
         "min_context": 131072,
         "native_max_model_len": 1048576,
         "params": "30B",
@@ -1910,6 +1912,48 @@
           },
           "size": {
             "device_bytes": 12124667184,
+            "disk_bytes": 17365000895,
+            "host_bytes": 2689662976
+          },
+          "status": "stable"
+        },
+        {
+          "label": "EXLR8 k4, 4.00 bpw",
+          "min_tesserax": ">=0.8.22",
+          "name": "k4-gfx1151",
+          "note": "4-bit EXLR8 weights with streaming ASR and Qwen3-TTS speech output on Strix Halo ROCm.",
+          "requires": {
+            "arch": "gfx1151",
+            "backend": "rocm"
+          },
+          "serve": {
+            "asr_batch": 4,
+            "manifest": "k4",
+            "tts_slots": 4
+          },
+          "size": {
+            "device_bytes": 19840906640,
+            "disk_bytes": 20510467167,
+            "host_bytes": 2689662976
+          },
+          "status": "stable"
+        },
+        {
+          "label": "EXLR8 k3, 3.00 bpw",
+          "min_tesserax": ">=0.8.22",
+          "name": "k3-gfx1151",
+          "note": "Compact 3-bit EXLR8 weights with streaming ASR and Qwen3-TTS speech output on Strix Halo ROCm.",
+          "requires": {
+            "arch": "gfx1151",
+            "backend": "rocm"
+          },
+          "serve": {
+            "asr_batch": 4,
+            "manifest": "k3",
+            "tts_slots": 4
+          },
+          "size": {
+            "device_bytes": 16894244240,
             "disk_bytes": 17365000895,
             "host_bytes": 2689662976
           },

@@ -15,8 +15,8 @@ runs:
     - id: get
       shell: bash
       env:
-        TESSERA_CI_VERSION: v0.8.14
-        TESSERA_CI_SHA256: f509d4583f6a50159aec80a0fdba7413bec3eeca39f5e226911a78d1cc0cdc22
+        TESSERA_CI_VERSION: v0.8.22
+        TESSERA_CI_SHA256: e827e2f82cdad49db3d845c575e5ecc64e7b24ec5bdd1afba72f144d24dfda93
       run: |
         bin="$RUNNER_TEMP/tesserax"
         if [ ! -x "$bin" ]; then

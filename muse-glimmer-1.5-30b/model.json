@@ -95,6 +95,45 @@
   "schema": "2.0.1",
   "variants": [
     {
+      "default": true,
+      "label": "EXLR8 k4, 4.00 bpw",
+      "min_tesserax": ">=0.8.21",
+      "name": "k4",
+      "note": "4-bit EXLR8 weights with compact INT4 language head and host-resident embeddings.",
+      "serve": {
+        "head_dtype": "int4_g32",
+        "manifest": "k4"
+      },
+      "size": {
+        "device_bytes": 13770071040,
+        "disk_bytes": 18005839270,
+        "host_bytes": 2689662976
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/muse-glimmer-1.5-30b-exlr8@b29834a44f8ca7c15b0863c9fcc7ce7112391bf1"
+      }
+    },
+    {
+      "label": "EXLR8 k3, 3.00 bpw",
+      "min_tesserax": ">=0.8.21",
+      "name": "k3",
+      "note": "3-bit EXLR8 weights with compact INT4 language head and host-resident embeddings.",
+      "serve": {
+        "head_dtype": "int4_g32",
+        "manifest": "k3"
+      },
+      "size": {
+        "device_bytes": 10624605184,
+        "disk_bytes": 14860372998,
+        "host_bytes": 2689662976
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/muse-glimmer-1.5-30b-exlr8@b29834a44f8ca7c15b0863c9fcc7ce7112391bf1"
+      }
+    },
+    {
       "config": {
         "draft/config.json": {
           "dflash_config": {
@@ -102,7 +141,6 @@
           }
         }
       },
-      "default": true,
       "draft": {
         "lower": {
           "pins": {
@@ -142,44 +180,6 @@
           "draft": "meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant@29586efd3008f8df8f0c6fd573ec283e3cd85e43"
         },
         "hf": "meta-models/Muse-Glimmer-1.5-30B-NVFP4@10be8b0abc62ea899ac715f7d9ad29517b203604"
-      }
-    },
-    {
-      "label": "EXLR8 k4, 4.00 bpw",
-      "min_tesserax": ">=0.8.21",
-      "name": "k4",
-      "note": "4-bit EXLR8 weights with compact INT4 language head and host-resident embeddings.",
-      "serve": {
-        "head_dtype": "int4_g32",
-        "manifest": "k4"
-      },
-      "size": {
-        "device_bytes": 13770071040,
-        "disk_bytes": 18005839270,
-        "host_bytes": 2689662976
-      },
-      "status": "stable",
-      "weights": {
-        "hf": "kindlingai/muse-glimmer-1.5-30b-exlr8@b29834a44f8ca7c15b0863c9fcc7ce7112391bf1"
-      }
-    },
-    {
-      "label": "EXLR8 k3, 3.00 bpw",
-      "min_tesserax": ">=0.8.21",
-      "name": "k3",
-      "note": "3-bit EXLR8 weights with compact INT4 language head and host-resident embeddings.",
-      "serve": {
-        "head_dtype": "int4_g32",
-        "manifest": "k3"
-      },
-      "size": {
-        "device_bytes": 10624605184,
-        "disk_bytes": 14860372998,
-        "host_bytes": 2689662976
-      },
-      "status": "stable",
-      "weights": {
-        "hf": "kindlingai/muse-glimmer-1.5-30b-exlr8@b29834a44f8ca7c15b0863c9fcc7ce7112391bf1"
       }
     }
   ]

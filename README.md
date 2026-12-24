@@ -41,7 +41,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 | [**Kimi-K3.1-Pro**](kimi-k3.1-pro) | 2.8T-A104B | llm | `k1p5`, **`k1`** | cuda | 1,048,576 |
 | [**Mistral 5 Flash**](mistral-5-flash) | 422B-A24B | llm | `mxfp8`, `k3`, `bit250`, **`k2`**, `k1p5` | cuda, metal | 1,048,576 |
 | [**Mistral 5 Nano**](mistral-5-nano) | 95B-A7B | llm | `bf16`, `bf16-cuda`, `mxfp8`, `exlr8-dense`, **`q8`**, `k2` | cuda, metal, rocm | 1,048,576 |
-| [**Muse Glimmer 1.5 30B**](muse-glimmer-1.5-30b) | 30B | llm | **`nvfp4`**, `k4`, `k3` | cuda | 1,048,576 |
+| [**Muse Glimmer 1.5 30B**](muse-glimmer-1.5-30b) | 30B | llm | **`k4`**, `k3`, `nvfp4` | cuda, rocm | 1,048,576 |
 | [**Muse Glimmer 1.5 30B Live Voice**](muse-glimmer-1.5-30b-live) | 30B | live | **`k4`**, `k3` | cuda | 1,048,576 |
 | [**Nemotron 3 Diarization**](nemotron-3-diarization) | 0.1B | diarize | `k4` | cuda, intel, metal, rocm | – |
 | [**Nemotron 3.5 ASR 0.6B**](nemotron-3.5-asr-0.6b) | 0.6B | transcribe | `k4` | cuda, intel, metal, rocm | – |

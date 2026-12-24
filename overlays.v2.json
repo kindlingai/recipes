@@ -6186,7 +6186,15 @@
                       "for": {
                         "variant": "k4"
                       },
-                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.18 size across bf16/fp8/int4/nvfp4 KV at 65,536 and 524,288 pool tokens (asr_batch=4, tts_slots=4, max_batch_rows=1024; weights 34,021,848,576 + fixed_kv 2,505,102,240 + scratch 6,168,346,624 + load_copy 540,344,320 + ple 172,298,240 = 43,407,940,000 B).",
+                      "lower": {
+                        "shape": [
+                          [
+                            "picked_trellis_moe_prefill:ordered",
+                            1
+                          ]
+                        ]
+                      },
+                      "note": "Measured on DGX Spark GB10 (sm_121) with tesserax 0.8.18 size across bf16/fp8/int4/nvfp4 KV at 65,536 and 524,288 pool tokens (asr_batch=4, tts_slots=4, max_batch_rows=1024; weights 34,021,848,576 + fixed_kv 2,505,102,240 + scratch 6,168,346,624 + load_copy 540,344,320 + ple 172,298,240 = 43,407,940,000 B). Ordered MoE prefill makes T=0 prefill repeatable (tessera#2014).",
                       "serve": {
                         "asr_batch": 4,
                         "max_batch_rows": 1024,

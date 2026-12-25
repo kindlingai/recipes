@@ -1,0 +1,39 @@
+name = "mistral-5-flash-exlr8-gb10x2"
+about = "Mistral 5 Flash 422B (kindlingai/mistral-5-flash-422b-exlr8, k2 manifest) with INT4_G32 head, 1.5M pooled FP8 KV, built-in MTP-3, direct reads, prefix reuse, and guided decoding on 2x DGX Spark TP=2 (200G RoCEv2, ARX FP8 wire)"
+
+[weights]
+hf = "kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0"
+
+[serve]
+task = "generate"
+manifest = "k2"
+weight_dtype = "mxfp8"
+head_dtype = "int4_g32"
+kv_dtype = "fp8"
+max_model_len = 1048576
+kv_cache_tokens = 1572864
+kv_keep = "all"
+slots = 16
+mtp = 3
+no_host_embed = true
+reads = "direct"
+reuse_prefix = true
+guided = true
+sampling_defaults = "model"
+moe = "tp"
+sums = "arx"
+sum_wire = "fp8"
+
+[lower]
+shape = [
+  ["spec:depth_probe", 0],
+  ["spec:batch_depth", 2],
+  ["cuda_l2_persist:mib,rows=1..16,chip=sm_121", 12],
+  ["fast_mm_int4:min_blocks,rows=1..16,chip=sm_121", 6],
+  ["fast_mm_int4:evict,rows=1..4,chip=sm_121", 1],
+]
+
+[config."generation_config.json"]
+temperature = 1.0
+top_p = 1.0
+min_p = 0.005

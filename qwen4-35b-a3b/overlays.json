@@ -649,6 +649,60 @@
                   }
                 },
                 {
+                  "config": {
+                    "generation_config.json": {
+                      "min_p": 0.05,
+                      "temperature": 0.8,
+                      "think_temperature": 1,
+                      "top_k": 20,
+                      "top_p": 0.95
+                    }
+                  },
+                  "for": {
+                    "nodes": 1,
+                    "variant": "k6-q8"
+                  },
+                  "lower": {
+                    "shape": [
+                      [
+                        "picked_trellis_moe_prefill:ordered",
+                        1
+                      ]
+                    ]
+                  },
+                  "note": "Measured size on 1x DGX Spark (tesserax size --boot v0.8.20): EXLR8 v2 k6 with native Q8_0 dense and head weights, adaptive DFlash2, ordered MoE prefill at 2048 rows and the k4 sampling defaults.",
+                  "size": {
+                    "device_bytes": 36258261888
+                  }
+                },
+                {
+                  "config": {
+                    "generation_config.json": {
+                      "min_p": 0.1,
+                      "temperature": 0.6,
+                      "think_temperature": 1,
+                      "top_k": 20,
+                      "top_p": 0.95
+                    }
+                  },
+                  "for": {
+                    "nodes": 2,
+                    "variant": "k6-q8"
+                  },
+                  "lower": {
+                    "pins": {
+                      "activations": "bf16"
+                    }
+                  },
+                  "note": "Per-rank size on 2x DGX Spark (TP=2, FP8 KV), measured with tesserax size --boot v0.8.20: EXLR8 v2 k6 with native Q8_0 dense and head weights, adaptive DFlash2, BF16 activations and the k4 sampling defaults.",
+                  "serve": {
+                    "max_batch_rows": 4096
+                  },
+                  "size": {
+                    "device_bytes": 21931534592
+                  }
+                },
+                {
                   "for": {
                     "nodes": 1,
                     "variant": "bit555"
@@ -665,12 +719,26 @@
                   }
                 },
                 {
-                  "default_variant": "k4",
+                  "default_variant": "k6-q8",
                   "for": {
                     "memory_gb": 128,
                     "nodes": 1
                   },
-                  "note": "Three variants have tested KV settings. k4 was already the default."
+                  "note": "Four variants have tested KV settings. k6-q8 is the default: higher quality than k4, with the same KV settings."
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "k6-q8"
+                  },
+                  "note": "Run qwen4-20261224-soak-spark-k6-v0820.",
+                  "serve": {
+                    "kv_cache_tokens": 4194304,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
                 },
                 {
                   "for": {
@@ -721,6 +789,28 @@
                     "variant": "k4"
                   },
                   "note": "Run qwen4-20261220-bench-tp2-spark-v0814.",
+                  "serve": {
+                    "kv_cache_tokens": 6291456,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                },
+                {
+                  "default_variant": "k6-q8",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2
+                  },
+                  "note": "Two variants have tested KV settings. k6-q8 is the higher quality one."
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2,
+                    "variant": "k6-q8"
+                  },
+                  "note": "Run qwen4-20261223-soak-tp2-spark-k6-v0820.",
                   "serve": {
                     "kv_cache_tokens": 6291456,
                     "kv_dtype": "fp8",

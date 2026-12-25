@@ -3404,9 +3404,9 @@
           "min_kv": "fp8",
           "min_tesserax": ">=0.8.14",
           "name": "k6-q8",
-          "note": "Opt-in EXLR8 v2 k6 with native Q8_0 dense/head, BF16 host PLE, and adaptive DFlash2 speculative decoding.",
+          "note": "EXLR8 v2 k6 with native Q8_0 dense and head weights, a BF16 host PLE table and adaptive DFlash2 speculative decoding.",
           "requires": {
-            "arch": "sm_120",
+            "arch": "sm_12*",
             "backend": "cuda"
           },
           "serve": {

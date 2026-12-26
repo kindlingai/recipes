@@ -2960,7 +2960,12 @@
               "bit272-k4d",
               "bit245-k4d",
               "bit300-small",
-              "bit272-k4d-small"
+              "bit272-k4d-small",
+              "v3-48g",
+              "v3-64u",
+              "v3-32g",
+              "v3-24g",
+              "v3-16g"
             ]
           },
           "ladder": [
@@ -3035,7 +3040,7 @@
         "title": "Qwen4 35B-A3B",
         "workload": "llm"
       },
-      "schema": "2.0.0",
+      "schema": "2.0.1",
       "variants": [
         {
           "label": "Official BF16 weights",
@@ -3065,6 +3070,171 @@
           "status": "stable",
           "weights": {
             "hf": "Qwen/Qwen4-35B-A3B-FP8@96ea0a8503cae69ab63ba4710bce595e50d2998e"
+          }
+        },
+        {
+          "config": {
+            "generation_config.json": {
+              "min_p": 0.1,
+              "temperature": 0.7,
+              "think_temperature": 1,
+              "top_k": 20,
+              "top_p": 0.95
+            }
+          },
+          "label": "EXLR8 v3 6.00 bpw",
+          "min_kv": "fp8",
+          "min_tesserax": ">=0.8.23",
+          "name": "v3-48g",
+          "note": "EXLR8 v3 K6 routed experts with BF16 dense weights, BF16 vocabulary, and BF16 host PLE.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "v3-48g",
+            "max_batch_rows": 2048
+          },
+          "size": {
+            "device_bytes": 36655966592,
+            "disk_bytes": 70838979024,
+            "host_bytes": 40960938760
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@05f3b69a6f4b5f8b6a36c4aa1f6a45463507e9ac"
+          }
+        },
+        {
+          "config": {
+            "generation_config.json": {
+              "min_p": 0.1,
+              "temperature": 0.7,
+              "think_temperature": 1,
+              "top_k": 20,
+              "top_p": 0.95
+            }
+          },
+          "label": "EXLR8 v3 5.35 bpw",
+          "min_kv": "fp8",
+          "min_tesserax": ">=0.8.23",
+          "name": "v3-64u",
+          "note": "EXLR8 v3 K5/K6 routed experts with BF16 dense weights, BF16 vocabulary, and FP8 host PLE.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "v3-64u",
+            "max_batch_rows": 2048
+          },
+          "size": {
+            "device_bytes": 30915692928,
+            "disk_bytes": 48093131576,
+            "host_bytes": 20800486496
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@05f3b69a6f4b5f8b6a36c4aa1f6a45463507e9ac"
+          }
+        },
+        {
+          "config": {
+            "generation_config.json": {
+              "min_p": 0.1,
+              "temperature": 0.7,
+              "think_temperature": 1,
+              "top_k": 20,
+              "top_p": 0.95
+            }
+          },
+          "label": "EXLR8 v3 5.17 bpw",
+          "min_kv": "fp8",
+          "min_tesserax": ">=0.8.23",
+          "name": "v3-32g",
+          "note": "EXLR8 v3 K5/K6 routed experts with BF16 dense weights, INT8/FP8 vocabulary, and BF16 host PLE.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "v3-32g",
+            "max_batch_rows": 2048
+          },
+          "size": {
+            "device_bytes": 30521384320,
+            "disk_bytes": 66484459649,
+            "host_bytes": 40960938760
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@05f3b69a6f4b5f8b6a36c4aa1f6a45463507e9ac"
+          }
+        },
+        {
+          "config": {
+            "generation_config.json": {
+              "min_p": 0.1,
+              "temperature": 0.7,
+              "think_temperature": 1,
+              "top_k": 20,
+              "top_p": 0.95
+            }
+          },
+          "label": "EXLR8 v3 3.62 bpw",
+          "min_kv": "fp8",
+          "min_tesserax": ">=0.8.23",
+          "name": "v3-24g",
+          "note": "EXLR8 v3 mixed-precision routed experts with INT8/K5/K6/BF16 dense weights, FP8/K6 vocabulary, and BF16 host PLE.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "v3-24g",
+            "max_batch_rows": 2048
+          },
+          "size": {
+            "device_bytes": 22440402304,
+            "disk_bytes": 58098431474,
+            "host_bytes": 40960938760
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@05f3b69a6f4b5f8b6a36c4aa1f6a45463507e9ac"
+          }
+        },
+        {
+          "config": {
+            "generation_config.json": {
+              "min_p": 0.1,
+              "temperature": 0.7,
+              "think_temperature": 1,
+              "top_k": 20,
+              "top_p": 0.95
+            }
+          },
+          "label": "EXLR8 v3 2.39 bpw",
+          "min_kv": "fp8",
+          "min_tesserax": ">=0.8.23",
+          "name": "v3-16g",
+          "note": "EXLR8 v3 K2/K3 routed experts with INT8/K4 dense weights, FP8/K6 vocabulary, and FP8 host PLE.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "v3-16g",
+            "max_batch_rows": 2048
+          },
+          "size": {
+            "device_bytes": 16374914432,
+            "disk_bytes": 32607722864,
+            "host_bytes": 20800486496
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@05f3b69a6f4b5f8b6a36c4aa1f6a45463507e9ac"
           }
         },
         {

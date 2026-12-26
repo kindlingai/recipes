@@ -6716,6 +6716,61 @@
                         "max_model_len": 1048576,
                         "slots": 16
                       }
+                    },
+                    {
+                      "config": {
+                        "generation_config.json": {
+                          "min_p": 0.05,
+                          "temperature": 0.8,
+                          "think_temperature": 1,
+                          "top_k": 20,
+                          "top_p": 0.95
+                        }
+                      },
+                      "for": {
+                        "nodes": 1,
+                        "variant": [
+                          "v3-48g",
+                          "v3-64u",
+                          "v3-32g",
+                          "v3-24g",
+                          "v3-16g"
+                        ]
+                      },
+                      "lower": {
+                        "barred": [
+                          "fast_qsa_cert"
+                        ],
+                        "shape": [
+                          [
+                            "picked_trellis_moe_prefill:ordered",
+                            1
+                          ]
+                        ]
+                      },
+                      "note": "EXLR8 v3 variants on 1x DGX Spark (GB10, sm_121, tesserax >=0.8.23): bar fast_qsa_cert, enable ordered MoE prefill at 2048 rows, and use swept sm_121 sampling defaults."
+                    },
+                    {
+                      "default_variant": "v3-48g",
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 1
+                      },
+                      "note": "EXLR8 v3-48g is the default on 1x DGX Spark for tesserax >=0.8.23; earlier releases keep k6-q8."
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 1,
+                        "variant": "v3-48g"
+                      },
+                      "note": "Boot-sized on 1x DGX Spark (tesserax 0.8.23) with a 4M FP8 KV boot capture; stepped down conservatively to 3,145,728 FP8 KV tokens (16 slots, 1M max context) so total memory stays below host available RAM even with the full 40.96 GB host PLE resident.",
+                      "serve": {
+                        "kv_cache_tokens": 3145728,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 16
+                      }
                     }
                   ],
                   "source": "hand",

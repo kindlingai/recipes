@@ -46,7 +46,7 @@
       "default": true,
       "label": "Standard",
       "name": "standard",
-      "note": "EXLR8 bit309 with vision.",
+      "note": "EXLR8 bit309.",
       "serve": {
         "reuse_prefix": true,
         "task": "generate"

@@ -3952,6 +3952,52 @@
       "schema": "2.0.1",
       "variants": [
         {
+          "label": "EXLR8 v3 6.00 bpw",
+          "min_kv": "fp8",
+          "min_tesserax": ">=0.8.23",
+          "name": "v3-48g",
+          "note": "EXLR8 v3 with streaming ASR and Qwen3-TTS speech output.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "v3-48g"
+          },
+          "size": {
+            "device_bytes": 37079232128,
+            "disk_bytes": 73332986384,
+            "host_bytes": 40960938760
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@05f3b69a6f4b5f8b6a36c4aa1f6a45463507e9ac"
+          }
+        },
+        {
+          "label": "EXLR8 v3 5.17 bpw",
+          "min_kv": "fp8",
+          "min_tesserax": ">=0.8.23",
+          "name": "v3-32g",
+          "note": "EXLR8 v3 with streaming ASR and Qwen3-TTS speech output.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "v3-32g"
+          },
+          "size": {
+            "device_bytes": 33439497856,
+            "disk_bytes": 68978467009,
+            "host_bytes": 40960938760
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@05f3b69a6f4b5f8b6a36c4aa1f6a45463507e9ac"
+          }
+        },
+        {
           "label": "EXLR8 v2 bit555, 5.55 bpw",
           "min_kv": "fp8",
           "name": "bit555",

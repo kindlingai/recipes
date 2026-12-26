@@ -6,6 +6,23 @@
     "cuda": {
       "min_tesserax": ">=0.5.1",
       "overlays": {
+        "sm_120": {
+          "min_tesserax": ">=0.8.20",
+          "note": "Blackwell discrete GPUs (sm_120): measured on RTX PRO 6000 with tesserax 0.8.20 size --boot (3,471,629,376 B planned need; builds before 0.8.20 fall back to cuda root 10.7 GB).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on RTX PRO 6000 (sm_120) with tesserax 0.8.20 size --boot (weights 1,198,316,288 + scratch 2,038,431,744 + kv 234,881,344 = 3,471,629,376 B planned need; boot peak 1,583,349,760 B).",
+              "size": {
+                "device_bytes": 3471629376
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        },
         "sm_121": {
           "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
           "scoped": [
@@ -60,6 +77,25 @@
     },
     "metal": {
       "min_tesserax": ">=0.5.1",
+      "overlays": {
+        "applegpu_*": {
+          "min_tesserax": ">=0.8.20",
+          "note": "Apple Silicon Metal (applegpu_*): measured on Apple M5 Ultra (applegpu_g17d) with tesserax 0.8.20 size --boot (3,404,520,192 B planned need; builds before 0.8.20 fall back to metal root 10.0 GB).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M5 Ultra (applegpu_g17d) with tesserax 0.8.20 size --boot (weights 1,198,316,288 + scratch 1,971,322,880 + kv 234,881,024 = 3,404,520,192 B planned need; load_copy 320,888,832 B; boot peak 1,511,063,552 B).",
+              "size": {
+                "device_bytes": 3404520192
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        }
+      },
       "scoped": [
         {
           "for": {

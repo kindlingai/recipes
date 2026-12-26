@@ -1053,6 +1053,47 @@
       "overlays": {
         "applegpu_g14*": {
           "note": "Apple M2 family keeps default lowering; device sizes match the unified baseline measured on M2 Max.",
+          "overlays": {
+            "applegpu_g14s": {
+              "min_tesserax": ">=0.8.20",
+              "note": "Apple M2 Max (applegpu_g14s) keeps default F32 Metal lowering (no bf16 compute on M2) and adds shape tuning, sampling defaults, and boot-calibrated sizing for bit300-small (gated >=0.8.20 because block_metal:q8_min_rows shipped in v0.8.20).",
+              "scoped": [
+                {
+                  "config": {
+                    "generation_config.json": {
+                      "min_p": 0.1,
+                      "temperature": 0.7,
+                      "think_temperature": 1,
+                      "top_k": 20,
+                      "top_p": 0.95
+                    }
+                  },
+                  "for": {
+                    "variant": "bit300-small"
+                  },
+                  "lower": {
+                    "shape": [
+                      [
+                        "block_metal:q8_min_rows,chip=applegpu_g14s",
+                        2
+                      ],
+                      [
+                        "picked_trellis_metal:pf_bm64_per_expert,chip=applegpu_g14s",
+                        24
+                      ]
+                    ]
+                  },
+                  "note": "Measured on Apple M2 Max 32 GB (applegpu_g14s, 30-core GPU) with tesserax main e92ff79b5 (knobs present from v0.8.20; not booted on v0.8.23), 256K FP8 KV across 2 slots, max_batch_rows=1024, adaptive DFlash2, block_metal:q8_min_rows=2, and picked_trellis_metal:pf_bm64_per_expert=24: boot calibrated_device_bytes=17188044800 (15839346176 base + 1348698624 DFlash2), 79.3/41.6/90.7/95.9 tok/s, PF 587/578/565, 128K needle PASS, BusinessMark Light 95.76% (5/6 pass, 0 API errors), RealMark 1,157.2 C+ (16/16 completed), sampling sweep T=0.7/min_p=0.1 PASS (0% loops, 100% JSON), 5m soak 176/176 (0 swapouts).",
+                  "serve": {
+                    "max_batch_rows": 1024
+                  },
+                  "size": {
+                    "device_bytes": 15839346176
+                  }
+                }
+              ]
+            }
+          },
           "source": "hand",
           "status": "stable"
         },

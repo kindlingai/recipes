@@ -7,6 +7,23 @@
     "cuda": {
       "min_tesserax": ">=0.4.19",
       "overlays": {
+        "sm_120": {
+          "min_tesserax": ">=0.8.20",
+          "note": "Blackwell discrete GPUs (sm_120): measured on RTX PRO 6000 with tesserax 0.8.20 size --boot at 16K context (3,323,079,744 B planned need; builds before 0.8.20 fall back to cuda root 4.40 GB).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on RTX PRO 6000 (sm_120) with tesserax 0.8.20 size --boot at 16K context (weights 1,242,704,640 + scratch 2,080,374,784 + kv 320 = 3,323,079,744 B planned need; boot peak 1,249,902,592 B).",
+              "size": {
+                "device_bytes": 3323079744
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "stable"
+        },
         "sm_121": {
           "min_tesserax": ">=0.7.2",
           "note": "DGX Spark (GB10 unified memory): 32K context on /v1/embeddings, smoke-checked on tesserax 0.7.2.",
@@ -71,6 +88,23 @@
           "serve": {
             "max_model_len": 32768
           },
+          "source": "hand",
+          "status": "stable"
+        },
+        "applegpu_g17*": {
+          "min_tesserax": ">=0.8.20",
+          "note": "Apple M5 family (applegpu_g17*): measured on Apple M5 Ultra (applegpu_g17d) with tesserax 0.8.20 size --boot at 16K context (4,539,427,600 B planned need; builds before 0.8.20 fall back to metal root 6.73 GB).",
+          "scoped": [
+            {
+              "for": {
+                "variant": "k4"
+              },
+              "note": "Measured on Apple M5 Ultra (applegpu_g17d) with tesserax 0.8.20 size --boot at 16K context (weights 1,242,704,640 B, scratch 3,288,334,336 B, load_copy 320,888,832 B, total planned need 4,539,427,600 B; boot peak 1,244,643,328 B).",
+              "size": {
+                "device_bytes": 4539427600
+              }
+            }
+          ],
           "source": "hand",
           "status": "stable"
         }

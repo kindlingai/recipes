@@ -559,9 +559,9 @@
                         "nodes": 4,
                         "variant": "native"
                       },
-                      "note": "Run ds41-20261221-tessera-native-v0815-bench-01 used 4,913,152 tokens. Rounded down to a 128K step.",
+                      "note": "Run ds41-20261225-tessera-native-kv-01, tesserax 0.8.20, 40 min load test with 16 sessions: 4,849,664 tokens left 5,081 MiB free, below the 6,144 MiB floor. 3,145,728 tokens left 6,457 MiB free, 795 requests, 0 errors.",
                       "serve": {
-                        "kv_cache_tokens": 4849664,
+                        "kv_cache_tokens": 3145728,
                         "kv_dtype": "nvfp4",
                         "max_model_len": 1048576,
                         "slots": 16
@@ -5083,6 +5083,23 @@
         "cuda": {
           "min_tesserax": ">=0.5.1",
           "overlays": {
+            "sm_120": {
+              "min_tesserax": ">=0.8.20",
+              "note": "Blackwell discrete GPUs (sm_120): measured on RTX PRO 6000 with tesserax 0.8.20 size --boot (3,471,629,376 B planned need; builds before 0.8.20 fall back to cuda root 10.7 GB).",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on RTX PRO 6000 (sm_120) with tesserax 0.8.20 size --boot (weights 1,198,316,288 + scratch 2,038,431,744 + kv 234,881,344 = 3,471,629,376 B planned need; boot peak 1,583,349,760 B).",
+                  "size": {
+                    "device_bytes": 3471629376
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "stable"
+            },
             "sm_121": {
               "note": "DGX Spark GB10 (sm_121), measured with tesserax 0.8.16 size.",
               "scoped": [
@@ -5137,6 +5154,25 @@
         },
         "metal": {
           "min_tesserax": ">=0.5.1",
+          "overlays": {
+            "applegpu_*": {
+              "min_tesserax": ">=0.8.20",
+              "note": "Apple Silicon Metal (applegpu_*): measured on Apple M5 Ultra (applegpu_g17d) with tesserax 0.8.20 size --boot (3,404,520,192 B planned need; builds before 0.8.20 fall back to metal root 10.0 GB).",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on Apple M5 Ultra (applegpu_g17d) with tesserax 0.8.20 size --boot (weights 1,198,316,288 + scratch 1,971,322,880 + kv 234,881,024 = 3,404,520,192 B planned need; load_copy 320,888,832 B; boot peak 1,511,063,552 B).",
+                  "size": {
+                    "device_bytes": 3404520192
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "stable"
+            }
+          },
           "scoped": [
             {
               "for": {
@@ -5340,6 +5376,23 @@
         "cuda": {
           "min_tesserax": ">=0.4.19",
           "overlays": {
+            "sm_120": {
+              "min_tesserax": ">=0.8.20",
+              "note": "Blackwell discrete GPUs (sm_120): measured on RTX PRO 6000 with tesserax 0.8.20 size --boot at 16K context (3,323,079,744 B planned need; builds before 0.8.20 fall back to cuda root 4.40 GB).",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on RTX PRO 6000 (sm_120) with tesserax 0.8.20 size --boot at 16K context (weights 1,242,704,640 + scratch 2,080,374,784 + kv 320 = 3,323,079,744 B planned need; boot peak 1,249,902,592 B).",
+                  "size": {
+                    "device_bytes": 3323079744
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "stable"
+            },
             "sm_121": {
               "min_tesserax": ">=0.7.2",
               "note": "DGX Spark (GB10 unified memory): 32K context on /v1/embeddings, smoke-checked on tesserax 0.7.2.",
@@ -5404,6 +5457,23 @@
               "serve": {
                 "max_model_len": 32768
               },
+              "source": "hand",
+              "status": "stable"
+            },
+            "applegpu_g17*": {
+              "min_tesserax": ">=0.8.20",
+              "note": "Apple M5 family (applegpu_g17*): measured on Apple M5 Ultra (applegpu_g17d) with tesserax 0.8.20 size --boot at 16K context (4,539,427,600 B planned need; builds before 0.8.20 fall back to metal root 6.73 GB).",
+              "scoped": [
+                {
+                  "for": {
+                    "variant": "k4"
+                  },
+                  "note": "Measured on Apple M5 Ultra (applegpu_g17d) with tesserax 0.8.20 size --boot at 16K context (weights 1,242,704,640 B, scratch 3,288,334,336 B, load_copy 320,888,832 B, total planned need 4,539,427,600 B; boot peak 1,244,643,328 B).",
+                  "size": {
+                    "device_bytes": 4539427600
+                  }
+                }
+              ],
               "source": "hand",
               "status": "stable"
             }
@@ -6882,6 +6952,47 @@
           "overlays": {
             "applegpu_g14*": {
               "note": "Apple M2 family keeps default lowering; device sizes match the unified baseline measured on M2 Max.",
+              "overlays": {
+                "applegpu_g14s": {
+                  "min_tesserax": ">=0.8.20",
+                  "note": "Apple M2 Max (applegpu_g14s) keeps default F32 Metal lowering (no bf16 compute on M2) and adds shape tuning, sampling defaults, and boot-calibrated sizing for bit300-small (gated >=0.8.20 because block_metal:q8_min_rows shipped in v0.8.20).",
+                  "scoped": [
+                    {
+                      "config": {
+                        "generation_config.json": {
+                          "min_p": 0.1,
+                          "temperature": 0.7,
+                          "think_temperature": 1,
+                          "top_k": 20,
+                          "top_p": 0.95
+                        }
+                      },
+                      "for": {
+                        "variant": "bit300-small"
+                      },
+                      "lower": {
+                        "shape": [
+                          [
+                            "block_metal:q8_min_rows,chip=applegpu_g14s",
+                            2
+                          ],
+                          [
+                            "picked_trellis_metal:pf_bm64_per_expert,chip=applegpu_g14s",
+                            24
+                          ]
+                        ]
+                      },
+                      "note": "Measured on Apple M2 Max 32 GB (applegpu_g14s, 30-core GPU) with tesserax main e92ff79b5 (knobs present from v0.8.20; not booted on v0.8.23), 256K FP8 KV across 2 slots, max_batch_rows=1024, adaptive DFlash2, block_metal:q8_min_rows=2, and picked_trellis_metal:pf_bm64_per_expert=24: boot calibrated_device_bytes=17188044800 (15839346176 base + 1348698624 DFlash2), 79.3/41.6/90.7/95.9 tok/s, PF 587/578/565, 128K needle PASS, BusinessMark Light 95.76% (5/6 pass, 0 API errors), RealMark 1,157.2 C+ (16/16 completed), sampling sweep T=0.7/min_p=0.1 PASS (0% loops, 100% JSON), 5m soak 176/176 (0 swapouts).",
+                      "serve": {
+                        "max_batch_rows": 1024
+                      },
+                      "size": {
+                        "device_bytes": 15839346176
+                      }
+                    }
+                  ]
+                }
+              },
               "source": "hand",
               "status": "stable"
             },

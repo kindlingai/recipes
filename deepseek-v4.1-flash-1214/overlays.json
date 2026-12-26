@@ -273,9 +273,9 @@
                     "nodes": 4,
                     "variant": "native"
                   },
-                  "note": "Run ds41-20261221-tessera-native-v0815-bench-01 used 4,913,152 tokens. Rounded down to a 128K step.",
+                  "note": "Run ds41-20261225-tessera-native-kv-01, tesserax 0.8.20, 40 min load test with 16 sessions: 4,849,664 tokens left 5,081 MiB free, below the 6,144 MiB floor. 3,145,728 tokens left 6,457 MiB free, 795 requests, 0 errors.",
                   "serve": {
-                    "kv_cache_tokens": 4849664,
+                    "kv_cache_tokens": 3145728,
                     "kv_dtype": "nvfp4",
                     "max_model_len": 1048576,
                     "slots": 16

@@ -2226,6 +2226,119 @@
       },
       "schema": "2.0.1"
     },
+    "glm-5.4": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "glm-5.4",
+      "note": "Hardware overlays for GLM-5.4 on 4x DGX Spark (sm_121) TP=4 clusters over RoCEv2.",
+      "overlays": {
+        "cuda": {
+          "min_tesserax": ">=0.8.24",
+          "note": "CUDA backend root.",
+          "overlays": {
+            "sm_121": {
+              "lower": {
+                "shape": [
+                  [
+                    "fast_mla_attend:fp8_q",
+                    1
+                  ],
+                  [
+                    "fast_mla_attend_64:fp8_q,rows=64..16384",
+                    1
+                  ],
+                  [
+                    "trellis_turned:mx8_f16,rows=64..16384",
+                    1
+                  ],
+                  [
+                    "trellis_mma:mx8_f16,rows=64..16384",
+                    1
+                  ],
+                  [
+                    "picked_trellis_moe_prefill:int8_f16",
+                    1
+                  ],
+                  [
+                    "picked_trellis_moe_prefill:ordered",
+                    1
+                  ],
+                  [
+                    "shard:min_gather_elems",
+                    4000000
+                  ],
+                  [
+                    "fast_indexer_topk:min_rows",
+                    65536
+                  ],
+                  [
+                    "spec:suffix_min",
+                    0
+                  ],
+                  [
+                    "spec:suffix_bypass",
+                    0
+                  ],
+                  [
+                    "cuda_mm_mxfp8_prefill:ws_w_stages",
+                    3
+                  ],
+                  [
+                    "cuda_mm_mxfp8_prefill:ws_swiz",
+                    4
+                  ],
+                  [
+                    "picked_trellis_moe_prefill:bm128_min_rpe",
+                    0
+                  ],
+                  [
+                    "picked_trellis_moe_prefill:w_tma",
+                    1
+                  ]
+                ]
+              },
+              "min_tesserax": ">=0.8.24",
+              "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): tuned sm_121 kernel shapes with TP=4 over ConnectX-7 RoCEv2 (ARX sums, FP8 wire) and EXLR8 DFlash2 speculative decoding.",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 4,
+                    "variant": "bit280-emp-hotspots"
+                  },
+                  "note": "4x DGX Spark TP=4 over 200G RoCEv2. Per-rank memory measured on rank 0 with tesserax size --boot (calibrated_device_bytes 94,173,178,688 B).",
+                  "serve": {
+                    "moe": "tp",
+                    "sum_wire": "fp8",
+                    "sums": "arx"
+                  },
+                  "size": {
+                    "device_bytes": 94173178688,
+                    "disk_bytes": 789745519770
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 4,
+                    "variant": "bit280-emp-hotspots"
+                  },
+                  "note": "393,216-token FP8 KV pool on 4x DGX Spark (lowered from 8 benchmarked sessions to 3 slots to meet the 131,072 tokens/slot floor).",
+                  "serve": {
+                    "kv_cache_tokens": 393216,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 393216,
+                    "slots": 3
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "experimental"
+            }
+          }
+        }
+      },
+      "schema": "2.0.1"
+    },
     "hy4-flash": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

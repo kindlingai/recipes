@@ -1,0 +1,87 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "base": {
+    "config": {
+      "generation_config.json": {
+        "min_p": 0.1,
+        "temperature": 0.8,
+        "think_temperature": 1,
+        "top_k": 20,
+        "top_p": 0.95
+      }
+    },
+    "min_tesserax": ">=0.8.24",
+    "serve": {
+      "default_reasoning_effort": "low",
+      "guided": true,
+      "max_batch_rows": 8192,
+      "reuse_prefix": true,
+      "sampling_defaults": "model",
+      "served_model_name": "glm-5.4",
+      "task": "generate"
+    },
+    "weights": {
+      "extra": {
+        "draft": "kindlingai/glm-5.4-dflash2-exlr8-k4@e455303f82cd055c7c85df3ff552e4a50525f184"
+      },
+      "hf": "kindlingai/glm-5.4-exlr8@66271eac1a3cdfb5e94fb8a111e534ad4a75158a"
+    }
+  },
+  "kind": "model",
+  "kv": {
+    "bytes_per_token": {
+      "bf16": 100160,
+      "fp8": 48439
+    },
+    "ladder": [
+      "bf16",
+      "fp8"
+    ]
+  },
+  "model": {
+    "available": true,
+    "default_model_name": "glm-5.4",
+    "gated": false,
+    "id": "glm-5.4",
+    "max_slots": 8,
+    "min_context": 131072,
+    "native_max_model_len": 1048576,
+    "params": "754B",
+    "summary": "754B loop mixture-of-experts model for coding, reasoning, and 1M context.",
+    "supported_reasoning_efforts": [
+      "none",
+      "low",
+      "high",
+      "max"
+    ],
+    "target_context": 262144,
+    "title": "GLM-5.4",
+    "workload": "llm"
+  },
+  "schema": "2.0.1",
+  "variants": [
+    {
+      "default": true,
+      "label": "EXLR8 2.80 bpw",
+      "min_tesserax": ">=0.8.24",
+      "name": "bit280-emp-hotspots",
+      "note": "Quantized 2.80 bpw EXLR8 weights with speculative drafter.",
+      "requires": {
+        "arch": "sm_121",
+        "backend": "cuda"
+      },
+      "serve": {
+        "dtype": ":operand=bf16",
+        "head_dtype": "mxint8",
+        "manifest": "bit280-emp-hotspots",
+        "reads": "direct",
+        "weight_dtype": "mxfp8p"
+      },
+      "size": {
+        "device_bytes": 376692714752,
+        "disk_bytes": 789745519770
+      },
+      "status": "experimental"
+    }
+  ]
+}

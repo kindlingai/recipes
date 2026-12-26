@@ -164,16 +164,64 @@
                   }
                 },
                 {
+                  "config": {
+                    "generation_config.json": {
+                      "min_p": 0.05,
+                      "temperature": 0.6,
+                      "top_k": 20,
+                      "top_p": 0.95
+                    }
+                  },
                   "for": {
                     "nodes": 2,
                     "variant": "k2"
                   },
-                  "note": "Measured 2026-12-19 by @sethforprivacy (kindlingai/recipes#304) on 2x DGX Spark TP=2 (Tessera v0.8.10): tesserax size 94,089,277,440 B/rank at 1,572,864 FP8 KV (8,320 B/tok -> 81,003,048,960 B non-KV base; 29.43 GiB sizing headroom vs 24.59 GiB min live MemAvailable, 4.84 GiB observed runtime delta). Adds 18 GiB (19,327,352,832 B) runtime and unified-memory headroom allowance -> 100,330,401,792 B effective device_bytes.",
+                  "lower": {
+                    "shape": [
+                      [
+                        "spec:depth_probe",
+                        0
+                      ],
+                      [
+                        "spec:batch_depth",
+                        2
+                      ],
+                      [
+                        "cuda_l2_persist:mib,rows=1..16,chip=sm_121",
+                        12
+                      ],
+                      [
+                        "fast_mm_int4:min_blocks,rows=1..16,chip=sm_121",
+                        6
+                      ],
+                      [
+                        "fast_mm_int4:evict,rows=1..4,chip=sm_121",
+                        1
+                      ],
+                      [
+                        "shard:min_gather_elems",
+                        10000000
+                      ],
+                      [
+                        "trellis_turned:a8_scale",
+                        1
+                      ],
+                      [
+                        "arx_sum:wire_fp4",
+                        1
+                      ]
+                    ]
+                  },
+                  "note": "Measured 2026-12-26 on 2x DGX Spark TP=2 (Tessera v0.8.24 a197b5aba, pruned exlr8@9c3ccac7 over dual-rail 200G RoCEv2): clean idle tesserax size --boot calibrated_device_bytes 69,761,222,784 B/rank (64.97 GiB; need 80,980,293,248 B, kv 13,648,869,248 B at 1,572,864 FP8 KV, runtime_overhead 2,429,798,784 B, peak_host_used 83,410,092,032 B; 2-point KV slopes 16,640 BF16 / 8,320 FP8 B/tok). Planar mxfp4p,mxfp8p + int8 + max_batch_rows=4096 + adaptive MTP-5 + a8_scale=1 + min_gather_elems=10M + wire_fp4=1 hits 2,665.5 8K / 2,792.3 32K / 2,742.5 128K tok/s (47.40 s GPU), 0.00649 KL (97.00% top-1), 1.0000 sampling score (0% loops), and 104/104 C=4 soak OK (39/32 GiB free).",
                   "serve": {
-                    "mtp": 3
+                    "act_dtype": "int8",
+                    "max_batch_rows": 4096,
+                    "mtp": 5,
+                    "spec_adaptive": true,
+                    "weight_dtype": "mxfp4p,mxfp8p"
                   },
                   "size": {
-                    "device_bytes": 100330401792
+                    "device_bytes": 69761222784
                   }
                 },
                 {

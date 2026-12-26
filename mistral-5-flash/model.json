@@ -118,7 +118,7 @@
     {
       "default": true,
       "label": "EXLR8 k2, 2.00 bpw",
-      "min_tesserax": ">=0.8.10",
+      "min_tesserax": ">=0.8.24",
       "name": "k2",
       "note": "EXLR8 2.00 bpw routed experts with MXFP8 dense layers and INT4 LM head.",
       "requires": {
@@ -131,11 +131,11 @@
       },
       "size": {
         "device_bytes": 258306156645,
-        "disk_bytes": 142392979498
+        "disk_bytes": 124888186468
       },
       "status": "stable",
       "weights": {
-        "hf": "kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0"
+        "hf": "kindlingai/mistral-5-flash-422b-exlr8@9c3ccac776393a250c2d031adbfe8fb901bacee0"
       }
     },
     {

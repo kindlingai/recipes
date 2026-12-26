@@ -7554,6 +7554,78 @@
                         "max_model_len": 1048576,
                         "slots": 4
                       }
+                    },
+                    {
+                      "for": {
+                        "variant": "v3-48g"
+                      },
+                      "lower": {
+                        "shape": [
+                          [
+                            "picked_trellis_moe_prefill:ordered",
+                            1
+                          ]
+                        ]
+                      },
+                      "note": "Boot-sized on 1x DGX Spark (tesserax 0.8.23, calibrated_device_bytes 50,972,827,232 B); conservative opt-in concurrency (asr_batch=4, tts_slots=4) stepped below the 8-slot boot capture pending live voice certification.",
+                      "serve": {
+                        "asr_batch": 4,
+                        "max_batch_rows": 1024,
+                        "tts_slots": 4
+                      },
+                      "size": {
+                        "device_bytes": 50972827232
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 1,
+                        "variant": "v3-48g"
+                      },
+                      "note": "Boot-sized on 1x DGX Spark (tesserax 0.8.23); conservative opt-in pool (4 slots, 1,572,864 FP8 KV tokens) stepped below the 8-slot boot capture pending live voice certification.",
+                      "serve": {
+                        "kv_cache_tokens": 1572864,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 4
+                      }
+                    },
+                    {
+                      "for": {
+                        "variant": "v3-32g"
+                      },
+                      "lower": {
+                        "shape": [
+                          [
+                            "picked_trellis_moe_prefill:ordered",
+                            1
+                          ]
+                        ]
+                      },
+                      "note": "Boot-sized on 1x DGX Spark (tesserax 0.8.23, calibrated_device_bytes 46,783,704,672 B); conservative opt-in concurrency (asr_batch=4, tts_slots=4) stepped below the 8-slot boot capture pending live voice certification.",
+                      "serve": {
+                        "asr_batch": 4,
+                        "max_batch_rows": 1024,
+                        "tts_slots": 4
+                      },
+                      "size": {
+                        "device_bytes": 46783704672
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 128,
+                        "nodes": 1,
+                        "variant": "v3-32g"
+                      },
+                      "note": "Boot-sized on 1x DGX Spark (tesserax 0.8.23); conservative opt-in pool (4 slots, 1,572,864 FP8 KV tokens) stepped below the 8-slot boot capture pending live voice certification.",
+                      "serve": {
+                        "kv_cache_tokens": 1572864,
+                        "kv_dtype": "fp8",
+                        "max_model_len": 1048576,
+                        "slots": 4
+                      }
                     }
                   ],
                   "source": "hand",

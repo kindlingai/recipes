@@ -1157,6 +1157,27 @@
             "compute": "bf16"
           },
           "note": "Apple M4 family enables bf16 compute lowering.",
+          "overlays": {
+            "applegpu_g16g": {
+              "note": "Apple M4 (applegpu_g16g) inherits bf16 compute lowering and adds swept sampling defaults for bit272-k4d-small.",
+              "scoped": [
+                {
+                  "config": {
+                    "generation_config.json": {
+                      "min_p": 0.05,
+                      "temperature": 0.7,
+                      "top_k": 20,
+                      "top_p": 0.95
+                    }
+                  },
+                  "for": {
+                    "variant": "bit272-k4d-small"
+                  },
+                  "note": "Measured on Apple M4 24 GB (applegpu_g16g) with EXLR8 v2 bit272-k4d-small, adaptive DFlash2 and 128K FP8 KV. Published 1-slot setting on tesserax v0.8.23: 66.3/34.8/80.9 tok/s, PF 360/351/334; prefix reuse is off with one slot, so each turn prefills its full prompt. Quality and load tests ran with 2 slots on tesserax main cf9619a06: 65.4/33.1/76.2 tok/s, 124K needle PASS, BusinessMark Light 95.59% (6/6 pass, 0 API errors), RealMark C=1 805.4 C- (99.48% cached), sampling sweep 1.0000 at T=0.7/min_p=0.05, 5m soak 96/96. Boot at 2 slots: calibrated_device_bytes=15796191232 (14447492608 base + 1348698624 DFlash2). Keeps model.json device_bytes=16022241280 so 16 GB M4 stays unfit; 0 shape overrides."
+                }
+              ]
+            }
+          },
           "source": "hand",
           "status": "stable"
         },

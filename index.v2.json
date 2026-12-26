@@ -628,7 +628,7 @@
             "draft": "kindlingai/glm-5.3-kfly@6392786fb596d94af7b4241b1d969dc74f10313b",
             "vision_path": "kindlingai/glm-5.3-vision@e480535d39975357ccbb7a4398707363ca4b0c5a"
           },
-          "hf": "kindlingai/glm-5.3-exlr8-k2-k3-k4@6caa70189305b68df01eab77b343823aed4e9186"
+          "hf": "kindlingai/glm-5.3-exlr8-k2-k3-k4@0b92667c2f9ecf5b685d707f1f66b1ac772d6683"
         }
       },
       "kind": "model",

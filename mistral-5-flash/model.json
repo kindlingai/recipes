@@ -73,7 +73,7 @@
     },
     {
       "label": "EXLR8 k3, 3.00 bpw",
-      "min_tesserax": ">=0.8.20",
+      "min_tesserax": ">=0.8.25",
       "name": "k3",
       "note": "EXLR8 3.00 bpw routed experts with MXFP8 dense layers and MXFP8 LM head.",
       "requires": {
@@ -95,7 +95,7 @@
     },
     {
       "label": "EXLR8 bit250, 2.50 bpw",
-      "min_tesserax": ">=0.8.10",
+      "min_tesserax": ">=0.8.25",
       "name": "bit250",
       "note": "Mixed-width EXLR8 2.50 bpw routed experts with MXFP8 dense layers and INT4 LM head.",
       "requires": {
@@ -140,7 +140,7 @@
     },
     {
       "label": "EXLR8 k1p5, 1.50 bpw",
-      "min_tesserax": ">=0.8.10",
+      "min_tesserax": ">=0.8.25",
       "name": "k1p5",
       "note": "EXLR8 1.50 bpw routed experts with MXFP8 dense layers and INT4 LM head.",
       "requires": {

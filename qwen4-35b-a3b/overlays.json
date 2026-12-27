@@ -440,42 +440,6 @@
             },
             "sm_121": {
               "note": "DGX Spark (GB10 unified memory): 1x and 2x measured per-rank sizes and kernel tuning.",
-              "overlays": {
-                "sm_121*": {
-                  "min_tesserax": ">=0.8.24",
-                  "note": "tesserax >=0.8.24 restored FP8 KV ceilings on 1x DGX Spark (GB10, sm_121) after 16-lane soaks.",
-                  "scoped": [
-                    {
-                      "for": {
-                        "memory_gb": 128,
-                        "nodes": 1,
-                        "variant": "k6-q8"
-                      },
-                      "note": "Restored to 6,029,312 FP8 KV tokens on tesserax v0.8.24 (a197b5aba3) after 16-lane soak on 1x DGX Spark (158/158 OK, 0 errors/loops, 9/9 images, 8,469 MiB min avail, 0.0 MiB swap; 6,291,456 also passed at 5,227 MiB avail).",
-                      "serve": {
-                        "kv_cache_tokens": 6029312,
-                        "kv_dtype": "fp8",
-                        "max_model_len": 1048576,
-                        "slots": 16
-                      }
-                    },
-                    {
-                      "for": {
-                        "memory_gb": 128,
-                        "nodes": 1,
-                        "variant": "v3-48g"
-                      },
-                      "note": "Restored to 5,242,880 FP8 KV tokens (16 slots, 1M max context) on tesserax v0.8.24 (a197b5aba3) after 16-lane soak on 1x DGX Spark (147/147 OK, 0 errors/loops, 7/7 images, 11,914 MiB min avail, 0 pswpin; 5,505,024 also passed at 9,240 MiB avail).",
-                      "serve": {
-                        "kv_cache_tokens": 5242880,
-                        "kv_dtype": "fp8",
-                        "max_model_len": 1048576,
-                        "slots": 16
-                      }
-                    }
-                  ]
-                }
-              },
               "scoped": [
                 {
                   "config": {
@@ -793,12 +757,20 @@
                   }
                 },
                 {
+                  "default_variant": "k4",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1
+                  },
+                  "note": "Fallback default on 1x DGX Spark for tesserax <0.8.24 when v3-48g and k6-q8 are gated out."
+                },
+                {
                   "default_variant": "k6-q8",
                   "for": {
                     "memory_gb": 128,
                     "nodes": 1
                   },
-                  "note": "Four variants have tested KV settings. k6-q8 is the default: higher quality than k4, with the same KV settings."
+                  "note": "Four variants have tested KV settings. k6-q8 is offered for tesserax >=0.8.24 before v3-48g takes precedence."
                 },
                 {
                   "for": {
@@ -806,9 +778,9 @@
                     "nodes": 1,
                     "variant": "k6-q8"
                   },
-                  "note": "Pre-v0.8.24 conservative FP8 KV pool on 1x DGX Spark (4,194,304 tokens, 16 slots, 1M max context); tesserax >=0.8.24 restores 6,029,312 tokens.",
+                  "note": "Restored to 6,029,312 FP8 KV tokens on tesserax v0.8.24 (a197b5aba3) after 16-lane soak on 1x DGX Spark (158/158 OK, 0 errors/loops, 9/9 images, 8,469 MiB min avail, 0.0 MiB swap; 6,291,456 also passed at 5,227 MiB avail).",
                   "serve": {
-                    "kv_cache_tokens": 4194304,
+                    "kv_cache_tokens": 6029312,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16
@@ -871,12 +843,20 @@
                   }
                 },
                 {
+                  "default_variant": "k4",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 2
+                  },
+                  "note": "Fallback default on 2x DGX Spark for tesserax <0.8.24 when k6-q8 is gated out."
+                },
+                {
                   "default_variant": "k6-q8",
                   "for": {
                     "memory_gb": 128,
                     "nodes": 2
                   },
-                  "note": "Two variants have tested KV settings. k6-q8 is the higher quality one."
+                  "note": "Two variants have tested KV settings. k6-q8 is the higher quality default for tesserax >=0.8.24."
                 },
                 {
                   "for": {
@@ -941,7 +921,7 @@
                     "memory_gb": 128,
                     "nodes": 1
                   },
-                  "note": "EXLR8 v3-48g is the default on 1x DGX Spark for tesserax >=0.8.23; earlier releases keep k6-q8."
+                  "note": "EXLR8 v3-48g is the default on 1x DGX Spark for tesserax >=0.8.24; earlier releases keep k4."
                 },
                 {
                   "for": {
@@ -949,9 +929,9 @@
                     "nodes": 1,
                     "variant": "v3-48g"
                   },
-                  "note": "Pre-v0.8.24 conservative FP8 KV pool on 1x DGX Spark (3,145,728 tokens, 16 slots, 1M max context on tesserax 0.8.23); tesserax >=0.8.24 restores 5,242,880 tokens.",
+                  "note": "Restored to 5,242,880 FP8 KV tokens (16 slots, 1M max context) on tesserax v0.8.24 (a197b5aba3) after 16-lane soak on 1x DGX Spark (147/147 OK, 0 errors/loops, 7/7 images, 11,914 MiB min avail, 0 pswpin; 5,505,024 also passed at 9,240 MiB avail).",
                   "serve": {
-                    "kv_cache_tokens": 3145728,
+                    "kv_cache_tokens": 5242880,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16
@@ -1259,7 +1239,7 @@
                   "for": {
                     "variant": "bit272-k4d-small"
                   },
-                  "note": "Measured on Apple M4 24 GB (applegpu_g16g) with EXLR8 v2 bit272-k4d-small, adaptive DFlash2, and 128K shared FP8 KV across 2 slots (restored under relaxed Rule 8): 65.4/33.1/76.2 tok/s, 124K needle PASS, BusinessMark Light 95.59% (6/6 pass, 0 API errors), RealMark C=1 805.4 C- (99.48% cached), sampling sweep 1.0000 at T=0.7/min_p=0.05, 5m soak 96/96. Boot at 2 slots: calibrated_device_bytes=15796191232 (14447492608 base + 1348698624 DFlash2). Keeps model.json device_bytes=16022241280 so 16 GB M4 stays unfit; 0 shape overrides."
+                  "note": "Measured on Apple M4 24 GB (applegpu_g16g) with EXLR8 v2 bit272-k4d-small, adaptive DFlash2, and 128K shared FP8 KV across 2 slots: 65.4/33.1/76.2 tok/s, 124K needle PASS, BusinessMark Light 95.59% (6/6 pass, 0 API errors), RealMark C=1 805.4 C- (99.48% cached), sampling sweep 1.0000 at T=0.7/min_p=0.05, 5m soak 96/96. Boot at 2 slots: calibrated_device_bytes=15796191232 (14447492608 base + 1348698624 DFlash2). Keeps model.json device_bytes=16022241280 so 16 GB M4 stays unfit; 0 shape overrides."
                 }
               ]
             }

@@ -127,12 +127,12 @@
                 "nodes": 4,
                 "variant": "qh387"
               },
-              "note": "Run glm53-20261213-kv-c319-fp8 used 8 sessions on 163,840 tokens. Lowered to a 128K step.",
+              "note": "Restored from Run glm53-20261213-kv-c319-fp8: 8 sessions sharing 163,840 FP8 KV tokens (relaxed Rule 8).",
               "serve": {
-                "kv_cache_tokens": 131072,
+                "kv_cache_tokens": 163840,
                 "kv_dtype": "fp8",
-                "max_model_len": 131072,
-                "slots": 1
+                "max_model_len": 163840,
+                "slots": 8
               }
             }
           ],

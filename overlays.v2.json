@@ -3330,14 +3330,15 @@
                           ]
                         ]
                       },
-                      "note": "EXLR8 dense 1x settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, benchmarked on Tessera v0.8.17. Memory measured with official Tessera v0.8.20 size --boot.",
+                      "note": "EXLR8 dense 1x settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, benchmarked on Tessera v0.8.17. Memory measured 2026-12-26 with official Tessera v0.8.24 (a197b5aba) size --boot --reads direct: calibrated_device_bytes 89,708,231,744 B (83.55 GiB; --reads direct cuts load 273.6 s -> 86.4 s and trims 605 MB runtime overhead vs 90,313,129,024 B default).",
                       "serve": {
                         "kv_keep": "all",
                         "mtp": 4,
-                        "no_host_embed": true
+                        "no_host_embed": true,
+                        "reads": "direct"
                       },
                       "size": {
-                        "device_bytes": 94066441984
+                        "device_bytes": 89708231744
                       }
                     },
                     {
@@ -3431,7 +3432,7 @@
                           ]
                         ]
                       },
-                      "note": "EXLR8 dense 2x settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, benchmarked on Tessera v0.8.17. Memory measured on rank 0 with official Tessera v0.8.20 size --boot; startup and peak system memory checked on both ranks.",
+                      "note": "EXLR8 dense 2x settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, benchmarked on Tessera v0.8.17. Memory measured 2026-12-26 on rank 0 with official Tessera v0.8.24 (a197b5aba) size --boot: calibrated_device_bytes 49,409,522,912 B (46.01 GiB; need 42,843,035,680 B, kv 9,330,852,640 B, runtime_overhead 15,897,339,872 B); startup and peak system memory checked on both ranks.",
                       "serve": {
                         "kv_keep": "all",
                         "moe": "tp",
@@ -3442,7 +3443,7 @@
                         "sums": "arx"
                       },
                       "size": {
-                        "device_bytes": 56472665440
+                        "device_bytes": 49409522912
                       }
                     },
                     {
@@ -3463,14 +3464,14 @@
                         "variant": "exlr8-dense"
                       },
                       "kv": {
-                        "max_slots": 8
+                        "max_slots": 16
                       },
-                      "note": "Exact 1x KV settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, benchmarked on Tessera v0.8.17 with MTP 4 and zskip_max_layers 0. Startup, KV settings, sampling and one-turn generation verified on official Tessera v0.8.20.",
+                      "note": "4,718,592 FP8 KV tokens (4.5M) across 16 sessions with --reads direct. Live-verified 2026-12-26 on 1x DGX Spark with official Tessera v0.8.24 (a197b5aba): min MemAvailable 3.20 GiB (3,433,431,040 B; idle 29.67 GiB), 46 ok requests (16 concurrent ~65K prompts + 30 concurrent generations), 0 errors (5.0M FP8 dipped to 1.68 GiB; 32 slots at 4.5M FP8 dipped to 1.95 GiB; BF16 2.5M dipped to 1.59 GiB).",
                       "serve": {
-                        "kv_cache_tokens": 3670016,
+                        "kv_cache_tokens": 4718592,
                         "kv_dtype": "fp8",
                         "max_model_len": 1048576,
-                        "slots": 8
+                        "slots": 16
                       }
                     },
                     {
@@ -3482,9 +3483,9 @@
                       "kv": {
                         "max_slots": 16
                       },
-                      "note": "Exact 2x KV settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, benchmarked on Tessera v0.8.17 with MTP 2 and zskip_max_layers 0. Startup, KV settings, sampling and one-turn generation verified on official Tessera v0.8.20.",
+                      "note": "12,058,624 FP8 KV tokens (11.5M) across 16 sessions. Live-verified 2026-12-26 on 2x DGX Spark TP=2 with official Tessera v0.8.24 (a197b5aba): min MemAvailable 3.220 GiB rank 0 / 3.217 GiB rank 1 across 16 concurrent prompts (398,446 prompt tokens) + 16 concurrent generations (326 completion tokens) + smoke ok, 0 errors (12.0M FP8 dipped to 0.957 / 1.378 GiB).",
                       "serve": {
-                        "kv_cache_tokens": 7340032,
+                        "kv_cache_tokens": 12058624,
                         "kv_dtype": "fp8",
                         "max_model_len": 1048576,
                         "slots": 16

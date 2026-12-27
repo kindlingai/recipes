@@ -24,7 +24,7 @@
       "extra": {
         "draft": "kindlingai/glm-5.4-dflash2-exlr8-k4@e455303f82cd055c7c85df3ff552e4a50525f184"
       },
-      "hf": "kindlingai/glm-5.4-exlr8@66271eac1a3cdfb5e94fb8a111e534ad4a75158a"
+      "hf": "kindlingai/glm-5.4-exlr8@ca0fd5a1fc4de590727a2c4242b0aef02ad682c6"
     }
   },
   "kind": "model",
@@ -80,6 +80,28 @@
       "size": {
         "device_bytes": 376692714752,
         "disk_bytes": 789745519770
+      },
+      "status": "experimental"
+    },
+    {
+      "label": "EXLR8 1.72 bpw",
+      "min_tesserax": ">=0.8.24",
+      "name": "bit172-emp-hotspots-d25",
+      "note": "Compact 1.72 bpw EXLR8 weights with speculative drafter.",
+      "requires": {
+        "arch": "sm_121",
+        "backend": "cuda"
+      },
+      "serve": {
+        "dtype": ":operand=bf16",
+        "head_dtype": "mxint8",
+        "manifest": "bit172-emp-hotspots-d25",
+        "reads": "direct",
+        "weight_dtype": "mxfp8p"
+      },
+      "size": {
+        "device_bytes": 194973816448,
+        "disk_bytes": 642977562181
       },
       "status": "experimental"
     }

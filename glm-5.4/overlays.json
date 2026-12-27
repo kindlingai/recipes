@@ -2,7 +2,7 @@
   "$schema": "../schema/model.v2.json",
   "kind": "overlays",
   "model_id": "glm-5.4",
-  "note": "Hardware overlays for GLM-5.4 on 4x DGX Spark (sm_121) TP=4 clusters over RoCEv2.",
+  "note": "Hardware overlays for GLM-5.4 on 2x and 4x DGX Spark (sm_121) TP clusters over RoCEv2.",
   "overlays": {
     "cuda": {
       "min_tesserax": ">=0.8.24",
@@ -70,7 +70,7 @@
             ]
           },
           "min_tesserax": ">=0.8.24",
-          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): tuned sm_121 kernel shapes with TP=4 over ConnectX-7 RoCEv2 (ARX sums, FP8 wire) and EXLR8 DFlash2 speculative decoding.",
+          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory): tuned sm_121 kernel shapes with TP=2/TP=4 over ConnectX-7 RoCEv2 (ARX sums, FP8 wire) and EXLR8 DFlash2 speculative decoding.",
           "scoped": [
             {
               "for": {
@@ -100,6 +100,36 @@
                 "kv_dtype": "fp8",
                 "max_model_len": 393216,
                 "slots": 3
+              }
+            },
+            {
+              "for": {
+                "nodes": 2,
+                "variant": "bit172-emp-hotspots-d25"
+              },
+              "note": "2x DGX Spark TP=2 over 200G RoCEv2. Per-rank memory measured on rank 0 with tesserax size --boot (calibrated_device_bytes 97,486,908,224 B).",
+              "serve": {
+                "moe": "tp",
+                "sum_wire": "fp8",
+                "sums": "arx"
+              },
+              "size": {
+                "device_bytes": 97486908224,
+                "disk_bytes": 642977562181
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 2,
+                "variant": "bit172-emp-hotspots-d25"
+              },
+              "note": "262,144-token shared FP8 KV pool across 4 slots on 2x DGX Spark (live-verified on v0.8.24 with 0 KiB swap and >=9.03 GiB free at 252K context + 4-slot concurrency).",
+              "serve": {
+                "kv_cache_tokens": 262144,
+                "kv_dtype": "fp8",
+                "max_model_len": 262144,
+                "slots": 4
               }
             }
           ],

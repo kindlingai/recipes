@@ -1744,7 +1744,7 @@
         "default_model_name": "muse-glimmer-1.5-30b",
         "gated": false,
         "id": "muse-glimmer-1.5-30b",
-        "max_slots": 4,
+        "max_slots": 8,
         "min_context": 131072,
         "native_max_model_len": 1048576,
         "params": "30B",
@@ -3674,6 +3674,64 @@
           "size": {
             "device_bytes": 37025000000,
             "disk_bytes": 70668618847,
+            "host_bytes": 40960000000
+          },
+          "status": "stable",
+          "weights": {
+            "extra": {
+              "draft": "kindlingai/Qwen4-35B-A3B-DFlash2-exlr8-k4@ec4c13c2345b646b92a2dcff0f6715f6da517fb8"
+            },
+            "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@d6134ef55ec96d81ea226208105d63dbee8b08f8"
+          }
+        },
+        {
+          "config": {
+            "generation_config.json": {
+              "min_p": 0.15,
+              "temperature": 1,
+              "think_temperature": 1,
+              "top_k": 20,
+              "top_p": 0.95
+            }
+          },
+          "label": "EXLR8 v2 k4, 4.00 bpw (native Q8_0)",
+          "lower": {
+            "barred": [
+              "fast_qsa_cert"
+            ],
+            "compute": "bf16",
+            "pins": {
+              "activations": "bf16",
+              "sites": {
+                "logits": "f32",
+                "router": "f32",
+                "softmax": "f32"
+              }
+            },
+            "shape": [
+              [
+                "picked_trellis_moe_prefill:bm128_min_rpe,chip=sm_120",
+                0
+              ]
+            ]
+          },
+          "min_kv": "fp8",
+          "min_tesserax": ">=0.8.24",
+          "name": "k4-q8",
+          "note": "EXLR8 v2 k4 with native Q8_0 dense and head weights, INT8 activations with BF16 residual pins, BF16 host PLE, and adaptive DFlash2 speculative decoding.",
+          "requires": {
+            "arch": "sm_120",
+            "backend": "cuda"
+          },
+          "serve": {
+            "act_dtype": "int8",
+            "manifest": "k4",
+            "max_batch_rows": 4096,
+            "spec_adaptive": true
+          },
+          "size": {
+            "device_bytes": 21931913024,
+            "disk_bytes": 62615555159,
             "host_bytes": 40960000000
           },
           "status": "stable",

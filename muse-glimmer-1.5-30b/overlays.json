@@ -2,7 +2,7 @@
   "$schema": "../schema/model.v2.json",
   "kind": "overlays",
   "model_id": "muse-glimmer-1.5-30b",
-  "note": "Hardware overlays for Muse Glimmer 1.5 30B on Blackwell CUDA (1x DGX Spark sm_121 and 1x RTX 5090 sm_120), Ampere CUDA (1x RTX 3090 sm_86), and RDNA 3.5 ROCm (1x Strix Halo gfx1151).",
+  "note": "Hardware overlays for Muse Glimmer 1.5 30B on Blackwell CUDA (1x DGX Spark sm_121, 1x RTX 5090 32 GB & 1x RTX PRO 6000 96 GB sm_120), Ampere CUDA (1x RTX 3090 sm_86), RDNA 3.5 ROCm (1x Strix Halo gfx1151), and Apple Silicon Metal (applegpu_g16* M4 experimental, applegpu_g17* M5 experimental).",
   "overlays": {
     "cuda": {
       "overlays": {
@@ -20,7 +20,7 @@
             "compute": "bf16"
           },
           "min_tesserax": ">=0.8.22",
-          "note": "Blackwell discrete CUDA (RTX 5090 32 GB): INT8 dense activation tensor cores (+59.8% 8K prefill), adaptive MXFP8 DFlash-2 (+24.6% C=4 prose vs INT4 draft, 100% greedy parity), opt-in NVFP4 KV cache (3,744 B/tok, 2.36x faster prefill than INT4 KV), and 0 shape overrides (95/95 kernels, 0/0 B spills on CUDA 13.0 sm_120a ptxas).",
+          "note": "Blackwell discrete CUDA (RTX 5090 32 GB & RTX PRO 6000 96 GB): INT8 dense activation tensor cores (+59.8% 8K prefill), adaptive MXFP8 DFlash-2 (+24.6% C=4 prose vs INT4 draft, 100% greedy parity), opt-in NVFP4 KV cache (3,744 B/tok, 2.36x faster prefill than INT4 KV), and 0 shape overrides (95/95 kernels, 0/0 B spills on CUDA 13.0 sm_120a ptxas).",
           "scoped": [
             {
               "components": {
@@ -60,9 +60,9 @@
               "kv": {
                 "max_slots": 4
               },
-              "note": "Boot-calibrated on 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22: k4 nodraft 13,778,025,872 B, MXFP8 DFlash-2 delta 4,873,776,256 B, calibrated 18,651,802,128 B, peak VRAM 26,126,319,616 B (24.33 GiB) at 1,048,576 FP8 KV tokens across 4 slots. Cert: 95/95 0-spill sm_120a, gr8bench PASS (473.6 code / 156.4 prose / 5,237 PF128K), RealMark 2,711.2 (A) 48/48, 5-min C=4 soak 551 reqs 446.77 tok/s 0 err 0 swap.",
+              "note": "Boot-calibrated on 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22: k4 nodraft 13,778,025,872 B, MXFP8 DFlash-2 delta 4,873,776,256 B, calibrated 18,651,802,128 B; sized to 1,703,936 (1,664K) FP8 KV tokens across 4 slots (28.55 GiB peak vs 29.79 GiB usable, +1.24 GiB spare). Cert: 95/95 0-spill sm_120a, gr8bench PASS (473.6 code / 156.4 prose / 5,237 PF128K), RealMark 2,711.2 (A) 48/48, 5-min C=4 soak 551 reqs 446.77 tok/s 0 err 0 swap.",
               "serve": {
-                "kv_cache_tokens": 1048576,
+                "kv_cache_tokens": 1703936,
                 "kv_dtype": "fp8",
                 "max_model_len": 1048576,
                 "slots": 4
@@ -77,12 +77,54 @@
               "kv": {
                 "max_slots": 4
               },
-              "note": "Boot-calibrated on 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22: k3 nodraft 10,632,297,872 B, MXFP8 DFlash-2 delta 4,873,776,256 B, calibrated 15,506,074,128 B, peak VRAM 22,980,591,616 B (21.40 GiB) at 1,048,576 FP8 KV tokens across 4 slots.",
+              "note": "Boot-calibrated on 1x RTX 5090 (sm_120, 32 GB) with tesserax v0.8.22: k3 nodraft 10,632,297,872 B, MXFP8 DFlash-2 delta 4,873,776,256 B, calibrated 15,506,074,128 B; sized to 2,097,152 (2,048K) FP8 KV tokens across 4 slots (28.06 GiB peak vs 29.79 GiB usable, +1.73 GiB spare).",
               "serve": {
-                "kv_cache_tokens": 1048576,
+                "kv_cache_tokens": 2097152,
                 "kv_dtype": "fp8",
                 "max_model_len": 1048576,
                 "slots": 4
+              }
+            },
+            {
+              "default_variant": "k4",
+              "for": {
+                "memory_gb": 96,
+                "nodes": 1
+              },
+              "note": "96 GB Blackwell workstation GPUs (RTX PRO 6000) override the 32 GB FP8 KV caps with 8 slots and lossless BF16 KV; k4 is the default."
+            },
+            {
+              "for": {
+                "memory_gb": 96,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "Boot-verified on 1x RTX PRO 6000 (sm_120, 96 GB, 300 W) with tesserax v0.8.24: calibrated 18,718,653,008 B, 5,636,096 (5,504K) lossless BF16 KV across 8 slots (77.01 GB KV, peak VRAM 95,726,600,192 B = 89.15 GiB, +3.32 GiB usable spare / +5.82 GiB total, 0 clamps); live C=8 HTTP smoke PASS (8/8 HTTP 200 at 87.3-120.7 tok/s, 407-464 ms TTFT).",
+              "serve": {
+                "kv_cache_tokens": 5636096,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 96,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "Boot-verified on 1x RTX PRO 6000 (sm_120, 96 GB, 300 W) with tesserax v0.8.24: calibrated 15,572,925,008 B, 5,898,240 (5,760K) lossless BF16 KV across 8 slots (80.50 GB KV, peak VRAM 96,070,533,120 B = 89.47 GiB, +3.00 GiB usable spare / +5.50 GiB total, 0 clamps).",
+              "serve": {
+                "kv_cache_tokens": 5898240,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
               }
             }
           ],
@@ -97,7 +139,7 @@
             "compute": "bf16"
           },
           "min_tesserax": ">=0.8.12",
-          "note": "DGX Spark 128 GB UMA (sm_121): boot-calibrated and certified on tesserax v0.8.22 for EXLR8 k4/k3 + adaptive INT4 DFlash-2 (act_dtype=dense=int8, 89/89 zero-spill sm_121a kernels, 4x1M lossless BF16 KV) and official NVFP4.",
+          "note": "DGX Spark 128 GB UMA (sm_121): boot-calibrated and certified on tesserax v0.8.22-v0.8.24 for EXLR8 k4/k3 + adaptive INT4 DFlash-2 (act_dtype=dense=int8, 89/89 zero-spill sm_121a kernels, 8-slot lossless BF16 KV) and official NVFP4 (8x1M KV).",
           "scoped": [
             {
               "for": {
@@ -195,14 +237,14 @@
                 "variant": "nvfp4"
               },
               "kv": {
-                "max_slots": 4
+                "max_slots": 8
               },
-              "note": "Official NVFP4 with 4 full 1M slots (4,194,304 pooled KV tokens) on 1x DGX Spark 128 GB UMA.",
+              "note": "Official NVFP4 with 8 full 1M slots (8,388,608 pooled KV tokens) on 1x DGX Spark 128 GB UMA (boot-verified on tesserax v0.8.24: kv 33.39 GB, peak_host_used 57.81 GB, 0 KB swap delta).",
               "serve": {
-                "kv_cache_tokens": 4194304,
+                "kv_cache_tokens": 8388608,
                 "kv_dtype": "bf16",
                 "max_model_len": 1048576,
-                "slots": 4
+                "slots": 8
               }
             },
             {
@@ -212,14 +254,14 @@
                 "variant": "k4"
               },
               "kv": {
-                "max_slots": 4
+                "max_slots": 8
               },
-              "note": "Certified on 1x DGX Spark (sm_121, 128 GB UMA) with tesserax v0.8.22: 4x1M BF16 KV 56,824,693,008 B, peak_rss 77,606,879,232 B. Cert: code 113.8 / prose 32.6 / struct 169.6 / count 211.4, C=1 54.6 / C=2 92.4 / C=4 110.9, prefill 8K 1,562 / 32K 1,582 / 128K 1,324 tok/s, 128K needle PASS, 5-min C=4 soak 145/145 PASS (0 swap).",
+              "note": "Certified on 1x DGX Spark (sm_121, 128 GB UMA) with tesserax v0.8.22-v0.8.24: 8 slots with 7,340,032 (7,168K) lossless BF16 KV tokens (v0.8.24 boot-verified: kv 99.69 GB, peak_host_used 123.77 GB / 115.27 GiB; live C=8 HTTP smoke PASS 8/8 HTTP 200 at 190.3 agg tok/s, 0 clamps, 0 KB swap delta, 2.4 GiB available). Cert: code 113.8 / prose 32.6 / struct 169.6 / count 211.4, C=1 54.6 / C=2 92.4 / C=4 110.9, prefill 8K 1,562 / 32K 1,582 / 128K 1,324 tok/s, 128K needle PASS, 5-min C=4 soak 145/145 PASS (0 swap).",
               "serve": {
-                "kv_cache_tokens": 4194304,
+                "kv_cache_tokens": 7340032,
                 "kv_dtype": "bf16",
                 "max_model_len": 1048576,
-                "slots": 4
+                "slots": 8
               }
             },
             {
@@ -229,14 +271,14 @@
                 "variant": "k3"
               },
               "kv": {
-                "max_slots": 4
+                "max_slots": 8
               },
-              "note": "Certified on 1x DGX Spark (sm_121, 128 GB UMA) with tesserax v0.8.22: 4x1M BF16 KV 56,824,693,008 B, peak_rss 74,526,359,552 B. Cert: code 122.0 / prose 46.0, C=1 68.4 / C=2 124.4 / C=4 141.8, prefill 8K 1,615 / 32K 1,621 tok/s.",
+              "note": "Certified on 1x DGX Spark (sm_121, 128 GB UMA) with tesserax v0.8.22-v0.8.24: 8 slots with 7,602,176 (7,424K) lossless BF16 KV tokens (v0.8.24 boot-verified: kv 103.18 GB, peak_host_used 123.62 GB / 115.13 GiB, +8.66 GiB host headroom, 0 KB swap delta). Cert: code 122.0 / prose 46.0, C=1 68.4 / C=2 124.4 / C=4 141.8, prefill 8K 1,615 / 32K 1,621 tok/s.",
               "serve": {
-                "kv_cache_tokens": 4194304,
+                "kv_cache_tokens": 7602176,
                 "kv_dtype": "bf16",
                 "max_model_len": 1048576,
-                "slots": 4
+                "slots": 8
               }
             }
           ],
@@ -318,11 +360,11 @@
               "kv": {
                 "max_slots": 4
               },
-              "note": "Measured on 1x RTX 3090 (sm_86, 24 GB) with tesserax v0.8.21: k4 non-draft device base 13,770,071,040 B (weights 13,367,417,856 + scratch 402,653,184, load_copy 0), calibrated with INT4 DFlash-2 17,508,990,704 B, peak VRAM 21,493,710,848 B (20.02 GiB) at 524,288 FP8 KV tokens across 4 slots.",
+              "note": "Measured on 1x RTX 3090 (sm_86, 24 GB) with tesserax v0.8.21: k4 non-draft device base 13,770,071,040 B, calibrated with INT4 DFlash-2 17,508,990,704 B; sized to 786,432 (768K) FP8 KV tokens across 4 slots (21.80 GiB peak vs 22.61 GiB usable, +0.81 GiB spare).",
               "serve": {
-                "kv_cache_tokens": 524288,
+                "kv_cache_tokens": 786432,
                 "kv_dtype": "fp8",
-                "max_model_len": 524288,
+                "max_model_len": 786432,
                 "slots": 4
               }
             },
@@ -335,9 +377,9 @@
               "kv": {
                 "max_slots": 4
               },
-              "note": "Measured on 1x RTX 3090 (sm_86, 24 GB) with tesserax v0.8.21: k3 non-draft device base 10,624,605,184 B (weights 10,221,952,000 + scratch 402,653,184, load_copy 0), calibrated with INT4 DFlash-2 14,363,131,632 B, peak VRAM 21,837,643,776 B (20.34 GiB) at 1,048,576 FP8 KV tokens across 4 slots.",
+              "note": "Measured on 1x RTX 3090 (sm_86, 24 GB) with tesserax v0.8.21: k3 non-draft device base 10,624,605,184 B, calibrated with INT4 DFlash-2 14,363,131,632 B; sized to 1,310,720 (1,280K) FP8 KV tokens across 4 slots (22.12 GiB peak vs 22.61 GiB usable, +0.49 GiB spare).",
               "serve": {
-                "kv_cache_tokens": 1048576,
+                "kv_cache_tokens": 1310720,
                 "kv_dtype": "fp8",
                 "max_model_len": 1048576,
                 "slots": 4
@@ -349,6 +391,246 @@
           },
           "source": "hand",
           "status": "stable"
+        }
+      }
+    },
+    "metal": {
+      "overlays": {
+        "applegpu_g16*": {
+          "lower": {
+            "compute": "bf16"
+          },
+          "min_tesserax": ">=0.8.21",
+          "note": "Apple M4 family (Metal, experimental — verified on 24 GB Apple M4 applegpu_g16g with tesserax v0.8.21-v0.8.24): BF16 compute, max_batch_rows=512 (saves 1.12 GB GPU scratch with identical prefill throughput), default k3 + adaptive INT4 DFlash-2 (+108% code / +34% prose decode-only vs nodraft), and k4 quality option without drafter on 24 GB Macs at 512K FP8 KV / 4 slots, scaling up explicitly at 32/48/64/128 GB.",
+          "scoped": [
+            {
+              "for": {
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "note": "Measured on 24 GB Apple M4 (applegpu_g16g) with tesserax v0.8.21 at max_batch_rows=512: k3 + adaptive INT4 DFlash-2 calibrated_device_bytes=13,495,713,792 B (12.57 GiB; non-draft base 9,756,794,128 B + dflash2 3,738,919,664 B), boot peak_device_used=13,961,314,304 B (13.00 GiB, including 465.6 MB initial boot KV), and boot peak_host_used=17,467,359,232 B (16.27 GiB; host_bytes=3,971,645,440 B = peak_host_used - calibrated_device_bytes, marking 16 GB Macs unfit; full 262,144 FP8 KV pool across 2 slots sized separately).",
+              "size": {
+                "device_bytes": 9756794128,
+                "host_bytes": 3971645440
+              }
+            },
+            {
+              "for": {
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "note": "Measured on 24 GB Apple M4 (applegpu_g16g) with tesserax v0.8.21 at max_batch_rows=512: k4 non-draft calibrated_device_bytes=13,652,901,888 B (12.72 GiB), boot peak_device_used=14,034,616,320 B (13.07 GiB, including 381.7 MB initial boot KV; full 262,144 FP8 KV pool across 2 slots sized separately).",
+              "size": {
+                "device_bytes": 13652901888
+              }
+            },
+            {
+              "default_variant": "k3",
+              "for": {
+                "memory_gb": 24,
+                "nodes": 1
+              },
+              "note": "On 24 GB Macs (17.76 GiB Metal wired ceiling), k3 + adaptive INT4 DFlash-2 is the default (fast) option; k4 + DFlash-2 exceeds the wired budget by 564 MB at 256K FP8 KV."
+            },
+            {
+              "for": {
+                "memory_gb": 24,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "24 GB Mac default (fast), boot-verified + live C=4 HTTP smoke PASS on tesserax v0.8.24: k3 + adaptive INT4 DFlash-2 with 524,288 (512K) FP8 KV across 4 slots (16.44 GiB full wired vs 17.23 GiB usable, +0.79 GiB spare, 0 clamps).",
+              "serve": {
+                "kv_cache_tokens": 524288,
+                "kv_dtype": "fp8",
+                "max_model_len": 524288,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 24,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "24 GB Mac quality option, boot-verified on tesserax v0.8.24: k4 without drafter (speculate=off) with 524,288 (512K) FP8 KV across 4 slots (16.27 GiB full wired vs 17.23 GiB usable, +0.96 GiB spare).",
+              "rungs": {
+                "speculate": "off"
+              },
+              "serve": {
+                "kv_cache_tokens": 524288,
+                "kv_dtype": "fp8",
+                "max_model_len": 524288,
+                "slots": 4
+              }
+            },
+            {
+              "default_variant": "k4",
+              "for": {
+                "memory_gb": 32,
+                "nodes": 1
+              },
+              "note": "Macs with >=32 GB unified memory fit k4 + adaptive INT4 DFlash-2 (~16.20 GiB wired weights) with headroom; default back to k4."
+            },
+            {
+              "for": {
+                "memory_gb": 32,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "32 GB Macs (~24 GiB Metal wired, 23.28 GiB usable): re-enable adaptive INT4 DFlash-2 on k4 and raise KV to 917,504 (896K) FP8 across 4 slots (22.50 GiB wired, +0.78 GiB spare).",
+              "rungs": {
+                "speculate": "dflash2"
+              },
+              "serve": {
+                "kv_cache_tokens": 917504,
+                "kv_dtype": "fp8",
+                "max_model_len": 917504,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 32,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "32 GB Macs (~24 GiB Metal wired, 23.28 GiB usable): override 24 GB cap for k3 + DFlash-2 to 1,310,720 (1,280K) FP8 KV across 4 slots (21.31 GiB wired, +1.97 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 1310720,
+                "kv_dtype": "fp8",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 48,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "48 GB Macs (~36 GiB Metal wired, 34.92 GiB usable): upgrade k4 + DFlash-2 to lossless BF16 KV at 1,310,720 (1,280K) across 4 slots (33.37 GiB wired, +1.55 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 1310720,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 48,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "48 GB Macs (~36 GiB Metal wired, 34.92 GiB usable): upgrade k3 + DFlash-2 to lossless BF16 KV at 1,572,864 (1,536K) across 4 slots (32.99 GiB wired, +1.93 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 1572864,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 64,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "64 GB Macs (~48 GiB Metal wired, 46.56 GiB usable): k4 + DFlash-2 with 2,097,152 (2,048K) lossless BF16 KV across 4 slots (43.12 GiB wired, +3.44 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 64,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "64 GB Macs (~48 GiB Metal wired, 46.56 GiB usable): k3 + DFlash-2 with 2,359,296 (2,304K) lossless BF16 KV across 4 slots (42.74 GiB wired, +3.82 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 2359296,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "128 GB Macs (~96 GiB Metal wired, 94.00 GiB usable): k4 + DFlash-2 with 8 slots and 5,767,168 (5,632K) lossless BF16 KV (89.54 GiB wired, +4.46 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 5767168,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "128 GB Macs (~96 GiB Metal wired, 94.00 GiB usable): k3 + DFlash-2 with 8 slots and 6,029,312 (5,888K) lossless BF16 KV (89.16 GiB wired, +4.84 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 6029312,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            }
+          ],
+          "serve": {
+            "max_batch_rows": 512
+          },
+          "source": "hand",
+          "status": "experimental"
+        },
+        "applegpu_g17*": {
+          "lower": {
+            "compute": "bf16"
+          },
+          "min_tesserax": ">=0.8.21",
+          "note": "Apple M5 family (Metal, experimental — awaiting direct M5 boot verification): BF16 compute.",
+          "source": "hand",
+          "status": "experimental"
         }
       }
     },
@@ -431,14 +713,14 @@
                 "variant": "k4"
               },
               "kv": {
-                "max_slots": 4
+                "max_slots": 8
               },
-              "note": "Certified on 1x Strix Halo (gfx1151, 128 GB UMA) with tesserax v0.8.22: 4x1M BF16 KV 56,824,692,944 B. Cert: code 42.4 / prose 14.6 / struct 56.3 / count 63.0, C=1 22.7 / C=2 35.5 / C=4 33.8, prefill 8K 542 / 32K 525 / 128K 362 tok/s, 128K needle PASS, parallel tools 2/2, SSE, 98.8% prefix cache, and 5-min C=4 soak 25/25 PASS (0 errors, 0 swap delta).",
+              "note": "Certified on 1x Strix Halo (gfx1151, 128 GB UMA) with tesserax v0.8.22: sized to 8 slots and 7,340,032 (7,168K) lossless BF16 KV tokens (~116.9 GiB w/ OS overhead vs 123.10 GiB usable, +6.2 GiB spare). Cert: code 42.4 / prose 14.6 / struct 56.3 / count 63.0, C=1 22.7 / C=2 35.5 / C=4 33.8, prefill 8K 542 / 32K 525 / 128K 362 tok/s, 128K needle PASS, parallel tools 2/2, SSE, 98.8% prefix cache, and 5-min C=4 soak 25/25 PASS (0 errors, 0 swap delta).",
               "serve": {
-                "kv_cache_tokens": 4194304,
+                "kv_cache_tokens": 7340032,
                 "kv_dtype": "bf16",
                 "max_model_len": 1048576,
-                "slots": 4
+                "slots": 8
               }
             },
             {
@@ -448,14 +730,14 @@
                 "variant": "k3"
               },
               "kv": {
-                "max_slots": 4
+                "max_slots": 8
               },
-              "note": "Certified on 1x Strix Halo (gfx1151, 128 GB UMA) with tesserax v0.8.22: 4x1M BF16 KV 56,824,692,944 B. Cert: code 38.2 / prose 17.1, C=1 25.5 / C=2 35.5 / C=4 34.0, prefill 8K 533 / 32K 504 tok/s.",
+              "note": "Certified on 1x Strix Halo (gfx1151, 128 GB UMA) with tesserax v0.8.22: sized to 8 slots and 7,602,176 (7,424K) lossless BF16 KV tokens (~117.1 GiB w/ OS overhead vs 123.10 GiB usable, +6.0 GiB spare). Cert: code 38.2 / prose 17.1, C=1 25.5 / C=2 35.5 / C=4 34.0, prefill 8K 533 / 32K 504 tok/s.",
               "serve": {
-                "kv_cache_tokens": 4194304,
+                "kv_cache_tokens": 7602176,
                 "kv_dtype": "bf16",
                 "max_model_len": 1048576,
-                "slots": 4
+                "slots": 8
               }
             }
           ],

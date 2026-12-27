@@ -309,7 +309,8 @@
                   "for": {
                     "variant": [
                       "k6",
-                      "k6-q8"
+                      "k6-q8",
+                      "k4-q8"
                     ]
                   },
                   "kv": {
@@ -317,7 +318,7 @@
                       "fp8": 12422
                     }
                   },
-                  "note": "Measured FP8 KV slope (12,422 B/tok) for 1x RTX PRO 6000 Blackwell EXLR8 v2 k6 + DFlash2 on tesserax v0.8.14 (opt-in NVFP4 KV inherited from sm_12*)."
+                  "note": "Measured FP8 KV slope (12,422 B/tok) for 1x RTX PRO 6000 Blackwell EXLR8 v2 + DFlash2 on tesserax v0.8.14+ (opt-in NVFP4 KV inherited from sm_12*)."
                 },
                 {
                   "for": {
@@ -347,9 +348,9 @@
                     "nodes": 1,
                     "variant": "k6"
                   },
-                  "note": "Run qwen4-20261220-bench-pro6000-v0814 used 5,111,808 tokens. Lowered because only about 2.5 GiB is left by estimate.",
+                  "note": "Restored to 5,111,808 FP8 KV tokens on tesserax v0.8.24 (a197b5aba3) after 16-lane soak on 1x RTX PRO 6000 (274/274 OK, 0 errors, 3,101 MiB min free VRAM).",
                   "serve": {
-                    "kv_cache_tokens": 4980736,
+                    "kv_cache_tokens": 5111808,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16
@@ -392,6 +393,28 @@
                   "note": "Run qwen4-20261215-bench-pro-fp8-v080.",
                   "serve": {
                     "kv_cache_tokens": 4194304,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                },
+                {
+                  "default_variant": "k4-q8",
+                  "for": {
+                    "memory_gb": 96,
+                    "nodes": 1
+                  },
+                  "note": "EXLR8 v2 k4-q8 is the default on 1x RTX PRO 6000 for tesserax >=0.8.24; earlier releases keep k4."
+                },
+                {
+                  "for": {
+                    "memory_gb": 96,
+                    "nodes": 1,
+                    "variant": "k4-q8"
+                  },
+                  "note": "Boot-sized and 16-lane soaked on 1x RTX PRO 6000 (tesserax v0.8.24 a197b5aba3): 244/244 0-spill kernels, calibrated_device_bytes 21,931,913,024 B, 5,636,096 FP8 KV tokens across 16 slots (501/501 OK, 4,039 MiB min free VRAM).",
+                  "serve": {
+                    "kv_cache_tokens": 5636096,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16

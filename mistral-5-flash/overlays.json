@@ -251,9 +251,9 @@
                     "nodes": 2,
                     "variant": "k2"
                   },
-                  "note": "4,194,304 FP8 KV tokens across 16 sessions (full 1M each at C=4, 256K each at C=16). Derived from v0.8.24 (a197b5aba) clean idle size --boot non-KV base (69,761,222,784 B / 64.97 GiB/rank, slots=16) plus verified 2-point FP8 KV slope (8,320 B/tok -> 34,896,609,280 B / 32.50 GiB -> 104,657,832,064 B / 97.47 GiB total working set, ~26.3 GiB/rank projected headroom on dedicated 128 GB Sparks; not yet live-booted at 4M while Sparks serve production).",
+                  "note": "5,505,024 FP8 KV tokens (5.25M) across 16 sessions. Live-verified 2026-12-26 on 2x DGX Spark TP=2 with official tesserax v0.8.24 (a197b5aba): min MemAvailable 3.217 GiB rank 0 / 3.137 GiB rank 1 across 16 concurrent prompts (396,925 prompt tokens) + 16 concurrent generations (925 completion tokens) + smoke ok, 0 errors, 0 OOM or buffer-bind warnings (5.5M dipped to 0.61 GiB rank 0; 5.75M and 6.0M hit CUDA_ERROR_OUT_OF_MEMORY at buffer bind).",
                   "serve": {
-                    "kv_cache_tokens": 4194304,
+                    "kv_cache_tokens": 5505024,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16

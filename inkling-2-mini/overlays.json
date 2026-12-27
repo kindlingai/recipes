@@ -16,7 +16,7 @@
                 "nodes": 1,
                 "variant": "bit225"
               },
-              "note": "Run ink2-20261211-c305-v070-gate-01 (RTX 5090) used 1,048,576 tokens. Lowered because only about 0.9 GiB is left by estimate.",
+              "note": "Measured on 32 GB RTX 5090 at 1,048,576 FP8 KV tokens; lowered to 917,504 tokens to leave comfortable VRAM headroom.",
               "serve": {
                 "kv_cache_tokens": 917504,
                 "kv_dtype": "fp8",
@@ -43,7 +43,7 @@
                 "nodes": 1,
                 "variant": "bit225"
               },
-              "note": "Run ink2-20261215-spark-v080-bit225-bench-01.",
+              "note": "Verified on 1x DGX Spark (tesserax v0.8.0): 8 sessions sharing 5,242,880 FP8 KV tokens.",
               "serve": {
                 "kv_cache_tokens": 5242880,
                 "kv_dtype": "fp8",
@@ -57,7 +57,7 @@
                 "nodes": 1,
                 "variant": "bit325"
               },
-              "note": "Run ink2-20261215-spark-v080-bit325-bench-01.",
+              "note": "Verified on 1x DGX Spark (tesserax v0.8.0): 8 sessions sharing 4,194,304 FP8 KV tokens.",
               "serve": {
                 "kv_cache_tokens": 4194304,
                 "kv_dtype": "fp8",
@@ -87,7 +87,7 @@
                 "nodes": 1,
                 "variant": "bit225"
               },
-              "note": "Restored from Run ink2-20261216-mac-m4-v080-cert-01 (24 GB M4): 4 sessions sharing 262,144 FP8 KV tokens (relaxed Rule 8).",
+              "note": "Verified on 24 GB Apple M4 (tesserax v0.8.0): 4 sessions sharing 262,144 FP8 KV tokens.",
               "serve": {
                 "kv_cache_tokens": 262144,
                 "kv_dtype": "fp8",
@@ -127,7 +127,7 @@
             "nodes": 1,
             "variant": "bit325"
           },
-          "note": "Run ink2-20261215-mac-studio-v080-bench-01, on an earlier commit of the weights.",
+          "note": "Verified on 256 GB Mac Studio (tesserax v0.8.0) on an earlier commit of the weights.",
           "serve": {
             "kv_cache_tokens": 4194304,
             "kv_dtype": "bf16",

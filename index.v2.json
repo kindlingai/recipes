@@ -72,7 +72,7 @@
           },
           "size": {
             "device_bytes": 389251590720,
-            "disk_bytes": 0
+            "disk_bytes": 368890185036
           },
           "status": "stable"
         }
@@ -3729,13 +3729,7 @@
                 "router": "f32",
                 "softmax": "f32"
               }
-            },
-            "shape": [
-              [
-                "picked_trellis_moe_prefill:bm128_min_rpe,chip=sm_120",
-                0
-              ]
-            ]
+            }
           },
           "min_kv": "fp8",
           "min_tesserax": ">=0.8.24",

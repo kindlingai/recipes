@@ -401,14 +401,14 @@
             "compute": "bf16"
           },
           "min_tesserax": ">=0.8.21",
-          "note": "Apple M4 family (Metal, experimental — verified on 24 GB Apple M4 applegpu_g16g with tesserax v0.8.21-v0.8.24): BF16 compute, max_batch_rows=512 (saves 1.12 GB GPU scratch with identical prefill throughput), default k3 + adaptive INT4 DFlash-2 (+108% code / +34% prose decode-only vs nodraft), and k4 quality option without drafter on 24 GB Macs at 512K FP8 KV / 4 slots, scaling up explicitly at 32/48/64/128 GB.",
+          "note": "Apple M4 family (Metal, experimental, verified on 24 GB Apple M4 applegpu_g16g with tesserax v0.8.21-v0.8.24; 32/48/64/128 GB tiers extrapolated from 24 GB boot): BF16 compute, max_batch_rows=512 (saves 1.12 GB GPU scratch with identical prefill throughput), default k3 + adaptive INT4 DFlash-2 (+108% code / +34% prose decode-only vs nodraft), and k4 quality option without drafter on 24 GB Macs at 512K FP8 KV / 4 slots, scaling up explicitly at 32/48/64/128 GB.",
           "scoped": [
             {
               "for": {
                 "nodes": 1,
                 "variant": "k3"
               },
-              "note": "Measured on 24 GB Apple M4 (applegpu_g16g) with tesserax v0.8.21 at max_batch_rows=512: k3 + adaptive INT4 DFlash-2 calibrated_device_bytes=13,495,713,792 B (12.57 GiB; non-draft base 9,756,794,128 B + dflash2 3,738,919,664 B), boot peak_device_used=13,961,314,304 B (13.00 GiB, including 465.6 MB initial boot KV), and boot peak_host_used=17,467,359,232 B (16.27 GiB; host_bytes=3,971,645,440 B = peak_host_used - calibrated_device_bytes, marking 16 GB Macs unfit; full 262,144 FP8 KV pool across 2 slots sized separately).",
+              "note": "Measured on 24 GB Apple M4 (applegpu_g16g) with tesserax v0.8.21-v0.8.24 at max_batch_rows=512: k3 + adaptive INT4 DFlash-2 calibrated_device_bytes=13,495,713,792 B (12.57 GiB; non-draft base 9,756,794,128 B + dflash2 3,738,919,664 B), v0.8.24 512K/4-slot boot peak_device_used=14,208,876,544 B (13.23 GiB, including 713.2 MB initial boot KV), and v0.8.21 boot peak_host_used=17,467,359,232 B (16.27 GiB; host_bytes=3,971,645,440 B = peak_host_used - calibrated_device_bytes, marking 16 GB Macs unfit; full 524,288 FP8 KV pool across 4 slots sized separately).",
               "size": {
                 "device_bytes": 9756794128,
                 "host_bytes": 3971645440
@@ -419,7 +419,7 @@
                 "nodes": 1,
                 "variant": "k4"
               },
-              "note": "Measured on 24 GB Apple M4 (applegpu_g16g) with tesserax v0.8.21 at max_batch_rows=512: k4 non-draft calibrated_device_bytes=13,652,901,888 B (12.72 GiB), boot peak_device_used=14,034,616,320 B (13.07 GiB, including 381.7 MB initial boot KV; full 262,144 FP8 KV pool across 2 slots sized separately).",
+              "note": "Measured on 24 GB Apple M4 (applegpu_g16g) with tesserax v0.8.21-v0.8.24 at max_batch_rows=512: k4 non-draft calibrated_device_bytes=13,652,901,888 B (v0.8.21) / 13,653,950,464 B (v0.8.24, 12.72 GiB), v0.8.24 512K/4-slot boot peak_device_used=14,199,341,056 B (13.22 GiB, including 545.4 MB initial boot KV; full 524,288 FP8 KV pool across 4 slots sized separately).",
               "size": {
                 "device_bytes": 13652901888
               }
@@ -628,7 +628,7 @@
             "compute": "bf16"
           },
           "min_tesserax": ">=0.8.21",
-          "note": "Apple M5 family (Metal, experimental — awaiting direct M5 boot verification): BF16 compute.",
+          "note": "Apple M5 family (Metal, experimental, awaiting direct M5 boot verification): BF16 compute.",
           "source": "hand",
           "status": "experimental"
         }

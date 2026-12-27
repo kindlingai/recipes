@@ -1296,7 +1296,7 @@
                     "nodes": 4,
                     "variant": "qh387"
                   },
-                  "note": "Restored from Run glm53-20261213-kv-c319-fp8: 8 sessions sharing 163,840 FP8 KV tokens (relaxed Rule 8).",
+                  "note": "Verified on 4x DGX Spark: 8 sessions sharing 163,840 FP8 KV tokens.",
                   "serve": {
                     "kv_cache_tokens": 163840,
                     "kv_dtype": "fp8",

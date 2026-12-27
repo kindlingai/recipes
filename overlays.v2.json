@@ -3561,9 +3561,9 @@
               "for": {
                 "variant": "k2"
               },
-              "note": "Measured on Apple M5 Ultra (applegpu_g17d) with EXLR8 k2, load-time MXFP8 dense and LM head, and MTP auto (tesserax size: weights 29,087,761,664 + scratch 8,927,576,064 + load_copy 855,638,016 + ple 50,401,280 + fixed GDP and MTP state 285,933,568).",
+              "note": "Measured 2026-12-26 on Apple M5 Ultra (applegpu_g17d, 256 GB) with EXLR8 k2, load-time MXFP8 dense and LM head, and MTP auto using official Tessera v0.8.25 (5268c982) size --boot: calibrated_device_bytes 42,324,656,128 B (39.42 GiB; need 38,539,187,456 B, kv 728,956,928 B, runtime_overhead_bytes 4,564,826,880 B).",
               "size": {
-                "device_bytes": 39207310592
+                "device_bytes": 42324656128
               }
             },
             {
@@ -3572,12 +3572,12 @@
                 "nodes": 1,
                 "variant": "k2"
               },
-              "note": "Run m5n-20261221-recipe-mac-studio-v0815-mxfp8-01 (tesserax f74ad2408, M5 Ultra).",
+              "note": "16,777,216 BF16 KV tokens (16M, 11,520 B/tok) across 16 sessions. Live-verified 2026-12-26 on Apple M5 Ultra 256 GB with official Tessera v0.8.25 (5268c982): tesserax size fits=true (need 231,623,972,096 B, headroom 23,926,582,016 B raw / 22,099,853,312 B calibrated under 240 GiB Metal limit); C=1 decode 56.74 tok/s vs 48.87 tok/s FP8 (+16.1%); 150s 16-slot concurrent load test 84/84 ok, 0 errors, min_free_pct 80%, 0.0 MB swap delta, 0 pageouts/swapouts, max_rss 46.963 GiB.",
               "serve": {
-                "kv_cache_tokens": 4194304,
-                "kv_dtype": "fp8",
+                "kv_cache_tokens": 16777216,
+                "kv_dtype": "bf16",
                 "max_model_len": 1048576,
-                "slots": 8
+                "slots": 16
               }
             }
           ],

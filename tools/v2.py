@@ -27,7 +27,7 @@ OVERLAYS_V2 = ROOT / 'overlays.v2.json'
 NOT_MODELS = {'tools', 'schema', 'cli', 'template'}
 KV_KEYS = ('slots', 'kv_cache_tokens', 'max_model_len', 'kv_dtype')
 KV_STEP = 131072
-SMALL_POOLS = (32768, 65536, 98304)
+KV_POOL_STEP = 32768
 STATE_KEYS = ('weights', 'serve', 'config', 'kv')
 SEMVER_RE = re.compile(r'^([0-9]+)\.([0-9]+)\.([0-9]+)\Z')
 MAGNET_URI = re.compile(
@@ -651,22 +651,18 @@ def _kv_problems(state, meta):
     if native is None:
         return ['serve states kv_cache_tokens, but the model has no native_max_model_len']
     slots, pool, length = serve['slots'], serve['kv_cache_tokens'], serve['max_model_len']
-    share = pool // slots
     max_slots = (state.get('kv') or {}).get('max_slots', slots)
     problems = []
-    if pool % KV_STEP and pool != slots * native and not (slots == 1 and pool in SMALL_POOLS):
+    if pool % KV_POOL_STEP and pool != slots * native:
         problems.append(
-            f'kv_cache_tokens {pool} is not a multiple of {KV_STEP}, slots * native_max_model_len, '
-            f'or one of {", ".join(map(str, SMALL_POOLS))} with one slot'
+            f'kv_cache_tokens {pool} is not a multiple of {KV_POOL_STEP} or slots * native_max_model_len'
         )
-    if slots > 1 and share < min(KV_STEP, native):
-        problems.append(f'{slots} slots on kv_cache_tokens {pool} get {share} tokens each, below {min(KV_STEP, native)}')
     if length > min(native, pool):
         problems.append(f'max_model_len {length} exceeds native_max_model_len {native} or kv_cache_tokens {pool}')
     if max_slots < slots:
         problems.append(f'kv.max_slots {max_slots} is below slots {slots}')
-    if min(share, length) < KV_STEP and 'context_exception' not in meta:
-        problems.append(f'one session gets {min(share, length)} tokens, below {KV_STEP}, without a model.context_exception')
+    if min(pool, length) < KV_STEP and 'context_exception' not in meta:
+        problems.append(f'one session gets {min(pool, length)} tokens, below {KV_STEP}, without a model.context_exception')
     return problems
 
 

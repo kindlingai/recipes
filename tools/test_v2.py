@@ -302,7 +302,12 @@ class V2ValidationTests(unittest.TestCase):
             ('plan example', {}, dict(slots=16, kv_cache_tokens=4194304, max_model_len=1048576, kv_dtype='int4')),
             ('uneven share', {}, dict(slots=8, kv_cache_tokens=3670016, max_model_len=1048576, kv_dtype='fp8')),
             ('six on 786432', {}, dict(slots=6, kv_cache_tokens=786432, max_model_len=786432, kv_dtype='fp8')),
+            ('shared pool 48K avg', {}, dict(slots=16, kv_cache_tokens=786432, max_model_len=786432, kv_dtype='fp8')),
+            ('shared pool 64K avg', {}, dict(slots=8, kv_cache_tokens=524288, max_model_len=524288, kv_dtype='fp8')),
+            ('64K pool step', {}, dict(slots=4, kv_cache_tokens=196608, max_model_len=196608, kv_dtype='fp8')),
+            ('32K pool step', {}, dict(slots=4, kv_cache_tokens=163840, max_model_len=163840, kv_dtype='fp8')),
             ('64K, signed', signed, dict(slots=1, kv_cache_tokens=65536, max_model_len=65536, kv_dtype='fp8')),
+            ('small shared pool, two slots, signed', signed, dict(slots=2, kv_cache_tokens=65536, max_model_len=65536, kv_dtype='fp8')),
             ('exact maximum', short, dict(slots=4, kv_cache_tokens=163840, max_model_len=40960, kv_dtype='fp8')),
         ]
         for name, meta, serve in cases:
@@ -311,12 +316,9 @@ class V2ValidationTests(unittest.TestCase):
 
     def test_rule8_rejects_unpublishable_kv(self):
         good = dict(slots=16, kv_cache_tokens=4194304, max_model_len=1048576, kv_dtype='fp8')
-        signed = {'context_exception': {'reason': 'Small machines'}}
         cases = [
-            ('off step', {}, None, dict(kv_cache_tokens=4253696), 'not a multiple of 131072'),
-            ('48K each', {}, None, dict(kv_cache_tokens=786432, max_model_len=786432), 'get 49152 tokens each'),
-            ('48K each, signed', signed, None, dict(kv_cache_tokens=786432, max_model_len=786432), 'get 49152 tokens each'),
-            ('small pool, two slots', signed, None, dict(slots=2, kv_cache_tokens=65536, max_model_len=65536), 'not a multiple'),
+            ('off step', {}, None, dict(kv_cache_tokens=4253696), 'not a multiple of 32768'),
+            ('small shared pool, unsigned', {}, None, dict(slots=2, kv_cache_tokens=65536, max_model_len=65536), 'context_exception'),
             ('64K, unsigned', {}, None, dict(slots=1, kv_cache_tokens=65536, max_model_len=65536), 'context_exception'),
             ('short max_model_len, unsigned', {}, None, dict(max_model_len=65536), 'context_exception'),
             ('over the model', {}, None, dict(max_model_len=1179648), 'exceeds native_max_model_len'),
@@ -334,9 +336,9 @@ class V2ValidationTests(unittest.TestCase):
 
     def test_rule8_covers_model_json_and_component_patches(self):
         m = valid_model()
-        m['base']['serve'].update(slots=16, kv_cache_tokens=786432, max_model_len=786432, kv_dtype='fp8')
+        m['base']['serve'].update(slots=16, kv_cache_tokens=786432, max_model_len=65536, kv_dtype='fp8')
         bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
-        self.assertTrue(any('get 49152 tokens each' in p for p in bad), bad)
+        self.assertTrue(any('context_exception' in p for p in bad), bad)
         m = valid_model()
         m['kv']['max_slots'] = 8
         self.assertTrue(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine))

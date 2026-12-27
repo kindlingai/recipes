@@ -755,9 +755,9 @@
                     "nodes": 1,
                     "variant": "k6-q8"
                   },
-                  "note": "Run qwen4-20261224-soak-spark-k6-v0820.",
+                  "note": "Restored to 6,029,312 FP8 KV tokens on tesserax v0.8.24 (a197b5aba3) after 16-lane soak on 1x DGX Spark (158/158 OK, 0 errors/loops, 9/9 images, 8,469 MiB min avail, 0.0 MiB swap; 6,291,456 also passed at 5,227 MiB avail).",
                   "serve": {
-                    "kv_cache_tokens": 4194304,
+                    "kv_cache_tokens": 6029312,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16
@@ -888,9 +888,9 @@
                     "nodes": 1,
                     "variant": "v3-48g"
                   },
-                  "note": "Boot-sized on 1x DGX Spark (tesserax 0.8.23) with a 4M FP8 KV boot capture; stepped down conservatively to 3,145,728 FP8 KV tokens (16 slots, 1M max context) so total memory stays below host available RAM even with the full 40.96 GB host PLE resident.",
+                  "note": "Restored to 5,242,880 FP8 KV tokens (16 slots, 1M max context) on tesserax v0.8.24 (a197b5aba3) after 16-lane soak on 1x DGX Spark (147/147 OK, 0 errors/loops, 7/7 images, 11,914 MiB min avail, 0 pswpin; 5,505,024 also passed at 9,240 MiB avail).",
                   "serve": {
-                    "kv_cache_tokens": 3145728,
+                    "kv_cache_tokens": 5242880,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16

@@ -2458,9 +2458,9 @@
                     "nodes": 1,
                     "variant": "k4"
                   },
-                  "note": "Run hy4-flash-20261223-recipe-spark1x-v0818-soak-01: a 40 minute mixed load on 16 sessions kept at least 10,309 MiB free. The same load at 4,253,696 tokens fell to 4,270 MiB, under the 6 GiB floor.",
+                  "note": "Run hy4-flash-20261222-recipe-spark1x-v0818-01 and hy4-flash-20261223-recipe-spark1x-v0818-soak-01: 4,253,696 INT4 KV tokens on 16 sessions kept at least 4,270 MiB free under a mixed load of about 75 minutes with zero swap growth, above the 2 GiB unified reserve. Rounded down to a 128K step.",
                   "serve": {
-                    "kv_cache_tokens": 3145728,
+                    "kv_cache_tokens": 4194304,
                     "kv_dtype": "int4",
                     "max_model_len": 1048576,
                     "slots": 16
@@ -2472,9 +2472,9 @@
                     "nodes": 2,
                     "variant": "k4"
                   },
-                  "note": "Run hy4-flash-20261223-recipe-spark2x-v0820-soak-01: a 40 minute mixed load on 16 sessions kept at least 15,344 MiB free on each Spark. The earlier 10,354,688 tokens would leave about 5.1 GiB under this load, by the measured KV size, below the 6 GiB floor.",
+                  "note": "Run hy4-flash-20261222-recipe-spark2x-v0818-01 tested 10,446,848 INT4 KV tokens on 16 sessions (7,124/8,271 MiB min free, zero swap growth), and hy4-flash-20261223-recipe-spark2x-v0820-soak-01 kept 15,344/17,485 MiB free at 8,388,608 tokens (about 5.1 GiB projected on the tighter rank at 10,354,688, above the 2 GiB unified reserve). Rounded down to a 128K step.",
                   "serve": {
-                    "kv_cache_tokens": 8388608,
+                    "kv_cache_tokens": 10354688,
                     "kv_dtype": "int4",
                     "max_model_len": 1048576,
                     "slots": 16

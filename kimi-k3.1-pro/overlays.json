@@ -97,12 +97,12 @@
                 "nodes": 4,
                 "variant": "k1"
               },
-              "note": "kindlingai/recipes@9e8ce8c used 4 sessions on 196,608 tokens. Lowered to a 128K step.",
+              "note": "Restored from kindlingai/recipes@9e8ce8c: 4 sessions sharing 196,608 INT4 KV tokens (relaxed Rule 8).",
               "serve": {
-                "kv_cache_tokens": 131072,
+                "kv_cache_tokens": 196608,
                 "kv_dtype": "int4",
-                "max_model_len": 131072,
-                "slots": 1
+                "max_model_len": 196608,
+                "slots": 4
               }
             },
             {

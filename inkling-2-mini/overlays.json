@@ -87,12 +87,12 @@
                 "nodes": 1,
                 "variant": "bit225"
               },
-              "note": "Run ink2-20261216-mac-m4-v080-cert-01 (24 GB M4) used 4 sessions. Lowered to 2 so each gets 128K.",
+              "note": "Restored from Run ink2-20261216-mac-m4-v080-cert-01 (24 GB M4): 4 sessions sharing 262,144 FP8 KV tokens (relaxed Rule 8).",
               "serve": {
                 "kv_cache_tokens": 262144,
                 "kv_dtype": "fp8",
                 "max_model_len": 262144,
-                "slots": 2
+                "slots": 4
               }
             }
           ]

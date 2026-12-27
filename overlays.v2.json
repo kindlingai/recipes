@@ -2632,12 +2632,12 @@
                     "nodes": 1,
                     "variant": "bit225"
                   },
-                  "note": "Run ink2-20261216-mac-m4-v080-cert-01 (24 GB M4) used 4 sessions. Lowered to 2 so each gets 128K.",
+                  "note": "Restored from Run ink2-20261216-mac-m4-v080-cert-01 (24 GB M4): 4 sessions sharing 262,144 FP8 KV tokens (relaxed Rule 8).",
                   "serve": {
                     "kv_cache_tokens": 262144,
                     "kv_dtype": "fp8",
                     "max_model_len": 262144,
-                    "slots": 2
+                    "slots": 4
                   }
                 }
               ]
@@ -2789,12 +2789,12 @@
                     "nodes": 4,
                     "variant": "k1"
                   },
-                  "note": "kindlingai/recipes@9e8ce8c used 4 sessions on 196,608 tokens. Lowered to a 128K step.",
+                  "note": "Restored from kindlingai/recipes@9e8ce8c: 4 sessions sharing 196,608 INT4 KV tokens (relaxed Rule 8).",
                   "serve": {
-                    "kv_cache_tokens": 131072,
+                    "kv_cache_tokens": 196608,
                     "kv_dtype": "int4",
-                    "max_model_len": 131072,
-                    "slots": 1
+                    "max_model_len": 196608,
+                    "slots": 4
                   }
                 },
                 {
@@ -6229,12 +6229,12 @@
                     "nodes": 1,
                     "variant": "exlr8"
                   },
-                  "note": "Run qwen38-27b-20261217-mac-m4-v082-cert-01 (24 GB M4) used 4 sessions on 196,608 tokens. Lowered to a 128K step.",
+                  "note": "Restored from Run qwen38-27b-20261217-mac-m4-v082-cert-01 (24 GB M4): 4 sessions sharing 196,608 FP8 KV tokens (relaxed Rule 8).",
                   "serve": {
-                    "kv_cache_tokens": 131072,
+                    "kv_cache_tokens": 196608,
                     "kv_dtype": "fp8",
-                    "max_model_len": 131072,
-                    "slots": 1
+                    "max_model_len": 196608,
+                    "slots": 4
                   }
                 }
               ]

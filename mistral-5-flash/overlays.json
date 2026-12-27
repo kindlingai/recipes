@@ -155,12 +155,12 @@
                     "nodes": 2,
                     "variant": "bit250"
                   },
-                  "note": "Measured 2026-12-19 by @sethforprivacy (kindlingai/recipes#304) on 2x DGX Spark TP=2 (Tessera v0.8.10): tesserax size 102,411,309,056 B/rank at 1,048,576 FP8 KV (8,320 B/tok -> 93,687,156,736 B non-KV base; 21.76 GiB sizing headroom vs 17.93 GiB min live MemAvailable, 3.83 GiB observed runtime delta). Adds 18 GiB (19,327,352,832 B) runtime and unified-memory headroom allowance -> 113,014,509,568 B effective device_bytes.",
+                  "note": "Measured 2026-12-26 on 2x DGX Spark TP=2 with official Tessera v0.8.25 (5268c982) size --boot (--mtp 3, 1,572,864 FP8 KV, 16 slots): calibrated_device_bytes 91,573,177,088 B/rank (85.28 GiB; need 100,107,459,584 B, kv 13,648,868,608 B, runtime_overhead_bytes 5,114,586,112 B, peak_host_used 105,222,045,696 B).",
                   "serve": {
                     "mtp": 3
                   },
                   "size": {
-                    "device_bytes": 113014509568
+                    "device_bytes": 91573177088
                   }
                 },
                 {
@@ -229,12 +229,12 @@
                     "nodes": 2,
                     "variant": "k1p5"
                   },
-                  "note": "Measured 2026-12-19 by @sethforprivacy (kindlingai/recipes#304) on 2x DGX Spark TP=2 (Tessera v0.8.10): tesserax size 85,767,778,304 B/rank at 2,097,152 FP8 KV (8,320 B/tok -> 68,319,473,664 B non-KV base; 37.23 GiB sizing headroom vs 32.82 GiB min live MemAvailable, 4.41 GiB observed runtime delta). Adds 18 GiB (19,327,352,832 B) runtime and unified-memory headroom allowance -> 87,646,826,496 B effective device_bytes.",
+                  "note": "Measured 2026-12-26 on 2x DGX Spark TP=2 with official Tessera v0.8.25 (5268c982) size --boot (--mtp 2, 1,572,864 FP8 KV, 16 slots): calibrated_device_bytes 64,983,976,704 B/rank (60.52 GiB; need 74,739,776,512 B, kv 13,648,868,608 B, runtime_overhead_bytes 3,893,068,800 B, peak_host_used 78,632,845,312 B).",
                   "serve": {
                     "mtp": 2
                   },
                   "size": {
-                    "device_bytes": 87646826496
+                    "device_bytes": 64983976704
                   }
                 },
                 {
@@ -265,12 +265,12 @@
                     "nodes": 2,
                     "variant": "bit250"
                   },
-                  "note": "kindlingai/recipes#304 used 16 sessions. Lowered to 8 so each gets 128K.",
+                  "note": "3,407,872 FP8 KV tokens (3.25M) across 16 sessions. Live-verified 2026-12-26 on 2x DGX Spark TP=2 with official Tessera v0.8.25 (5268c982): min MemAvailable 2.926 GiB rank 0 / 3.133 GiB rank 1 across 16/16 concurrent prompts (398,000 prompt tokens) + 16/16 concurrent generations (920 completion tokens) + smoke ok, 0 HTTP/CUDA/OOM errors (3.5M dipped to 1.806 GiB rank 0).",
                   "serve": {
-                    "kv_cache_tokens": 1048576,
+                    "kv_cache_tokens": 3407872,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
-                    "slots": 8
+                    "slots": 16
                   }
                 },
                 {
@@ -279,9 +279,9 @@
                     "nodes": 2,
                     "variant": "k1p5"
                   },
-                  "note": "kindlingai/recipes#304.",
+                  "note": "6,291,456 FP8 KV tokens (6.0M) across 16 sessions. Live-verified 2026-12-26 on 2x DGX Spark TP=2 with official Tessera v0.8.25 (5268c982): min MemAvailable 4.498 GiB rank 0 / 4.689 GiB rank 1 across 16/16 concurrent prompts (398,785 prompt tokens) + 16/16 concurrent generations (775 completion tokens) + smoke ok, 0 HTTP/CUDA/OOM errors (6.25M dipped to 1.940 GiB rank 1).",
                   "serve": {
-                    "kv_cache_tokens": 2097152,
+                    "kv_cache_tokens": 6291456,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16
@@ -357,7 +357,10 @@
           "for": {
             "variant": "k3"
           },
-          "note": "Sampling used in the Mac Studio tests."
+          "note": "Sampling used in the Mac Studio tests. Memory measured 2026-12-26 on Apple M5 Ultra (applegpu_g17d, 256 GB) with official Tessera v0.8.25 (5268c982) size --boot: calibrated_device_bytes 201,412,788,224 B (187.58 GiB; need 193,506,797,312 B, kv 1,395,802,112 B, runtime_overhead_bytes 9,394,137,344 B, peak_rss 212,938,571,776 B).",
+          "size": {
+            "device_bytes": 201412788224
+          }
         },
         {
           "for": {
@@ -365,9 +368,9 @@
             "nodes": 1,
             "variant": "k3"
           },
-          "note": "M5 Ultra, tesserax v0.8.20, 2026-12-23. A 43 minute mixed load on 16 sessions finished 248 requests with 0 errors. A second test grew the pool to its full size and kept at least 14% of memory free.",
+          "note": "4,194,304 FP8 KV tokens (4M) across 16 sessions. Live-verified 2026-12-26 on Apple M5 Ultra 256 GB with official Tessera v0.8.25 (5268c982): 26/26 ok, 0 errors, min_free_pct 24%, max_rss 196.663 GiB, 0.0 MB swap delta, 0 swapouts (18.87 GiB calibrated headroom under 240 GiB Metal limit; 5M tested size only at 10.75 GiB calibrated headroom, too tight).",
           "serve": {
-            "kv_cache_tokens": 2097152,
+            "kv_cache_tokens": 4194304,
             "kv_dtype": "fp8",
             "max_model_len": 1048576,
             "slots": 16

@@ -3067,12 +3067,12 @@
                         "nodes": 2,
                         "variant": "k2"
                       },
-                      "note": "kindlingai/recipes#304 used 16 sessions. Lowered to 12 so each gets 128K.",
+                      "note": "4,194,304 FP8 KV tokens across 16 sessions (full 1M each at C=4, 256K each at C=16). Derived from v0.8.24 (a197b5aba) clean idle size --boot non-KV base (69,761,222,784 B / 64.97 GiB/rank, slots=16) plus verified 2-point FP8 KV slope (8,320 B/tok -> 34,896,609,280 B / 32.50 GiB -> 104,657,832,064 B / 97.47 GiB total working set, ~26.3 GiB/rank projected headroom on dedicated 128 GB Sparks; not yet live-booted at 4M while Sparks serve production).",
                       "serve": {
-                        "kv_cache_tokens": 1572864,
+                        "kv_cache_tokens": 4194304,
                         "kv_dtype": "fp8",
                         "max_model_len": 1048576,
-                        "slots": 12
+                        "slots": 16
                       }
                     },
                     {

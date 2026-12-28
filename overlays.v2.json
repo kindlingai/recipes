@@ -2573,6 +2573,122 @@
       },
       "schema": "2.0.1"
     },
+    "hy4.1-flash": {
+      "$schema": "../schema/model.v2.json",
+      "kind": "overlays",
+      "model_id": "hy4.1-flash",
+      "note": "Hardware overlays for Hy4.1-Flash on 1x RTX PRO 6000 (sm_120, bit350) and 1x DGX Spark (sm_121, k4p5), measured on tesserax Blackwell builds (8538ed292 and e13fca0a2, targeting >=0.8.26).",
+      "overlays": {
+        "cuda": {
+          "note": "CUDA backend root: MXFP8 weights and INT4 KV cache (5,376 B/tok measured slope).",
+          "overlays": {
+            "sm_120": {
+              "lower": {
+                "shape": [
+                  [
+                    "picked_trellis_decode:max_rows",
+                    64
+                  ],
+                  [
+                    "picked_trellis_decode:max_rows_per_expert",
+                    3
+                  ],
+                  [
+                    "kv:ring_chunk",
+                    4096
+                  ],
+                  [
+                    "spec:suffix_min",
+                    3
+                  ],
+                  [
+                    "spec:suffix_max",
+                    128
+                  ],
+                  [
+                    "spec:skip_max",
+                    8
+                  ]
+                ]
+              },
+              "note": "1x RTX PRO 6000 Blackwell (96 GB): bit350 with max_batch_rows 4096, kv:ring_chunk=4096, decoded trellis shapes, and adaptive suffix spec window. Boot-calibrated tesserax size --boot (8538ed292, 3,145,728 INT4 KV tokens, 8 slots): calibrated_device_bytes 78,457,915,712 B (peak_device_used 95,720,308,736 B, need 96,294,736,064 B, kv 17,262,393,024 B, runtime_overhead_bytes -574,427,328 B, load 118.4 s). Peak live VRAM 92,984 MiB across 5-min C=4 soak (413/413 ok, 0 errors).",
+              "scoped": [
+                {
+                  "for": {
+                    "memory_gb": 96,
+                    "nodes": 1,
+                    "variant": "bit350"
+                  },
+                  "note": "Measured 2026-12-27 on 1x RTX PRO 6000 Blackwell (96 GB, tesserax 8538ed292): 3,145,728 INT4 KV tokens and 8 slots passed 195/195 0-spill sm_120a, RealMark 2,950.6 A-, Full BusinessMark 24x3 98.70%, harness verification, and 5-min C=4 soak at 92,984 MiB peak VRAM.",
+                  "serve": {
+                    "kv_cache_tokens": 3145728,
+                    "kv_dtype": "int4",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                }
+              ],
+              "serve": {
+                "max_batch_rows": 4096
+              },
+              "source": "hand",
+              "status": "stable"
+            },
+            "sm_121": {
+              "note": "1x NVIDIA DGX Spark (GB10, 128 GB unified memory): EXLR8 k4p5 with direct reads, max_batch_rows 4096, and kv:ring_chunk=4096. Boot-calibrated tesserax size --boot (e13fca0a2, 2,621,440 INT4 KV tokens, 8 slots): calibrated_device_bytes 103,142,791,792 B (peak_host_used 117,809,938,432 B, need 112,307,036,048 B, kv 14,443,799,952 B, runtime_overhead_bytes 5,502,902,384 B, load 114.5 s).",
+              "scoped": [
+                {
+                  "for": {
+                    "nodes": 1
+                  },
+                  "lower": {
+                    "shape": [
+                      [
+                        "picked_trellis_decode:max_rows",
+                        64
+                      ],
+                      [
+                        "picked_trellis_decode:max_rows_per_expert",
+                        3
+                      ],
+                      [
+                        "kv:ring_chunk",
+                        4096
+                      ]
+                    ]
+                  },
+                  "note": "1x Spark kernel and ring-chunk tuning (e13fca0a2): kv:ring_chunk=4096 keeps min MemAvailable >= 3.26 GiB across RealMark, BusinessMark Light, and 5-min C=2 soak with 0.0 MiB swap growth (kv:ring_chunk=8192 dipped to 2.30 GiB and was rejected).",
+                  "serve": {
+                    "max_batch_rows": 4096,
+                    "reads": "direct"
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "k4p5"
+                  },
+                  "note": "Measured 2026-12-27 on 1x DGX Spark (GB10, 128 GB, tesserax e13fca0a2): 2,621,440 INT4 KV tokens and 8 slots passed 0-spill sm_121a, RealMark 1,296.7 A-, BusinessMark Light 98.55% (6/6, 0 errors), and 5-min C=2 soak (44/44 ok) with 3.262 GiB minimum MemAvailable and 0.0 MiB swap growth.",
+                  "serve": {
+                    "kv_cache_tokens": 2621440,
+                    "kv_dtype": "int4",
+                    "max_model_len": 1048576,
+                    "slots": 8
+                  }
+                }
+              ],
+              "source": "hand",
+              "status": "stable"
+            }
+          },
+          "serve": {
+            "weight_dtype": "mxfp8"
+          }
+        }
+      },
+      "schema": "2.0.1"
+    },
     "inkling-2-mini": {
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",

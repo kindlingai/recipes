@@ -1161,6 +1161,98 @@
         }
       ]
     },
+    "hy4.1-flash": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "config": {
+          "generation_config.json": {
+            "min_p": 0,
+            "temperature": 0.7,
+            "top_k": 20,
+            "top_p": 0.95
+          }
+        },
+        "lower": {
+          "compute": "bf16"
+        },
+        "min_tesserax": ">=0.8.26",
+        "serve": {
+          "manifest": "k4p5",
+          "mtp": 7,
+          "reuse_prefix": true,
+          "sampling_defaults": "model",
+          "served_model_name": "hy4.1-flash",
+          "spec_adaptive": true,
+          "task": "generate"
+        }
+      },
+      "kind": "model",
+      "kv": {
+        "bytes_per_token": {
+          "int4": 5376
+        },
+        "ladder": [
+          "int4"
+        ]
+      },
+      "model": {
+        "available": true,
+        "capabilities": [
+          "vision"
+        ],
+        "default_model_name": "hy4.1-flash",
+        "gated": false,
+        "id": "hy4.1-flash",
+        "max_slots": 8,
+        "min_context": 131072,
+        "native_max_model_len": 1048576,
+        "params": "220B-A12B",
+        "summary": "220B-A12B vision-language model with 1M context and built-in DFly v2.1 speculative decoding.",
+        "target_context": 262144,
+        "title": "Hy4.1-Flash",
+        "workload": "llm"
+      },
+      "schema": "2.0.0",
+      "variants": [
+        {
+          "default": true,
+          "label": "EXLR8 k4p5",
+          "name": "k4p5",
+          "note": "EXLR8 k4p5 weights for CUDA.",
+          "requires": {
+            "backend": "cuda"
+          },
+          "size": {
+            "device_bytes": 103142791792,
+            "disk_bytes": 185443191182
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/hy4.1-flash-exlr8@f4ff97a79f6b06836e47e764fc57e565c5f674bd"
+          }
+        },
+        {
+          "label": "EXLR8 bit350",
+          "name": "bit350",
+          "note": "EXLR8 bit350 weights for 96 GB CUDA GPUs.",
+          "requires": {
+            "arch": "sm_120",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "bit350"
+          },
+          "size": {
+            "device_bytes": 78457915712,
+            "disk_bytes": 269024266638
+          },
+          "status": "stable",
+          "weights": {
+            "hf": "kindlingai/hy4.1-flash-exlr8@f4ff97a79f6b06836e47e764fc57e565c5f674bd"
+          }
+        }
+      ]
+    },
     "inkling-2-mini": {
       "$schema": "../schema/model.v2.json",
       "base": {

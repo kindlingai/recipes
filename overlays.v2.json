@@ -3465,9 +3465,10 @@
                           ]
                         ]
                       },
-                      "note": "EXLR8 dense 2x settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, benchmarked on Tessera v0.8.17. Memory measured 2026-12-26 on rank 0 with official Tessera v0.8.24 (a197b5aba) size --boot: calibrated_device_bytes 49,409,522,912 B (46.01 GiB; need 42,843,035,680 B, kv 9,330,852,640 B, runtime_overhead 15,897,339,872 B); startup and peak system memory checked on both ranks.",
+                      "note": "EXLR8 dense 2x settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, updated with max_batch_rows 4096 (+8.6% to +9.5% prefill vs 2048 in paired 8M FP8 KV sweep across 16K-221K prompts). Memory measured 2026-12-27 on rank 0 with official Tessera v0.8.25 (5268c982493c) size --boot: calibrated_device_bytes 54,993,714,400 B (51.22 GiB; need 99,487,078,432 B, kv 63,689,032,480 B, runtime_overhead 19,195,668,448 B); startup and peak system memory checked on both ranks.",
                       "serve": {
                         "kv_keep": "all",
+                        "max_batch_rows": 4096,
                         "moe": "tp",
                         "mtp": 2,
                         "no_host_embed": true,
@@ -3476,7 +3477,7 @@
                         "sums": "arx"
                       },
                       "size": {
-                        "device_bytes": 49409522912
+                        "device_bytes": 54993714400
                       }
                     },
                     {
@@ -3516,9 +3517,9 @@
                       "kv": {
                         "max_slots": 16
                       },
-                      "note": "12,058,624 FP8 KV tokens (11.5M) across 16 sessions. Live-verified 2026-12-26 on 2x DGX Spark TP=2 with official Tessera v0.8.24 (a197b5aba): min MemAvailable 3.220 GiB rank 0 / 3.217 GiB rank 1 across 16 concurrent prompts (398,446 prompt tokens) + 16 concurrent generations (326 completion tokens) + smoke ok, 0 errors (12.0M FP8 dipped to 0.957 / 1.378 GiB).",
+                      "note": "11,010,048 FP8 KV tokens (10.5M) across 16 sessions at max_batch_rows 4096. Live-verified 2026-12-27 on 2x DGX Spark TP=2 with official Tessera v0.8.25 (5268c982493c): min MemAvailable 4.726 GiB rank 0 / 5.640 GiB rank 1 across 16 concurrent 4K prompts + 200K prefill (200,454 tokens) + decode (16/16 OK, 0 errors, 0 KiB swap, bit-exact C=1 greedy decode parity; 11.0M FP8 at max_batch_rows 4096 dipped to 2.309 / 3.160 GiB).",
                       "serve": {
-                        "kv_cache_tokens": 12058624,
+                        "kv_cache_tokens": 11010048,
                         "kv_dtype": "fp8",
                         "max_model_len": 1048576,
                         "slots": 16

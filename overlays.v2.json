@@ -6845,7 +6845,7 @@
                         "nodes": 1,
                         "variant": "k4-q8"
                       },
-                      "note": "Boot-sized and 16-lane soaked on 1x RTX PRO 6000 (tesserax v0.8.24 a197b5aba3): 244/244 0-spill kernels, calibrated_device_bytes 21,931,913,024 B, 5,636,096 FP8 KV tokens across 16 slots (501/501 OK, 4,039 MiB min free VRAM).",
+                      "note": "Boot-sized and 16-lane soaked on 1x RTX PRO 6000 (tesserax v0.8.25 5268c982493c, @05f3b69a): 244/244 0-spill kernels, calibrated_device_bytes 21,931,913,024 B, 5,636,096 FP8 KV tokens across 16 slots (522/522 OK, 3,079 MiB min free VRAM; RealMark 3,687.7; BM 24x3 94.49% +/- 0.40%, 12/24 Solved, Speed 189.6).",
                       "serve": {
                         "kv_cache_tokens": 5636096,
                         "kv_dtype": "fp8",

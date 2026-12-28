@@ -59,7 +59,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 | [**Qwen3-VL-Embedding 8B**](qwen3-vl-embedding-8b) | 8B | embed | **`k4`**, `k4-8k` | cuda, intel, metal, rocm | – |
 | [**Qwen3.8 27B**](qwen3.8-27b) | 27B | llm | `bf16`, **`exlr8`** | cuda, intel, metal, rocm | 262,144 |
 | [**Qwen3.8-Flash-Next**](qwen3.8-flash-next) | 180B-A6B | llm | `bit300` | cuda | 262,144 |
-| [**Qwen4 35B-A3B**](qwen4-35b-a3b) | 35B-A3B | llm | `bf16`, `fp8`, `v3-48g`, `v3-64u`, `v3-32g`, `v3-24g`, `v3-16g`, `bit555`, `k6`, **`k4`**, `bit300`, `bit300-k4d`, `bit300-small`, `bit272-k4d`, `bit272-k4d-small`, `bit245-k4d`, `k6-q8`, `k4-q8` | cuda, metal, rocm | 1,048,576 |
+| [**Qwen4 35B-A3B**](qwen4-35b-a3b) | 35B-A3B | llm | `bf16`, `fp8`, `v3-48g`, `v3-64u`, `v3-32g`, `v3-24g`, `bit555`, `k6`, **`k4`**, `bit300`, `bit300-k4d`, `bit300-small`, `bit272-k4d`, `bit272-k4d-small`, `bit245-k4d`, `v3-16g`, `k6-q8`, `k4-q8` | cuda, metal, rocm | 1,048,576 |
 | [**Qwen4 35B-A3B Live Voice**](qwen4-35b-a3b-live) | 35B-A3B | live | `bf16`, `k6`, `v3-48g`, `v3-32g`, `bit555`, **`k4`**, `k4-sm120`, `k4-sm89`, `k4-gfx1151`, `bit300-sm89`, `bit300-gfx1151` | cuda, rocm | 1,048,576 |
 | [**Qwen4 35B-A3B Live Voice (Qwen3-TTS)**](qwen4-35b-a3b-live-qwen3-tts) | 35B-A3B | live | `v3-48g`, `v3-32g`, `bit555`, **`k4`**, `k4-gfx1151`, `bit300-gfx1151` | cuda, rocm | 1,048,576 |
 | [**YOLO26**](yolo26) | 2.4M-55.7M | detect | `x`, `l`, **`m`**, `s`, `n` | cuda, host, metal, rocm | – |

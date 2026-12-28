@@ -772,6 +772,68 @@
                 {
                   "for": {
                     "nodes": 1,
+                    "variant": "bit325-k4d"
+                  },
+                  "lower": {
+                    "barred": [
+                      "fast_qsa_cert"
+                    ],
+                    "pins": {
+                      "activations": "bf16",
+                      "sites": {
+                        "logits": "f32",
+                        "router": "f32",
+                        "softmax": "f32"
+                      }
+                    },
+                    "shape": [
+                      [
+                        "picked_trellis_moe_prefill:ordered",
+                        1
+                      ],
+                      [
+                        "picked_trellis_moe_prefill:int8_f16",
+                        1
+                      ],
+                      [
+                        "picked_trellis_moe_prefill:int8_min_rpe",
+                        16
+                      ],
+                      [
+                        "cuda_int8_g:a8",
+                        1
+                      ],
+                      [
+                        "cuda_int8_g:a8_max_aspect",
+                        64
+                      ],
+                      [
+                        "cuda_int8_g:small_max_blocks",
+                        64
+                      ],
+                      [
+                        "cuda_int8_g:small_blk",
+                        2
+                      ],
+                      [
+                        "trellis_mma:prefill_tile",
+                        64
+                      ]
+                    ]
+                  },
+                  "note": "EXLR8 v2 bit325-k4d + DFlash2 (int4_all, block-8) on 1x DGX Spark (GB10, sm_121): BF16 activations, INT8 MoE prefill (ordered=1, int8_f16=1, int8_min_rpe=16), INT8 a8/small_blk=2 dense/HC projections, and prefill_tile=64. Measured calibrated_device_bytes 16,799,920,128 via tesserax size --boot; paired bench: 6,551 / 6,813 / 6,353 tok/s prefill (8K/32K/128K), 251.5 code / 100.5 prose C=1 decode, 407.1 tok/s @ 8 streams; smoke/correct PASS.",
+                  "serve": {
+                    "draft_quant": "int4_all",
+                    "max_batch_rows": 2048,
+                    "spec_adaptive": false
+                  },
+                  "size": {
+                    "device_bytes": 16799920128
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 1,
                     "variant": "bit300-k4d"
                   },
                   "size": {

@@ -181,10 +181,6 @@
       "min_tesserax": ">=0.8.24",
       "name": "v3-48g",
       "note": "EXLR8 v3 K6 routed experts with BF16 dense weights, BF16 vocabulary, and BF16 host PLE.",
-      "requires": {
-        "arch": "sm_121",
-        "backend": "cuda"
-      },
       "serve": {
         "manifest": "v3-48g",
         "max_batch_rows": 2048

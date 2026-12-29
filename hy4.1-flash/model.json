@@ -59,6 +59,9 @@
       "requires": {
         "backend": "cuda"
       },
+      "serve": {
+        "weight_dtype": "mxfp8"
+      },
       "size": {
         "device_bytes": 103142791792,
         "disk_bytes": 185443191182
@@ -66,6 +69,35 @@
       "status": "stable",
       "weights": {
         "hf": "kindlingai/hy4.1-flash-exlr8@f4ff97a79f6b06836e47e764fc57e565c5f674bd"
+      }
+    },
+    {
+      "config": {
+        "generation_config.json": {
+          "min_p": 0,
+          "temperature": 0.6,
+          "top_k": 40,
+          "top_p": 0.95
+        }
+      },
+      "label": "EXLR8 k4",
+      "name": "k4",
+      "note": "EXLR8 k4 weights for 128 GB CUDA GPUs.",
+      "requires": {
+        "arch": "sm_121",
+        "backend": "cuda"
+      },
+      "serve": {
+        "draft_quant": "int4",
+        "manifest": "k4"
+      },
+      "size": {
+        "device_bytes": 91465721824,
+        "disk_bytes": 169650315009
+      },
+      "status": "stable",
+      "weights": {
+        "hf": "kindlingai/hy4.1-flash-exlr8@d7658408078862229f267de95c714cb08809e33e"
       }
     },
     {
@@ -77,7 +109,8 @@
         "backend": "cuda"
       },
       "serve": {
-        "manifest": "bit350"
+        "manifest": "bit350",
+        "weight_dtype": "mxfp8"
       },
       "size": {
         "device_bytes": 78457915712,

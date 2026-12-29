@@ -21,7 +21,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-41 models (123 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+41 models (124 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
@@ -38,7 +38,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 | [**GLM-5.3-Flash**](glm-5.3-flash) | 320B-A18B | llm | `bit429`, `bit414`, `bit349`, **`bit248`**, `bit201` | cuda, intel, metal, rocm | 1,048,576 |
 | [**GLM-5.4**](glm-5.4) | 754B | llm | **`bit280-emp-hotspots`**, `bit172-emp-hotspots-d25` | cuda | 1,048,576 |
 | [**Hy4-Flash**](hy4-flash) | 220B-A12B | llm | **`k4`**, `bit350-v3` | cuda, metal | 1,048,576 |
-| [**Hy4.1-Flash**](hy4.1-flash) | 220B-A12B | llm | **`k4p5`**, `bit350` | cuda | 1,048,576 |
+| [**Hy4.1-Flash**](hy4.1-flash) | 220B-A12B | llm | **`k4p5`**, `k4`, `bit350` | cuda | 1,048,576 |
 | [**Inkling-2-Mini**](inkling-2-mini) | 26.4B-A3.4B | llm | `bit325`, **`bit225`** | cuda, metal | 1,048,576 |
 | [**Kimi-K3.1-Pro**](kimi-k3.1-pro) | 2.8T-A104B | llm | `k1p5`, **`k1`** | cuda | 1,048,576 |
 | [**Mistral 5 Flash**](mistral-5-flash) | 422B-A24B | llm | `mxfp8`, `k3`, `bit250`, **`k2`**, `k1p5` | cuda, metal | 1,048,576 |

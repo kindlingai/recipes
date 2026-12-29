@@ -2,10 +2,10 @@
   "$schema": "../schema/model.v2.json",
   "kind": "overlays",
   "model_id": "hy4.1-flash",
-  "note": "Hardware overlays for Hy4.1-Flash on 1x RTX PRO 6000 (sm_120, bit350) and 1x DGX Spark (sm_121, k4p5), measured on tesserax Blackwell builds (8538ed292 and e13fca0a2, targeting >=0.8.26).",
+  "note": "Hardware overlays for Hy4.1-Flash on 1x RTX PRO 6000 (sm_120, bit350) and 1x DGX Spark (sm_121, k4 default and k4p5 quality), measured on tesserax Blackwell builds (8538ed292, e13fca0a2, and a1aa6e4405, targeting >=0.8.26).",
   "overlays": {
     "cuda": {
-      "note": "CUDA backend root: MXFP8 weights and INT4 KV cache (5,376 B/tok measured slope).",
+      "note": "CUDA backend root: INT4 KV cache (5,376 B/tok measured slope); legacy f4ff97a7 variants set weight_dtype=mxfp8 while release_v3 k4 uses compact dense/k6 weights.",
       "overlays": {
         "sm_120": {
           "lower": {
@@ -60,11 +60,13 @@
           "status": "stable"
         },
         "sm_121": {
-          "note": "1x NVIDIA DGX Spark (GB10, 128 GB unified memory): EXLR8 k4p5 with direct reads, max_batch_rows 4096, and kv:ring_chunk=4096. Boot-calibrated tesserax size --boot (e13fca0a2, 2,621,440 INT4 KV tokens, 8 slots): calibrated_device_bytes 103,142,791,792 B (peak_host_used 117,809,938,432 B, need 112,307,036,048 B, kv 14,443,799,952 B, runtime_overhead_bytes 5,502,902,384 B, load 114.5 s).",
+          "default_variant": "k4",
+          "note": "1x NVIDIA DGX Spark (GB10, 128 GB unified memory): EXLR8 k4 default (4,194,304 INT4 KV, calibrated_device_bytes 91,465,721,824 B on a1aa6e4405, peak_host_used 98,208,776,192 B, kv:initial_rows=524288, load 305.1 s, first_step 0.066 s) and EXLR8 k4p5 quality option (2,621,440 INT4 KV, calibrated_device_bytes 103,142,791,792 B on e13fca0a2, peak_host_used 117,809,938,432 B).",
           "scoped": [
             {
               "for": {
-                "nodes": 1
+                "nodes": 1,
+                "variant": "k4p5"
               },
               "lower": {
                 "shape": [
@@ -82,7 +84,7 @@
                   ]
                 ]
               },
-              "note": "1x Spark kernel and ring-chunk tuning (e13fca0a2): kv:ring_chunk=4096 keeps min MemAvailable >= 3.26 GiB across RealMark, BusinessMark Light, and 5-min C=2 soak with 0.0 MiB swap growth (kv:ring_chunk=8192 dipped to 2.30 GiB and was rejected).",
+              "note": "1x Spark k4p5 kernel and ring-chunk tuning (e13fca0a2): kv:ring_chunk=4096 keeps min MemAvailable >= 3.26 GiB across RealMark, BusinessMark Light, and 5-min C=2 soak with 0.0 MiB swap growth (kv:ring_chunk=8192 dipped to 2.30 GiB on k4p5 and was rejected).",
               "serve": {
                 "max_batch_rows": 4096,
                 "reads": "direct"
@@ -101,14 +103,140 @@
                 "max_model_len": 1048576,
                 "slots": 8
               }
+            },
+            {
+              "for": {
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "lower": {
+                "shape": [
+                  [
+                    "kv:ring_chunk",
+                    8192
+                  ],
+                  [
+                    "kv:exact_tail_split",
+                    1
+                  ],
+                  [
+                    "kv:initial_rows",
+                    524288
+                  ],
+                  [
+                    "warm:per_slot_cap",
+                    32
+                  ],
+                  [
+                    "picked_trellis_decode:max_rows",
+                    64
+                  ],
+                  [
+                    "picked_trellis_decode:reg_fc1,rows=1..1",
+                    0
+                  ],
+                  [
+                    "picked_trellis_decode:reg12,rows=1..1",
+                    1
+                  ],
+                  [
+                    "picked_trellis_decode:tma,rows=1..1",
+                    1
+                  ],
+                  [
+                    "picked_trellis_decode:fc1_split_k,rows=1..1",
+                    2
+                  ],
+                  [
+                    "picked_trellis_decode:evict,rows=1..1",
+                    1
+                  ],
+                  [
+                    "picked_trellis_decode:fc1_par,rows=1..1",
+                    1
+                  ],
+                  [
+                    "picked_trellis_decode:down_par,rows=1..1",
+                    1
+                  ],
+                  [
+                    "picked_trellis_decode:gu_par,rows=1..1",
+                    0
+                  ],
+                  [
+                    "trellis_turned:dec_tma,rows=1..1",
+                    1
+                  ],
+                  [
+                    "trellis_turned:small_rows,rows=1..1",
+                    1
+                  ],
+                  [
+                    "trellis_turned:t4_min_blocks",
+                    3
+                  ],
+                  [
+                    "picked_trellis_moe_prefill:w_tma",
+                    1
+                  ],
+                  [
+                    "picked_trellis_moe_prefill:min_rows_per_expert_f16",
+                    4
+                  ],
+                  [
+                    "picked_trellis_moe_prefill:down_swizzle",
+                    11
+                  ],
+                  [
+                    "ple:packed",
+                    1
+                  ],
+                  [
+                    "ple:cache_mib",
+                    4096
+                  ],
+                  [
+                    "fast_gemv_mxfp8:direct_x",
+                    1
+                  ],
+                  [
+                    "spec:suffix_bypass",
+                    0
+                  ],
+                  [
+                    "spec:draft_chain",
+                    1
+                  ],
+                  [
+                    "picked_trellis_decode:reg_down_min_rows,rows=2..16",
+                    1024
+                  ]
+                ]
+              },
+              "note": "1x Spark Wave 2 k4 tuning (tesserax a1aa6e4405, compact dense/k6 weights so weight_dtype cleared): direct reads with packed E4M3 Engram cache (4 GiB), max_batch_rows 8192, kv:ring_chunk=8192 with kv:initial_rows=524288 and kv:exact_tail_split=1, row-scoped sm_121a TMA/split-K trellis MoE decode and dense-trellis kernels, and 241/241 0-spill sm_121a.",
+              "serve": {
+                "max_batch_rows": 8192,
+                "reads": "direct"
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "note": "Measured 2026-12-29 on 1x DGX Spark (GB10, 128 GB, tesserax a1aa6e4405): 4,194,304 INT4 KV tokens and 8 slots passed 241/241 0-spill sm_121a, bench 4/4 checks (PF 1,488/1,725/1,693/1,627, code 64.1/prose 31.5/struct 87.5, C8 109.0 tok/s), RealMark 1,476.6 A (48/48), BusinessMark Light 95.33% (6/6, 0 API errors; full BusinessMark 24x3 98.23% +/- 0.98% on k4), Vision 3/3, and 5-min C=2 soak (52/52 ok, 68.31 tok/s) with 15.826 GiB minimum MemAvailable and 0.0 MiB swap growth.",
+              "serve": {
+                "kv_cache_tokens": 4194304,
+                "kv_dtype": "int4",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
             }
           ],
           "source": "hand",
           "status": "stable"
         }
-      },
-      "serve": {
-        "weight_dtype": "mxfp8"
       }
     }
   },

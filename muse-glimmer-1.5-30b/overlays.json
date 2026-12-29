@@ -2,7 +2,7 @@
   "$schema": "../schema/model.v2.json",
   "kind": "overlays",
   "model_id": "muse-glimmer-1.5-30b",
-  "note": "Hardware overlays for Muse Glimmer 1.5 30B on Blackwell CUDA (1x DGX Spark sm_121, 1x RTX 5090 32 GB & 1x RTX PRO 6000 96 GB sm_120), Ampere CUDA (1x RTX 3090 sm_86), RDNA 3.5 ROCm (1x Strix Halo gfx1151), and Apple Silicon Metal (applegpu_g16* M4 experimental, applegpu_g17* M5 experimental).",
+  "note": "Hardware overlays for Muse Glimmer 1.5 30B on Blackwell CUDA (1x DGX Spark sm_121, 1x RTX 5090 32 GB & 1x RTX PRO 6000 96 GB sm_120), Ampere CUDA (1x RTX 3090 sm_86), RDNA 3.5 ROCm (1x Strix Halo gfx1151), and Apple Silicon Metal (applegpu_g14* M2 experimental, applegpu_g14s M2 Max stable, applegpu_g16* M4 experimental, applegpu_g17* M5 experimental).",
   "overlays": {
     "cuda": {
       "overlays": {
@@ -396,6 +396,324 @@
     },
     "metal": {
       "overlays": {
+        "applegpu_g14*": {
+          "min_tesserax": ">=0.8.21",
+          "note": "Apple M2 family (Metal, experimental, boot-calibrated on 32 GB Apple M2 Max applegpu_g14s; 24/48/64/96/128/192 GB tiers extrapolated from M2 Max boot + exact KV slopes): keeps default F32 Metal lowering (no native BF16 on M2), max_batch_rows=512 (saves 387 MB GPU scratch on M2 Max with zero prefill loss), measured Metal INT4 DFlash-2 delta (2,984,214,528 B), and scales KV across 24/32/48/64/96/128/192 GB RAM steps.",
+          "overlays": {
+            "applegpu_g14s": {
+              "min_tesserax": ">=0.8.21",
+              "note": "Apple M2 Max (applegpu_g14s, 38-core GPU): boot-calibrated and certified on 32 GB M2 Max at max_batch_rows=512 with 0 extra shape or spec overrides for both k4+dflash2 (917K/4s FP8, 44.07 code, 4-task RealMark 773.5 A- valid=false 0 exact, 0 API errors, Swapouts=0) and k3+dflash2 (1M/4s FP8, 42.75 code, 4-task RealMark 551.8 A- valid=false 0 exact, 0 API errors, Swapouts=0).",
+              "source": "hand",
+              "status": "stable"
+            }
+          },
+          "scoped": [
+            {
+              "components": {
+                "speculate": {
+                  "dflash2": {
+                    "size": {
+                      "device_bytes": 2984214528
+                    }
+                  }
+                }
+              },
+              "for": {
+                "variant": [
+                  "k4",
+                  "k3"
+                ]
+              },
+              "note": "Adaptive INT4 DFlash-2 drafter on Metal UMA (measured delta 2,984,214,528 B = 2.78 GiB exact to the byte across both k4 and k3 on 32 GB Apple M2 Max via tesserax size --boot)."
+            },
+            {
+              "for": {
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "note": "Measured on 32 GB Apple M2 Max (applegpu_g14s, 38-core GPU) at max_batch_rows=512 via tesserax size --boot: k4 nodraft calibrated_device_bytes=13,656,965,120 B (12.72 GiB); with INT4 DFlash-2 at 917K/4s calibrated_device_bytes=16,661,102,592 B (15.52 GiB; resolved 16,641,179,648 B, -0.12%).",
+              "size": {
+                "device_bytes": 13656965120
+              }
+            },
+            {
+              "for": {
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "note": "Measured on 32 GB Apple M2 Max (applegpu_g14s, 38-core GPU) at max_batch_rows=512 via tesserax size --boot: k3 nodraft calibrated_device_bytes=10,511,499,264 B (9.79 GiB), peak_host_used=15,452,897,280 B (host_bytes=4,941,398,016 B = peak_host_used - calibrated_device_bytes, marking 16 GB Macs unfit); with INT4 DFlash-2 at 1,048K/4s calibrated_device_bytes=13,494,665,216 B (12.57 GiB; resolved 13,495,713,792 B, +0.01%, dSwapOut=0).",
+              "size": {
+                "device_bytes": 10511499264,
+                "host_bytes": 4941398016
+              }
+            },
+            {
+              "default_variant": "k3",
+              "for": {
+                "memory_gb": 24,
+                "nodes": 1
+              },
+              "note": "On 24 GB M2 Macs (~17.76 GiB Metal wired ceiling), k3 + adaptive INT4 DFlash-2 is the default (fast) option; k4 drops DFlash-2 to stay within wired memory."
+            },
+            {
+              "for": {
+                "memory_gb": 24,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "24 GB M2 Macs (~17.76 GiB Metal wired): k3 + adaptive INT4 DFlash-2 with 524,288 (512K) FP8 KV across 4 slots (16.44 GiB wired vs 17.76 GiB ceiling, +1.32 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 524288,
+                "kv_dtype": "fp8",
+                "max_model_len": 524288,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 24,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "24 GB M2 Macs (~17.76 GiB Metal wired): k4 quality option without drafter (speculate=off) with 524,288 (512K) FP8 KV across 4 slots (16.27 GiB wired vs 17.76 GiB ceiling, +1.49 GiB spare).",
+              "rungs": {
+                "speculate": "off"
+              },
+              "serve": {
+                "kv_cache_tokens": 524288,
+                "kv_dtype": "fp8",
+                "max_model_len": 524288,
+                "slots": 4
+              }
+            },
+            {
+              "default_variant": "k4",
+              "for": {
+                "memory_gb": 32,
+                "nodes": 1
+              },
+              "note": "Macs with >=32 GB unified memory (24.96 GiB Metal wired on 32 GB M2 Max) fit k4 + adaptive INT4 DFlash-2 (15.50 GiB wired weights); default back to k4."
+            },
+            {
+              "for": {
+                "memory_gb": 32,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "Certified on 32 GB Apple M2 Max (applegpu_g14s, 24.96 GiB Metal wired, boot-calibrated k4+dflash2 15.52 GiB): re-enable adaptive INT4 DFlash-2 and size to 917,504 (896K) FP8 KV across 4 slots (21.80 GiB wired / 24.31 GiB UMA, +3.16 GiB wired spare, Swapouts=0). Cert: C=1 44.07 code (2.57x, T=0 code exact; prose/math drifted) / 19.16 prose (+12.4%) / 42.44 math (2.49x), C=2 53.54 / C=4 65.42 agg code, raw 4-domain geomean 43.07 (accept 64.7%; 53 spec trials found_valid=false on 2-rep Metal drift), 4-task RealMark 773.5 A- (valid=false, 0 exact, C=1 L1/T4 50% word overlap, 30/36 buffered, 97.9% A C=2, 17.1K cached 872 ms / 116.7x, 0 API errors).",
+              "rungs": {
+                "speculate": "dflash2"
+              },
+              "serve": {
+                "kv_cache_tokens": 917504,
+                "kv_dtype": "fp8",
+                "max_model_len": 917504,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 32,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "Certified on 32 GB Apple M2 Max (applegpu_g14s, 24.96 GiB Metal wired, boot-calibrated k3+dflash2 12.57 GiB): k3 + adaptive INT4 DFlash-2 with 1,048,576 (1M) FP8 KV across 4 slots (19.69 GiB wired / 22.19 GiB UMA, +5.27 GiB wired spare, Swapouts=0). Cert: C=1 42.75 code (2.78x, T=0 code exact; prose/math drifted) / 16.24 prose (+5.7%) / 35.01 math (2.28x), C=2 61.99 / C=4 77.49 agg code, 4-task RealMark 551.8 A- (valid=false, 0 exact, C=1 L1/T3 70% & C=2 L2/T1 29% word overlap, C=2 mix_valid=false, 29/36 buffered, 93.9% A C=1, 0 API errors).",
+              "serve": {
+                "kv_cache_tokens": 1048576,
+                "kv_dtype": "fp8",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 48,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "48 GB Macs (~36 GiB Metal wired): upgrade k4 + DFlash-2 to lossless BF16 KV at 1,310,720 (1,280K) across 4 slots (32.67 GiB wired, +3.33 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 1310720,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 48,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "48 GB Macs (~36 GiB Metal wired): upgrade k3 + DFlash-2 to lossless BF16 KV at 1,572,864 (1,536K) across 4 slots (32.99 GiB wired, +3.01 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 1572864,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 64,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "64 GB M2 Max / M2 Ultra (~48 GiB Metal wired): k4 + DFlash-2 with 2,097,152 (2,048K) lossless BF16 KV across 4 slots (42.42 GiB wired, +5.58 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 64,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 4
+              },
+              "note": "64 GB M2 Max / M2 Ultra (~48 GiB Metal wired): k3 + DFlash-2 with 2,359,296 (2,304K) lossless BF16 KV across 4 slots (42.74 GiB wired, +5.26 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 2359296,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 4
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 96,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "96 GB M2 Max (~72 GiB Metal wired): k4 + DFlash-2 with 8 slots and 3,932,160 (3,840K) lossless BF16 KV (66.09 GiB wired, +5.91 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 3932160,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 96,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "96 GB M2 Max (~72 GiB Metal wired): k3 + DFlash-2 with 8 slots and 4,194,304 (4,096K) lossless BF16 KV (66.41 GiB wired, +5.59 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 4194304,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "128 GB M2 Ultra (~96 GiB Metal wired): k4 + DFlash-2 with 8 slots and 5,767,168 (5,632K) lossless BF16 KV (88.84 GiB wired, +7.16 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 5767168,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "128 GB M2 Ultra (~96 GiB Metal wired): k3 + DFlash-2 with 8 slots and 6,029,312 (5,888K) lossless BF16 KV (89.16 GiB wired, +6.84 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 6029312,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 192,
+                "nodes": 1,
+                "variant": "k4"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "192 GB M2 Ultra (and >=192 GB Macs, ~144 GiB Metal wired): k4 + DFlash-2 with full 8x1M (8,388,608) lossless BF16 KV (121.34 GiB wired, +22.66 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 8388608,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 192,
+                "nodes": 1,
+                "variant": "k3"
+              },
+              "kv": {
+                "max_slots": 8
+              },
+              "note": "192 GB M2 Ultra (and >=192 GB Macs, ~144 GiB Metal wired): k3 + DFlash-2 with full 8x1M (8,388,608) lossless BF16 KV (118.41 GiB wired, +25.59 GiB spare).",
+              "serve": {
+                "kv_cache_tokens": 8388608,
+                "kv_dtype": "bf16",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            }
+          ],
+          "serve": {
+            "max_batch_rows": 512
+          },
+          "source": "hand",
+          "status": "experimental"
+        },
         "applegpu_g16*": {
           "lower": {
             "compute": "bf16"

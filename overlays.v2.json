@@ -3492,13 +3492,33 @@
                   "note": "NVIDIA DGX Spark (GB10, sm_121): original 1x and 2x recipes by @adapt-ai-systems in kindlingai/recipes#236; 2x tuning by @sethforprivacy in kindlingai/recipes#243; EXLR8 dense settings from adapt-ai-systems/mistral-5-nano-spark-recipe@59fad19cbd1e0391443957a38ad16a7ee55f36eb, benchmarked on Tessera v0.8.17. Managed resolution and startup require v0.8.20 validation.",
                   "scoped": [
                     {
+                      "config": {
+                        "generation_config.json": {
+                          "min_p": 0.05,
+                          "temperature": 0.7,
+                          "think_temperature": 0.3,
+                          "top_k": 0,
+                          "top_p": 0.95
+                        }
+                      },
                       "for": {
                         "nodes": 1,
                         "variant": "mxfp8"
                       },
-                      "note": "Measured on 1x DGX Spark (tesserax size: base 58,067,834,496 B, BF16 KV slope 10,240 B/tok).",
+                      "lower": {
+                        "shape": [
+                          [
+                            "wide_residual:threads,chip=sm_121",
+                            512
+                          ]
+                        ]
+                      },
+                      "note": "Measured 2026-12-30 on 1x DGX Spark with official Tessera v0.8.25 (5268c982493c): 4-leg greedy ABBA at 4.5M BF16 KV (max_batch_rows 4096 + wide_residual:threads=512 vs 2048 baseline) confirmed +10.17% PF8K (3,296.0 -> 3,631.2 tok/s), +11.65% PF32K (3,535.8 -> 3,947.9 tok/s), and +0.03% C1 decode parity (37.77 -> 37.78 tok/s, 0 KiB swap delta). wide_residual:threads=512 eliminates the 64 B register spill on sm_121 (160/160 zero-spill kernels). Post-reboot size --boot at 4.5M BF16 KV: calibrated_device_bytes 70,873,967,872 B (66.01 GiB; need 110,328,862,720 B, kv 48,857,547,520 B, runtime_overhead_bytes 9,453,053,952 B, peak_host_used 119,781,916,672 B). Split sampling locked temperature=0.7, think_temperature=0.3, top_p=0.95, top_k=0, min_p=0.05 (97.01% BusinessMark Light, 6/6 completed, 649 tool calls, 0 API errors).",
+                      "serve": {
+                        "max_batch_rows": 4096
+                      },
                       "size": {
-                        "device_bytes": 58067834496
+                        "device_bytes": 70873967872
                       }
                     },
                     {
@@ -3775,9 +3795,9 @@
                         "nodes": 1,
                         "variant": "mxfp8"
                       },
-                      "note": "Run m5n-20261217-recipe-spark1x-v087-01. Tested only on tesserax 0.8.7.",
+                      "note": "4,718,592 BF16 KV tokens (4.5M, trimmed from 5.0M to guarantee sustained UMA headroom under multi-slot load) across 16 sessions at max_batch_rows 4096 and wide_residual:threads=512. Live-verified 2026-12-30 on 1x DGX Spark with official Tessera v0.8.25 (5268c982493c): single-slot 182K + C=4 concurrent 51.8K stress held 8.163 GiB min MemAvailable (0 OOMs, 0 KV evictions); full single-boot SparkDash, RealMark, 128K Needle, and BusinessMark Light suite held 4.968 GiB min MemAvailable and 0 KiB swap across 3,877 telemetry samples (5.0M dipped to 1.23 GiB under sustained load; max_batch_rows 8192 OOM).",
                       "serve": {
-                        "kv_cache_tokens": 5242880,
+                        "kv_cache_tokens": 4718592,
                         "kv_dtype": "bf16",
                         "max_model_len": 1048576,
                         "slots": 16

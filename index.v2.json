@@ -1722,7 +1722,7 @@
         },
         {
           "label": "MXFP8 dense and head, MXFP4 experts",
-          "min_tesserax": ">=0.8.7",
+          "min_tesserax": ">=0.8.25",
           "name": "mxfp8",
           "note": "Load-time MXFP8 dense and LM head repacking over native MXFP4 MoE experts for Blackwell CUDA.",
           "requires": {

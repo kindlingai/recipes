@@ -35,7 +35,7 @@ You can also run a recipe from any public git repository, and publish your own. 
 | [**FLUX.3 klein**](flux3-klein) | 5.6B+4B | image | `k4` | cuda, metal, rocm | – |
 | [**Gemma 4 E4B**](gemma-4-e4b) | E4B | llm | `standard` | cuda, intel, metal, rocm | 131,072 |
 | [**GLM-5.3**](glm-5.3) | 744B | llm | **`qh387`**, `qh322`, `qh280`, `bit400`, `bit387`, `bit322`, `bit280`, `bit225` | cuda | 1,048,576 |
-| [**GLM-5.3-Flash**](glm-5.3-flash) | 320B-A18B | llm | `bit429`, `bit414`, `bit349`, **`bit248`**, `bit201` | cuda, intel, metal, rocm | 1,048,576 |
+| [**GLM-5.3-Flash**](glm-5.3-flash) | 320B-A18B | llm | `k5`, `k4`, `bit349`, **`bit248`**, `bit201` | cuda, intel, metal, rocm | 1,048,576 |
 | [**GLM-5.4**](glm-5.4) | 754B | llm | **`bit280-emp-hotspots`**, `bit172-emp-hotspots-d25` | cuda | 1,048,576 |
 | [**Hy4-Flash**](hy4-flash) | 220B-A12B | llm | **`k4`**, `bit350-v3` | cuda, metal | 1,048,576 |
 | [**Hy4.1-Flash**](hy4.1-flash) | 220B-A12B | llm | **`k4p5`**, `k4`, `bit350` | cuda | 1,048,576 |

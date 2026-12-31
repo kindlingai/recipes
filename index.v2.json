@@ -776,13 +776,16 @@
       "base": {
         "config": {
           "generation_config.json": {
+            "min_p": 0.1,
+            "temperature": 0.8,
+            "top_k": 20,
             "top_p": 0.95
           }
         },
         "lower": {
           "compute": "bf16"
         },
-        "min_tesserax": ">=0.7.3",
+        "min_tesserax": ">=0.8.26",
         "serve": {
           "default_reasoning_effort": "low",
           "guided": true,
@@ -794,9 +797,9 @@
         },
         "weights": {
           "extra": {
-            "draft": "incoai/GLM-5.3-Flash-DFlash2@6cc6c481eee930a5139619ed919f78726371adbc"
+            "draft": "kindlingai/glm-5.3-flash-kfly@69b8caef4d9a03ed19dc07eecbfe9e8d50fcaad7"
           },
-          "hf": "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@1d9fa2832184da76a0262f100caf67140db03bca"
+          "hf": "kindlingai/glm-5.3-flash-exlr8-k2-k3-k4@b8475710725350d987eb7818d9490fab96114490"
         }
       },
       "kind": "model",
@@ -834,6 +837,22 @@
       "schema": "2.0.0",
       "variants": [
         {
+          "label": "EXLR8 k5",
+          "name": "k5",
+          "note": "Highest-precision EXLR8 weights with full-precision dense layers.",
+          "requires": {
+            "backend": "metal"
+          },
+          "serve": {
+            "manifest": "k5"
+          },
+          "size": {
+            "device_bytes": 214609694720,
+            "disk_bytes": 216563190955
+          },
+          "status": "stable"
+        },
+        {
           "label": "EXLR8 bit429",
           "name": "bit429",
           "note": "Highest-quality EXLR8 weights (MXFP8 dense).",
@@ -844,7 +863,7 @@
             "device_bytes": 187819187712,
             "disk_bytes": 181000000000
           },
-          "status": "stable"
+          "status": "retired"
         },
         {
           "label": "EXLR8 bit429, BF16 KV",
@@ -898,7 +917,7 @@
             "device_bytes": 180422124544,
             "disk_bytes": 175306268777
           },
-          "status": "stable"
+          "status": "retired"
         },
         {
           "label": "EXLR8 bit414, INT4 KV",
@@ -919,15 +938,32 @@
           "status": "retired"
         },
         {
+          "label": "EXLR8 k4",
+          "name": "k4",
+          "note": "High-precision 4-bit EXLR8 weights for two-node tensor parallelism.",
+          "requires": {
+            "arch": "sm_120",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "k4"
+          },
+          "size": {
+            "device_bytes": 169959820422,
+            "disk_bytes": 169959820422
+          },
+          "status": "stable"
+        },
+        {
           "label": "EXLR8 bit349",
           "name": "bit349",
-          "note": "Faster EXLR8 bit349 (3.49 bpw, MXFP8 dense and K6 shared).",
+          "note": "Fast EXLR8 weights balancing throughput and quality.",
           "serve": {
             "manifest": "bit349"
           },
           "size": {
-            "device_bytes": 280158257585,
-            "disk_bytes": 280158257585
+            "device_bytes": 150225735680,
+            "disk_bytes": 275054857404
           },
           "status": "stable"
         },
@@ -935,20 +971,20 @@
           "default": true,
           "label": "EXLR8 bit248",
           "name": "bit248",
-          "note": "Balanced EXLR8 bit248 weights for long-context single-node serving.",
+          "note": "Balanced EXLR8 weights for long-context single-node serving.",
           "serve": {
             "manifest": "bit248"
           },
           "size": {
             "device_bytes": 113345822720,
-            "disk_bytes": 109000000000
+            "disk_bytes": 229304110408
           },
           "status": "stable"
         },
         {
           "label": "EXLR8 bit201",
           "name": "bit201",
-          "note": "Compact EXLR8 bit201 weights for lower-memory devices.",
+          "note": "Compact EXLR8 weights for lower-memory devices.",
           "requires": {
             "arch": "sm_12*",
             "backend": "cuda"
@@ -957,8 +993,8 @@
             "manifest": "bit201"
           },
           "size": {
-            "device_bytes": 91081861888,
-            "disk_bytes": 90000000000
+            "device_bytes": 90434418304,
+            "disk_bytes": 93858368662
           },
           "status": "stable"
         }

@@ -1,0 +1,8 @@
+# Agent Notes
+
+- Native Tessera (`tesserax`) CUDA TP=2 recipe for **Mistral 5 Flash 422B-A24B** on 2× NVIDIA DGX Spark (GB10, 128 GB unified each, `sm_121a`, 200G ConnectX-7 RoCEv2, `moe = "tp"`, `sums = "arx"`, `sum_wire = "fp8"`), requiring official `kindlingai/tessera` `>=0.8.10` (`94e64725d`, installed via `curl -LsSf https://tessera.kindlingai.dev/install | TESSERA_VERSION=0.8.10 sh`).
+- Serves pinned EXLR8 release `kindlingai/mistral-5-flash-422b-exlr8@27301235d8bedbdb7d6519d2c9831ba389eeb4e0` with default `manifest = "k2"` (~135 GB disk per node), `head_dtype = "int4_g32"`, `kv_dtype = "fp8"`, `kv_cache_tokens = 1572864` (`1.5M` pooled FP8 KV per rank across 16 slots up to `1M` context), and built-in `mtp = 3`.
+- Pass explicit `--rank`, `--peers`, and `--verbs` (including `:GID` when a RoCE HCA has multiple IPv4 GIDs across subnets) at launch time; zero environment variables required. Verify readiness on rank 0 with `curl -sf http://127.0.0.1:8100/v1/models`.
+- Exact dual-rank `tesserax size` for `k2` (`1.5M` FP8 KV) is `94,089,277,440 B` (`87.63 GiB/rank`, `+29.43 GiB` sizing headroom); live runs observed `24.59 GiB` min `MemAvailable` on rank 0 and `24.83 GiB` on rank 1 with `0` OOMs.
+- All 5 EXLR8 manifests fit and passed `7/7` Tekken v15 gate + `8/8` greedy quality A/B vs 4× DGX Spark MXFP4 with `0` OOMs: `k1p5` (`2M` KV, `32.8 GiB` free), `k2` (`1.5M` KV, `24.6 GiB` free), `bit225` (`1.5M` KV, `19.0 GiB` free), `bit250` (`1M` KV, `17.9 GiB` free), and `bit275` (`1M` KV, `12.2 GiB` free).
+- Keep `sampling_defaults = "model"` with `[config."generation_config.json"]` (`temperature = 1.0`, `top_p = 1.0`, `min_p = 0.005`), `reads = "direct"`, `no_host_embed = true`, and `guided = true`.

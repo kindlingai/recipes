@@ -987,7 +987,166 @@
             "compute": "bf16"
           },
           "min_tesserax": ">=0.8.21",
-          "note": "Apple M5 family (Metal, experimental, awaiting direct M5 boot verification): BF16 compute.",
+          "note": "Apple M5 family (Metal, experimental, awaiting direct non-Ultra M5 boot verification): BF16 compute.",
+          "overlays": {
+            "applegpu_g17d": {
+              "lower": {
+                "compute": "bf16"
+              },
+              "min_tesserax": ">=0.8.27",
+              "note": "Certified on 1x Apple M5 Ultra 256 GB (applegpu_g17d, 80-core GPU, Metal 4, tesserax v0.8.27 bb820b51): BF16 compute, max_batch_rows=2048, INT8 dense activations (a8_min_rows=32, a8_split_rows=256, a8_deq_min_rows=512), unfused SwiGLU (swiglu_gu_fuse=0), multi-row decode attention up to 128 rows (attn_metal:prefill_min_rows=129, sunk_dec_metal:max_rows=128), Metal 4 BQ=128 matmul2d tree GQA, and tb=16 coupled-Gumbel INT4 DFlash-2 tree drafting (dflash_overlap=1); 16 slots, 12,582,912 (12M) lossless BF16 KV (+55 GiB wired headroom), 0 lowering fallbacks, 0 swapouts across full T0-T5.",
+              "scoped": [
+                {
+                  "components": {
+                    "speculate": {
+                      "dflash2": {
+                        "size": {
+                          "device_bytes": 2806874112
+                        }
+                      }
+                    }
+                  },
+                  "for": {
+                    "variant": [
+                      "k4",
+                      "k3"
+                    ]
+                  },
+                  "lower": {
+                    "shape": [
+                      [
+                        "trellis_metal:swiglu_gu_fuse",
+                        0
+                      ],
+                      [
+                        "trellis_metal:a8_min_rows",
+                        32
+                      ],
+                      [
+                        "trellis_metal:a8_split_rows",
+                        256
+                      ],
+                      [
+                        "trellis_metal:a8_deq_min_rows",
+                        512
+                      ],
+                      [
+                        "attn_metal:prefill_min_rows",
+                        129
+                      ],
+                      [
+                        "sunk_dec_metal:max_rows",
+                        128
+                      ],
+                      [
+                        "spec:tree_width",
+                        8
+                      ],
+                      [
+                        "spec:tree_depth",
+                        15
+                      ],
+                      [
+                        "spec:tree_temp",
+                        1800
+                      ],
+                      [
+                        "spec:gumbel_coupled",
+                        1
+                      ],
+                      [
+                        "spec:tree_gumbel_tau",
+                        1200
+                      ],
+                      [
+                        "spec:tree_gumbel_mix",
+                        350
+                      ],
+                      [
+                        "spec:dflash_overlap",
+                        1
+                      ],
+                      [
+                        "spec:tree_budget",
+                        16
+                      ]
+                    ]
+                  },
+                  "note": "EXLR8 k4/k3 on Apple M5 Ultra Metal 4 (v0.8.27): zero-smem Metal 4 GQA-16 BF16 prefill, INT8 dense activations at rows>=32 with overlapped Split-K up to 256 rows and dequant-once at rows>=512, unfused SwiGLU gate+up, multi-row decode attention up to 128 rows, and tb=16 coupled-Gumbel INT4 DFlash-2 tree drafting with dflash_overlap=1; measured Metal 4 INT4 DFlash-2 delta 2,806,874,112 B (2.61 GiB) at max_batch_rows=2048.",
+                  "serve": {
+                    "act_dtype": "dense=int8"
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 1,
+                    "variant": "k4"
+                  },
+                  "note": "Boot-calibrated on 1x Apple M5 Ultra (applegpu_g17d, 256 GB UMA, 240 GiB Metal wired, tesserax v0.8.27 bb820b51) at max_batch_rows=2048 with dense=int8: k4+dflash2 calibrated_device_bytes=26,711,703,552 B (24.88 GiB, peak_device_used=31,108,382,720 B incl. 4,396,679,168 B initial KV, peak_host_used=41,980,444,672 B, runtime_overhead_bytes=4,317,274,624 B, dSwapOut=0); k4 speculate=off calibrated_device_bytes=23,904,829,440 B (22.26 GiB, exact dflash2 delta 2,806,874,112 B).",
+                  "size": {
+                    "device_bytes": 23904829440
+                  }
+                },
+                {
+                  "for": {
+                    "nodes": 1,
+                    "variant": "k3"
+                  },
+                  "note": "Boot-calibrated on 1x Apple M5 Ultra (applegpu_g17d, 256 GB UMA, 240 GiB Metal wired, tesserax v0.8.27 bb820b51) at max_batch_rows=2048 with dense=int8: k3+dflash2 calibrated_device_bytes=23,566,237,696 B (21.95 GiB, peak_device_used=27,962,916,864 B incl. 4,396,679,168 B initial KV, peak_host_used=38,933,872,640 B, runtime_overhead_bytes=4,317,274,624 B, dSwapOut=0); k3 speculate=off calibrated_device_bytes=20,759,363,584 B (19.33 GiB, exact dflash2 delta 2,806,874,112 B).",
+                  "size": {
+                    "device_bytes": 20759363584
+                  }
+                },
+                {
+                  "default_variant": "k4",
+                  "for": {
+                    "memory_gb": 256,
+                    "nodes": 1
+                  },
+                  "note": "Both EXLR8 k4 (quality default) and k3 (fastest decode, prefill, and C=4/C=8 throughput) fit with 12,582,912 (12M) lossless BF16 KV tokens across 16 slots on 256 GB Apple M5 Ultra with >55 GiB wired headroom and 0 swapouts."
+                },
+                {
+                  "for": {
+                    "memory_gb": 256,
+                    "nodes": 1,
+                    "variant": "k4"
+                  },
+                  "kv": {
+                    "max_slots": 16
+                  },
+                  "note": "Certified on 1x Apple M5 Ultra (applegpu_g17d, 256 GB UMA, Metal 4, tesserax v0.8.27 bb820b51): 16 slots, 12,582,912 (12M) lossless BF16 KV (+55.43 GiB wired headroom, 0 lowering fallbacks, dSwapOut=0). Bench PASS (unloaded): decode code 296.0 / prose 98.1 / struct 462.6 / count 594.8 tok/s (TTFT 150-152 ms, 69.5% spec accept), C=1..16 163.6/264.4/291.6/430.7/493.4 tok/s (0 failed), cold prefill 8K 2,584 / 32K 2,051 / 128K 1,855 / 256K 1,430 tok/s, T=0 94b8ca76da38, 128K needle PASS (131,258 tok), 0 suspect; RealMark 2,117.0 (A, C=1/2/4 16/16 each, 0 API errs); BusinessMark Light 99.65% (6/6 solved, 0 API errs, speed_score 106.6); 5m C=4 soak 346/346 PASS (222.36 tok/s, 0 errs, 0 loops); cold anonymous HF pull PASS.",
+                  "serve": {
+                    "kv_cache_tokens": 12582912,
+                    "kv_dtype": "bf16",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                },
+                {
+                  "for": {
+                    "memory_gb": 256,
+                    "nodes": 1,
+                    "variant": "k3"
+                  },
+                  "kv": {
+                    "max_slots": 16
+                  },
+                  "note": "Certified on 1x Apple M5 Ultra (applegpu_g17d, 256 GB UMA, Metal 4, tesserax v0.8.27 bb820b51): 16 slots, 12,582,912 (12M) lossless BF16 KV (+58.36 GiB wired headroom, 0 lowering fallbacks, dSwapOut=0). Bench PASS (unloaded): decode code 305.4 / prose 108.8 / struct 497.6 / count 569.5 tok/s (TTFT 155-158 ms, 69.6% spec accept), C=1..16 150.8/283.0/312.3/478.9/469.4 tok/s (0 failed), cold prefill 8K 2,640 / 32K 2,340 / 128K 2,083 / 256K 1,614 tok/s, T=0 ef49162f51cd, 128K needle PASS (131,256 tok), 0 suspect.",
+                  "serve": {
+                    "kv_cache_tokens": 12582912,
+                    "kv_dtype": "bf16",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                }
+              ],
+              "serve": {
+                "max_batch_rows": 2048
+              },
+              "source": "hand",
+              "status": "stable"
+            }
+          },
           "source": "hand",
           "status": "experimental"
         }

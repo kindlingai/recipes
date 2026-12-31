@@ -4359,7 +4359,7 @@
                     "memory_gb": 96,
                     "nodes": 1
                   },
-                  "note": "96 GB Blackwell workstation GPUs (RTX PRO 6000) override the 32 GB FP8 KV caps with 8 slots and lossless BF16 KV; k4 is the default."
+                  "note": "96 GB Blackwell workstation GPUs (RTX PRO 6000, certified on tesserax v0.8.26) upgrade to 16 slots and >10M pooled FP8 KV with adaptive MXFP8 DFlash-2; k4 is the default."
                 },
                 {
                   "for": {
@@ -4368,14 +4368,14 @@
                     "variant": "k4"
                   },
                   "kv": {
-                    "max_slots": 8
+                    "max_slots": 16
                   },
-                  "note": "Boot-verified on 1x RTX PRO 6000 (sm_120, 96 GB, 300 W) with tesserax v0.8.24: calibrated 18,718,653,008 B, 5,636,096 (5,504K) lossless BF16 KV across 8 slots (77.01 GB KV, peak VRAM 95,726,600,192 B = 89.15 GiB, +3.32 GiB usable spare / +5.82 GiB total, 0 clamps); live C=8 HTTP smoke PASS (8/8 HTTP 200 at 87.3-120.7 tok/s, 407-464 ms TTFT).",
+                  "note": "Certified 2026-12-31 on 1x RTX PRO 6000 (sm_120, 96 GB, 325 W) with tesserax v0.8.26 (0f7f0a84): 16 slots with 10,616,832 (10,368K) FP8 KV tokens, 112/112 zero-spill sm_120a kernels, host-embed size --boot calibrated=18,787,334,736 B (peak_device_used=20,986,200,064 B). Cert: bench 4/4 PASS (430.6 code / 136.0 prose / 596.9 struct / 728.5 count, C1..16 223.2/383.7/474.0/749.6/985.3 tok/s, PF 8K 4,597 / 32K 4,872 / 128K 5,142 / 256K 4,579 tok/s, 128K needle PASS, 0 suspect), RealMark 3,068.6 (A) (112/112 across C=1,2,4, 0 API errors), BusinessMark Light 100.00% (6/6, 0 API errors), BusinessMark 24x3 (72/72, HW-agnostic k4 FP8 KV, xhigh) 15/24 solved pass^3 (62.5%), 97.02% +/- 1.19% quality (84.72% pass, 0.0% hard-fail, 0 API errors), 5.5m C=4 soak 942/942 PASS (603.59 tok/s, 0 errors/loops, +100 MiB VRAM).",
                   "serve": {
-                    "kv_cache_tokens": 5636096,
-                    "kv_dtype": "bf16",
+                    "kv_cache_tokens": 10616832,
+                    "kv_dtype": "fp8",
                     "max_model_len": 1048576,
-                    "slots": 8
+                    "slots": 16
                   }
                 },
                 {
@@ -4385,14 +4385,14 @@
                     "variant": "k3"
                   },
                   "kv": {
-                    "max_slots": 8
+                    "max_slots": 16
                   },
-                  "note": "Boot-verified on 1x RTX PRO 6000 (sm_120, 96 GB, 300 W) with tesserax v0.8.24: calibrated 15,572,925,008 B, 5,898,240 (5,760K) lossless BF16 KV across 8 slots (80.50 GB KV, peak VRAM 96,070,533,120 B = 89.47 GiB, +3.00 GiB usable spare / +5.50 GiB total, 0 clamps).",
+                  "note": "Certified 2026-12-31 on 1x RTX PRO 6000 (sm_120, 96 GB, 325 W) with tesserax v0.8.26 (0f7f0a84): 16 slots with 11,272,192 (11,008K) FP8 KV tokens, 111/111 zero-spill sm_120a kernels, host-embed size --boot calibrated=15,641,606,736 B (peak_device_used=17,840,472,064 B). Cert: bench functional 4/4 PASS (431.8 code / 164.2 prose / 673.2 struct / 732.5 count, C1..16 244.5/547.9/534.5/805.7/1,039.5 tok/s, PF 8K 4,524 / 32K 4,607 / 128K 4,971 / 256K 4,428 tok/s, 128K needle PASS, 0 suspect).",
                   "serve": {
-                    "kv_cache_tokens": 5898240,
-                    "kv_dtype": "bf16",
+                    "kv_cache_tokens": 11272192,
+                    "kv_dtype": "fp8",
                     "max_model_len": 1048576,
-                    "slots": 8
+                    "slots": 16
                   }
                 }
               ],

@@ -138,8 +138,8 @@
           "lower": {
             "compute": "bf16"
           },
-          "min_tesserax": ">=0.8.12",
-          "note": "DGX Spark 128 GB UMA (sm_121): boot-calibrated and certified on tesserax v0.8.22-v0.8.24 for EXLR8 k4/k3 + adaptive INT4 DFlash-2 (act_dtype=dense=int8, 89/89 zero-spill sm_121a kernels, 8-slot lossless BF16 KV) and official NVFP4 (8x1M KV).",
+          "min_tesserax": ">=0.8.26",
+          "note": "DGX Spark 128 GB UMA (sm_121): certified on tesserax >=0.8.26 (unified S1-S4 build cd1f2530b, PRs #4963/#4965/#4966/#4970) for EXLR8 k3 (default) and k4 (quality) with adaptive INT4 DFlash-2 tree drafting (tb=16, dflash_overlap=1, no_host_embed, dense=int8, 92/92 k3 and 93/93 k4 zero-spill sm_121a kernels, 16-slot 14,155,776 FP8 KV) and official NVFP4 (8x1M KV).",
           "scoped": [
             {
               "for": {
@@ -187,9 +187,50 @@
                   "k3"
                 ]
               },
-              "note": "EXLR8 k4/k3 on Blackwell sm_121: INT8 dense activation tensor cores lift 8K/32K prefill +24-26% (1,562/1,582 tok/s) with 89/89 zero-spill sm_121a kernels; stock sm_121 trellis defaults beat cuda_trellis_multi:db=1 in 4-boot ABBA.",
+              "lower": {
+                "shape": [
+                  [
+                    "kv:initial_rows",
+                    262144
+                  ],
+                  [
+                    "spec:tree_width",
+                    8
+                  ],
+                  [
+                    "spec:tree_depth",
+                    15
+                  ],
+                  [
+                    "spec:tree_temp",
+                    1800
+                  ],
+                  [
+                    "spec:gumbel_coupled",
+                    1
+                  ],
+                  [
+                    "spec:tree_gumbel_tau",
+                    1200
+                  ],
+                  [
+                    "spec:tree_gumbel_mix",
+                    350
+                  ],
+                  [
+                    "spec:dflash_overlap",
+                    1
+                  ],
+                  [
+                    "spec:tree_budget",
+                    16
+                  ]
+                ]
+              },
+              "note": "EXLR8 k3/k4 on Blackwell sm_121 (tesserax >=0.8.26, unified build cd1f2530b): INT8 dense activation tensor cores, device-resident embeddings (no_host_embed), kv:initial_rows=262144 lazy KV growth, and tb=16 coupled-Gumbel DFlash-2 tree drafting with dflash_overlap=1; 92/92 (k3) and 93/93 (k4) zero-spill sm_121a kernels.",
               "serve": {
-                "act_dtype": "dense=int8"
+                "act_dtype": "dense=int8",
+                "no_host_embed": true
               }
             },
             {
@@ -207,7 +248,7 @@
                 "nodes": 1,
                 "variant": "k4"
               },
-              "note": "Boot-calibrated on 1x DGX Spark (sm_121, 128 GB UMA) with tesserax v0.8.22: calibrated_device_bytes 18,936,670,960 B with INT4 DFlash-2 (15,197,751,296 B base + 3,738,919,664 B dflash2 component).",
+              "note": "Boot-calibrated on 1x DGX Spark (sm_121, 128 GB UMA): calibrated_device_bytes 18,936,670,960 B with INT4 DFlash-2 (15,197,751,296 B base + 3,738,919,664 B dflash2 component). tesserax size (cd1f2530b, 14,155,776 FP8 KV, 16 slots): weights 21,211,758,080 B, kv 96,201,605,392 B, scratch 1,350,565,888 B, load_copy 2,689,662,976 B, need 120,126,127,888 B, headroom 5,557,240,048 B, fits=true.",
               "size": {
                 "device_bytes": 15197751296
               }
@@ -217,18 +258,18 @@
                 "nodes": 1,
                 "variant": "k3"
               },
-              "note": "Boot-calibrated on 1x DGX Spark (sm_121, 128 GB UMA) with tesserax v0.8.22: calibrated_device_bytes 16,816,253,680 B with INT4 DFlash-2 (13,077,334,016 B base + 3,738,919,664 B dflash2 component).",
+              "note": "Boot-calibrated on 1x DGX Spark (sm_121, 128 GB UMA): calibrated_device_bytes 16,816,253,680 B with INT4 DFlash-2 (13,077,334,016 B base + 3,738,919,664 B dflash2 component). tesserax size (cd1f2530b, 14,155,776 FP8 KV, 16 slots): weights 18,066,292,224 B, kv 96,201,605,392 B, scratch 1,350,565,888 B, load_copy 2,689,662,976 B, need 116,980,662,032 B, headroom 8,961,573,104 B, fits=true.",
               "size": {
                 "device_bytes": 13077334016
               }
             },
             {
-              "default_variant": "k4",
+              "default_variant": "k3",
               "for": {
                 "memory_gb": 128,
                 "nodes": 1
               },
-              "note": "EXLR8 k4 + adaptive INT4 DFlash-2 is the default on 128 GB DGX Spark (2.1x-3.7x faster than official NVFP4 across decode, concurrency, and prefill, with lossless 4x1M BF16 KV and 89/89 zero-spill sm_121a kernels)."
+              "note": "EXLR8 k3 + adaptive INT4 DFlash-2 (tb=16 tree, dflash_overlap=1) is the default on 128 GB DGX Spark (139.5 code / 48.3 prose / 201.4 struct / 222.3 count, C8 250.6 tok/s, BusinessMark Light 99.74% 6/6, 92/92 zero-spill sm_121a kernels, 16-slot 14,155,776 FP8 KV); k4 remains the quality option."
             },
             {
               "for": {
@@ -254,14 +295,14 @@
                 "variant": "k4"
               },
               "kv": {
-                "max_slots": 8
+                "max_slots": 16
               },
-              "note": "Certified on 1x DGX Spark (sm_121, 128 GB UMA) with tesserax v0.8.22-v0.8.24: 8 slots with 7,340,032 (7,168K) lossless BF16 KV tokens (v0.8.24 boot-verified: kv 99.69 GB, peak_host_used 123.77 GB / 115.27 GiB; live C=8 HTTP smoke PASS 8/8 HTTP 200 at 190.3 agg tok/s, 0 clamps, 0 KB swap delta, 2.4 GiB available). Cert: code 113.8 / prose 32.6 / struct 169.6 / count 211.4, C=1 54.6 / C=2 92.4 / C=4 110.9, prefill 8K 1,562 / 32K 1,582 / 128K 1,324 tok/s, 128K needle PASS, 5-min C=4 soak 145/145 PASS (0 swap).",
+              "note": "Certified 2026-12-29 on 1x DGX Spark (sm_121, 128 GB UMA, tesserax cd1f2530b, targeting >=0.8.26): 16 slots with 14,155,776 (13,824K) FP8 KV tokens (tesserax size need 120.13 GB, headroom 5.56 GB, fits=true; 93/93 zero-spill sm_121a kernels). Cert: bench 4/4 PASS (code 113.9 / prose 38.1 / struct 159.1 / count 189.0, C=1 56.8 / C=2 121.5 / C=4 124.8 / C=8 213.1 tok/s, cold PF 8K 1,654 / 32K 1,804 / 128K 1,655 / 256K 1,438 tok/s, 128K needle PASS, 0 suspect) and BusinessMark Light 100.00% (6/6 solved, 0 hard-fails, 0 API errors, speed 30.9).",
               "serve": {
-                "kv_cache_tokens": 7340032,
-                "kv_dtype": "bf16",
+                "kv_cache_tokens": 14155776,
+                "kv_dtype": "fp8",
                 "max_model_len": 1048576,
-                "slots": 8
+                "slots": 16
               }
             },
             {
@@ -271,14 +312,14 @@
                 "variant": "k3"
               },
               "kv": {
-                "max_slots": 8
+                "max_slots": 16
               },
-              "note": "Certified on 1x DGX Spark (sm_121, 128 GB UMA) with tesserax v0.8.22-v0.8.24: 8 slots with 7,602,176 (7,424K) lossless BF16 KV tokens (v0.8.24 boot-verified: kv 103.18 GB, peak_host_used 123.62 GB / 115.13 GiB, +8.66 GiB host headroom, 0 KB swap delta). Cert: code 122.0 / prose 46.0, C=1 68.4 / C=2 124.4 / C=4 141.8, prefill 8K 1,615 / 32K 1,621 tok/s.",
+              "note": "Certified 2026-12-29 on 1x DGX Spark (sm_121, 128 GB UMA, tesserax cd1f2530b, targeting >=0.8.26): 16 slots with 14,155,776 (13,824K) FP8 KV tokens (tesserax size need 116.98 GB, headroom 8.96 GB, fits=true; 92/92 zero-spill sm_121a kernels). Cert: bench 4/4 PASS (code 139.5 / prose 48.3 / struct 201.4 / count 222.3, C=1 73.4 / C=2 137.8 / C=4 155.0 / C=8 250.6 tok/s, cold PF 8K 1,681 / 32K 1,801 / 128K 1,646 / 256K 1,433 tok/s, 128K needle PASS, 0 suspect), RealMark 1,570.2 A (48/48 forced-tool, 0 API errors), BusinessMark Light 99.74% (6/6 solved, 0 hard-fails, 0 API errors, speed 34.5), 16x64K NIAH 16/16 PASS (1,744.3 agg PF tok/s, min MemAvailable 75.18 GiB), 5-min C=2 soak 64/64 PASS (79.94 tok/s, 0 errors, 0.0 MiB swap delta, min MemAvailable 85.61 GiB), and cold anonymous HF pull + 33/33 raw API suite PASS.",
               "serve": {
-                "kv_cache_tokens": 7602176,
-                "kv_dtype": "bf16",
+                "kv_cache_tokens": 14155776,
+                "kv_dtype": "fp8",
                 "max_model_len": 1048576,
-                "slots": 8
+                "slots": 16
               }
             }
           ],

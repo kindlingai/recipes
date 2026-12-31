@@ -3580,7 +3580,7 @@
         {
           "label": "EXLR8 v2 bit325-k4d, 3.25 bpw",
           "min_kv": "fp8",
-          "min_tesserax": ">=0.8.25",
+          "min_tesserax": ">=0.8.26",
           "name": "bit325-k4d",
           "note": "EXLR8 v2 mixed-precision routed experts with compact K4 dense weights and FP8 host PLE.",
           "requires": {
@@ -3588,15 +3588,16 @@
             "backend": "cuda"
           },
           "serve": {
+            "act_dtype": "int8",
             "manifest": "bit325-k4d",
-            "max_batch_rows": 2048
+            "max_batch_rows": 4096
           },
           "size": {
-            "device_bytes": 16799920128,
-            "disk_bytes": 0,
+            "device_bytes": 21840172528,
+            "disk_bytes": 60907389396,
             "host_bytes": 20800486496
           },
-          "status": "experimental",
+          "status": "stable",
           "weights": {
             "hf": "kindlingai/Qwen4-35B-A3B-exlr8-k2-k3-k4@05f3b69a6f4b5f8b6a36c4aa1f6a45463507e9ac"
           }

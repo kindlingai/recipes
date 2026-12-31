@@ -770,6 +770,15 @@
                   }
                 },
                 {
+                  "config": {
+                    "generation_config.json": {
+                      "min_p": 0.12,
+                      "temperature": 0.7,
+                      "think_temperature": 1,
+                      "top_k": 20,
+                      "top_p": 0.95
+                    }
+                  },
                   "for": {
                     "nodes": 1,
                     "variant": "bit325-k4d"
@@ -788,47 +797,107 @@
                     },
                     "shape": [
                       [
-                        "picked_trellis_moe_prefill:ordered",
-                        1
-                      ],
-                      [
-                        "picked_trellis_moe_prefill:int8_f16",
-                        1
-                      ],
-                      [
-                        "picked_trellis_moe_prefill:int8_min_rpe",
-                        16
-                      ],
-                      [
-                        "cuda_int8_g:a8",
-                        1
-                      ],
-                      [
-                        "cuda_int8_g:a8_max_aspect",
-                        64
-                      ],
-                      [
-                        "cuda_int8_g:small_max_blocks",
-                        64
-                      ],
-                      [
-                        "cuda_int8_g:small_blk",
+                        "batch:prefill_order",
                         2
                       ],
                       [
-                        "trellis_mma:prefill_tile",
+                        "batch:prefill_rows",
+                        4096
+                      ],
+                      [
+                        "batch:cooldown_rows",
+                        4096
+                      ],
+                      [
+                        "batch:cooldown_most",
+                        1
+                      ],
+                      [
+                        "batch:cooldown_quick",
+                        2048
+                      ],
+                      [
+                        "kv:exact_tail_split",
+                        1
+                      ],
+                      [
+                        "warm:per_slot_cap",
+                        16
+                      ],
+                      [
+                        "spec:suffix_max",
                         64
+                      ],
+                      [
+                        "trellis_mma:a8_scale",
+                        1
+                      ],
+                      [
+                        "trellis_turned:a8_scale",
+                        1
+                      ],
+                      [
+                        "spec:draft_mode",
+                        3
+                      ],
+                      [
+                        "spec:exact_sampled",
+                        1
+                      ],
+                      [
+                        "spec:chain_max_batch",
+                        1
+                      ],
+                      [
+                        "spec:chain_refill",
+                        1
+                      ],
+                      [
+                        "spec:lp_scale",
+                        1500
+                      ],
+                      [
+                        "spec:cal_prior",
+                        1000
+                      ],
+                      [
+                        "spec:draft_chain",
+                        2
+                      ],
+                      [
+                        "spec:chain_conf",
+                        75
+                      ],
+                      [
+                        "spec:skip_min",
+                        1
+                      ],
+                      [
+                        "spec:skip_max",
+                        1
+                      ],
+                      [
+                        "spec:zero_streak",
+                        64
+                      ],
+                      [
+                        "kv:initial_rows",
+                        262144
+                      ],
+                      [
+                        "trellis_pre_sk:cap_t128",
+                        1
                       ]
                     ]
                   },
-                  "note": "EXLR8 v2 bit325-k4d + DFlash2 (int4_all, block-8) on 1x DGX Spark (GB10, sm_121): BF16 activations, INT8 MoE prefill (ordered=1, int8_f16=1, int8_min_rpe=16), INT8 a8/small_blk=2 dense/HC projections, and prefill_tile=64. Measured calibrated_device_bytes 16,799,920,128 via tesserax size --boot; paired bench: 6,551 / 6,813 / 6,353 tok/s prefill (8K/32K/128K), 251.5 code / 100.5 prose C=1 decode, 407.1 tok/s @ 8 streams; smoke/correct PASS.",
+                  "note": "EXLR8 v2 bit325-k4d + adaptive DFlash2 (mxfp8) on 1x DGX Spark (GB10, sm_121, tesserax v0.8.26): INT8 activations with BF16 residual and F32 router/logits/softmax pins, barred fast_qsa_cert, max_batch_rows=4096, 23 verified sm_121 shape knobs (including trellis_pre_sk:cap_t128=1; 324/324 0-spill kernels via check-kernels --arch sm_121a --max-spills 0), and locked sampling defaults (T=0.7, think=1.0, min_p=0.12). Boot-calibrated device_bytes 23,188,871,152 B less DFlash2 1,348,698,624 B gives 21,840,172,528 B. Bench: 178.2/100.5/246.3/250.8 tok/s C1 (code/prose/structured/counting), C1..C8 132.2/224.0/283.8/414.8, cold PF 6,337/8,056/7,890 (8K/32K/128K), 128K needle PASS, count-to-200 PASS; RealMark 2,422.1 B (48/48, 0 API errors); BusinessMark Light 96.70% (6/6, 0 API errors); BusinessMark Full 24x3 91.93% +/- 2.89% (10/24 Solved, 54/72 pass, 0.0% hard-fail, Speed 55.1, 0 API errors); sampling sweep 1.0000 (100% JSON, 0% loops); wire matrix 33/33 PASS (0 hard errors); VLM 5/5 PASS.",
                   "serve": {
-                    "draft_quant": "int4_all",
-                    "max_batch_rows": 2048,
-                    "spec_adaptive": false
+                    "draft_quant": "mxfp8",
+                    "max_batch_rows": 4096,
+                    "spec_adaptive": true
                   },
                   "size": {
-                    "device_bytes": 16799920128
+                    "device_bytes": 21840172528
                   }
                 },
                 {
@@ -1183,6 +1252,28 @@
                   "note": "Restored to 5,242,880 FP8 KV tokens (16 slots, 1M max context) on tesserax v0.8.24 (a197b5aba3) after 16-lane soak on 1x DGX Spark (147/147 OK, 0 errors/loops, 7/7 images, 11,914 MiB min avail, 0 pswpin; 5,505,024 also passed at 9,240 MiB avail).",
                   "serve": {
                     "kv_cache_tokens": 5242880,
+                    "kv_dtype": "fp8",
+                    "max_model_len": 1048576,
+                    "slots": 16
+                  }
+                },
+                {
+                  "default_variant": "bit325-k4d",
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1
+                  },
+                  "note": "EXLR8 v2 bit325-k4d is the default on 1x DGX Spark for tesserax >=0.8.26; tesserax 0.8.25 keeps v3-48g, 0.8.24 keeps k6-q8, and earlier releases keep k4."
+                },
+                {
+                  "for": {
+                    "memory_gb": 128,
+                    "nodes": 1,
+                    "variant": "bit325-k4d"
+                  },
+                  "note": "Certified on 1x DGX Spark (128 GB, tesserax v0.8.26, INT8 activations + 23 sm_121 shape knobs) after 16-lane soak: 6,291,456 FP8 KV tokens across 16 slots / 1M max context (565/565 OK, 0 errors/loops, 394.34 tok/s, 81,907 MiB min avail, 0 swap).",
+                  "serve": {
+                    "kv_cache_tokens": 6291456,
                     "kv_dtype": "fp8",
                     "max_model_len": 1048576,
                     "slots": 16

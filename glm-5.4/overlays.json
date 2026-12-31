@@ -77,14 +77,14 @@
                 "nodes": 4,
                 "variant": "bit280-emp-hotspots"
               },
-              "note": "4x DGX Spark TP=4 over 200G RoCEv2. Per-rank memory measured on rank 0 with tesserax size --boot (calibrated_device_bytes 94,173,178,688 B).",
+              "note": "4x DGX Spark TP=4 over 200G RoCEv2. Per-rank memory measured on rank 0 with tesserax v0.8.26 size --boot (calibrated_device_bytes 93,421,087,552 B).",
               "serve": {
                 "moe": "tp",
                 "sum_wire": "fp8",
                 "sums": "arx"
               },
               "size": {
-                "device_bytes": 94173178688,
+                "device_bytes": 93421087552,
                 "disk_bytes": 789745519770
               }
             },
@@ -94,12 +94,12 @@
                 "nodes": 4,
                 "variant": "bit280-emp-hotspots"
               },
-              "note": "393,216-token FP8 KV pool on 4x DGX Spark (lowered from 8 benchmarked sessions to 3 slots to meet the 131,072 tokens/slot floor).",
+              "note": "524,288-token shared FP8 KV pool across 8 concurrent slots on 4x DGX Spark (preserves owned-attention staging with 0 KiB swap across 504K full-context needle and 8-slot concurrency soak; requires tesserax >= 0.8.26).",
               "serve": {
-                "kv_cache_tokens": 393216,
+                "kv_cache_tokens": 524288,
                 "kv_dtype": "fp8",
-                "max_model_len": 393216,
-                "slots": 3
+                "max_model_len": 524288,
+                "slots": 8
               }
             },
             {

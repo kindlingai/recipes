@@ -63,7 +63,7 @@
     {
       "default": true,
       "label": "EXLR8 2.80 bpw",
-      "min_tesserax": ">=0.8.24",
+      "min_tesserax": ">=0.8.26",
       "name": "bit280-emp-hotspots",
       "note": "Quantized 2.80 bpw EXLR8 weights with speculative drafter.",
       "requires": {
@@ -78,7 +78,7 @@
         "weight_dtype": "mxfp8p"
       },
       "size": {
-        "device_bytes": 376692714752,
+        "device_bytes": 373684350208,
         "disk_bytes": 789745519770
       },
       "status": "experimental"

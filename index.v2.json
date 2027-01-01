@@ -1529,6 +1529,109 @@
         }
       ]
     },
+    "ling-3.3-flash": {
+      "$schema": "../schema/model.v2.json",
+      "base": {
+        "config": {
+          "generation_config.json": {
+            "min_p": 0.05,
+            "temperature": 1,
+            "top_k": 20,
+            "top_p": 0.95
+          }
+        },
+        "lower": {
+          "compute": "bf16"
+        },
+        "min_tesserax": ">=0.8.26",
+        "serve": {
+          "head_dtype": "mxint8",
+          "read_threads": 8,
+          "reads": "direct",
+          "reuse_prefix": true,
+          "sampling_defaults": "model",
+          "served_model_name": "ling-3.3-flash",
+          "task": "generate",
+          "weight_dtype": "mxfp8p"
+        },
+        "weights": {
+          "extra": {
+            "draft": "kindlingai/ling-3.3-flash-dspark-exlr8@455f601a968f35515259d7295fe9ae7b01530ce0"
+          }
+        }
+      },
+      "kind": "model",
+      "kv": {
+        "bytes_per_token": {
+          "bf16": 10930,
+          "fp8": 5465
+        },
+        "ladder": [
+          "bf16",
+          "fp8"
+        ]
+      },
+      "model": {
+        "available": true,
+        "default_model_name": "ling-3.3-flash",
+        "gated": false,
+        "id": "ling-3.3-flash",
+        "max_slots": 8,
+        "min_context": 131072,
+        "native_max_model_len": 1048576,
+        "params": "560B-A25B",
+        "summary": "560B-A25B hybrid KDA/CSA-MLA mixture-of-experts model with 1M context and DSpark speculative drafting.",
+        "target_context": 262144,
+        "title": "Ling-3.3-Flash",
+        "workload": "llm"
+      },
+      "schema": "2.0.1",
+      "variants": [
+        {
+          "default": true,
+          "label": "EXLR8 4.50 bpw",
+          "min_tesserax": ">=0.8.26",
+          "name": "k4p5-mxfp8",
+          "note": "4.50 bpw EXLR8 weights with pre-packed MXFP8 dense layers and DSpark drafter.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "k4p5-mxfp8"
+          },
+          "size": {
+            "device_bytes": 386404031488,
+            "disk_bytes": 331158182485
+          },
+          "status": "experimental",
+          "weights": {
+            "hf": "kindlingai/ling-3.3-flash-exlr8@87152b853e151f81d45bb9d20317a2e754dfb5f8"
+          }
+        },
+        {
+          "label": "EXLR8 2.65 bpw",
+          "min_tesserax": ">=0.8.26",
+          "name": "bit265-mxfp8",
+          "note": "Compact 2.65 bpw EXLR8 weights with pre-packed MXFP8 dense layers and DSpark drafter.",
+          "requires": {
+            "arch": "sm_121",
+            "backend": "cuda"
+          },
+          "serve": {
+            "manifest": "bit265-mxfp8"
+          },
+          "size": {
+            "device_bytes": 215107156480,
+            "disk_bytes": 400237583269
+          },
+          "status": "experimental",
+          "weights": {
+            "hf": "kindlingai/ling-3.3-flash-exlr8@db604cb3ae9b9da9fbbdc079a967e79b0637b6c1"
+          }
+        }
+      ]
+    },
     "mistral-5-flash": {
       "$schema": "../schema/model.v2.json",
       "base": {

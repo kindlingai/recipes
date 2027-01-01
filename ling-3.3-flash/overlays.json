@@ -1,0 +1,85 @@
+{
+  "$schema": "../schema/model.v2.json",
+  "kind": "overlays",
+  "model_id": "ling-3.3-flash",
+  "note": "Hardware overlays for Ling-3.3-Flash on 4x and 2x NVIDIA DGX Spark (sm_121) TP clusters over RoCEv2.",
+  "overlays": {
+    "cuda": {
+      "note": "CUDA backend root.",
+      "overlays": {
+        "sm_121": {
+          "note": "NVIDIA DGX Spark (GB10, 128 GB unified memory) TP=4 and TP=2 clusters over ConnectX-7 RoCEv2 with ARX FP8 sums and DSpark k3 speculative drafting.",
+          "scoped": [
+            {
+              "for": {
+                "nodes": 4,
+                "variant": "k4p5-mxfp8"
+              },
+              "note": "4x DGX Spark TP=4 (moe=tp2+24, max_batch_rows=8192) over RoCEv2 with ARX FP8 sums. Per-rank fixed device_bytes derived from tesserax v0.8.26 size (need 108,061,943,552 B minus 5,465 B/tok * 2,097,152 FP8 KV tokens = 96,601,007,872 B, covering weights, scratch, load_copy, ple, and fixed KDA recurrent state).",
+              "serve": {
+                "default_thinking_budget": 12288,
+                "loop_guard": "phrase,min=24,copies=3,max=4",
+                "max_batch_rows": 8192,
+                "moe": "tp2+24",
+                "sum_wire": "fp8",
+                "sums": "arx"
+              },
+              "size": {
+                "device_bytes": 96601007872,
+                "disk_bytes": 331158182485
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 4,
+                "variant": "k4p5-mxfp8"
+              },
+              "note": "2,097,152-token shared FP8 KV pool across 8 slots (1M max context) on 4x DGX Spark.",
+              "serve": {
+                "kv_cache_tokens": 2097152,
+                "kv_dtype": "fp8",
+                "max_model_len": 1048576,
+                "slots": 8
+              }
+            },
+            {
+              "for": {
+                "nodes": 2,
+                "variant": "bit265-mxfp8"
+              },
+              "note": "2x DGX Spark TP=2 (moe=tp, max_batch_rows=4096) over RoCEv2 with ARX FP8 sums. Per-rank fixed device_bytes derived from tesserax v0.8.26 size (need 109,075,733,760 B minus 5,465 B/tok * 278,528 FP8 KV tokens = 107,553,578,240 B, covering weights, scratch, load_copy, ple, and fixed KDA recurrent state).",
+              "serve": {
+                "max_batch_rows": 4096,
+                "moe": "tp",
+                "sum_wire": "fp8",
+                "sums": "arx"
+              },
+              "size": {
+                "device_bytes": 107553578240,
+                "disk_bytes": 400237583269
+              }
+            },
+            {
+              "for": {
+                "memory_gb": 128,
+                "nodes": 2,
+                "variant": "bit265-mxfp8"
+              },
+              "note": "262,144-token shared FP8 KV pool across 4 slots (256K max context, aligned to 32K KV pool step) on 2x DGX Spark.",
+              "serve": {
+                "kv_cache_tokens": 262144,
+                "kv_dtype": "fp8",
+                "max_model_len": 262144,
+                "slots": 4
+              }
+            }
+          ],
+          "source": "hand",
+          "status": "experimental"
+        }
+      }
+    }
+  },
+  "schema": "2.0.1"
+}

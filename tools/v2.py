@@ -180,6 +180,25 @@ def _kv_store_ok(val):
     return _kv_store_item(val)
 
 
+# Exact Unicode White_Space set matching Rust `str::trim_start()` / `char::is_whitespace()`.
+_RUST_WHITESPACE = (
+    '\t\n\x0b\x0c\r \x85\xa0\u1680'
+    '\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a'
+    '\u2028\u2029\u202f\u205f\u3000'
+)
+
+
+def _loop_guard_is_file(val):
+    return isinstance(val, str) and val.lstrip(_RUST_WHITESPACE).startswith('@')
+
+
+def _loop_guard_ok(val):
+    """Mirror Tessera `safe_loop_guard`: refuse scalar `@FILE` strings and arrays with direct `@FILE` string items."""
+    if isinstance(val, list):
+        return not any(_loop_guard_is_file(item) for item in val)
+    return not _loop_guard_is_file(val)
+
+
 def _int_in(lo):
     def _check(v):
         if isinstance(v, bool):
@@ -204,6 +223,7 @@ CHECKED_SERVE = {
                     'non-keyword value {val!r}; use `"auto"`, `"off"`, `"none"` or `false` '
                     '(pin extra repos under `weights.extra`)'),
     'kv_store': (_kv_store_ok, '{val!r}; published recipes only allow `false`, `off`, `none`, or `ram:`/`mem:` tiers'),
+    'loop_guard': (_loop_guard_ok, '{val!r}; published recipes cannot reference `@FILE` loop-guard paths'),
     'asr_manifest': _component,
     'tts_manifest': _component,
     'asr_batch': _positive,

@@ -580,23 +580,55 @@ class V2ValidationTests(unittest.TestCase):
             'draft': '/etc/passwd',
             'vision_path': '/tmp/vis',
             'kv_store': 'ssd:/tmp/kv,size=10G',
+            'loop_guard': '@/etc/passwd',
             'asr_manifest': '../bad',
             'asr_batch': 0,
             'live_tts_ahead_ms': -1,
             'asr_priority': 'yes',
         }
         bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
-        for key in ('draft', 'vision_path', 'kv_store', 'asr_manifest', 'asr_batch', 'live_tts_ahead_ms', 'asr_priority'):
+        for key in ('draft', 'vision_path', 'kv_store', 'loop_guard', 'asr_manifest', 'asr_batch', 'live_tts_ahead_ms', 'asr_priority'):
             self.assertTrue(any(f'serve.{key}:' in p for p in bad), (key, bad))
+
+        for bad_lg in (
+            '  @/etc/passwd',
+            '\u3000@rules.txt',
+            '\xa0@rules.txt',
+            ['phrase-close,min=24,copies=3,max=2,window=2048', ' @rules.txt'],
+            ['phrase-close,min=24,copies=3,max=2,window=2048', '\t@rules.txt'],
+        ):
+            m = valid_model()
+            m['variants'][0]['serve'] = {'loop_guard': bad_lg}
+            bad = v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine)
+            self.assertTrue(any('serve.loop_guard:' in p for p in bad), (bad_lg, bad))
+
+        for ok_lg in (
+            'phrase-close,min=24,copies=3,max=2,window=2048',
+            ['phrase-close,min=24,copies=3,max=2,window=2048'],
+            [],
+            False,
+            True,
+            123,
+            '',
+            '   ',
+            '\x1c@not-rust-ws.txt',
+            ['phrase-close,min=24,copies=3,max=2,window=2048', 123],
+            ['phrase-close,min=24,copies=3,max=2,window=2048', ''],
+            None,
+        ):
+            m = valid_model()
+            m['variants'][0]['serve'] = {'loop_guard': ok_lg}
+            self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [], ok_lg)
 
         m = valid_model()
         m['variants'][0]['serve'] = {
             'draft': 'auto',
             'vision_path': 'off',
             'kv_store': 'ram:,size=16G,keep=sessions',
+            'loop_guard': 'phrase-close,min=24,copies=3,max=2,window=2048',
             'guided': None,
         }
-        m['variants'][1]['serve'] = {'manifest': 'k4', 'draft': None, 'kv_store': None}
+        m['variants'][1]['serve'] = {'manifest': 'k4', 'draft': None, 'kv_store': None, 'loop_guard': None}
         self.assertEqual(v2.check_model_doc(m, self.validator, self.schema_ver, engine=self.engine), [])
 
         # Disallowed weights.extra / weights.extra_magnets companion

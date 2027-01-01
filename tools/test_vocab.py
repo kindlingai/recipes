@@ -43,6 +43,7 @@ SAMPLE_CLI_JSON = {
             'draft',
             'kv_store',
             'live_tts_ahead_ms',
+            'loop_guard',
             'tts_manifest',
             'tts_slots',
             'vision_path',

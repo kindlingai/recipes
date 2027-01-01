@@ -21,13 +21,13 @@ You can also run a recipe from any public git repository, and publish your own. 
 <!-- recipes:index:start -->
 <!-- Written by tools/build_index.py from each model's model.json and overlays.json. Edits here are overwritten. -->
 
-41 models (124 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
+41 models (125 variants) across 5 backends. Each model is resolved per machine by `tesserax` from `index.v2.json` and `overlays.v2.json` (default variant in **bold** when a model offers more than one).
 
 | Model | Size | Workload | Variants | Backends | Max context |
 |---|---|---|---|---|---|
 | [**Amazon Ergo**](amazon-ergo) | – | llm | `exlr8-2p5` | cuda | 1,048,576 |
 | [**Clef-2**](clef-2) | 56.8B-A3.1B | decide | `k4p5`, `k4-bf16-dense`, **`k4`**, `k3` | cuda, rocm | – |
-| [**DeepSeek-V4.1-Flash-1214**](deepseek-v4.1-flash-1214) | 763B | llm | **`native`**, `k4`, `k3` | cuda | 1,048,576 |
+| [**DeepSeek-V4.1-Flash-1214**](deepseek-v4.1-flash-1214) | 763B | llm | **`native`**, `k4`, `k3`, `k3-metal` | cuda, metal | 1,048,576 |
 | [**Drama 3**](drama-3) | 35.9B-A3.0B | speech | `bit300` | cuda, metal, rocm | – |
 | [**EmbeddingGemma 2**](embeddinggemma-2) | 740M | embed | **`bit400`**, `bit300`, `bit200` | cuda, host, metal, rocm | – |
 | [**FLUX.2 klein 4B**](flux2-klein) | 4B | image | `standard` | cuda, intel, metal, rocm | – |

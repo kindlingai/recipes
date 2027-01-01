@@ -113,6 +113,24 @@
         "disk_bytes": 697849845211
       },
       "status": "stable"
+    },
+    {
+      "label": "EXLR8 k3, 3.00 bpw",
+      "min_tesserax": ">=0.8.27",
+      "name": "k3-metal",
+      "note": "EXLR8 k3 routed and k4 shared experts with 3L MTP and NVMe Engram PLE on Apple M5 Ultra.",
+      "requires": {
+        "arch": "applegpu_g17d",
+        "backend": "metal"
+      },
+      "serve": {
+        "manifest": "k3"
+      },
+      "size": {
+        "device_bytes": 228647727104,
+        "disk_bytes": 697849845211
+      },
+      "status": "stable"
     }
   ]
 }

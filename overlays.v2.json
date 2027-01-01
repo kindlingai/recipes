@@ -288,7 +288,7 @@
       "$schema": "../schema/model.v2.json",
       "kind": "overlays",
       "model_id": "deepseek-v4.1-flash-1214",
-      "note": "Hardware overlays for DeepSeek-V4.1-Flash-1214 on Blackwell CUDA: NVIDIA DGX Spark (GB10, sm_121) 4x native MXFP4/FP8 20M NVFP4 KV 128-slot (Tessera >=0.8.26, stable), 2x EXLR8 k3 TP=2 (Tessera >=0.8.26), and 4x NVIDIA RTX PRO 6000 (sm_120, 96 GB) native MXFP4/FP8 over PCIe P2P (Tessera >=0.8.26, stable). The k4 setup is left out until tested.",
+      "note": "Hardware overlays for DeepSeek-V4.1-Flash-1214 on Blackwell CUDA: NVIDIA DGX Spark (GB10, sm_121) 4x native MXFP4/FP8 20M NVFP4 KV 128-slot (Tessera >=0.8.26, stable), 2x EXLR8 k3 TP=2 (Tessera >=0.8.26), and 4x NVIDIA RTX PRO 6000 (sm_120, 96 GB) native MXFP4/FP8 over PCIe P2P (Tessera >=0.8.26, stable); and Apple Silicon Metal: 1x 256 GB Mac Studio M5 Ultra (applegpu_g17d) EXLR8 k3-metal (Tessera >=0.8.27, stable). The k4 setup is left out until tested.",
       "overlays": {
         "cuda": {
           "note": "CUDA backend root for DeepSeek-V4.1-Flash-1214.",
@@ -1555,6 +1555,270 @@
                     "head_dtype": "bf16",
                     "weight_dtype": "mxfp8"
                   },
+                  "source": "hand",
+                  "status": "stable"
+                }
+              }
+            }
+          }
+        },
+        "metal": {
+          "min_tesserax": ">=0.8.27",
+          "note": "Apple Silicon Metal backend root for DeepSeek-V4.1-Flash-1214 EXLR8 k3 (3.00 bpw routed, k4 shared, built-in 3L MTP, NVMe Engram PLE).",
+          "overlays": {
+            "applegpu_g17*": {
+              "draft": {
+                "lower": {
+                  "compute": "bf16"
+                }
+              },
+              "lower": {
+                "compute": "bf16"
+              },
+              "note": "Apple M5 family: BF16 compute lowering for target and built-in 3L MTP drafter.",
+              "overlays": {
+                "applegpu_g17d": {
+                  "min_tesserax": ">=0.8.27",
+                  "note": "Apple Mac Studio M5 Ultra (applegpu_g17d, 256 GB unified memory): 1x EXLR8 k3-metal with Metal 4 kernels, INT8 activations, direct-I/O NVMe Engram PLE, and built-in 3L MTP (Tessera >=0.8.27).",
+                  "scoped": [
+                    {
+                      "for": {
+                        "nodes": 1,
+                        "variant": "k3-metal"
+                      },
+                      "kv": {
+                        "bytes_per_token": {
+                          "nvfp4": 900
+                        },
+                        "opt_in": [
+                          "fp8",
+                          "nvfp4"
+                        ]
+                      },
+                      "lower": {
+                        "shape": [
+                          [
+                            "batch:rows",
+                            2048
+                          ],
+                          [
+                            "batch:probe_rows",
+                            2048
+                          ],
+                          [
+                            "batch:verify_rows",
+                            128
+                          ],
+                          [
+                            "kv:ring_chunk",
+                            2048
+                          ],
+                          [
+                            "kv:initial_rows",
+                            1048576
+                          ],
+                          [
+                            "ple:packed",
+                            2
+                          ],
+                          [
+                            "ple:cache_mib",
+                            256
+                          ],
+                          [
+                            "picked_trellis_metal:group_min_rows",
+                            12
+                          ],
+                          [
+                            "picked_trellis_metal:tx_bm128_per_expert",
+                            24
+                          ],
+                          [
+                            "picked_trellis_metal:pf_density",
+                            8
+                          ],
+                          [
+                            "picked_trellis_metal:pg_chain",
+                            1
+                          ],
+                          [
+                            "picked_trellis_metal:pg_gu_fuse",
+                            2
+                          ],
+                          [
+                            "picked_trellis_metal:grp_split_gu",
+                            1
+                          ],
+                          [
+                            "picked_trellis_metal:pg_lpt",
+                            1
+                          ],
+                          [
+                            "picked_trellis_metal:pg_split_nr",
+                            0
+                          ],
+                          [
+                            "picked_trellis_metal:pg_ws32_hi",
+                            6
+                          ],
+                          [
+                            "picked_trellis_metal:pg_bm64_min_rows",
+                            240
+                          ],
+                          [
+                            "trellis_metal:tx_split_max_rows",
+                            128
+                          ],
+                          [
+                            "trellis_metal:a8_min_rows",
+                            256
+                          ],
+                          [
+                            "trellis_metal:k4_sg",
+                            7
+                          ],
+                          [
+                            "trellis_metal:swiglu_gu_fuse",
+                            1
+                          ],
+                          [
+                            "trellis_metal:swiglu_sc_bn",
+                            3
+                          ],
+                          [
+                            "trellis_metal:swiglu_sc_rows",
+                            3
+                          ],
+                          [
+                            "trellis_metal:split_goal",
+                            960
+                          ],
+                          [
+                            "trellis_metal:tx_split_goal",
+                            640
+                          ],
+                          [
+                            "metal_ds41_dual_tx:sg",
+                            1
+                          ],
+                          [
+                            "metal_ds41_dual_tx:bk32_min_rows",
+                            1
+                          ],
+                          [
+                            "mm_metal:int4_nax",
+                            2
+                          ],
+                          [
+                            "moe_metal:grp_max_rpe_x10",
+                            10
+                          ],
+                          [
+                            "stacked_i8_metal:a8",
+                            1
+                          ],
+                          [
+                            "stacked_i8_metal:a8_tile",
+                            1
+                          ],
+                          [
+                            "stacked_i8_metal:a8_min_rows",
+                            128
+                          ],
+                          [
+                            "tensor_mm_metal:a8",
+                            1
+                          ],
+                          [
+                            "tensor_mm_metal:a8_min_rows",
+                            128
+                          ],
+                          [
+                            "metal_mhc_fuse:prp_fast",
+                            4
+                          ],
+                          [
+                            "spec:gumbel_coupled",
+                            0
+                          ],
+                          [
+                            "spec:wide_block",
+                            0
+                          ],
+                          [
+                            "spec:draft_mode",
+                            4
+                          ],
+                          [
+                            "spec:wide_conf",
+                            100
+                          ],
+                          [
+                            "spec:draft_chain",
+                            3
+                          ],
+                          [
+                            "spec:max_k",
+                            12
+                          ],
+                          [
+                            "spec:chain_conf",
+                            75
+                          ],
+                          [
+                            "spec:chain_refill",
+                            0
+                          ],
+                          [
+                            "spec:chain_max_batch",
+                            8
+                          ],
+                          [
+                            "spec:suffix_max",
+                            96
+                          ],
+                          [
+                            "spec:suffix_bypass",
+                            5
+                          ],
+                          [
+                            "spec:suffix_self_gap",
+                            0
+                          ],
+                          [
+                            "spec:suffix_prog",
+                            1
+                          ]
+                        ]
+                      },
+                      "note": "1x Apple M5 Ultra (applegpu_g17d, 256 GB) EXLR8 k3-metal with Metal 4 trellis-pg chain (group_min_rows=12), hybrid k4_sg=7, INT8 activations, direct-I/O NVMe Engram PLE (packed=2, 256 MiB cache, 12 read threads), pre-allocated 1M NVFP4 KV (zero dynamic resize double-buffering), and built-in 3L MTP (draft_mode=4, draft_chain=3, max_k=12, suffix_prog=1) on Tessera >=0.8.27. Two-point tesserax 0.8.27 (bb820b51) size (1M vs 2M NVFP4 KV) gives exact 900 B/tok NVFP4 KV slope, weights=224,757,354,496 B, scratch=3,388,997,632 B, ple=142,868,480 B, fixed KV=264,134,656 B, and linear device_bytes=228,647,727,104 B.",
+                      "serve": {
+                        "act_dtype": "int8",
+                        "default_reasoning_effort": "low",
+                        "max_batch_rows": 2048,
+                        "no_host_embed": true,
+                        "read_threads": 12,
+                        "reads": "direct"
+                      },
+                      "size": {
+                        "device_bytes": 228647727104
+                      }
+                    },
+                    {
+                      "for": {
+                        "memory_gb": 256,
+                        "nodes": 1,
+                        "variant": "k3-metal"
+                      },
+                      "note": "Stated-KV target (1,048,576 pre-allocated NVFP4 KV tokens, 8 slots, 1M max_model_len) calibrated on Tessera v0.8.27 (bb820b51) via two-point tesserax size (229,591,445,504 B / 213.82 GiB need, 25,959,108,608 B / 24.18 GiB headroom, fits=true) and live boot calibration (calibrated_device_bytes=227,850,002,432 B, -0.35% vs linear, first_step=generate). Certified single-boot T0-T5 on 1x 256 GB Mac Studio M5 Ultra (8.18h, peak RSS 219.5 GiB, max pressure 1, zero net swap growth): decode code/prose/structured/counting 105.7/64.5/124.0/298.2 tok/s, mixed C1/2/4/8 91.1/127.4/151.8/208.8 tok/s, prefill 8K/32K/128K/256K 2,376/3,370/3,494/3,167 tok/s, 128K needle PASS, RealMark 1,862.7 Grade A (16/16), BusinessMark 24x3 19/24 solved (65/72 passed, 94.58% quality, Speed 14.5, 0 API errors, 0 unsafe), 10/10 sampling sweep, 33/33 raw + 77/77 Core 5 coding-agent tasks, 3/3 vision, 121/121 soak.",
+                      "serve": {
+                        "kv_cache_tokens": 1048576,
+                        "kv_dtype": "nvfp4",
+                        "max_model_len": 1048576,
+                        "slots": 8
+                      }
+                    }
+                  ],
                   "source": "hand",
                   "status": "stable"
                 }

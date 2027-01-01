@@ -138,7 +138,7 @@
     },
     "backend": {
       "description": "A tessera backend.",
-      "enum": ["cuda", "metal", "rocm", "intel", "host"]
+      "enum": ["cuda", "metal", "rocm", "intel", "ax8860", "host"]
     },
     "arch_glob": {
       "description": "A glob on the engine's device_arch, e.g. `sm_121`, `sm_12*`, `gfx1151`. `*` matches any run of characters.",

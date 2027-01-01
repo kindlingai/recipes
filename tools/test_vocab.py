@@ -20,7 +20,7 @@ SAMPLE_CLI_JSON = {
         {'workload': 'llm'},
         {'workload': 'live'},
     ],
-    'backends': ['metal', 'cuda', 'rocm', 'intel', 'host'],
+    'backends': ['metal', 'cuda', 'rocm', 'intel', 'ax8860', 'host'],
     'recipe': {
         'remote_allow': [
             'guided',
